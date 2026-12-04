@@ -4210,7 +4210,9 @@ pub fn run() {
         // came twice. First, as the plugin asks.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             tracing::info!("A second start: showing this meter instead");
-            set_meter_wanted(app, true);
+            // loyd-overlay: as "Öffnen" at the icon: the running game's view,
+            // else the start page (the meter alone was hidden again at once).
+            crate::loyd::tray::open(app);
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri::plugin::Builder::<_, ()>::new("settings-persistence")
