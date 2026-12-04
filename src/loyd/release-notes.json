@@ -1,0 +1,13 @@
+{
+  "_comment": "loyd.gg Overlay: what is new per version, 2-3 sentences, shown once after an automatic update (\"Was ist neu?\"). Read by src/loyd/build-msi.mjs into latest.json.",
+  "2.1.13": {
+    "de": "„Teilen“ ist jetzt immer da – auch ohne fertigen Akt gibt es ein Fortschritts-Bild. Die Uhr startet von selbst, sobald du spielst. Ab jetzt aktualisiert sich das Overlay automatisch.",
+    "en": "“Share” is always there now – without a finished act you get a progress picture. The clock starts by itself as soon as you play. From now on the overlay updates itself.",
+    "fr": "« Partager » est toujours là – sans acte terminé, tu obtiens une image de progression. Le chrono démarre tout seul dès que tu joues. Désormais, l’overlay se met à jour tout seul."
+  },
+  "2.1.14": {
+    "de": "Test-Update: Wenn du das liest, hat das automatische Update funktioniert.",
+    "en": "Test update: if you read this, the automatic update worked.",
+    "fr": "Mise à jour de test : si tu lis ceci, la mise à jour automatique a fonctionné."
+  }
+}

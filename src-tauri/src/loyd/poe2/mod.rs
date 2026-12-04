@@ -41,7 +41,7 @@ use run::{Best, Run};
 /// How much of the log written before the overlay started it reads to learn
 /// who and where you are.
 const HISTORY_BYTES: u64 = 4 * 1024 * 1024;
-const WINDOW_LABEL: &str = "loyd-poe2";
+pub const WINDOW_LABEL: &str = "loyd-poe2";
 /// The overlay window's size at scale 1, logical pixels.
 const WINDOW_SIZE: (f64, f64) = (316.0, 520.0);
 
@@ -152,6 +152,8 @@ impl Poe2 {
             "actDone": act_done,
             "actNow": self.act_now_json(now),
             "lastActDone": self.act_done.as_ref().map(|(d, _)| json!(d)),
+            // For the progress picture: nothing to miss left behind so far.
+            "missedSoFar": self.missed_so_far(),
             "scale": self.scale,
             "missWarning": self.miss_warning,
             "glossaryOpen": self.glossary_open,
@@ -326,6 +328,15 @@ impl Poe2 {
         }
     }
 
+    /// "Nicht verpassen" rewards of the areas before this one not ticked;
+    /// None while the area is not in the route.
+    fn missed_so_far(&self) -> Option<usize> {
+        let who = self.run.character.as_deref().unwrap_or("");
+        let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref())?;
+        let at = self.route.areas.iter().position(|a| a.id == here.id)?;
+        Some(route::missed_before(&self.route, &self.progress, who, at))
+    }
+
     /// Best times on (Settings → Spiele → Path of Exile 2).
     fn best_times_on(&self) -> bool {
         setting(&self.dir, "loyd.poe2.bestTimes").as_deref() != Some("false")
@@ -334,7 +345,8 @@ impl Poe2 {
     /// The current act against the best: play time in it, the best act time,
     /// and how far ahead or behind at this point.
     fn act_now_json(&self, now: i64) -> serde_json::Value {
-        if !self.best_times_on() || self.run.started_at.is_none() || self.run.act == 0 {
+        let partial = self.run.act_partial();
+        if self.run.started_at.is_none() || self.run.act == 0 || (!self.best_times_on() && !partial) {
             return serde_json::Value::Null;
         }
         let act = self.run.act;
@@ -348,8 +360,11 @@ impl Poe2 {
         json!({
             "act": act,
             "ms": ms,
-            "best": self.best.acts.get(&act).map(|b| b.ms),
-            "delta": delta,
+            "best": self.best.acts.get(&act).map(|b| b.ms).filter(|_| self.best_times_on()),
+            "delta": delta.filter(|_| self.best_times_on() && !partial),
+            // Started in this act: shown "incomplete, measured since …".
+            "partial": partial,
+            "since": self.run.measured_since,
         })
     }
 }

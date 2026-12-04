@@ -422,6 +422,16 @@ pub fn download(dir: &Path, f: &Fields) -> Result<bool, String> {
     keep(dir, "poe2-route.json", &text)
 }
 
+/// Permanent ("nicht verpassen") rewards in the areas before `at` that
+/// `who` has not ticked.
+pub fn missed_before(route: &Route, progress: &Progress, who: &str, at: usize) -> usize {
+    route.areas[..at.min(route.areas.len())]
+        .iter()
+        .flat_map(|a| a.rewards.iter())
+        .filter(|r| r.permanent && !progress.done(who, &r.id))
+        .count()
+}
+
 /// Steps ticked, per character name.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Progress(pub BTreeMap<String, BTreeSet<String>>);
@@ -623,6 +633,19 @@ mod tests {
         assert!(p.done("Andere", "unrelated"));
         assert_eq!(p.carry_over(&r), 0, "once");
         assert_eq!(p.count("Hexe", &r), (3, 3));
+    }
+
+    #[test]
+    fn nothing_missed_counts_only_the_areas_behind() {
+        let json = r#"{ "acts": [ { "nr": 1, "areas": [
+          { "id": "a", "rewards": [ { "id": "a-r1", "permanent": true, "text": "+10 %" }, { "id": "a-r2", "permanent": false, "text": "Gold" } ] },
+          { "id": "b", "rewards": [ { "id": "b-r1", "permanent": true, "text": "+1" } ] } ] } ] }"#;
+        let r = Route::from_json(json, &fields()).unwrap();
+        let mut p = Progress::default();
+        assert_eq!(missed_before(&r, &p, "H", 1), 1, "a's permanent reward open");
+        p.set("H", "a-r1", true);
+        assert_eq!(missed_before(&r, &p, "H", 1), 0, "nothing missed so far");
+        assert_eq!(missed_before(&r, &p, "H", 2), 1, "b's once past b");
     }
 
     #[test]

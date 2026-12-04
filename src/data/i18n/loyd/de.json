@@ -61,6 +61,16 @@
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"
+    },
+    "update": {
+      "auto": "Automatisch aktualisieren (nie während ein Spiel läuft)",
+      "checkNow": "Jetzt nach Updates suchen",
+      "latest": "Du hast die neueste Version.",
+      "offline": "Update-Server nicht erreichbar, später neuer Versuch.",
+      "found": "Update {v} wird heruntergeladen …",
+      "waiting": "Update {v} bereit, wird installiert, sobald kein Spiel läuft.",
+      "installing": "Update {v} wird installiert …",
+      "checking": "Suche …"
     }
   },
   "target": {

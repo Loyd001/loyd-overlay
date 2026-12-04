@@ -65,9 +65,18 @@ struct Now {
     hidden: Vec<String>,
     /// The start page closed by the player: not again until a game ran.
     dismissed: bool,
+    /// When the view was opened by hand (ms), to give it time to appear.
+    manual_at: i64,
 }
 
-static NOW: Mutex<Now> = Mutex::new(Now { running: Vec::new(), active: None, manual: None, hidden: Vec::new(), dismissed: false });
+static NOW: Mutex<Now> = Mutex::new(Now { running: Vec::new(), active: None, manual: None, hidden: Vec::new(), dismissed: false, manual_at: 0 });
+
+/// A view opened by hand is still open: its window is on screen, or it was
+/// opened only just now (it takes a moment to appear). Closed another way
+/// (✕, the taskbar, F7), the tile says "Öffnen" again (TEST-4).
+pub fn still_open(opened_ms_ago: i64, window_visible: bool) -> bool {
+    window_visible || opened_ms_ago < 2_500
+}
 
 /// The game to show: of those running and not hidden, the one in front;
 /// none in front (the overlay itself, a browser): the one shown before, if
@@ -126,6 +135,11 @@ pub fn manual(id: &str) -> bool {
     NOW.lock().manual == Some(id)
 }
 
+/// Any game running now (updates wait for none).
+pub fn any_running() -> bool {
+    !NOW.lock().running.is_empty()
+}
+
 /// Hidden in Settings.
 pub fn hidden(id: &str) -> bool {
     NOW.lock().hidden.iter().any(|h| h == id)
@@ -171,6 +185,7 @@ pub fn open(id: &str) {
     let opened = {
         let mut n = NOW.lock();
         n.manual = if n.manual == Some(game.id) { None } else { Some(game.id) };
+        n.manual_at = crate::clock::now_ms();
         n.manual.is_some()
     };
     crate::loyd::diag::line(&format!("games: {} {} by hand", game.name, if opened { "opened" } else { "closed" }));
@@ -288,6 +303,20 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                         (g.id, running, running && (g.in_front)())
                     })
                     .collect();
+                // The tile follows the window: closed another way, not open.
+                let manual = { let n = NOW.lock(); n.manual.map(|m| (m, n.manual_at)) };
+                if let Some((m, at)) = manual {
+                    use tauri::Manager;
+                    let label = if m == AION2 { "main" } else { crate::loyd::poe2::WINDOW_LABEL };
+                    let visible = app.get_webview_window(label).is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+                    if !still_open(crate::clock::now_ms() - at, visible) {
+                        let mut n = NOW.lock();
+                        if n.manual == Some(m) {
+                            n.manual = None;
+                            crate::loyd::diag::line(&format!("games: {m} closed another way, tile reset"));
+                        }
+                    }
+                }
                 let (show_start, meter) = {
                     let mut n = NOW.lock();
                     let before = n.active;
@@ -484,6 +513,13 @@ mod tests {
         tauri::WebviewWindowBuilder::new(").count();
             assert!(builders > 0 && builders == shared, "{file}: {builders} windows, {shared} with the flags");
         }
+    }
+
+    #[test]
+    fn the_tile_follows_the_window() {
+        assert!(still_open(500, false), "just opened, not on screen yet");
+        assert!(still_open(60_000, true));
+        assert!(!still_open(60_000, false), "closed with ✕ or the taskbar: the tile says Öffnen");
     }
 
     #[test]

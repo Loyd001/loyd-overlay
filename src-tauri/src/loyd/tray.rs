@@ -91,7 +91,7 @@ pub fn closed(app: &tauri::AppHandle) {
 }
 
 #[cfg(windows)]
-fn message(title: &str, text: &str) {
+pub fn message(title: &str, text: &str) {
     use windows::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_SETFOREGROUND, MB_TOPMOST, MessageBoxW};
     use windows::core::HSTRING;
     unsafe {
@@ -100,7 +100,7 @@ fn message(title: &str, text: &str) {
 }
 
 #[cfg(not(windows))]
-fn message(_title: &str, _text: &str) {}
+pub fn message(_title: &str, _text: &str) {}
 
 /// Started by Windows at sign-in (the Run key), not by the player.
 pub fn started_by_windows() -> bool {

@@ -15,6 +15,7 @@ pub mod games;
 pub mod identity;
 pub mod mouse;
 pub mod tray;
+pub mod update;
 pub mod poe2;
 
 use std::path::PathBuf;
@@ -38,6 +39,7 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
             }
         })
         .ok();
+    update::start(app.clone());
     poe2::start(app, app_data_dir);
     diag::line("loyd start: done");
 }

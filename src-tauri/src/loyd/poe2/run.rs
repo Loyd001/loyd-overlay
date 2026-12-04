@@ -74,6 +74,9 @@ pub struct Run {
     /// The first act measured whole with this clock (a run carried over from
     /// the old clock, or begun mid-act: the acts before do not count).
     pub measured_from: u32,
+    /// When the clock started by itself for a character already under way
+    /// (unix ms): the act it was in is shown "measured since …".
+    pub measured_since: Option<i64>,
     /// A new character's first area was just generated: the next level up
     /// of another name is the new character, not a party member.
     #[serde(skip)]
@@ -186,6 +189,28 @@ impl Run {
         self.last_at = None;
         self.act_areas.clear();
         self.measured_from = 0;
+        self.measured_since = None;
+    }
+
+    /// Playing (a live log line) with the clock not started: it starts now,
+    /// for a character already under way too (TEST-4: "Bereit" and a Start
+    /// click nobody understood). The act it is in was not measured whole: not
+    /// a best time. A new character's first area starts it whole instead.
+    pub fn auto_start(&mut self, now: i64) {
+        if self.started_at.is_some() {
+            return;
+        }
+        self.started_at = Some(now);
+        self.last_at = Some(now);
+        self.measured_since = Some(now);
+        // The act it is in counts from the next one on; not known yet: from
+        // the first act entered by an act change (`apply`).
+        self.measured_from = if self.act > 0 { self.act + 1 } else { u32::MAX };
+    }
+
+    /// The act now is measured only in part (the clock started in it).
+    pub fn act_partial(&self) -> bool {
+        self.started_at.is_some() && self.act < self.measured_from
     }
 
     /// One event from the log. `live` is false while the overlay catches up
@@ -194,6 +219,7 @@ impl Run {
     pub fn apply(&mut self, patterns: &Patterns, event: &Event, now: i64, live: bool) -> bool {
         let before = self.clone();
         if live {
+            self.auto_start(now);
             self.touch(now);
         }
         match event {
@@ -218,6 +244,12 @@ impl Run {
                     let n = if cruel { act + CRUEL } else { act };
                     if n > self.act {
                         let done = self.act;
+                        if self.measured_from == u32::MAX {
+                            // Started with the act unknown: the act just
+                            // learned (none before) is in part, one entered by
+                            // an act change is whole.
+                            self.measured_from = if done == 0 { n + 1 } else { n };
+                        }
                         if live && done > 0 && self.running() && !self.splits.iter().any(|s| s.act == done) {
                             self.splits.push(Split { act: done, at: self.elapsed(now) });
                         }
@@ -554,6 +586,31 @@ mod tests {
         assert!(!best.acts.contains_key(&1), "act 1 not measured whole (carried over from the old clock)");
         assert_eq!(best.acts[&2].ms, 30 * 60_000);
         assert!(best.splits.is_empty(), "a run's times at the act ends only from a whole run");
+    }
+
+    /// TEST-4: a character already under way: the clock starts by itself
+    /// with the next log line; the act it is in is "in part", the next whole.
+    #[test]
+    fn the_clock_starts_by_itself_for_a_character_under_way() {
+        let p = Patterns::default_set();
+        let mut r = Run::default();
+        r.apply(&p, &Event::LevelUp { name: "Loydd".into(), class: "Hexe".into(), level: 16 }, 0, false);
+        r.apply(&p, &area("G2_3", 18), 0, false);
+        assert!(r.started_at.is_none(), "the old log starts nothing");
+        r.apply(&p, &area("G2_4", 19), 60_000, true);
+        assert_eq!(r.started_at, Some(60_000), "started by playing, no click");
+        assert!(r.act_partial() && r.measured_since == Some(60_000));
+        r.apply(&p, &area("G2_town", 19), 5 * 60_000, true);
+        r.apply(&p, &area("G3_1", 30), 9 * 60_000, true);
+        assert!(!r.act_partial(), "act 3 measured whole");
+        assert!(r.valid_act_times().is_empty(), "act 2 (in part) is no best time");
+        // Act unknown at the start: the first act learned is in part.
+        let mut u = Run::default();
+        u.apply(&p, &Event::LevelUp { name: "X".into(), class: "Hexe".into(), level: 20 }, 0, true);
+        assert_eq!(u.measured_from, u32::MAX);
+        u.apply(&p, &area("G3_2", 30), 60_000, true);
+        assert_eq!(u.measured_from, 4);
+        assert!(u.act_partial());
     }
 
     #[test]

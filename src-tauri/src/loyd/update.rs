@@ -1,0 +1,205 @@
+//! Automatic updates (feature `loyd-net`): Tauri's updater, with updates
+//! signed by loyd.gg's update key (public half in tauri.conf.json; the
+//! private half never in the repository).
+//!
+//! - Checks at the start and every `CHECK_EVERY`; Settings → "Jetzt nach
+//!   Updates suchen" checks at once (`CHECK_NOW_KEY`).
+//! - Downloads in the background; installs only while no game runs (else
+//!   it waits, at the latest the next start). The installer (NSIS, for the
+//!   current user: no Windows prompt) restarts the overlay.
+//! - After it: once a note "Update auf 2.1.x installiert – Was ist neu?",
+//!   from the release notes (`notes` in latest.json: a text, or
+//!   `{"de": …, "en": …, "fr": …}`).
+//! - No internet, no server: nothing is shown, it tries again later.
+//! - Off with Settings → "Automatisch aktualisieren" (`AUTO_KEY`).
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::time::{Duration, Instant};
+
+/// "Automatisch aktualisieren": on unless "false".
+pub const AUTO_KEY: &str = "loyd.autoUpdate";
+/// "Jetzt nach Updates suchen": a new value each press.
+pub const CHECK_NOW_KEY: &str = "loyd.updateCheckNow";
+/// What the last check came to, for Settings: "latest", "found:<v>",
+/// "installing:<v>", "waiting:<v>" (a game runs), "offline".
+pub const STATUS_KEY: &str = "loyd.updateStatus";
+/// The update about to be installed: version and notes, for the note after.
+pub const PENDING_KEY: &str = "loyd.updatePending";
+
+pub const CHECK_EVERY: Duration = Duration::from_secs(4 * 3600);
+
+/// The release notes in `lang`: `notes` is a text, or JSON with de/en/fr.
+pub fn notes_in(notes: &str, lang: &str) -> String {
+    match serde_json::from_str::<serde_json::Value>(notes) {
+        Ok(v) if v.is_object() => [lang, "de", "en", "fr"]
+            .iter()
+            .find_map(|l| v.get(*l).and_then(|x| x.as_str()).filter(|s| !s.trim().is_empty()))
+            .unwrap_or("")
+            .to_string(),
+        _ => notes.trim().to_string(),
+    }
+}
+
+/// The note after an update, in `lang`.
+pub fn installed_note(version: &str, notes: &str, lang: &str) -> (String, String) {
+    let (title, what) = match lang {
+        "en" => (format!("Updated to {version}"), "What's new?"),
+        "fr" => (format!("Mise à jour {version} installée"), "Quoi de neuf ?"),
+        _ => (format!("Update auf {version} installiert"), "Was ist neu?"),
+    };
+    let body = notes_in(notes, lang);
+    let text = if body.is_empty() { title.clone() } else { format!("{what}\n\n{body}") };
+    (title, text)
+}
+
+/// Install now? Only with no game running (never mid-play).
+pub fn may_install(game_running: bool) -> bool {
+    !game_running
+}
+
+#[cfg(feature = "loyd-net")]
+pub fn start(app: tauri::AppHandle) {
+    use tauri::Manager;
+    let Some(state) = app.try_state::<crate::app::AppState>() else { return };
+    // An update just installed: say so once.
+    if let Some(pending) = state.settings.get(PENDING_KEY).filter(|p| !p.is_empty()) {
+        let v: serde_json::Value = serde_json::from_str(&pending).unwrap_or_default();
+        let version = v.get("version").and_then(|x| x.as_str()).unwrap_or("");
+        if version == app.package_info().version.to_string() {
+            let lang = state.settings.get("dpsMeter.language").unwrap_or_else(|| "de".into());
+            let (title, text) = installed_note(version, v.get("notes").and_then(|x| x.as_str()).unwrap_or(""), &lang);
+            crate::loyd::diag::line(&format!("update: {version} installed"));
+            std::thread::spawn(move || crate::loyd::tray::message(&title, &text));
+        }
+        state.settings.set(PENDING_KEY, "");
+    }
+    tauri::async_runtime::spawn(async move {
+        // A moment after the start, not in its way.
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        let mut last_check: Option<Instant> = None;
+        let mut now_seen = setting(&app, CHECK_NOW_KEY);
+        loop {
+            let asked = setting(&app, CHECK_NOW_KEY);
+            let pressed = asked != now_seen;
+            now_seen = asked;
+            let auto = setting(&app, AUTO_KEY).as_deref() != Some("false");
+            let due = last_check.is_none_or(|t| t.elapsed() >= CHECK_EVERY);
+            if pressed || (auto && due) {
+                last_check = Some(Instant::now());
+                check_and_install(&app).await;
+            }
+            tokio::time::sleep(Duration::from_secs(3)).await;
+        }
+    });
+}
+
+#[cfg(feature = "loyd-net")]
+fn setting(app: &tauri::AppHandle, key: &str) -> Option<String> {
+    use tauri::Manager;
+    app.try_state::<crate::app::AppState>()?.settings.get(key)
+}
+
+#[cfg(feature = "loyd-net")]
+fn status(app: &tauri::AppHandle, value: &str) {
+    use tauri::{Emitter, Manager};
+    if let Some(state) = app.try_state::<crate::app::AppState>() {
+        state.settings.set(STATUS_KEY, value);
+    }
+    let _ = app.emit("setting-changed", serde_json::json!({ "key": STATUS_KEY, "value": value }));
+}
+
+#[cfg(feature = "loyd-net")]
+async fn check_and_install(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    use tauri_plugin_updater::UpdaterExt;
+    // A test build may point elsewhere (a local server); releases use the
+    // address in tauri.conf.json.
+    let builder = app.updater_builder();
+    let builder = match std::env::var("LOYD_UPDATE_URL").ok().and_then(|u| u.parse().ok()) {
+        Some(url) => builder.endpoints(vec![url]).unwrap_or_else(|_| app.updater_builder()),
+        None => builder,
+    };
+    let update = match builder.build() {
+        Ok(updater) => updater.check().await,
+        Err(e) => Err(e),
+    };
+    let update = match update {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            status(app, "latest");
+            return;
+        }
+        Err(e) => {
+            // No internet, no server, no release yet: quietly later.
+            crate::loyd::diag::line(&format!("update check: {e}"));
+            status(app, "offline");
+            return;
+        }
+    };
+    let version = update.version.clone();
+    crate::loyd::diag::line(&format!("update: {version} found, downloading"));
+    status(app, &format!("found:{version}"));
+    let bytes = match update.download(|_, _| {}, || {}).await {
+        Ok(b) => b,
+        Err(e) => {
+            crate::loyd::diag::line(&format!("update download: {e}"));
+            status(app, "offline");
+            return;
+        }
+    };
+    // Never while a game runs: wait for none (checked every few seconds).
+    let mut told = false;
+    while !may_install(crate::loyd::games::any_running()) {
+        if !told {
+            crate::loyd::diag::line(&format!("update: {version} waits until no game runs"));
+            status(app, &format!("waiting:{version}"));
+            told = true;
+        }
+        tokio::time::sleep(Duration::from_secs(5)).await;
+    }
+    status(app, &format!("installing:{version}"));
+    if let Some(state) = app.try_state::<crate::app::AppState>() {
+        let pending = serde_json::json!({ "version": version, "notes": update.body.clone().unwrap_or_default() });
+        state.settings.set(PENDING_KEY, &pending.to_string());
+        let _ = state.settings.flush();
+    }
+    crate::loyd::diag::line(&format!("update: installing {version}"));
+    if let Err(e) = update.install(bytes) {
+        crate::loyd::diag::line(&format!("update install: {e}"));
+        status(app, "offline");
+    }
+}
+
+#[cfg(not(feature = "loyd-net"))]
+pub fn start(_app: tauri::AppHandle) {}
+
+/// Tauri's updater plugin (its address and key: tauri.conf.json).
+#[cfg(feature = "loyd-net")]
+pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry, tauri_plugin_updater::Config> {
+    tauri_plugin_updater::Builder::new().build()
+}
+
+#[cfg(not(feature = "loyd-net"))]
+pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("loyd-no-updater").build()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notes_in_each_language_and_never_while_playing() {
+        let n = r#"{"de":"Teilen ist immer da.","en":"Share is always there.","fr":"Partager est toujours là."}"#;
+        assert_eq!(notes_in(n, "fr"), "Partager est toujours là.");
+        assert_eq!(notes_in(n, "xx"), "Teilen ist immer da.", "German by default");
+        assert_eq!(notes_in("Nur Text", "en"), "Nur Text");
+        let (title, text) = installed_note("2.1.14", n, "de");
+        assert_eq!(title, "Update auf 2.1.14 installiert");
+        assert!(text.starts_with("Was ist neu?") && text.contains("Teilen"));
+        assert!(!may_install(true), "a game runs: wait");
+        assert!(may_install(false));
+    }
+}

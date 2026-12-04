@@ -4225,6 +4225,8 @@ pub fn run() {
             })
             .build())
         .plugin(tauri_plugin_process::init())
+        // loyd-overlay: our updater (loyd/update.rs; nothing without loyd-net).
+        .plugin(crate::loyd::update::plugin())
         // Plugin files, each plugin's own origin (crate::plugins::serve).
         .register_uri_scheme_protocol(crate::plugins::SCHEME, |ctx, request| {
             crate::plugins::serve(ctx.app_handle(), request.uri().path())
@@ -4474,8 +4476,9 @@ pub fn run() {
             }
             // loyd-overlay: your name and missed dummies when started after
             // the login (src/loyd/identity.rs); the Path of Exile 2 module
-            // (src/loyd/poe2).
-            crate::loyd::start(app.handle().clone(), app_data_dir.clone(), data_storage.clone(), npc_lookup.clone());
+            // (src/loyd/poe2). Started once AppState is managed (below): its
+            // windows and the updater read it.
+            let loyd_start = (app.handle().clone(), app_data_dir.clone(), data_storage.clone(), npc_lookup.clone());
             if let Some(ref data_dir) = found_data_dir
                 && let Ok(text) = std::fs::read_to_string(data_dir.join("abnormals.json"))
             {
@@ -4583,6 +4586,8 @@ pub fn run() {
             let capture_suspended = state.capture_suspended.clone();
 
             app.manage(state);
+            // loyd-overlay: our modules (see above).
+            crate::loyd::start(loyd_start.0, loyd_start.1, loyd_start.2, loyd_start.3);
             // Damage Numbers, when on, from the start.
             crate::damage_numbers::sync(&app.handle().clone());
             // Update packages earlier runs left in the temp folder.

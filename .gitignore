@@ -72,3 +72,16 @@ settings.properties
 
 # Never commit a signing key.
 *.pem
+
+# loyd-overlay: never in the repository (public under the GPL):
+# our build folder, update signing keys, packet/log captures, players' logs.
+/src-tauri/target-loyd/
+/src-tauri/src-tauri/
+*.key
+*.key.password
+.loyd-overlay-keys/
+mitschnitte/
+*.pcap
+*.pcapng
+Client*.txt
+loyd-diagnose.log*

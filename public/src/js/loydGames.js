@@ -41,6 +41,7 @@
   // Path of Exile 2 options: [setting, default on, label key, label].
   const POE2_OPTIONS = [
     ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"],
+    ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (never while a game runs)"],
   ];
   const buildOptions = () => {
     const box = document.querySelector(".loydGames");
@@ -89,7 +90,45 @@
     row.append(btn);
     box.append(row);
   };
-  const buildAll = () => { build(); buildOptions(); buildReset(); };
+  // "Jetzt nach Updates suchen" and what the last check came to
+  // (loyd/update.rs: loyd.updateCheckNow, loyd.updateStatus).
+  const buildUpdate = () => {
+    const box = document.querySelector(".loydGames");
+    if (!box || box.dataset.updateBuilt) return;
+    box.dataset.updateBuilt = "1";
+    const row = document.createElement("div");
+    row.className = "settingsRow";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "settingsAction";
+    btn.textContent = t("loyd.update.checkNow", "Check for updates now");
+    const note = document.createElement("span");
+    note.className = "settingsHint";
+    note.style.marginLeft = "10px";
+    const show = () => {
+      const v = String(window.javaBridge?.getSetting?.("loyd.updateStatus") || "");
+      const [kind, version] = v.split(":");
+      const texts = {
+        latest: t("loyd.update.latest", "You have the newest version."),
+        offline: t("loyd.update.offline", "No connection to the update server, trying again later."),
+        found: t("loyd.update.found", "Update {v} is being downloaded…"),
+        waiting: t("loyd.update.waiting", "Update {v} ready, installs once no game runs."),
+        installing: t("loyd.update.installing", "Update {v} is being installed…"),
+      };
+      note.textContent = (texts[kind] || "").replace("{v}", version || "");
+    };
+    btn.addEventListener("click", () => {
+      window.javaBridge?.setSetting?.("loyd.updateStatus", "");
+      window.javaBridge?.setSetting?.("loyd.updateCheckNow", String(Date.now()));
+      note.textContent = t("loyd.update.checking", "Checking…");
+    });
+    // The backend writes the status; shown once there is one ("Suche …" until then).
+    setInterval(() => { if (window.javaBridge?.getSetting?.("loyd.updateStatus")) show(); }, 2000);
+    show();
+    row.append(btn, note);
+    box.append(row);
+  };
+  const buildAll = () => { build(); buildOptions(); buildReset(); buildUpdate(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildAll);
   else buildAll();
 })();
