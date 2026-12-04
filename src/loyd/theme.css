@@ -181,9 +181,14 @@ html.settingsWindow[data-theme="loyd"][data-settings-theme="meter"] {
 .settingsPanel .loydSiteButton:hover { filter: brightness(1.12); }
 
 /* Settings: a wider section list, so German and French names fit
-   ("Meter-Einstellungen", "Nombres flottants" were cut off, TEST-2b). */
+   ("Meter-Einstellungen", "Nombres flottants" were cut off, TEST-2b;
+   "Spiele & Verbindung", TEST-7). */
 .settingsPanel {
-  --set-nav-w: 172px;
+  --set-nav-w: 196px;
+}
+/* In its own window the list is shown at 120 % (styles.css): wider still. */
+html.settingsWindow .settingsPanel {
+  --set-nav-w: 236px;
 }
 
 /* The entity id beside the character name: it changes with every login and

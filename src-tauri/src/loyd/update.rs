@@ -166,6 +166,8 @@ async fn check_and_install(app: &tauri::AppHandle) {
         state.settings.set(PENDING_KEY, &pending.to_string());
         let _ = state.settings.flush();
     }
+    // A safety copy of the player's data first (Dokumente\loyd.gg\Sicherung).
+    crate::loyd::backup::before_update();
     crate::loyd::diag::line(&format!("update: installing {version}"));
     if let Err(e) = update.install(bytes) {
         crate::loyd::diag::line(&format!("update install: {e}"));

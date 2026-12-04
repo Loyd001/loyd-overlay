@@ -170,6 +170,9 @@ impl Poe2 {
                 let who = self.run.character.as_deref().unwrap_or("");
                 json!({ "act": act, "done": ids.iter().filter(|id| self.progress.done(who, id)).count(), "total": ids.len() })
             }).collect::<Vec<_>>(),
+            // Where in the act you are (TEST-7: the bar was empty at the end
+            // of act 1 with nothing ticked).
+            "actPosition": self.act_position().map(|(act, share)| json!({ "act": act, "share": share })),
             "bestTimes": self.best_times_on(),
             "actDone": act_done,
             "actNow": self.act_now_json(now),
@@ -287,7 +290,12 @@ impl Poe2 {
             })).collect::<Vec<_>>(),
             "routeId": a.id,
             // The boss box: the bosses of this area's steps (bosses.json).
-            "bossBox": self.bosses.card_json(&a.steps.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), &lang),
+            // Also by the ids the steps had before (`frueher`): the route may
+            // get the game's real ids before bosses.json does, or after.
+            "bossBox": self.bosses.card_json(
+                &a.steps.iter().flat_map(|s| std::iter::once(s.id.as_str()).chain(s.earlier.iter().map(String::as_str))).collect::<Vec<_>>(),
+                &lang,
+            ),
         })
     }
 
@@ -415,6 +423,31 @@ impl Poe2 {
 
     /// The current act against the best: play time in it, the best act time,
     /// and how far ahead or behind at this point.
+    /// How far into its act the area you are in is, 0..1: its place in the
+    /// route's order of the act; an area the route doesn't know yet (a
+    /// placeholder id, a name in another language) by its level within the
+    /// act's levels. Never 1 (done is an act change or "Akt fertig").
+    pub fn act_position(&self) -> Option<(u32, f64)> {
+        let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref());
+        let act = if self.run.act > 0 { self.run.act } else { here.map(|a| a.act)? };
+        let areas: Vec<&route::Area> = self.route.areas.iter().filter(|a| a.act == act).collect();
+        if areas.is_empty() {
+            return None;
+        }
+        let share = if let Some(i) = here.filter(|a| a.act == act).and_then(|h| areas.iter().position(|a| a.id == h.id)) {
+            (i + 1) as f64 / areas.len() as f64
+        } else {
+            let levels: Vec<u32> = areas.iter().filter(|a| !a.town).filter_map(|a| a.level).collect();
+            let (lo, hi) = (*levels.iter().min()?, *levels.iter().max()?);
+            let lvl = self.run.area_level;
+            if lvl == 0 || hi <= lo {
+                return None;
+            }
+            (lvl.saturating_sub(lo) + 1) as f64 / (hi - lo + 1) as f64
+        };
+        Some((act, share.clamp(0.02, 0.95)))
+    }
+
     fn act_now_json(&self, now: i64) -> serde_json::Value {
         let partial = self.run.act_partial();
         if self.run.started_at.is_none() || self.run.act == 0 || (!self.best_times_on() && !partial) {
@@ -590,8 +623,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         s.set_route(r, src);
     }
     // The route from loyd.gg, in the background; the copy kept or built in
-    // serves meanwhile and when offline.
-    {
+    // serves meanwhile and when offline. `LOYD_NO_DOWNLOAD` set (tests in
+    // the real program, e.g. a test route with G1_15): the kept copy only.
+    if std::env::var_os("LOYD_NO_DOWNLOAD").is_none() {
         let (state, dir) = (state.clone(), dir.clone());
         std::thread::Builder::new().name("loyd-poe2-route".into()).spawn(move || {
             let fields = state.lock().fields.clone();
@@ -1224,6 +1258,61 @@ mod tests {
         let p = Poe2::for_test();
         let d = p.dir_path().to_string_lossy().to_lowercase();
         assert!(d.contains("loyd-poe2-test-") && !d.contains("gg.loyd.overlay"));
+    }
+
+    /// TEST-7 B2: a German game in Herrenhaus von Ogham (G1_15). Once the
+    /// route has the game's id, the area is found by it in any game
+    /// language, and the boss box shows, also while bosses.json still has
+    /// the step's old placeholder id (`frueher`).
+    #[test]
+    fn the_area_by_its_real_id_in_any_language_with_its_boss_box() {
+        let mut p = Poe2::for_test();
+        let json = r#"{ "version": 3, "acts": [ { "nr": 1, "areas": [
+          { "id": "G1_15", "idSicher": true, "name": { "en": "Ogham Manor" }, "level": 15, "frueher": ["x1_ogham_manor"],
+            "steps": [ { "id": "G1_15-s1", "type": "move", "text": { "de": "Durchs Herrenhaus" } },
+                       { "id": "G1_15-s2", "type": "boss", "aktBoss": true, "frueher": ["x1_ogham_manor-s2"], "text": { "de": "Graf Geonor besiegen" } } ] } ] } ] }"#;
+        p.route = route::Route::from_json(json, &p.fields).expect("test route");
+        p.bosses = bosses::Bosses::parse(bosses::BUILT_IN, &serde_json::from_str(bosses::BUILT_IN_FIELDS).unwrap(), bosses::SITES[1]).unwrap();
+        for name in ["Herrenhaus von Ogham", "Manoir d'Ogham", "Ogham Manor"] {
+            p.run.area_id = Some("G1_15".into());
+            p.run.area_name = Some(name.into());
+            let a = p.area_json();
+            assert_eq!(a["known"], true, "{name}");
+            assert_eq!(a["routeId"], "G1_15");
+            let box_ = a["bossBox"].as_array().expect("boss box");
+            assert_eq!(box_.len(), 1, "{name}: {box_:?}");
+            assert!(box_[0]["name"].as_str().unwrap().contains("Geonor"));
+        }
+    }
+
+    /// TEST-7 B4: at the end of act 1 with nothing ticked the bar was empty.
+    /// Where you are counts: the area's place in the act, or (not in the
+    /// route yet) its level within the act's levels.
+    #[test]
+    fn the_bar_follows_where_you_are() {
+        let mut p = Poe2::for_test();
+        let json = r#"{ "version": 3, "acts": [ { "nr": 1, "areas": [
+          { "id": "G1_1", "name": { "en": "The Riverbank" }, "level": 1 },
+          { "id": "G1_town", "town": true, "name": { "en": "Clearfell Encampment" } },
+          { "id": "x1_grelwood", "idSicher": false, "name": { "en": "The Grelwood" }, "level": 4 },
+          { "id": "x1_ogham_manor", "idSicher": false, "name": { "en": "Ogham Manor" }, "level": 15 } ] },
+          { "nr": 2, "areas": [ { "id": "G2_1", "name": { "en": "Vastiri Outskirts" }, "level": 16 } ] } ] }"#;
+        p.route = route::Route::from_json(json, &p.fields).unwrap();
+        p.run.act = 1;
+        p.run.area_id = Some("G1_15".into());
+        p.run.area_name = Some("Herrenhaus von Ogham".into());
+        p.run.area_level = 15;
+        let (act, share) = p.act_position().expect("by level");
+        assert_eq!(act, 1);
+        assert!(share >= 0.9 && share < 1.0, "the end of act 1, not done: {share}");
+        p.run.area_id = Some("G1_1".into());
+        p.run.area_name = None;
+        p.run.area_level = 1;
+        assert_eq!(p.act_position(), Some((1, 0.25)), "the first of four areas");
+        p.run.act = 0;
+        p.run.area_id = Some("G9_9".into());
+        p.run.area_level = 0;
+        assert_eq!(p.act_position(), None, "nothing known");
     }
 
     /// A kept place off every screen (a monitor gone): back home.

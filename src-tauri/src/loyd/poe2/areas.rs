@@ -200,7 +200,7 @@ pub fn export(c: &Collector, route: &Route, version: &str) -> Value {
 
 /// Documents\loyd.gg (where Windows has the Documents folder).
 pub fn export_dir() -> Option<PathBuf> {
-    documents().map(|d| d.join("loyd.gg"))
+    crate::loyd::documents_dir().map(|d| d.join("loyd.gg"))
 }
 
 pub const EXPORT_FILE: &str = "gebiete-gesammelt.json";
@@ -212,22 +212,6 @@ pub fn write_export(c: &Collector, route: &Route, version: &str) -> Result<PathB
     let text = serde_json::to_string_pretty(&export(c, route, version)).map_err(|e| e.to_string())?;
     crate::atomic_file::write(&path, text.as_bytes()).map_err(|e| e.to_string())?;
     Ok(path)
-}
-
-#[cfg(windows)]
-fn documents() -> Option<PathBuf> {
-    use windows::Win32::UI::Shell::{FOLDERID_Documents, KNOWN_FOLDER_FLAG, SHGetKnownFolderPath};
-    unsafe {
-        let p = SHGetKnownFolderPath(&FOLDERID_Documents, KNOWN_FOLDER_FLAG(0), None).ok()?;
-        let s = p.to_string().ok();
-        windows::Win32::System::Com::CoTaskMemFree(Some(p.0 as *const _));
-        s.map(PathBuf::from)
-    }
-}
-
-#[cfg(not(windows))]
-fn documents() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"))
 }
 
 #[cfg(test)]

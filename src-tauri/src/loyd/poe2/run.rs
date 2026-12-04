@@ -363,7 +363,10 @@ impl Best {
     pub fn done(&self, run: &Run, act: u32, last_act: u32) -> Option<ActDone> {
         let ms = run.valid_act_times().into_iter().find(|(a, _)| *a == act)?.1;
         let best_before = self.acts.get(&act).map(|b| b.ms);
-        let campaign_ms = (act == last_act).then(|| run.splits.iter().find(|s| s.act == act).map(|s| s.at)).flatten();
+        // The campaign's time only when every act was measured whole
+        // (TEST-7: a part measured must never look like a whole time).
+        let whole = run.measured_from <= 1 && run.valid_act_times().len() == run.splits.len();
+        let campaign_ms = (act == last_act && whole).then(|| run.splits.iter().find(|s| s.act == act).map(|s| s.at)).flatten();
         Some(ActDone {
             act,
             ms,
@@ -586,6 +589,10 @@ mod tests {
         assert!(!best.acts.contains_key(&1), "act 1 not measured whole (carried over from the old clock)");
         assert_eq!(best.acts[&2].ms, 30 * 60_000);
         assert!(best.splits.is_empty(), "a run's times at the act ends only from a whole run");
+        // TEST-7: the last act done in a run measured in part: its own time
+        // is whole, the campaign's is not (never large on the picture).
+        let d = best.done(&r, 2, 2).unwrap();
+        assert_eq!((d.ms, d.campaign_ms), (30 * 60_000, None));
     }
 
     /// TEST-4: a character already under way: the clock starts by itself

@@ -4349,6 +4349,10 @@ pub fn run() {
             // before anything below reads the files.
             #[cfg(feature = "online")]
             crate::backup::apply_pending(&app_data_dir);
+            // loyd-overlay: the player's data lost (an uninstall with the
+            // data, a broken file): back from Dokumente\loyd.gg\Sicherung,
+            // before anything below reads it.
+            crate::loyd::backup::at_start(&app_data_dir);
 
             // Dev builds quit when a `dev-quit` file appears in the data
             // folder (`npm run dev:stop`): run as administrator, the meter

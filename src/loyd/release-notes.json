@@ -14,5 +14,10 @@
     "de": "Boss-Kasten auf der PoE2-Karte: Schaden, was hilft, die wichtigsten Ausweich-Tipps und der ganze Guide auf loyd.gg. Bei angekündigten Boss-Angriffen kommt ein großer Ausweich-Hinweis. Das Teilen-Bild zeigt jetzt den Fortschritt über alle Akte.",
     "en": "Boss box on the PoE2 card: damage, what helps, the key dodge tips and the full guide on loyd.gg. When a boss announces an attack, a large dodge note appears. The share picture now shows your progress across all acts.",
     "fr": "Encadré boss sur la carte PoE2 : dégâts, ce qui aide, les conseils d’esquive essentiels et le guide complet sur loyd.gg. Quand un boss annonce une attaque, une grande alerte d’esquive apparaît. L’image à partager montre la progression sur tous les actes."
+  },
+  "2.1.16": {
+    "de": "Automatische Sicherung deiner Overlay-Daten in Dokumenteloyd.ggSicherung: Gehen sie verloren, holt das Overlay sie beim nächsten Start von selbst zurück. Das Teilen-Bild zeigt deinen Fortschritt im Akt statt unvollständiger Zeiten. Name und Klasse auf der PoE2-Karte wieder lesbar.",
+    "en": "Automatic backup of your overlay data in Documentsloyd.ggSicherung: if it is lost, the overlay brings it back at the next start. The share picture shows how far you are in the act instead of incomplete times. Name and class on the PoE2 card are readable again.",
+    "fr": "Sauvegarde automatique de tes données dans Documentsloyd.ggSicherung : si elles sont perdues, l’overlay les restaure au prochain démarrage. L’image à partager montre ta progression dans l’acte au lieu de temps incomplets. Nom et classe à nouveau lisibles sur la carte PoE2."
   }
 }

@@ -119,9 +119,11 @@ impl Bosses {
 
     /// The boss box for the card, in `lang`: the bosses of these step ids.
     pub fn card_json(&self, step_ids: &[&str], lang: &str) -> Vec<Value> {
+        let mut seen = std::collections::BTreeSet::new();
         step_ids
             .iter()
             .filter_map(|id| self.get(id))
+            .filter(|b| seen.insert(b.id.clone()))
             .map(|b| {
                 let dmg: Vec<String> = b.dmg.iter().map(|d| self.dmg_names.get(d).and_then(|t| t.get(lang)).unwrap_or(d).to_string()).collect();
                 let helps: Vec<String> = b.dmg.iter().filter_map(|d| self.resist_names.get(d).and_then(|t| t.get(lang)).map(str::to_string)).collect();

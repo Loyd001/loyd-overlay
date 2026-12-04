@@ -34,7 +34,7 @@ html, body { background: transparent; color: var(--ink); font: 14px/1.3 Inter, "
 body.overlay .drag { cursor: move; }
 .brand { font: 700 17px/1 "Cormorant Garamond", Georgia, serif; }
 .brand b { color: var(--accent); font-weight: 700; }
-.who { color: var(--mute); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: right; }
+.who { color: var(--mute); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 3px 0 0 28px; }
 .tools { display: none; gap: 3px; }
 body.overlay .tools { display: flex; }
 .tools button, .mini { border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px;
@@ -112,8 +112,7 @@ body.overlay .obs-hide { display: block; }
 <body>
 <div class="card">
   <div class="head">
-    <span class="drag" id="dragArea"><span class="logo"></span><span class="brand">loyd<b>.gg</b></span>
-    <span class="who" id="who"></span></span>
+    <span class="drag" id="dragArea"><span class="logo"></span><span class="brand">loyd<b>.gg</b></span></span>
     <span class="tools">
       <button class="hit" id="gear" type="button">⚙</button>
       <button class="hit" id="search" type="button">🔍</button>
@@ -122,6 +121,8 @@ body.overlay .obs-hide { display: block; }
       <button class="hit grip" id="grip" type="button" title="">⠿</button>
     </span>
   </div>
+  <!-- Name and class on a line of their own (TEST-7: cut off beside the buttons). -->
+  <div class="who" id="who" hidden></div>
   <div class="gloss obs-hide" id="gloss" hidden>
     <input class="hit" id="q" type="search" autocomplete="off" spellcheck="false">
     <ul id="hits"></ul>
@@ -155,21 +156,21 @@ body.overlay .obs-hide { display: block; }
 </div>
 <script>
 const T = {
-  de: { cardInvite: "Schaffst du’s schneller?", bossDmg: "Schaden", bossHelps: "hilft", bossGuide: "Ganzer Guide ↗", bossOptional: "optional", bossAct: "Akt-Boss", settings: "Einstellungen", cardProgress: "Fortschritt", cardDone: "erledigt", nothingMissed: "Nichts verpasst ✓", partial: "unvollständig – seit {time} gemessen", partialTip: "unvollständig gemessen, zählt nicht als Bestzeit", doneAct: "Akt {n} geschafft", doneCampaign: "Kampagne geschafft", faster: "{m} schneller als deine Bestzeit", slower: "{m} langsamer als deine Bestzeit", newBest: "Neue Bestzeit!", share: "Teilen", shared: "Bild gespeichert und kopiert", savedOnly: "Bild gespeichert (in Bilder\\\\loyd.gg)", shareFail: "Bild konnte nicht gespeichert werden", inAct: "in {act}", best: "Bestzeit", min: "Min", cardLevel: "Stufe", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Deutscher Name noch nicht im Spiel geprüft", countOf: "{done} von {total} erledigt", actBoss: "Akt-Boss", qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Die Uhr startet, sobald du spielst.",
+  de: { almostDone: "{act} · fast geschafft", ofActDone: "von {act} geschafft", cardInvite: "Schaffst du’s schneller?", bossDmg: "Schaden", bossHelps: "hilft", bossGuide: "Ganzer Guide ↗", bossOptional: "optional", bossAct: "Akt-Boss", settings: "Einstellungen", cardProgress: "Fortschritt", cardDone: "erledigt", nothingMissed: "Nichts verpasst ✓", partial: "unvollständig – seit {time} gemessen", partialTip: "unvollständig gemessen, zählt nicht als Bestzeit", doneAct: "Akt {n} geschafft", doneCampaign: "Kampagne geschafft", faster: "{m} schneller als deine Bestzeit", slower: "{m} langsamer als deine Bestzeit", newBest: "Neue Bestzeit!", share: "Teilen", shared: "Bild gespeichert und kopiert", savedOnly: "Bild gespeichert (in Bilder\\\\loyd.gg)", shareFail: "Bild konnte nicht gespeichert werden", inAct: "in {act}", best: "Bestzeit", min: "Min", cardLevel: "Stufe", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Deutscher Name noch nicht im Spiel geprüft", countOf: "{done} von {total} erledigt", actBoss: "Akt-Boss", qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Die Uhr startet, sobald du spielst.",
         noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", resetAgain: "Nochmal drücken zum Zurücksetzen",
         start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen",
         noSteps: "Für dieses Gebiet gibt es noch keine Schritte.", next: "Danach:", tips: "Worauf achten?",
         catchup: "Aufholen (alles davor abhaken)", areaLevel: "Gebietsstufe", move: "Verschieben",
         xpHigh: "Du bist {d} Stufen über dem Gebiet – weiter, sonst weniger Erfahrung.",
         xpLow: "Du bist {d} Stufen unter dem Gebiet – noch etwas farmen oder vorsichtig." },
-  en: { cardInvite: "Can you do it faster?", bossDmg: "Damage", bossHelps: "helps", bossGuide: "Full guide ↗", bossOptional: "optional", bossAct: "Act boss", settings: "Settings", cardProgress: "Progress", cardDone: "done", nothingMissed: "Nothing missed ✓", partial: "incomplete – measured since {time}", partialTip: "measured in part, not a best time", doneAct: "Act {n} done", doneCampaign: "Campaign done", faster: "{m} faster than your best", slower: "{m} slower than your best", newBest: "New best time!", share: "Share", shared: "Picture saved and copied", savedOnly: "Picture saved (in Pictures\\\\loyd.gg)", shareFail: "Picture could not be saved", inAct: "in {act}", best: "best", min: "min", cardLevel: "Level", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "German name not yet checked in the game", countOf: "{done} of {total} done", actBoss: "Act boss", qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "The clock starts as soon as you play.",
+  en: { almostDone: "{act} · almost done", ofActDone: "of {act} done", cardInvite: "Can you do it faster?", bossDmg: "Damage", bossHelps: "helps", bossGuide: "Full guide ↗", bossOptional: "optional", bossAct: "Act boss", settings: "Settings", cardProgress: "Progress", cardDone: "done", nothingMissed: "Nothing missed ✓", partial: "incomplete – measured since {time}", partialTip: "measured in part, not a best time", doneAct: "Act {n} done", doneCampaign: "Campaign done", faster: "{m} faster than your best", slower: "{m} slower than your best", newBest: "New best time!", share: "Share", shared: "Picture saved and copied", savedOnly: "Picture saved (in Pictures\\\\loyd.gg)", shareFail: "Picture could not be saved", inAct: "in {act}", best: "best", min: "min", cardLevel: "Level", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "German name not yet checked in the game", countOf: "{done} of {total} done", actBoss: "Act boss", qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "The clock starts as soon as you play.",
         noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", resetAgain: "Press again to reset",
         start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset",
         noSteps: "No steps for this area yet.", next: "Then:", tips: "Watch out for",
         catchup: "Catch up (tick everything before)", areaLevel: "Area level", move: "Move",
         xpHigh: "You are {d} levels above the area – move on, or you get less experience.",
         xpLow: "You are {d} levels below the area – farm a little or take care." },
-  fr: { cardInvite: "Tu fais mieux ?", bossDmg: "Dégâts", bossHelps: "utile", bossGuide: "Guide complet ↗", bossOptional: "facultatif", bossAct: "Boss d'acte", settings: "Paramètres", cardProgress: "Progression", cardDone: "faits", nothingMissed: "Rien raté ✓", partial: "incomplet – mesuré depuis {time}", partialTip: "mesuré en partie, pas un record", doneAct: "Acte {n} terminé", doneCampaign: "Campagne terminée", faster: "{m} plus rapide que ton record", slower: "{m} plus lent que ton record", newBest: "Nouveau record !", share: "Partager", shared: "Image enregistrée et copiée", savedOnly: "Image enregistrée (dans Images\\\\loyd.gg)", shareFail: "Impossible d'enregistrer l'image", inAct: "en {act}", best: "record", min: "min", cardLevel: "Niveau", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Nom allemand pas encore vérifié en jeu", countOf: "{done} sur {total} faits", actBoss: "Boss d'acte", qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Le chrono démarre dès que tu joues.",
+  fr: { almostDone: "{act} · presque fini", ofActDone: "de l'{act} fait", cardInvite: "Tu fais mieux ?", bossDmg: "Dégâts", bossHelps: "utile", bossGuide: "Guide complet ↗", bossOptional: "facultatif", bossAct: "Boss d'acte", settings: "Paramètres", cardProgress: "Progression", cardDone: "faits", nothingMissed: "Rien raté ✓", partial: "incomplet – mesuré depuis {time}", partialTip: "mesuré en partie, pas un record", doneAct: "Acte {n} terminé", doneCampaign: "Campagne terminée", faster: "{m} plus rapide que ton record", slower: "{m} plus lent que ton record", newBest: "Nouveau record !", share: "Partager", shared: "Image enregistrée et copiée", savedOnly: "Image enregistrée (dans Images\\\\loyd.gg)", shareFail: "Impossible d'enregistrer l'image", inAct: "en {act}", best: "record", min: "min", cardLevel: "Niveau", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Nom allemand pas encore vérifié en jeu", countOf: "{done} sur {total} faits", actBoss: "Boss d'acte", qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Le chrono démarre dès que tu joues.",
         noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", resetAgain: "Appuie encore pour remettre à zéro",
         start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro",
         noSteps: "Pas encore d'étapes pour cette zone.", next: "Ensuite :", tips: "Attention à",
@@ -290,6 +291,7 @@ function draw() {
   const run = s.run;
   const elapsed = s.running ? s.elapsed + (Date.now() - at) : s.elapsed;
   $("who").textContent = run.character ? `${run.character}${run.class ? " · " + run.class : ""}` : "";
+  $("who").hidden = !run.character;
   $("grip").title = t.move;
   $("gear").title = t.settings;
   if (overlay) drawNow(t);
@@ -363,16 +365,26 @@ function cardSpec(d, t) {
     return { title: l.title, big: l.time, sub: "", badge: l.cmp, gold: !!(d.newBest || d.campaignNewBest) };
   }
   const a = s.area, run = s.run, c = s.count;
+  const pos = s.actPosition, ticked = actShare(pos && pos.act);
+  const pct = pos ? Math.round(100 * Math.max(pos.share, ticked)) : null;
   const where = [run.act ? actName(run.act, t) : "", a && (a.name || a.id) || run.areaName || ""].filter(Boolean);
   return {
     title: where[0] || t.cardProgress,
     sub: where.slice(1).join(" · "),
-    // A time when there is one (large), the progress under it; else the progress large.
-    big: run.startedAt ? fmtLong(s.running ? s.elapsed + (Date.now() - at) : s.elapsed, t) : c && c.total ? `${c.done}/${c.total}` : (run.level ? `${t.cardLevel} ${run.level}` : ""),
-    bigNote: c && c.total ? (run.startedAt ? `${c.done}/${c.total} ${t.cardDone}` : t.cardDone) : "",
+    // Large only what is whole: a time running now is measured in part
+    // (TEST-7: "3 Min" read as "act 1 in 3 minutes"), so never a time here;
+    // how far into the act you are instead (times only on an act done).
+    big: pct != null ? `${pct} %` : c && c.total ? `${c.done}/${c.total}` : (run.level ? `${t.cardLevel} ${run.level}` : ""),
+    bigNote: pct != null ? (pct >= 80 ? t.almostDone : t.ofActDone).replace("{act}", actName(pos.act, t)) : c && c.total ? t.cardDone : "",
     badge: s.missedSoFar === 0 ? t.nothingMissed : "",
     gold: s.missedSoFar === 0,
   };
+}
+
+// Share of an act's counted steps that are ticked.
+function actShare(n) {
+  const p = n && (s.actProgress || []).find((x) => x.act === n);
+  return p && p.total ? Math.min(1, p.done / p.total) : 0;
 }
 
 async function shareCard(d, t) {
@@ -410,15 +422,16 @@ async function shareCard(d, t) {
     g.beginPath(); g.roundRect(540 - w / 2, by, w, 120, 60); g.fill(); g.stroke();
     g.fillStyle = best ? "#f0c869" : "#eef1ff"; g.fillText(l.cmp, 540, by + 82);
   }
-  // The acts as a bar: done ones full, the one you are in by its share
-  // of what is ticked.
+  // The acts as a bar: done ones full (and those before the one you are
+  // in), the one you are in by where you are in it or what is ticked,
+  // whichever is further (TEST-7: empty at the end of act 1, nothing ticked).
   const doneActs = new Set((s.run.splits || []).map((x) => x.act));
   if (d) doneActs.add(d.act);
+  const pos = s.actPosition, cur = (pos && pos.act) || s.run.act || 0;
   const share = (n) => {
-    if (doneActs.has(n)) return 1;
-    if (n !== s.run.act) return 0;
-    const p = (s.actProgress || []).find((x) => x.act === n);
-    return p && p.total ? Math.min(1, p.done / p.total) : 0.05;
+    if (cur > CRUEL || doneActs.has(n) || (cur && n < cur)) return 1;
+    if (n !== cur) return 0;
+    return Math.max(0.05, pos && pos.act === n ? pos.share : 0, actShare(n));
   };
   const gap = 14, bw = (900 - gap * (ACTS - 1)) / ACTS, bx = 90, byy = 1320;
   for (let n = 1; n <= ACTS; n++) {

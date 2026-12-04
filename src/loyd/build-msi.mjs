@@ -15,7 +15,8 @@
 //   its password in the same place + ".password". Without it the installers
 //   are built, but no update files.
 // LOYD_RELEASE_URL: where the installer will be downloaded from (latest.json);
-//   default the GitHub release of this version.
+//   default the GitHub release of this version (Loyd001/loyd-overlay, tag
+//   overlay-v<version>: not v<version>, A2Tools' tags and release workflows).
 // LOYD_BUILD_CONFIG: extra tauri config (JSON), e.g. a local update server
 //   for a test build. CARGO_TARGET_DIR is honoured.
 
@@ -76,7 +77,7 @@ const sig = join(nsisDir, setup + ".sig");
 if (existsSync(sig)) {
   const notesAll = JSON.parse(readFileSync("src/loyd/release-notes.json", "utf8"));
   const notes = notesAll[version] || {};
-  const base = process.env.LOYD_RELEASE_URL || `https://github.com/loyd-gg/loyd-overlay/releases/download/v${version}`;
+  const base = process.env.LOYD_RELEASE_URL || `https://github.com/Loyd001/loyd-overlay/releases/download/overlay-v${version}`;
   const latest = {
     version,
     notes: JSON.stringify(notes),
