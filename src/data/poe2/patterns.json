@@ -1,0 +1,29 @@
+{
+  "_comment": "loyd.gg Overlay, PoE2 module: what the game's Client.txt says, as templates. {name} etc. stand for any text up to what follows. A copy in %APPDATA%\\gg.loyd.overlay\\poe2-patterns.json replaces this file without a new build (read again when it changes). Line shapes from the player's own Client.txt (German, Dec 2024) and, for English, from the open-source tools ExileCompass and Exile-UI (patterns only, no code).",
+  "version": 1,
+  "area": "Generating level {level} area \"{area}\" with seed {seed}",
+  "scene": "[SCENE] Set Source [{name}]",
+  "acts": [
+    { "prefix": "C_G", "cruel": true },
+    { "prefix": "G", "cruel": false }
+  ],
+  "areaActs": {},
+  "start": { "area": "G1_1", "areaLevel": 1 },
+  "languages": {
+    "de": {
+      "levelUp": ": {name} ({class}) hat Stufe {level} erreicht.",
+      "death": ": {name} wurde getötet.",
+      "verified": "Client.txt des Spielers, Dez. 2024"
+    },
+    "en": {
+      "levelUp": ": {name} ({class}) is now level {level}",
+      "death": ": {name} has been slain.",
+      "verified": "level-up from ExileCompass; death unverified"
+    },
+    "fr": {
+      "levelUp": ": {name} ({class}) a atteint le niveau {level}.",
+      "death": ": {name} a été tué.",
+      "verified": "unverified"
+    }
+  }
+}

@@ -24,6 +24,8 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src/loyd/build-msi.mjs` | `npm run build:loyd`: Offline-Build + MSI-Name `loyd-overlay_<version>_x64.msi` |
 | `src/data/i18n/loyd/{de,en,fr}.json` | Eigene Texte und Überschreibungen einzelner A2Tools-Texte (Titel, Admin-Dialog, Npcap, Unterstützen, „Netzwerk“, frz. „Compteur“, Über) |
 | `src-tauri/src/loyd/mod.rs`, `identity.rs` | Eigenes Modul: unbenanntes „Du“ benennen, nur wenn eindeutig: gespeicherte Charaktere nach Server + Klasse gefiltert, dann eigene Werte (EStat) gegen die gespeicherten abgleichen; ohne klaren Treffer kein Name („Einmal Gebiet wechseln…“); nie eine ID speichern; Puppe mit verpasstem Erscheinen, die A2Tools an den HP erkennt, bekommt den Code der Trainingspuppe (Name + Puppen-Regeln). 5 Tests |
+| `src-tauri/src/loyd/poe2/` (`mod.rs`, `parser.rs`, `run.rs`, `tail.rs`, `server.rs`, `page.html`) | Spiel-Modul Path of Exile 2: liest nur `Client.txt`, Akt-Splits, Todeszähler (nur eigener Charakter), Stufe; OBS-Seite auf `http://127.0.0.1:18732/poe2`; Overlay-Fenster (ohne App-Rechte, Klicks gehen durch), sichtbar solange PoE2 läuft; Tastenkürzel Strg+Umschalt+F9–F12. 13 Tests + 1 Replay-Test mit echter Client.txt (nur lokal) |
+| `src/data/poe2/patterns.json` | Log-Muster als Vorlagen (DE belegt, EN/FR vorläufig); Kopie in `%APPDATA%\gg.loyd.overlay\poe2-patterns.json` überschreibt ohne neuen Build |
 | `PATCHES.md` | diese Liste |
 
 ## Geänderte A2Tools-Dateien
@@ -33,7 +35,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/tauri.conf.json` | 2026-12-04 | `productName` „loyd.gg Overlay“, `mainBinaryName` `loyd-overlay`, `identifier` `gg.loyd.overlay`, Fenstertitel, `bundle.publisher` „loyd.gg“; WiX `language` de-DE mit `localePath`, `bannerPath`, `dialogImagePath` | Eigener Name und App-ID; Installer deutsch im loyd.gg-Look |
 | `src-tauri/icons/*` (ohne android/ios) | 2026-12-04 | Neu erzeugt aus `src/loyd/icon-source.png` (`npx tauri icon`) | loyd.gg-Symbol statt A2Tools |
 | `src-tauri/wix/main.wxs` | 2026-12-04 | Npcap-Seite deutsch, ohne „Npcap installieren“-Haken (`A2T_INSTALL_NPCAP` = 0) | Offline-Build lädt Npcap nicht herunter |
-| `src-tauri/src/app.rs` | 2026-12-04 | `IDENTIFIER` = `gg.loyd.overlay`; Fenstertitel; `crate::loyd::start(…)` nach dem Laden der Charakterbögen | App-ID; Produktname; eigenes Modul |
+| `src-tauri/src/app.rs` | 2026-12-04 | `IDENTIFIER` = `gg.loyd.overlay`; Fenstertitel; `crate::loyd::start(app, app_data_dir, …)` nach dem Laden der Charakterbögen | App-ID; Produktname; eigene Module (Identität, PoE2) |
 | `src-tauri/src/lib.rs` | 2026-12-04 | `mod loyd;` | eigenes Modul einhängen |
 | `src-tauri/src/tray.rs` | 2026-12-04 | Tooltip | Produktname |
 | `src-tauri/src/npcap_setup.rs` | 2026-12-04 | Dialogtitel | Produktname |
@@ -41,7 +43,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/src/platform/win32/admin.rs` | 2026-12-04 | `wants_admin`: an, solange nicht ausdrücklich „false“ | Start als Admin aus Startmenü und Installer (TEST-2b, Punkt 11) |
 | `src-tauri/src/combat/data_storage.rs` | 2026-12-04 | Puppen-Regel (DoT-Ticks nach dem letzten direkten Treffer zählen nicht, Kampfzeit endet dort) auch für Ziele, deren Erscheinen der Meter verpasst hat (kein NPC-Code, kein Boss, kein Spieler) und nur für Spieler, die das Ziel schon direkt getroffen haben (reine DoT-Schäden zählen weiter); 1 neuer Test, 1 Test angepasst | TEST-2: 290,5k statt 304,2k DPS, weil die Puppe ohne Spawn nicht erkannt wurde. **PR-Kandidat** |
 | `src-tauri/src/combat/dps_calculator.rs` | 2026-12-04 | Test `hover_omits_timelines…`: Ziele als gesehene Gegner registriert | folgt aus der Regel oben |
-| `index.html` | 2026-12-04 | `<title>`; lädt `src/loyd/theme.css` und `loydLinks.js`; Knopf „loyd.gg“ statt „A2Tools.app“; Bereich „Über“ (Herkunft A2Tools, GPL-3.0) | Produktname, Theme, Herkunft |
+| `index.html` | 2026-12-04 | `<title>`; lädt `src/loyd/theme.css` und `loydLinks.js`; Knopf „loyd.gg“ statt „A2Tools.app“; Bereich „Über“ (Herkunft A2Tools, GPL-3.0; PoE2: OBS-Adresse, Tastenkürzel, GGG-Hinweis, Quellen der Log-Muster) | Produktname, Theme, Herkunft |
 | `README.md` | 2026-12-04 | Kopf mit Name „loyd.gg Overlay“ und Herkunftshinweis; Original-Text darunter unverändert | Herkunft nennen |
 | `package.json` | 2026-12-04 | `dev:stop` mit neuer App-ID; Skript `build:loyd` | App-ID; Installer-Name |
 | `public/src/js/core.js` | 2026-12-04 | Theme „loyd“ Standard und oben; Standardschrift Inter; Sprachliste DE/EN/FR; Discord → discord.gg/loyd; Unterstützen → twitch.tv/loyd; Versionslink → „Über“; Titelzeile beim Sprachwechsel neu zeichnen (TRAIN/„Identifiziere dich“); Admin-Haken Standard an; vom Backend vergebenen Namen als eigenen übernehmen, solange das Spiel keinen nennt | loyd.gg-Design und -Links; Fehler TEST-2 Punkt 5 |

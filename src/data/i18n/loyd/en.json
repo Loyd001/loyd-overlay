@@ -20,7 +20,11 @@
     "about": "About",
     "aboutText": "loyd.gg Overlay: the damage meter and tools for AION 2 from loyd.gg.",
     "notAffiliated": "Not published or endorsed by NCSOFT or A2Tools.",
-    "licenseLink": "Read GPL-3.0"
+    "licenseLink": "Read GPL-3.0",
+    "poe2Title": "Path of Exile 2",
+    "poe2Text": "Campaign splits and a death counter from the game’s log (Client.txt, read only). OBS browser source: http://127.0.0.1:18732/poe2 · Hotkeys: Ctrl+Shift+F9 start/pause, F10 split, F11 reset, F12 window on/off.",
+    "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
+    "poe2Sources": "Log line shapes learned from the open-source tools ExileCompass and Exile-UI (line shapes only, no code)."
   },
   "target": {
     "identifying": "Change zone once…"

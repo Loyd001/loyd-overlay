@@ -21,7 +21,11 @@
     "about": "À propos",
     "aboutText": "loyd.gg Overlay : compteur de dégâts et outils pour AION 2 par loyd.gg.",
     "notAffiliated": "Ni publié ni soutenu par NCSOFT ou A2Tools.",
-    "licenseLink": "Lire la GPL-3.0"
+    "licenseLink": "Lire la GPL-3.0",
+    "poe2Title": "Path of Exile 2",
+    "poe2Text": "Temps par acte et compteur de morts depuis le journal du jeu (Client.txt, lecture seule). Source navigateur OBS : http://127.0.0.1:18732/poe2 · Raccourcis : Ctrl+Maj+F9 départ/pause, F10 temps intermédiaire, F11 remise à zéro, F12 fenêtre.",
+    "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
+    "poe2Sources": "Format des lignes appris des outils libres ExileCompass et Exile-UI (formes des lignes uniquement, aucun code)."
   },
   "target": {
     "identifying": "Change de zone une fois…"

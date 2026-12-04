@@ -1,0 +1,98 @@
+//! The run as a page for OBS (a browser source) and for the overlay window:
+//! `http://127.0.0.1:18732/poe2`. Only on this PC (127.0.0.1), read only,
+//! a few small requests a second.
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::Arc;
+use std::time::Duration;
+
+use parking_lot::Mutex;
+
+use super::Poe2;
+
+/// The port asked for first; the next few are tried when it is taken.
+pub const PORT: u16 = 18732;
+
+const PAGE: &str = include_str!("page.html");
+const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
+const FONT: &[u8] = include_bytes!("../../../../src/loyd/fonts/CormorantGaramond-var-latin.woff2");
+
+/// Listen and serve on a thread of its own. The port it got, if any.
+pub fn start(state: Arc<Mutex<Poe2>>) -> Option<u16> {
+    let (listener, port) = (PORT..PORT + 5).find_map(|p| TcpListener::bind(("127.0.0.1", p)).ok().map(|l| (l, p)))?;
+    std::thread::Builder::new()
+        .name("loyd-poe2-http".into())
+        .spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let state = state.clone();
+                std::thread::spawn(move || {
+                    let _ = serve(stream, &state);
+                });
+            }
+        })
+        .ok()?;
+    tracing::info!("loyd poe2: OBS source on http://127.0.0.1:{port}/poe2");
+    Some(port)
+}
+
+fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    let mut request = String::new();
+    BufReader::new(&stream).read_line(&mut request)?;
+    let mut parts = request.split_whitespace();
+    let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
+    let path = target.split('?').next().unwrap_or("/");
+    if method != "GET" {
+        return respond(&mut stream, "405 Method Not Allowed", "text/plain", b"GET only");
+    }
+    match path {
+        "/poe2" | "/poe2/" => respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()),
+        "/poe2/state" => {
+            let json = state.lock().state_json(crate::clock::now_ms()).to_string();
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
+        "/poe2/logo.png" => respond(&mut stream, "200 OK", "image/png", LOGO),
+        "/poe2/font.woff2" => respond(&mut stream, "200 OK", "font/woff2", FONT),
+        _ => respond(&mut stream, "404 Not Found", "text/plain", b"not found"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Read;
+
+    fn get(port: u16, path: &str) -> String {
+        let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(s, "GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn serves_the_page_and_the_state_on_localhost() {
+        let state = Arc::new(Mutex::new(super::super::Poe2::for_test()));
+        state.lock().run.deaths = 3;
+        let port = start(state).expect("a free port");
+        let page = get(port, "/poe2");
+        assert!(page.starts_with("HTTP/1.1 200") && page.contains("loyd<b>.gg</b>"));
+        let st = get(port, "/poe2/state");
+        assert!(st.contains("\"deaths\":3"), "{st}");
+        assert!(get(port, "/elsewhere").starts_with("HTTP/1.1 404"));
+    }
+}
+
+fn respond(stream: &mut TcpStream, status: &str, kind: &str, body: &[u8]) -> std::io::Result<()> {
+    write!(
+        stream,
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        body.len()
+    )?;
+    stream.write_all(body)?;
+    stream.flush()
+}

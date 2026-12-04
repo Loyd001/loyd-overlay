@@ -1,0 +1,281 @@
+//! Path of Exile 2's `Client.txt`, a line at a time: the area generated (its
+//! id says the act), the area's name, a level up, a death. Read only; the
+//! game is never touched.
+//!
+//! What the lines look like is data (`src/data/poe2/patterns.json`), as
+//! templates: `: {name} ({class}) hat Stufe {level} erreicht.` A `{hole}`
+//! stands for any text up to the literal after it, so a template can be fixed
+//! on launch day without a new build.
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::collections::{BTreeMap, HashMap};
+
+use serde::Deserialize;
+
+/// The patterns file shipped with the app.
+pub const DEFAULT_PATTERNS: &str = include_str!("../../../../src/data/poe2/patterns.json");
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Patterns {
+    pub area: String,
+    pub scene: String,
+    pub acts: Vec<ActRule>,
+    #[serde(default)]
+    pub area_acts: BTreeMap<String, u32>,
+    pub start: StartRule,
+    /// By game language: `de` first, then the others.
+    pub languages: BTreeMap<String, LanguagePatterns>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ActRule {
+    pub prefix: String,
+    #[serde(default)]
+    pub cruel: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartRule {
+    pub area: String,
+    pub area_level: u32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LanguagePatterns {
+    pub level_up: String,
+    pub death: String,
+}
+
+impl Patterns {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        serde_json::from_str(text).map_err(|e| e.to_string())
+    }
+
+    pub fn default_set() -> Self {
+        Self::parse(DEFAULT_PATTERNS).expect("the shipped patterns parse")
+    }
+
+    /// Languages in the order they are tried: German first (the streamer's
+    /// game language), then English, then the rest.
+    fn languages(&self) -> Vec<&LanguagePatterns> {
+        let mut keys: Vec<&String> = self.languages.keys().collect();
+        let rank = |k: &str| match k {
+            "de" => 0,
+            "en" => 1,
+            _ => 2,
+        };
+        keys.sort_by_key(|k| (rank(k), (*k).clone()));
+        keys.into_iter().filter_map(|k| self.languages.get(k)).collect()
+    }
+
+    /// The act an area id belongs to (`G3_town` → 3), with whether it is the
+    /// cruel difficulty; None for areas of no act (hideouts, maps).
+    pub fn act_of(&self, area: &str) -> Option<(u32, bool)> {
+        if let Some(&act) = self.area_acts.get(area) {
+            return Some((act, false));
+        }
+        for rule in &self.acts {
+            let Some(rest) = area.strip_prefix(&rule.prefix) else { continue };
+            let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if !digits.is_empty() && rest[digits.len()..].starts_with('_') {
+                if let Ok(n) = digits.parse() {
+                    return Some((n, rule.cruel));
+                }
+            }
+        }
+        None
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Event {
+    /// An area was generated: the player is entering it.
+    Area { id: String, level: u32 },
+    /// The area's name as the game shows it (newer clients only).
+    AreaName(String),
+    LevelUp { name: String, class: String, level: u32 },
+    Death { name: String },
+}
+
+/// Match `text` against a template, whole. Holes are `{name}`.
+pub fn match_template(template: &str, text: &str) -> Option<HashMap<String, String>> {
+    enum Token<'a> {
+        Lit(&'a str),
+        Hole(&'a str),
+    }
+    let mut tokens = Vec::new();
+    let mut rest = template;
+    while !rest.is_empty() {
+        match rest.find('{') {
+            Some(0) => {
+                let end = rest.find('}')?;
+                tokens.push(Token::Hole(&rest[1..end]));
+                rest = &rest[end + 1..];
+            }
+            Some(at) => {
+                tokens.push(Token::Lit(&rest[..at]));
+                rest = &rest[at..];
+            }
+            None => {
+                tokens.push(Token::Lit(rest));
+                rest = "";
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    let mut pos = 0;
+    for (i, token) in tokens.iter().enumerate() {
+        match token {
+            Token::Lit(lit) => {
+                if !text[pos..].starts_with(lit) {
+                    return None;
+                }
+                pos += lit.len();
+            }
+            Token::Hole(name) => {
+                let end = match tokens.get(i + 1) {
+                    Some(Token::Lit(next)) => pos + text[pos..].find(next)?,
+                    _ => text.len(),
+                };
+                if end == pos {
+                    return None;
+                }
+                out.insert((*name).to_string(), text[pos..end].to_string());
+                pos = end;
+            }
+        }
+    }
+    (pos == text.len()).then_some(out)
+}
+
+/// The message of a log line: what follows its `[LEVEL Client N] ` tag.
+/// `2024/12/07 01:07:57 547059953 3ef2336d [INFO Client 28932] : Name …`
+pub fn message(line: &str) -> Option<&str> {
+    let line = line.trim_end_matches(['\r', '\n']);
+    let open = line.find(" [")?;
+    let close = open + line[open..].find("] ")?;
+    Some(&line[close + 2..])
+}
+
+/// A chat line (global `#`, trade `$`, party `%`, guild `&`, whisper `@`):
+/// never read further, whatever it says.
+fn is_chat(message: &str) -> bool {
+    message.starts_with(['#', '$', '%', '&', '@'])
+}
+
+pub fn parse_line(patterns: &Patterns, line: &str) -> Option<Event> {
+    let msg = message(line)?;
+    if is_chat(msg) {
+        return None;
+    }
+    if let Some(m) = match_template(&patterns.area, msg) {
+        return Some(Event::Area { id: m.get("area")?.clone(), level: m.get("level")?.parse().ok()? });
+    }
+    if let Some(m) = match_template(&patterns.scene, msg) {
+        let name = m.get("name")?.trim().to_string();
+        // "(null)" and the like come between areas.
+        if name.is_empty() || name.starts_with('(') {
+            return None;
+        }
+        return Some(Event::AreaName(name));
+    }
+    if !msg.starts_with(": ") {
+        return None;
+    }
+    for lang in patterns.languages() {
+        if let Some(m) = match_template(&lang.level_up, msg) {
+            let name = m.get("name")?.trim().to_string();
+            // A chat sender is "Name: text": no colon in a character name.
+            if name.contains(':') || name.contains(' ') {
+                continue;
+            }
+            return Some(Event::LevelUp { name, class: m.get("class")?.trim().to_string(), level: m.get("level")?.trim().parse().ok()? });
+        }
+        if let Some(m) = match_template(&lang.death, msg) {
+            let name = m.get("name")?.trim().to_string();
+            if name.contains(':') || name.contains(' ') {
+                continue;
+            }
+            return Some(Event::Death { name });
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn p() -> Patterns {
+        Patterns::default_set()
+    }
+
+    #[test]
+    fn templates_match_whole_lines_only() {
+        let m = match_template(": {name} wurde getötet.", ": Testheld wurde getötet.").unwrap();
+        assert_eq!(m["name"], "Testheld");
+        assert!(match_template(": {name} wurde getötet.", ": Testheld wurde getötet. Nochmal").is_none());
+        assert!(match_template(": {name} wurde getötet.", "Testheld wurde getötet.").is_none());
+    }
+
+    #[test]
+    fn german_lines_from_a_real_client_txt() {
+        let p = p();
+        assert_eq!(
+            parse_line(&p, "2024/12/07 01:03:21 546784187 2caa1679 [DEBUG Client 28932] Generating level 1 area \"G1_1\" with seed 2886019490"),
+            Some(Event::Area { id: "G1_1".into(), level: 1 })
+        );
+        assert_eq!(
+            parse_line(&p, "2024/12/07 02:13:28 550990515 3ef2336d [INFO Client 28932] : Testheld (Hexe) hat Stufe 3 erreicht."),
+            Some(Event::LevelUp { name: "Testheld".into(), class: "Hexe".into(), level: 3 })
+        );
+        assert_eq!(
+            parse_line(&p, "2024/12/07 01:47:47 549450203 3ef2336d [INFO Client 28932] : Testheld wurde getötet."),
+            Some(Event::Death { name: "Testheld".into() })
+        );
+        // Not a level up: the chat rule mentions "Stufe 2 erreicht".
+        assert_eq!(
+            parse_line(&p, "2024/12/07 01:03:45 546807468 3ef2336d [INFO Client 28932] : Du kannst erst Nachrichten im Global-Chat versenden, wenn du Stufe 2 erreicht hast."),
+            None
+        );
+        // Another player entering is no area change of ours.
+        assert_eq!(parse_line(&p, "2024/12/07 02:33:17 552180265 3ef2336d [INFO Client 28932] : Halat hat das Gebiet betreten."), None);
+    }
+
+    #[test]
+    fn chat_is_never_read() {
+        let p = p();
+        assert_eq!(parse_line(&p, "2024/12/07 02:00:00 1 2 [INFO Client 1] #Spieler: Testheld wurde getötet."), None);
+        assert_eq!(parse_line(&p, "2024/12/07 02:00:00 1 2 [INFO Client 1] @Von Spieler: : X (Hexe) hat Stufe 9 erreicht."), None);
+    }
+
+    #[test]
+    fn english_lines_and_newer_area_names() {
+        let p = p();
+        assert_eq!(
+            parse_line(&p, "2026/12/11 20:00:00 1 2 [INFO Client 1] : Testhero (Shadow) is now level 12"),
+            Some(Event::LevelUp { name: "Testhero".into(), class: "Shadow".into(), level: 12 })
+        );
+        assert_eq!(
+            parse_line(&p, "2026/12/11 20:00:00 1 2 [DEBUG Client 1] [SCENE] Set Source [Clearfell]"),
+            Some(Event::AreaName("Clearfell".into()))
+        );
+        assert_eq!(parse_line(&p, "2026/12/11 20:00:00 1 2 [DEBUG Client 1] [SCENE] Set Source [(null)]"), None);
+    }
+
+    #[test]
+    fn acts_from_area_ids() {
+        let p = p();
+        assert_eq!(p.act_of("G1_1"), Some((1, false)));
+        assert_eq!(p.act_of("G1_town"), Some((1, false)));
+        assert_eq!(p.act_of("G6_12"), Some((6, false)));
+        assert_eq!(p.act_of("C_G2_9_2_"), Some((2, true)));
+        assert_eq!(p.act_of("HideoutFelled"), None);
+        assert_eq!(p.act_of("Gx_1"), None);
+    }
+}

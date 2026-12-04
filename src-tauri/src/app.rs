@@ -4448,8 +4448,9 @@ pub fn run() {
                     .ok();
             }
             // loyd-overlay: your name and missed dummies when started after
-            // the login (src/loyd/identity.rs).
-            crate::loyd::start(data_storage.clone(), npc_lookup.clone());
+            // the login (src/loyd/identity.rs); the Path of Exile 2 module
+            // (src/loyd/poe2).
+            crate::loyd::start(app.handle().clone(), app_data_dir.clone(), data_storage.clone(), npc_lookup.clone());
             if let Some(ref data_dir) = found_data_dir
                 && let Ok(text) = std::fs::read_to_string(data_dir.join("abnormals.json"))
             {
