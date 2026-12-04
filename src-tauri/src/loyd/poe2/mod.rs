@@ -21,6 +21,7 @@
 
 pub mod keys;
 pub mod parser;
+pub mod route;
 pub mod run;
 pub mod server;
 pub mod tail;
@@ -39,6 +40,8 @@ use run::{Best, Run};
 /// who and where you are.
 const HISTORY_BYTES: u64 = 4 * 1024 * 1024;
 const WINDOW_LABEL: &str = "loyd-poe2";
+/// The overlay window's size at scale 1, logical pixels.
+const WINDOW_SIZE: (f64, f64) = (316.0, 520.0);
 
 pub struct Poe2 {
     pub run: Run,
@@ -50,8 +53,18 @@ pub struct Poe2 {
     pub window_hidden: bool,
     pub port: Option<u16>,
     pub reset_guard: keys::ResetGuard,
-    /// The overlay page's buttons, in its window's pixels.
-    pub buttons: Option<(i32, i32, i32, i32)>,
+    /// The overlay page's clickable places, in its window's pixels.
+    pub buttons: Vec<(i32, i32, i32, i32)>,
+    pub route: route::Route,
+    /// "loyd.gg" or "built-in".
+    pub route_source: &'static str,
+    pub fields: route::Fields,
+    pub progress: route::Progress,
+    /// The overlay's size, 0.7–1.6 (buttons on the card).
+    pub scale: f64,
+    /// Window moves the page asks for (drag, resize); set by `start`, so
+    /// the window code stays out of what does not need it (tests).
+    pub window_op: Option<Box<dyn Fn(WindowOp) + Send + Sync>>,
     dir: PathBuf,
     dirty: bool,
 }
@@ -68,10 +81,20 @@ impl Poe2 {
             window_hidden: false,
             port: None,
             reset_guard: keys::ResetGuard::default(),
-            buttons: None,
+            buttons: Vec::new(),
+            route: route::Route::default(),
+            route_source: "built-in",
+            fields: route::Fields::load(&std::env::temp_dir()),
+            progress: route::Progress::default(),
+            scale: 1.0,
+            window_op: None,
             dir: std::env::temp_dir(),
             dirty: false,
         }
+    }
+
+    pub fn dir_path(&self) -> &Path {
+        &self.dir
     }
 
     fn file(&self, name: &str) -> PathBuf {
@@ -89,8 +112,61 @@ impl Poe2 {
             "logFound": self.log_path.is_some(),
             "gameRunning": self.game_running,
             "resetArmed": self.reset_guard.armed(now),
+            "area": self.area_json(),
+            "route": { "version": self.route.version, "source": self.route_source, "areas": self.route.areas.len() },
+            "scale": self.scale,
             "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
         })
+    }
+
+    /// The current area as the route has it: name, steps (ticked or not),
+    /// rewards, where next, boss tips; in the app's language.
+    fn area_json(&self) -> serde_json::Value {
+        let lang = language(&self.dir);
+        let Some(id) = self.run.area_id.as_deref() else { return serde_json::Value::Null };
+        let who = self.run.character.as_deref().unwrap_or("");
+        let Some(a) = self.route.area(id) else {
+            return json!({ "id": id, "name": self.run.area_name, "known": false, "level": self.run.area_level });
+        };
+        let steps: Vec<_> = a.steps.iter().map(|s| json!({
+            "id": s.id,
+            "text": s.text.get(&lang),
+            "done": self.progress.done(who, &s.id),
+            "optional": s.optional,
+            "reward": s.reward.as_ref().map(|r| json!({ "kind": r.kind, "permanent": r.permanent, "text": r.text.get(&lang) })),
+        })).collect();
+        json!({
+            "id": id,
+            "known": true,
+            "name": a.name.get(&lang).map(str::to_string).or(self.run.area_name.clone()),
+            "act": a.act,
+            "level": a.level.unwrap_or(self.run.area_level),
+            "boss": a.boss,
+            "steps": steps,
+            "next": a.next.get(&lang),
+            "bossTips": a.boss_tips.iter().filter_map(|t| t.get(&lang)).collect::<Vec<_>>(),
+        })
+    }
+
+    /// Tick or untick a step for the current character.
+    pub fn check(&mut self, step: &str, on: bool) {
+        let who = self.run.character.clone().unwrap_or_default();
+        self.progress.set(&who, step, on);
+        self.save_progress();
+    }
+
+    /// Started mid-campaign: everything before the current area done.
+    pub fn catch_up(&mut self) -> usize {
+        let (Some(who), Some(area)) = (self.run.character.clone(), self.run.area_id.clone()) else { return 0 };
+        let n = self.progress.catch_up(&who, &self.route, &area);
+        self.save_progress();
+        n
+    }
+
+    fn save_progress(&self) {
+        if let Ok(text) = serde_json::to_string_pretty(&self.progress) {
+            let _ = crate::atomic_file::write(&self.file("poe2-progress.json"), text.as_bytes());
+        }
     }
 
     fn save(&mut self) {
@@ -171,14 +247,49 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         window_hidden: false,
         port: None,
         reset_guard: keys::ResetGuard::default(),
-        buttons: None,
+        buttons: Vec::new(),
+        route: route::Route::default(),
+        route_source: "built-in",
+        fields: route::Fields::load(&dir),
+        progress: read_json(&dir.join("poe2-progress.json")),
+        scale: read_json::<Option<f64>>(&dir.join("poe2-scale.json")).unwrap_or(1.0).clamp(0.7, 1.6),
+        window_op: Some(Box::new({
+            let app = app.clone();
+            move |op| window_op(&app, op)
+        })),
         dir: dir.clone(),
         dirty: false,
     }));
+    {
+        let mut s = state.lock();
+        let (r, src) = route::Route::load(&dir, &s.fields);
+        s.route = r;
+        s.route_source = src;
+    }
+    // The route from loyd.gg, in the background; the copy kept or built in
+    // serves meanwhile and when offline.
+    {
+        let (state, dir) = (state.clone(), dir.clone());
+        std::thread::Builder::new().name("loyd-poe2-route".into()).spawn(move || {
+            let fields = state.lock().fields.clone();
+            match route::download(&dir, &fields) {
+                Ok(true) => {
+                    let (r, src) = route::Route::load(&dir, &fields);
+                    let mut s = state.lock();
+                    s.route = r;
+                    s.route_source = src;
+                    crate::loyd::diag::line(&format!("poe2 route from loyd.gg: version {}, {} areas", s.route.version, s.route.areas.len()));
+                }
+                Ok(false) => crate::loyd::diag::line("poe2 route: loyd.gg copy unchanged"),
+                Err(e) => crate::loyd::diag::line(&format!("poe2 route not loaded from loyd.gg ({e}); using the {} one", state.lock().route_source)),
+            }
+        }).ok();
+    }
     let port = server::start(state.clone());
     state.lock().port = port;
     if let Some(port) = port {
-        create_window(&app, port);
+        let scale = state.lock().scale;
+        create_window(&app, port, &dir, scale);
     }
     let labels = keys::labels(&dir);
     hotkeys(&app, state.clone(), &labels);
@@ -192,6 +303,25 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         .ok();
 }
 
+/// What the page can ask of its window.
+pub enum WindowOp {
+    Drag,
+    Scale(f64),
+}
+
+fn window_op(app: &tauri::AppHandle, op: WindowOp) {
+    use tauri::Manager;
+    let Some(w) = app.get_webview_window(WINDOW_LABEL) else { return };
+    match op {
+        WindowOp::Drag => {
+            let _ = w.start_dragging();
+        }
+        WindowOp::Scale(scale) => {
+            let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale));
+        }
+    }
+}
+
 /// Clicks pass through the overlay to the game, except on its buttons: while
 /// the pointer is over them the window takes clicks.
 #[cfg(windows)]
@@ -200,16 +330,29 @@ fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
     use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
     let mut taking = false;
+    let mut last_place: Option<(i32, i32)> = None;
     loop {
         std::thread::sleep(Duration::from_millis(60));
         let Some(w) = app.get_webview_window(WINDOW_LABEL) else { continue };
-        let rect = state.lock().buttons;
+        let rects = state.lock().buttons.clone();
         let mut over = false;
-        if let (Some((x, y, bw, bh)), true, Ok(pos)) = (rect, w.is_visible().unwrap_or(false), w.inner_position()) {
+        if let (true, Ok(pos)) = (w.is_visible().unwrap_or(false), w.inner_position()) {
             let mut p = POINT::default();
             if unsafe { GetCursorPos(&mut p) }.is_ok() {
                 let (cx, cy) = (p.x - pos.x, p.y - pos.y);
-                over = cx >= x && cx < x + bw && cy >= y && cy < y + bh;
+                over = rects.iter().any(|&(x, y, bw, bh)| cx >= x && cx < x + bw && cy >= y && cy < y + bh);
+            }
+            // Where it was moved to, kept for the next start.
+            if !over {
+                if let Ok(outer) = w.outer_position() {
+                    let place = (outer.x, outer.y);
+                    if last_place != Some(place) {
+                        if last_place.is_some() {
+                            let _ = crate::atomic_file::write(&state.lock().dir_path().join("poe2-window.json"), format!("[{},{}]", place.0, place.1).as_bytes());
+                        }
+                        last_place = Some(place);
+                    }
+                }
             }
         }
         if over != taking {
@@ -323,12 +466,12 @@ fn game_running() -> bool {
 /// The overlay window: the page, see-through, on top, clicks pass through to
 /// the game. Hidden until the game runs. No rights in the app (its label is
 /// in no capability), it only shows the page.
-fn create_window(app: &tauri::AppHandle, port: u16) {
+fn create_window(app: &tauri::AppHandle, port: u16, dir: &Path, scale: f64) {
+    let place: Option<(i32, i32)> = read_json::<Option<(i32, i32)>>(&dir.join("poe2-window.json"));
     let Ok(url) = format!("http://127.0.0.1:{port}/poe2?view=overlay").parse() else { return };
     let built = tauri::WebviewWindowBuilder::new(app, WINDOW_LABEL, tauri::WebviewUrl::External(url))
         .title("loyd.gg Overlay — Path of Exile 2")
-        .inner_size(316.0, 370.0)
-        .position(24.0, 140.0)
+        .inner_size(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale)
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -340,6 +483,8 @@ fn create_window(app: &tauri::AppHandle, port: u16) {
         .build();
     match built {
         Ok(w) => {
+            let (x, y) = place.unwrap_or((40, 160));
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
             let _ = w.set_ignore_cursor_events(true);
         }
         Err(e) => tracing::warn!("loyd poe2: overlay window not created: {e}"),

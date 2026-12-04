@@ -1,9 +1,10 @@
 <!doctype html>
 <!--
-  loyd.gg Overlay, PoE2 module: campaign splits and deaths, for OBS (browser
-  source) and the overlay window. Part of loyd-overlay, a fork of A2Tools DPS
-  Meter by taengu. Copyright (C) 2026 loyd.gg. GPL-3.0-or-later.
-  Not affiliated with or endorsed by Grinding Gear Games.
+  loyd.gg Overlay, PoE2 companion: "what now?" for the area you are in, the
+  run's time, splits and deaths. The overlay window (?view=overlay) and the
+  OBS browser source (no view) show this page. Part of loyd-overlay, a fork of
+  A2Tools DPS Meter by taengu. Copyright (C) 2026 loyd.gg. GPL-3.0-or-later.
+  This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 -->
 <html lang="de">
 <head>
@@ -13,148 +14,238 @@
 @font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
 :root {
   --bg: 8, 11, 29; --ink: #eef1ff; --mute: #8d96c4; --accent: #5ee7ff; --violet: #6f5ae0;
-  --gold: #f0c869; --crim: #ff3d6e; --line: rgba(150, 170, 255, .22);
+  --gold: #f0c869; --crim: #ff3d6e; --line: rgba(150, 170, 255, .22); --scale: 1;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: transparent; color: var(--ink); font: 14px/1.3 Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden; }
 .card {
-  width: 300px; margin: 6px; padding: 10px 12px 9px; border-radius: 12px;
+  width: 300px; margin: 6px; padding: 9px 12px 9px; border-radius: 12px; zoom: var(--scale);
   background:
     radial-gradient(220px 100px at 95% -30%, rgba(111, 90, 224, .55), transparent 70%),
     radial-gradient(200px 120px at -10% 120%, rgba(40, 70, 150, .45), transparent 70%),
-    rgba(var(--bg), .86);
-  border: 1px solid var(--line);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
+    rgba(var(--bg), .88);
+  border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
   text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
 }
-.head { display: flex; align-items: center; gap: 8px; }
+.head { display: flex; align-items: center; gap: 7px; }
 .logo { width: 20px; height: 20px; border-radius: 50%; background: url("/poe2/logo.png") center/cover;
   box-shadow: 0 0 0 1px rgba(94, 231, 255, .55), 0 0 8px rgba(111, 90, 224, .7); flex: none; }
 .brand { font: 700 17px/1 "Cormorant Garamond", Georgia, serif; }
 .brand b { color: var(--accent); font-weight: 700; }
-.who { margin-left: auto; color: var(--mute); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
-.where { margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
-.where .act { color: var(--accent); font-weight: 600; white-space: nowrap; }
-.where .area { color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.timer { margin: 4px 0 2px; font: 700 34px/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .02em; font-variant-numeric: lining-nums tabular-nums; }
-.timer.paused { color: var(--mute); }
-.timer.idle { color: var(--mute); font-size: 22px; }
-.stats { display: flex; gap: 14px; font-size: 13px; margin-bottom: 6px; }
-.stats .deaths { color: var(--crim); font-weight: 700; }
-.stats .level { color: var(--gold); font-weight: 600; }
-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-td { padding: 2px 0; border-top: 1px solid var(--line); }
-td.t, td.d { text-align: right; }
-td.d { width: 64px; padding-left: 6px; }
-tr.now td { color: var(--ink); }
+.who { color: var(--mute); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: right; }
+.tools { display: none; gap: 3px; }
+body.overlay .tools { display: flex; }
+.tools button, .mini { border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px;
+  font: 600 11px Inter, sans-serif; padding: 1px 6px; cursor: pointer; }
+.tools .grip { cursor: move; letter-spacing: -1px; }
+button:hover { border-color: var(--accent); }
+section { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); }
+.area { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.area .name { font: 700 16px/1.1 "Cormorant Garamond", Georgia, serif; }
+.area .meta { color: var(--accent); font-size: 12px; white-space: nowrap; }
+.xp { margin-top: 3px; font-size: 12px; color: var(--gold); }
+.steps { list-style: none; margin-top: 5px; display: grid; gap: 3px; }
+.step { display: flex; gap: 6px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0;
+  color: var(--ink); font: 13px/1.3 Inter, sans-serif; cursor: default; padding: 2px 0; }
+body.overlay .step { cursor: pointer; }
+.step .box { flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 4px; border: 1px solid var(--mute); display: grid; place-items: center; font-size: 11px; }
+.step.done { color: var(--mute); text-decoration: line-through; }
+.step.done .box { background: var(--violet); border-color: var(--violet); color: #fff; }
+.reward { color: var(--gold); font-size: 11.5px; white-space: nowrap; text-decoration: none; display: inline-block; }
+.next { margin-top: 5px; font-size: 12.5px; color: var(--accent); }
+.empty { color: var(--mute); font-size: 12.5px; margin-top: 4px; }
+.tips { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 61, 110, .12); border: 1px solid rgba(255, 61, 110, .35); font-size: 12.5px; position: relative; }
+.tips h4 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--crim); margin-bottom: 3px; }
+.tips ul { margin-left: 16px; }
+.tips .x { position: absolute; top: 4px; right: 6px; }
+.run { display: flex; align-items: baseline; gap: 10px; }
+.timer { font: 700 24px/1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.timer.paused, .timer.idle { color: var(--mute); }
+.timer.idle { font-size: 13px; font-family: Inter, sans-serif; font-weight: 500; }
+.level { color: var(--gold); font-weight: 600; font-size: 13px; }
+.deaths { color: var(--crim); font-weight: 700; font-size: 13px; margin-left: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+td { padding: 1px 0; }
+td.t, td.d { text-align: right; } td.d { width: 58px; padding-left: 6px; }
 tr.future td { color: rgba(141, 150, 196, .55); }
 .ahead { color: #7ee2a8; } .behind { color: var(--crim); }
 .note { margin-top: 6px; font-size: 11.5px; color: var(--mute); }
 .note.warn { color: var(--gold); font-weight: 700; }
-.buttons { display: none; gap: 6px; margin-top: 8px; }
+.buttons { display: none; gap: 5px; margin-top: 7px; }
 body.overlay .buttons { display: flex; }
-.buttons button { flex: 1; padding: 5px 0; border-radius: 8px; border: 1px solid var(--line); cursor: pointer;
-  background: rgba(26, 31, 74, .85); color: var(--ink); font: 600 12px Inter, "Segoe UI", sans-serif; }
-.buttons button:hover { border-color: var(--accent); }
-.buttons button.reset.armed { border-color: var(--gold); color: var(--gold); }
+.buttons button { flex: 1; padding: 4px 0; border-radius: 8px; border: 1px solid var(--line); cursor: pointer;
+  background: rgba(26, 31, 74, .85); color: var(--ink); font: 600 11.5px Inter, "Segoe UI", sans-serif; }
+.buttons button.armed { border-color: var(--gold); color: var(--gold); }
+.obs-hide { display: none; }
+body.overlay .obs-hide { display: block; }
 </style>
 </head>
 <body>
 <div class="card">
-  <div class="head"><span class="logo"></span><span class="brand">loyd<b>.gg</b></span><span class="who" id="who"></span></div>
-  <div class="where"><span class="act" id="act"></span><span class="area" id="area"></span></div>
-  <div class="timer idle" id="timer">–</div>
-  <div class="stats"><span class="level" id="level"></span><span class="deaths" id="deaths"></span></div>
-  <table id="splits"></table>
-  <div class="note" id="note" hidden></div>
-  <div class="buttons" id="buttons">
-    <button type="button" data-do="startPause" id="bPause"></button>
-    <button type="button" data-do="split" id="bSplit"></button>
-    <button type="button" data-do="reset" class="reset" id="bReset"></button>
+  <div class="head">
+    <span class="logo"></span><span class="brand">loyd<b>.gg</b></span>
+    <span class="who" id="who"></span>
+    <span class="tools">
+      <button class="hit" id="smaller" type="button">−</button>
+      <button class="hit" id="bigger" type="button">+</button>
+      <button class="hit grip" id="grip" type="button" title="">⠿</button>
+    </span>
   </div>
+  <section class="obs-hide" id="now">
+    <div class="area"><span class="name" id="areaName"></span><span class="meta" id="areaMeta"></span></div>
+    <div class="xp" id="xp" hidden></div>
+    <ul class="steps" id="steps"></ul>
+    <div class="empty" id="empty" hidden></div>
+    <div class="next" id="next" hidden></div>
+    <div class="tips" id="tips" hidden><h4 id="tipsTitle"></h4><ul id="tipsList"></ul><button class="mini hit x" id="tipsClose" type="button">×</button></div>
+    <button class="mini hit" id="catchup" type="button" style="margin-top:6px" hidden></button>
+  </section>
+  <section>
+    <div class="run"><span class="timer idle" id="timer">–</span><span class="level" id="level"></span><span class="deaths" id="deaths"></span></div>
+    <table id="splits"></table>
+    <div class="note" id="note" hidden></div>
+    <div class="buttons">
+      <button type="button" class="hit" data-do="startPause" id="bPause"></button>
+      <button type="button" class="hit" data-do="split" id="bSplit"></button>
+      <button type="button" class="hit" data-do="reset" id="bReset"></button>
+    </div>
+  </section>
 </div>
 <script>
 const T = {
-  de: { act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Bereit – neuer Charakter startet die Zeit",
-        noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", paused: "Pause", resetAgain: "Nochmal drücken zum Zurücksetzen", start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen" },
+  de: { act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Bereit – ein neuer Charakter startet die Zeit",
+        noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", resetAgain: "Nochmal drücken zum Zurücksetzen",
+        start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen",
+        noSteps: "Für dieses Gebiet gibt es noch keine Schritte.", next: "Danach:", tips: "Worauf achten?",
+        catchup: "Aufholen (alles davor abhaken)", areaLevel: "Gebietsstufe", move: "Verschieben",
+        xpHigh: "Du bist {d} Stufen über dem Gebiet – weiter, sonst weniger Erfahrung.",
+        xpLow: "Du bist {d} Stufen unter dem Gebiet – noch etwas farmen oder vorsichtig." },
   en: { act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "Ready – a new character starts the clock",
-        noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", paused: "Paused", resetAgain: "Press again to reset", start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset" },
+        noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", resetAgain: "Press again to reset",
+        start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset",
+        noSteps: "No steps for this area yet.", next: "Then:", tips: "Watch out for",
+        catchup: "Catch up (tick everything before)", areaLevel: "Area level", move: "Move",
+        xpHigh: "You are {d} levels above the area – move on, or you get less experience.",
+        xpLow: "You are {d} levels below the area – farm a little or take care." },
   fr: { act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Prêt – un nouveau personnage lance le chrono",
-        noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", paused: "Pause", resetAgain: "Appuie encore pour remettre à zéro", start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro" },
+        noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", resetAgain: "Appuie encore pour remettre à zéro",
+        start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro",
+        noSteps: "Pas encore d'étapes pour cette zone.", next: "Ensuite :", tips: "Attention à",
+        catchup: "Rattraper (tout cocher avant)", areaLevel: "Niveau de zone", move: "Déplacer",
+        xpHigh: "Tu as {d} niveaux de plus que la zone – avance, sinon moins d'expérience.",
+        xpLow: "Tu as {d} niveaux de moins que la zone – farme un peu ou sois prudent." },
 };
+const TOKEN = "__LOYD_TOKEN__";
 const CRUEL = 10, ACTS = 6;
-let s = null, at = 0;
+const overlay = new URLSearchParams(location.search).get("view") === "overlay";
+document.body.classList.toggle("overlay", overlay);
+let s = null, at = 0, lastRects = "";
 const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const call = (path) => fetch(`${path}${path.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
 const fmt = (ms) => {
   const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
 };
 const delta = (ms) => (ms < 0 ? "−" : "+") + fmt(Math.abs(ms));
 const actName = (n, t) => n > CRUEL ? `${t.cruel} ${n - CRUEL}` : `${t.act} ${n}`;
+// XP: PoE's safe range is 3 + level/16 (PoE 1; PoE 2 to be confirmed).
+const xpNote = (level, areaLevel, t) => {
+  if (!level || !areaLevel) return "";
+  const safe = 3 + Math.floor(level / 16), d = level - areaLevel;
+  if (d > safe) return t.xpHigh.replace("{d}", d);
+  if (-d > safe) return t.xpLow.replace("{d}", -d);
+  return "";
+};
+const tipsClosed = () => { try { return JSON.parse(localStorage.getItem("loyd.poe2.tipsClosed") || "[]"); } catch { return []; } };
+
+function drawNow(t) {
+  const a = s.area, run = s.run;
+  $("areaName").textContent = a ? (a.name || a.id) : "";
+  $("areaMeta").textContent = a ? [a.act || run.act ? actName(a.act || run.act, t) : "", a.level ? `${t.areaLevel} ${a.level}` : ""].filter(Boolean).join(" · ") : "";
+  const xp = a ? xpNote(run.level, a.level, t) : "";
+  $("xp").hidden = !xp; $("xp").textContent = xp;
+  const steps = (a && a.steps) || [];
+  $("steps").innerHTML = steps.map((st) => `<li><button type="button" class="step hit ${st.done ? "done" : ""}" data-step="${esc(st.id)}" data-done="${st.done ? 1 : 0}">` +
+    `<span class="box">${st.done ? "✓" : ""}</span><span>${esc(st.text || st.id)}` +
+    (st.reward && st.reward.text ? ` <span class="reward">${st.reward.permanent ? "★ " : ""}${esc(st.reward.text)}</span>` : "") +
+    `</span></button></li>`).join("");
+  $("empty").hidden = !(a && steps.length === 0); $("empty").textContent = t.noSteps;
+  $("next").hidden = !(a && a.next); $("next").textContent = a && a.next ? `${t.next} ${a.next}` : "";
+  const tips = (a && a.boss && a.bossTips) || [];
+  const showTips = tips.length > 0 && !tipsClosed().includes(a.id);
+  $("tips").hidden = !showTips; $("tipsTitle").textContent = t.tips;
+  $("tipsList").innerHTML = tips.map((x) => `<li>${esc(x)}</li>`).join("");
+  $("catchup").hidden = !(a && run.character && s.route && s.route.areas > 0); $("catchup").textContent = t.catchup;
+}
+
 function draw() {
   if (!s) return;
   const t = T[s.lang] || T.de;
   document.documentElement.lang = s.lang;
+  document.documentElement.style.setProperty("--scale", s.scale || 1);
   const run = s.run;
   const elapsed = s.running ? s.elapsed + (Date.now() - at) : s.elapsed;
   $("who").textContent = run.character ? `${run.character}${run.class ? " · " + run.class : ""}` : "";
-  $("act").textContent = run.act ? actName(run.act, t) : "";
-  $("area").textContent = run.areaName || run.areaId || "";
+  $("grip").title = t.move;
+  if (overlay) drawNow(t);
   const timer = $("timer");
   timer.textContent = run.startedAt ? fmt(elapsed) : t.ready;
   timer.className = "timer" + (!run.startedAt ? " idle" : s.running ? "" : " paused");
   $("level").textContent = run.level ? `${t.level} ${run.level}` : "";
-  $("deaths").textContent = `☠ ${run.deaths} ${t.deaths}`;
-  const last = Math.max(ACTS, run.act || 0);
-  const acts = [];
+  $("deaths").textContent = `☠ ${run.deaths}`;
+  const last = Math.max(ACTS, run.act || 0), acts = [];
   for (let n = 1; n <= last; n++) if (n <= ACTS || n > CRUEL) acts.push(n);
-  const rows = acts.map((n) => {
-    const split = run.splits.find((x) => x.act === n);
-    const best = s.best[n];
+  $("splits").innerHTML = acts.map((n) => {
+    const split = run.splits.find((x) => x.act === n), best = s.best[n];
     const now = !split && n === run.act && run.startedAt;
     const time = split ? split.at : now ? elapsed : null;
     const d = time != null && best != null && (split || time > best) ? time - best : null;
-    const cls = split ? "" : now ? "now" : "future";
-    return `<tr class="${cls}"><td>${actName(n, t)}</td><td class="t">${time != null ? fmt(time) : best != null ? fmt(best) : "–"}</td>` +
+    return `<tr class="${split || now ? "" : "future"}"><td>${actName(n, t)}</td><td class="t">${time != null ? fmt(time) : best != null ? fmt(best) : "–"}</td>` +
       `<td class="d ${d == null ? "" : d < 0 ? "ahead" : "behind"}">${d == null ? "" : delta(d)}</td></tr>`;
-  });
-  $("splits").innerHTML = rows.join("");
+  }).join("");
   const note = s.resetArmed ? t.resetAgain : !s.logFound ? t.noLog : !s.gameRunning && !run.startedAt ? t.noGame : "";
-  $("note").hidden = !note;
-  $("note").textContent = note;
-  $("note").classList.toggle("warn", !!s.resetArmed);
+  $("note").hidden = !note; $("note").textContent = note; $("note").classList.toggle("warn", !!s.resetArmed);
   $("bPause").textContent = !run.startedAt ? t.start : s.running ? t.pause : t.resume;
-  $("bSplit").textContent = t.split;
-  $("bReset").textContent = t.reset;
+  $("bSplit").textContent = t.split; $("bReset").textContent = t.reset;
   $("bReset").classList.toggle("armed", !!s.resetArmed);
+  reportHits();
 }
+
+// Where the clickable places are, so only there clicks stay with the
+// overlay; everywhere else they pass to the game. In window pixels.
+function reportHits() {
+  if (!overlay) return;
+  const d = window.devicePixelRatio || 1;
+  const r = [...document.querySelectorAll(".hit")].filter((el) => el.offsetParent).map((el) => {
+    const b = el.getBoundingClientRect();
+    return [b.left, b.top, b.width, b.height].map((v) => Math.round(v * d)).join(",");
+  }).join(";");
+  if (r !== lastRects) { lastRects = r; call(`/poe2/ui?r=${encodeURIComponent(r)}`); }
+}
+
 async function poll() {
-  try {
-    const r = await fetch("/poe2/state", { cache: "no-store" });
-    s = await r.json();
-    at = Date.now();
-  } catch { /* the overlay is closed or restarting */ }
+  try { const res = await fetch("/poe2/state", { cache: "no-store" }); s = await res.json(); at = Date.now(); } catch { /* closed */ }
   draw();
 }
-const TOKEN = "__LOYD_TOKEN__";
-const overlay = new URLSearchParams(location.search).get("view") === "overlay";
-document.body.classList.toggle("overlay", overlay);
-for (const b of document.querySelectorAll(".buttons button")) {
-  b.addEventListener("click", async () => {
-    try { await fetch(`/poe2/do/${b.dataset.do}?t=${TOKEN}`, { cache: "no-store" }); } catch {}
-    poll();
-  });
-}
-// Where the buttons are, so only there clicks stay with the overlay (the
-// rest pass through to the game). In the window's pixels.
-function reportButtons() {
-  if (!overlay) return;
-  const r = $("buttons").getBoundingClientRect(), d = window.devicePixelRatio || 1;
-  fetch(`/poe2/ui?t=${TOKEN}&x=${Math.round(r.left * d)}&y=${Math.round(r.top * d)}&w=${Math.round(r.width * d)}&h=${Math.round(r.height * d)}`, { cache: "no-store" }).catch(() => {});
-}
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.do) await call(`/poe2/do/${b.dataset.do}`);
+  else if (b.dataset.step) await call(`/poe2/check?step=${encodeURIComponent(b.dataset.step)}&on=${b.dataset.done === "1" ? 0 : 1}`);
+  else if (b.id === "catchup") await call("/poe2/catchup");
+  else if (b.id === "smaller") await call("/poe2/scale?d=-1");
+  else if (b.id === "bigger") await call("/poe2/scale?d=1");
+  else if (b.id === "tipsClose" && s && s.area) {
+    const list = tipsClosed(); list.push(s.area.id);
+    localStorage.setItem("loyd.poe2.tipsClosed", JSON.stringify(list.slice(-200)));
+  }
+  poll();
+});
+$("grip").addEventListener("mousedown", () => call("/poe2/drag"));
 poll();
 setInterval(poll, 1000);
-setInterval(reportButtons, 2000);
 setInterval(draw, 250);
 </script>
 </body>

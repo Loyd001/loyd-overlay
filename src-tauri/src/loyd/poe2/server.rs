@@ -70,14 +70,50 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             let body: &[u8] = if done { b"{\"done\":true}" } else { b"{\"done\":false}" };
             respond(&mut stream, "200 OK", "application/json", body)
         }
-        "/poe2/ui" => {
-            // The overlay page: where its buttons are (window pixels).
+        // The overlay page's own calls, each with the page's token.
+        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
-            let get = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).and_then(|v| v.parse::<i32>().ok());
-            if query.split('&').any(|kv| kv == format!("t={}", token())) {
-                if let (Some(x), Some(y), Some(w), Some(h)) = (get("x"), get("y"), get("w"), get("h")) {
-                    state.lock().buttons = Some((x, y, w, h));
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let mut s = state.lock();
+            match path {
+                // Where its clickable places are: "x,y,w,h;…" in window pixels.
+                "/poe2/ui" => {
+                    s.buttons = param("r")
+                        .unwrap_or_default()
+                        .split(';')
+                        .filter_map(|r| {
+                            let n: Vec<i32> = r.split(',').filter_map(|x| x.parse().ok()).collect();
+                            (n.len() == 4).then(|| (n[0], n[1], n[2], n[3]))
+                        })
+                        .collect();
                 }
+                "/poe2/check" => {
+                    if let Some(step) = param("step") {
+                        s.check(&step, param("on").as_deref() != Some("0"));
+                    }
+                }
+                "/poe2/catchup" => {
+                    let n = s.catch_up();
+                    crate::loyd::diag::line(&format!("poe2 catch-up: {n} steps ticked"));
+                }
+                "/poe2/drag" => {
+                    if let Some(op) = s.window_op.as_ref() {
+                        op(super::WindowOp::Drag);
+                    }
+                }
+                "/poe2/scale" => {
+                    let d: f64 = param("d").and_then(|d| d.parse().ok()).unwrap_or(0.0);
+                    s.scale = ((s.scale + d * 0.1) * 10.0).round() / 10.0;
+                    s.scale = s.scale.clamp(0.7, 1.6);
+                    let _ = crate::atomic_file::write(&s.dir_path().join("poe2-scale.json"), s.scale.to_string().as_bytes());
+                    if let Some(op) = s.window_op.as_ref() {
+                        op(super::WindowOp::Scale(s.scale));
+                    }
+                }
+                _ => {}
             }
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
@@ -111,6 +147,25 @@ mod tests {
         assert!(st.contains("\"deaths\":3"), "{st}");
         assert!(get(port, "/elsewhere").starts_with("HTTP/1.1 404"));
     }
+}
+
+/// A query value, %-decoded (UTF-8); "+" is a space.
+fn decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Some(x) = s.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                out.push(x);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(if b[i] == b'+' { b' ' } else { b[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// A random token for this run, put into the page.

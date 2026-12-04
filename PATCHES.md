@@ -31,6 +31,8 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/src/loyd/poe2/keys.rs` | PoE2-Tasten aus den Einstellungen (`loyd.poe2.key.*`): jede Taste, auch Einzeltasten und Maus-Seitentasten (Maus über einen nur beobachtenden Low-Level-Hook); Standard nur F7 = Overlay ein/aus; Zurücksetzen mit Doppeldruck |
 | `public/src/js/loydPoe2Keys.js` | Einstellungen → Tastenkürzel → Block „Path of Exile 2“: Taste/Maus-Seitentaste aufnehmen, entfernen, Hinweis bei vermuteter Doppelbelegung |
 | `public/src/js/loydMeter.js` | Meter: Gruppen-DPS groß + Kampfzeit + Gruppen-Tode + Versuchszähler unter dem Titel; Spaltenköpfe; aktueller DPS (8 s) je Spieler. Hängt sich an `DpsApp.updateMeterTotalBar` |
+| `src-tauri/src/loyd/poe2/route.rs` | PoE2-Route („Was jetzt?“): Laden von `loyd.gg/data/poe2/route.json` (Feature `loyd-net`), Kopie im App-Ordner, eingebaute Kopie als Rückfall; Feldnamen aus `route-fields.json`; Fortschritt je Charakter, Aufholen |
+| `src/data/poe2/route.json`, `route-fields.json`, `glossary.json` | Eingebaute Platzhalter (Akt-1-Gebiets-IDs aus echter Client.txt) und Feldnamen |
 | `PATCHES.md` | diese Liste |
 
 ## Geänderte A2Tools-Dateien
@@ -41,6 +43,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/icons/*` (ohne android/ios) | 2026-12-04 | Neu erzeugt aus `src/loyd/icon-source.png` (`npx tauri icon`) | loyd.gg-Symbol statt A2Tools |
 | `src-tauri/wix/main.wxs` | 2026-12-04 | Npcap-Seite deutsch, ohne „Npcap installieren“-Haken (`A2T_INSTALL_NPCAP` = 0) | Offline-Build lädt Npcap nicht herunter |
 | `src-tauri/src/app.rs` | 2026-12-04 | `IDENTIFIER` = `gg.loyd.overlay`; Fenstertitel; `crate::loyd::start(app, app_data_dir, …)` nach dem Laden der Charakterbögen | App-ID; Produktname; eigene Module (Identität, PoE2) |
+| `src-tauri/Cargo.toml` | 2026-12-04 | Feature `loyd-net = ["desktop", "dep:reqwest"]` | nur HTTP für loyd.gg-Datendateien, ohne A2Tools-Onlinedienste |
 | `src-tauri/src/lib.rs` | 2026-12-04 | `mod loyd;` | eigenes Modul einhängen |
 | `src-tauri/src/tray.rs` | 2026-12-04 | Tooltip | Produktname |
 | `src-tauri/src/npcap_setup.rs` | 2026-12-04 | Dialogtitel | Produktname |

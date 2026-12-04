@@ -1,0 +1,114 @@
+{
+  "_comment": "Built-in fallback until loyd.gg/data/poe2/route.json is reachable. Placeholder: only the act 1 area ids seen in a real Client.txt (Dec 2024); names, steps and tips come from the loyd.gg project.",
+  "version": 0,
+  "updated": "2026-12-04",
+  "acts": [
+    {
+      "act": 1,
+      "name": {
+        "de": "Akt 1",
+        "en": "Act 1",
+        "fr": "Acte 1"
+      },
+      "areas": [
+        {
+          "id": "G1_town",
+          "name": {},
+          "level": 15,
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_1",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_2",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_3",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_4",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_5",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_6",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_7",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_8",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_9",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_11",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_12",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_13_1",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_13_2",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_14",
+          "name": {},
+          "boss": false,
+          "steps": []
+        },
+        {
+          "id": "G1_15",
+          "name": {},
+          "boss": false,
+          "steps": []
+        }
+      ]
+    }
+  ]
+}

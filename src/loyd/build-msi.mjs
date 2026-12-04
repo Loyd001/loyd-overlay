@@ -11,7 +11,8 @@ import { execSync } from "node:child_process";
 import { readdirSync, renameSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-execSync("npx tauri build -- --no-default-features --features desktop", { stdio: "inherit" });
+// Offline build plus loyd-net (loyd.gg data files only; no A2Tools services).
+execSync("npx tauri build -- --no-default-features --features desktop,loyd-net", { stdio: "inherit" });
 
 const target = process.env.CARGO_TARGET_DIR
   ? resolve(process.env.CARGO_TARGET_DIR)

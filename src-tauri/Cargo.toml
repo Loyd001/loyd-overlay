@@ -34,6 +34,9 @@ update-test = ["online"]
 #
 #   npm run build:offline
 #
+# loyd-overlay: only the HTTP client, for loyd.gg's data files (the PoE2
+# route and glossary). None of A2Tools' online services come with it.
+loyd-net = ["desktop", "dep:reqwest"]
 online = [
     "desktop",
     "dep:reqwest",

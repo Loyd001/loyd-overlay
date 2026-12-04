@@ -1,0 +1,21 @@
+{
+  "_comment": "loyd.gg Overlay, PoE2: the field names of route.json, so the format agreed with the loyd.gg project can be followed by renaming here, without code. A copy in poe2-route-fields.json in the app folder (%APPDATA%/gg.loyd.overlay) replaces this file.",
+  "acts": "acts",
+  "act": "act",
+  "areas": "areas",
+  "areaId": "id",
+  "name": "name",
+  "level": "level",
+  "boss": "boss",
+  "steps": "steps",
+  "stepId": "id",
+  "text": "text",
+  "reward": "reward",
+  "rewardKind": "kind",
+  "permanent": "permanent",
+  "rewardText": "text",
+  "optional": "optional",
+  "next": "next",
+  "bossTips": "bossTips",
+  "version": "version"
+}
