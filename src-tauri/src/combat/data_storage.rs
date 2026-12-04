@@ -3581,6 +3581,11 @@ impl DataStorage {
         self.inner.read().current_dungeon_id
     }
 
+    /// loyd-overlay: the map the last map load named (`21 36`), if one came.
+    pub fn current_map_id(&self) -> Option<i32> {
+        self.inner.read().current_map_id
+    }
+
     pub fn get_party_members(&self) -> HashMap<String, PartyMember> {
         self.inner.read().party_members.clone()
     }

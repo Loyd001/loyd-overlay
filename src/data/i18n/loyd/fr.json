@@ -23,9 +23,24 @@
     "notAffiliated": "Ni publié ni soutenu par NCSOFT ou A2Tools.",
     "licenseLink": "Lire la GPL-3.0",
     "poe2Title": "Path of Exile 2",
-    "poe2Text": "Temps par acte et compteur de morts depuis le journal du jeu (Client.txt, lecture seule). Source navigateur OBS : http://127.0.0.1:18732/poe2 · Raccourcis : Ctrl+Maj+F9 départ/pause, F10 temps intermédiaire, F11 remise à zéro, F12 fenêtre.",
+    "poe2Text": "Temps par acte et compteur de morts depuis le journal du jeu (Client.txt, lecture seule). Source navigateur OBS : http://127.0.0.1:18732/poe2 · Raccourcis dans Paramètres → Raccourcis (Ctrl+Maj+F9 à F12 ; remise à zéro : 2 fois).",
     "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
-    "poe2Sources": "Format des lignes appris des outils libres ExileCompass et Exile-UI (formes des lignes uniquement, aucun code)."
+    "poe2Sources": "Format des lignes appris des outils libres ExileCompass et Exile-UI (formes des lignes uniquement, aucun code).",
+    "poe2Keys": {
+      "startPause": "Départ / pause",
+      "split": "Acte terminé",
+      "reset": "Remise à zéro (2 fois)",
+      "window": "Fenêtre on / off",
+      "press": "Appuie sur les touches…",
+      "needMod": "Avec Ctrl, Alt ou Maj"
+    },
+    "meter": {
+      "groupDps": "DPS groupe",
+      "attempt": "Essai",
+      "now": "Actuel",
+      "nowTip": "DPS des 8 dernières secondes",
+      "player": "Joueur"
+    }
   },
   "target": {
     "identifying": "Change de zone une fois…"

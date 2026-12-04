@@ -22,9 +22,24 @@
     "notAffiliated": "Not published or endorsed by NCSOFT or A2Tools.",
     "licenseLink": "Read GPL-3.0",
     "poe2Title": "Path of Exile 2",
-    "poe2Text": "Campaign splits and a death counter from the game’s log (Client.txt, read only). OBS browser source: http://127.0.0.1:18732/poe2 · Hotkeys: Ctrl+Shift+F9 start/pause, F10 split, F11 reset, F12 window on/off.",
+    "poe2Text": "Campaign splits and a death counter from the game’s log (Client.txt, read only). OBS browser source: http://127.0.0.1:18732/poe2 · Hotkeys under Settings → Keybinds (default Ctrl+Shift+F9 to F12; reset: press twice).",
     "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
-    "poe2Sources": "Log line shapes learned from the open-source tools ExileCompass and Exile-UI (line shapes only, no code)."
+    "poe2Sources": "Log line shapes learned from the open-source tools ExileCompass and Exile-UI (line shapes only, no code).",
+    "poe2Keys": {
+      "startPause": "Start / pause",
+      "split": "Act done (split)",
+      "reset": "Reset (press twice)",
+      "window": "Window on / off",
+      "press": "Press keys…",
+      "needMod": "With Ctrl, Alt or Shift"
+    },
+    "meter": {
+      "groupDps": "Group DPS",
+      "attempt": "Attempt",
+      "now": "Now",
+      "nowTip": "DPS over the last 8 seconds",
+      "player": "Player"
+    }
   },
   "target": {
     "identifying": "Change zone once…"

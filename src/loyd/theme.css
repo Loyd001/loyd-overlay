@@ -203,3 +203,82 @@ html.settingsWindow[data-theme="loyd"][data-settings-theme="meter"] {
 .header .dockBtn {
   display: none !important;
 }
+
+/* ---- loydMeter.js: summary, column heads, current DPS ---- */
+
+/* Under the title: the group's DPS large, time, deaths, attempt. */
+.meter .loydSummary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 14px 4px;
+  font-family: var(--hud-tech);
+  font-variant-numeric: tabular-nums;
+  color: var(--hud-sub);
+  font-size: 12px;
+}
+.meter .loydSummary .loydTotalDps {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--metric-dps, #5ee7ff);
+  text-shadow: var(--dps-shadow);
+}
+.meter .loydSummary .loydTotalDps small {
+  font-family: var(--hud-tech);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin-left: 4px;
+  color: var(--hud-sub);
+  text-transform: uppercase;
+}
+.meter .loydSummary .loydTime { margin-left: auto; color: var(--title); font-size: 14px; }
+.meter .loydSummary .loydDeaths { color: #ff3d6e; font-weight: 700; }
+.meter .loydSummary .loydTry { color: #f0c869; font-weight: 600; }
+.meter .loydSummary:empty, .meter .loydSummary[hidden], .meter .loydColHeads[hidden] { display: none; }
+
+/* Column heads: the row's geometry (styles.css .list/.item/.dps), its labels. */
+.meter .loydColHeads {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  padding: 2px 16px 0 14px;
+  font-family: var(--hud-tech);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hud-faint);
+}
+.meter .loydColHeads .loydColRank { flex: 0 0 auto; min-width: 13px; }
+.meter .loydColHeads .loydColIcon { flex: 0 0 auto; width: 20px; }
+.meter .loydColHeads .loydColNums {
+  margin-left: auto;
+  margin-right: -8px;
+  padding: 0 8px 0 18px;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+}
+/* As wide as the 16px figures under them (their widths are in ch). */
+.meter .loydColHeads .loydCol { font-size: 16px; text-align: right; line-height: 1; }
+.meter .loydColHeads .loydCol small { font-size: 9.5px; }
+.meter .loydColHeads .loydColShare { min-width: 34px; text-align: right; }
+.meter .loydColHeads .loydColNow, .list .item .dps .loydNow { min-width: 42px; text-align: right; }
+.list .item .dps .loydNow {
+  font-size: 12px;
+  color: var(--hud-sub);
+  font-variation-settings: "wght" 500, "wdth" 87.5;
+}
+/* The group total now sits on top; the footer copy goes. */
+:root[data-theme="loyd"] .meterTotalBar { display: none !important; }
+
+/* loyd theme: each player's class colour as a thin stripe at the left. */
+:root[data-theme="loyd"] .list .item {
+  box-shadow: inset 3px 0 0 var(--class-fill, rgba(150, 170, 255, 0.35));
+}
+:root[data-theme="loyd"] .list .item.isUser {
+  box-shadow: inset 3px 0 0 var(--class-fill, #f0c869), inset 0 0 0 1px rgba(240, 200, 105, 0.45);
+}

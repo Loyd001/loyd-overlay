@@ -8,8 +8,9 @@
 //! - `run`: act, splits, deaths, level; kept on disk
 //! - `server`: the page for OBS and the overlay window, on 127.0.0.1
 //!
-//! Hotkeys (global, they only reach this app): Ctrl+Shift+F9 start/pause,
-//! F10 split, F11 reset, F12 show/hide the overlay window.
+//! Hotkeys (global, they only reach this app), set in Settings → Keybinds,
+//! combinations only; default Ctrl+Shift+F9 start/pause, +F10 split, +F11
+//! reset (press twice), +F12 show/hide the overlay window (`keys`).
 //!
 //! Log line shapes were learned from the player's own Client.txt and from the
 //! open-source tools ExileCompass and Exile-UI (shapes only, no code).
@@ -18,6 +19,7 @@
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
+pub mod keys;
 pub mod parser;
 pub mod run;
 pub mod server;
@@ -47,6 +49,7 @@ pub struct Poe2 {
     /// The overlay window hidden by hotkey (until pressed again).
     pub window_hidden: bool,
     pub port: Option<u16>,
+    pub reset_guard: keys::ResetGuard,
     dir: PathBuf,
     dirty: bool,
 }
@@ -62,6 +65,7 @@ impl Poe2 {
             game_running: false,
             window_hidden: false,
             port: None,
+            reset_guard: keys::ResetGuard::default(),
             dir: std::env::temp_dir(),
             dirty: false,
         }
@@ -81,6 +85,8 @@ impl Poe2 {
             "best": self.best.splits,
             "logFound": self.log_path.is_some(),
             "gameRunning": self.game_running,
+            "resetArmed": self.reset_guard.armed(now),
+            "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
         })
     }
 
@@ -161,6 +167,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         game_running: false,
         window_hidden: false,
         port: None,
+        reset_guard: keys::ResetGuard::default(),
         dir: dir.clone(),
         dirty: false,
     }));
@@ -169,7 +176,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     if let Some(port) = port {
         create_window(&app, port);
     }
-    hotkeys(&app, state.clone());
+    let labels = keys::labels(&dir);
+    hotkeys(&app, state.clone(), &labels);
     std::thread::Builder::new()
         .name("loyd-poe2".into())
         .spawn(move || follow(app, state, dir))
@@ -183,6 +191,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut last_search = Instant::now() - Duration::from_secs(60);
     let mut last_slow = Instant::now() - Duration::from_secs(60);
     let mut patterns_stamp = None;
+    let mut key_labels = keys::labels(&dir);
     loop {
         std::thread::sleep(Duration::from_millis(500));
         let slow = last_slow.elapsed() >= Duration::from_secs(2);
@@ -239,6 +248,13 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             if stamp != patterns_stamp {
                 patterns_stamp = stamp;
                 state.lock().patterns = load_patterns(&dir);
+            }
+            // Hotkeys changed in Settings: register them anew.
+            let labels = keys::labels(&dir);
+            if labels != key_labels {
+                tracing::info!("loyd poe2: hotkeys changed: {labels:?}");
+                hotkeys(&app, state.clone(), &labels);
+                key_labels = labels;
             }
             let running = game_running();
             let (show, hidden) = {
@@ -304,49 +320,27 @@ fn show_window(app: &tauri::AppHandle, show: bool) {
     }
 }
 
+/// Register the hotkeys as set in Settings (`keys::labels`), and again
+/// whenever they change there (`follow` checks).
 #[cfg(windows)]
-fn hotkeys(app: &tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
-    use crate::platform::hotkeys::{Binding, HotkeyManager};
-    const CTRL_SHIFT: u32 = 0x0002 | 0x0004;
-    let bind = |name: &str, vk: u32, f: Box<dyn Fn() + Send>| Binding {
-        name: name.into(),
-        description: None,
-        mods: CTRL_SHIFT,
-        vk,
-        on_fire: f,
-    };
-    let (s1, s2, s3, s4) = (state.clone(), state.clone(), state.clone(), state);
-    let app = app.clone();
-    let bindings = vec![
-        bind("poe2:startPause", 0x78, Box::new(move || {
-            let mut s = s1.lock();
-            s.run.start_or_pause(crate::clock::now_ms());
-            s.changed();
-        })),
-        bind("poe2:split", 0x79, Box::new(move || {
-            let mut s = s2.lock();
-            s.run.split_now(crate::clock::now_ms());
-            s.changed();
-        })),
-        bind("poe2:reset", 0x7A, Box::new(move || {
-            let mut s = s3.lock();
-            s.run.reset();
-            s.changed();
-        })),
-        bind("poe2:window", 0x7B, Box::new(move || {
-            let hidden = {
-                let mut s = s4.lock();
-                s.window_hidden = !s.window_hidden;
-                s.window_hidden
-            };
-            let running = s4.lock().game_running;
-            show_window(&app, running && !hidden);
-        })),
-    ];
-    // Kept for the app's life: dropping it would not stop the listener, but
-    // one manager per app is the clear arrangement.
+fn hotkeys(app: &tauri::AppHandle, state: Arc<Mutex<Poe2>>, labels: &[(keys::Action, String)]) {
+    use crate::platform::hotkeys::{Binding, HotkeyManager, parse_hotkey_label};
+    let mut bindings = Vec::new();
+    for (action, label) in labels {
+        let Some((mods, vk)) = parse_hotkey_label(label) else { continue };
+        let (state, app, action) = (state.clone(), app.clone(), *action);
+        bindings.push(Binding {
+            name: format!("poe2:{}", action.key()),
+            description: None,
+            mods,
+            vk,
+            on_fire: Box::new(move || press(&app, &state, action)),
+        });
+    }
     static MANAGER: std::sync::OnceLock<HotkeyManager> = std::sync::OnceLock::new();
-    MANAGER.get_or_init(HotkeyManager::new).start(bindings, |name, status, _| {
+    let manager = MANAGER.get_or_init(HotkeyManager::new);
+    manager.stop();
+    manager.start(bindings, |name, status, _| {
         if status != "ok" {
             tracing::warn!("loyd poe2: hotkey {name} is taken by another program");
         }
@@ -354,4 +348,29 @@ fn hotkeys(app: &tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
 }
 
 #[cfg(not(windows))]
-fn hotkeys(_app: &tauri::AppHandle, _state: Arc<Mutex<Poe2>>) {}
+fn hotkeys(_app: &tauri::AppHandle, _state: Arc<Mutex<Poe2>>, _labels: &[(keys::Action, String)]) {}
+
+/// What a hotkey does.
+fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
+    let now = crate::clock::now_ms();
+    let mut s = state.lock();
+    match action {
+        keys::Action::StartPause => s.run.start_or_pause(now),
+        keys::Action::Split => s.run.split_now(now),
+        keys::Action::Reset => {
+            if !s.reset_guard.press(now) {
+                tracing::info!("loyd poe2: reset armed, press again to reset");
+                return;
+            }
+            s.run.reset();
+        }
+        keys::Action::Window => {
+            s.window_hidden = !s.window_hidden;
+            let show = s.game_running && s.log_path.is_some() && !s.window_hidden;
+            drop(s);
+            show_window(app, show);
+            return;
+        }
+    }
+    s.changed();
+}

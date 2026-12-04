@@ -50,6 +50,7 @@ tr.now td { color: var(--ink); }
 tr.future td { color: rgba(141, 150, 196, .55); }
 .ahead { color: #7ee2a8; } .behind { color: var(--crim); }
 .note { margin-top: 6px; font-size: 11.5px; color: var(--mute); }
+.note.warn { color: var(--gold); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -64,11 +65,11 @@ tr.future td { color: rgba(141, 150, 196, .55); }
 <script>
 const T = {
   de: { act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Bereit – neuer Charakter startet die Zeit",
-        noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", paused: "Pause" },
+        noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", paused: "Pause", resetAgain: "Nochmal drücken zum Zurücksetzen" },
   en: { act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "Ready – a new character starts the clock",
-        noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", paused: "Paused" },
+        noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", paused: "Paused", resetAgain: "Press again to reset" },
   fr: { act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Prêt – un nouveau personnage lance le chrono",
-        noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", paused: "Pause" },
+        noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", paused: "Pause", resetAgain: "Appuie encore pour remettre à zéro" },
 };
 const CRUEL = 10, ACTS = 6;
 let s = null, at = 0;
@@ -107,9 +108,10 @@ function draw() {
       `<td class="d ${d == null ? "" : d < 0 ? "ahead" : "behind"}">${d == null ? "" : delta(d)}</td></tr>`;
   });
   $("splits").innerHTML = rows.join("");
-  const note = !s.logFound ? t.noLog : !s.gameRunning && !run.startedAt ? t.noGame : "";
+  const note = s.resetArmed ? t.resetAgain : !s.logFound ? t.noLog : !s.gameRunning && !run.startedAt ? t.noGame : "";
   $("note").hidden = !note;
   $("note").textContent = note;
+  $("note").classList.toggle("warn", !!s.resetArmed);
 }
 async function poll() {
   try {
