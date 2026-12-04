@@ -70,8 +70,8 @@
     b.className = "headerBtn loydFeatBtn";
     b.setAttribute("role", "button");
     b.tabIndex = 0;
-    b.textContent = "✨";
-    b.style.cssText = "font-size:13px;line-height:1;display:grid;place-items:center;";
+    b.textContent = t("loyd.featuresBtn", "✨ Features");
+    b.style.cssText = "width:auto;padding:0 7px;font-size:11.5px;font-weight:600;line-height:1;display:grid;place-items:center;white-space:nowrap;border-radius:6px;border:1px solid rgba(94,231,255,.55);";
     b.title = t("loyd.features", "What can the app do?");
     b.addEventListener("click", (e) => { e.stopPropagation(); window.javaBridge?.setSetting?.("loyd.openFeatures", String(Date.now())); });
     btns.insertBefore(b, btns.querySelector(".settingsBtn"));

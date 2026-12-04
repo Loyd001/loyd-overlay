@@ -58,7 +58,7 @@
       "resetDone": "Réinitialisé",
       "openAreas": "Ouvrir les zones collectées",
       "callouts": "Path of Exile 2 : alertes d’esquive (quand un boss annonce une attaque)",
-      "itemCheck": "Path of Exile 2 : vérification d’objet (Ctrl+C sur un objet : ce qu’il fait et s’il vaut le coup)",
+      "itemCheck": "Path of Exile 2 : vérification d’objet (bouton latéral de la souris ou Ctrl+C sur un objet : ce qu’il fait et s’il vaut le coup)",
       "tips": "Path of Exile 2 : astuces en bas de la carte (seulement en ville)",
       "introAgain": "Revoir l’introduction"
     },
@@ -89,7 +89,8 @@
       "step3": "Clique sur « Finish ». Le compteur détecte Npcap tout seul, sans redémarrage.",
       "found": "Npcap trouvé – le compteur fonctionne."
     },
-    "features": "Que sait faire l’appli ?"
+    "features": "Que sait faire l’appli ?",
+    "featuresBtn": "✨ Fonctions"
   },
   "target": {
     "identifying": "Change de zone une fois…"

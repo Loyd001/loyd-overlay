@@ -57,7 +57,7 @@
       "resetDone": "Reset",
       "openAreas": "Open collected areas",
       "callouts": "Path of Exile 2: dodge notes (when a boss announces an attack)",
-      "itemCheck": "Path of Exile 2: item check (Ctrl+C over an item: what it does and whether it is worth keeping)",
+      "itemCheck": "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)",
       "tips": "Path of Exile 2: tips at the bottom of the card (only in town)",
       "introAgain": "Show the introduction again"
     },
@@ -88,7 +88,8 @@
       "step3": "Click \"Finish\". The meter notices Npcap by itself, no restart needed.",
       "found": "Npcap found – the meter is running."
     },
-    "features": "What can the app do?"
+    "features": "What can the app do?",
+    "featuresBtn": "✨ Features"
   },
   "target": {
     "identifying": "Change zone once…"

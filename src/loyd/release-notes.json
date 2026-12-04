@@ -39,5 +39,10 @@
     "de": "Behoben: „Update bereit – Jetzt installieren“ erscheint jetzt oben auf der PoE2-Karte, und eine zweite Update-Suche bleibt nicht mehr hängen. „Was kann die App?“ jetzt auch während des Spielens (✨ auf der Karte und im AION-Meter), mit eigener dunkler Kopfzeile. Keine weißen Windows-Fenster mehr.",
     "en": "Fixed: \"Update ready – Install now\" now appears at the top of the PoE2 card, and a second update check no longer hangs. \"What can the app do?\" now also while playing (✨ on the card and in the AION meter), with its own dark header. No more white Windows boxes.",
     "fr": "Corrigé : « Mise à jour prête – Installer maintenant » apparaît désormais en haut de la carte PoE2, et une seconde recherche ne bloque plus. « Que sait faire l’appli ? » aussi en jeu (✨ sur la carte et dans le compteur AION), avec son propre en-tête sombre. Plus de fenêtres Windows blanches."
+  },
+  "2.1.21": {
+    "de": "„✨ Funktionen“ auf der PoE2-Karte und im AION-Meter zeigt, was die App kann; die Knöpfe oben auf der Karte erklären sich beim Drüberfahren sofort. „Jetzt installieren“ erscheint nur noch, wenn ein Update bereitliegt.",
+    "en": "\"✨ Features\" on the PoE2 card and in the AION meter shows what the app can do; the buttons at the top of the card explain themselves as soon as you point at them. \"Install now\" only appears when an update is ready.",
+    "fr": "« ✨ Fonctions » sur la carte PoE2 et dans le compteur AION montre ce que sait faire l’appli ; les boutons en haut de la carte s’expliquent dès qu’on les survole. « Installer maintenant » n’apparaît que si une mise à jour est prête."
   }
 }

@@ -61,7 +61,7 @@
       "resetDone": "Zurückgesetzt",
       "openAreas": "Gesammelte Gebiete öffnen",
       "callouts": "Path of Exile 2: Ausweich-Hinweise (wenn ein Boss einen Angriff ankündigt)",
-      "itemCheck": "Path of Exile 2: Item-Check (Strg+C über einem Item: was es kann und ob es sich lohnt)",
+      "itemCheck": "Path of Exile 2: Item-Check (Maus-Seitentaste oder Strg+C über einem Item: was es kann und ob es sich lohnt)",
       "tips": "Path of Exile 2: Tipps unten auf der Karte (nur in der Stadt)",
       "introAgain": "Einführung erneut zeigen"
     },
@@ -92,7 +92,8 @@
       "step3": "Auf „Finish“ klicken. Das Meter erkennt Npcap von selbst, kein Neustart nötig.",
       "found": "Npcap gefunden – das Meter läuft."
     },
-    "features": "Was kann die App?"
+    "features": "Was kann die App?",
+    "featuresBtn": "✨ Funktionen"
   },
   "target": {
     "identifying": "Einmal Gebiet wechseln…"

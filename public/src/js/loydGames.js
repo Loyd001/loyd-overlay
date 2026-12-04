@@ -42,7 +42,7 @@
   const POE2_OPTIONS = [
     ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"],
     ["loyd.poe2.callouts", true, "loyd.games.callouts", "Path of Exile 2: dodge notes (when a boss announces an attack)"],
-    ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Path of Exile 2: item check (Ctrl+C over an item: what it does and whether it is worth keeping)"],
+    ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)"],
     ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (never while a game runs)"],
   ];
@@ -147,13 +147,13 @@
     status.className = "loydUpdateStatus";
     status.style.cssText = "display:block;margin:4px 0 10px;font-size:12.5px;color:var(--accent,#5ee7ff);min-height:16px;";
     let shown = null, waiting = false, askedAt = 0;
-    const show = (value) => { shown = value; status.textContent = statusText(value); install.hidden = !/^(waiting|ready):/.test(String(value || "")); };
+    const show = (value) => { shown = value; status.textContent = statusText(value); install.style.display = /^(waiting|ready):/.test(String(value || "")) ? "" : "none"; };
     // "Jetzt installieren" when one waits (the overlay restarts, a game runs on).
     const install = document.createElement("button");
     install.type = "button";
     install.className = "settingsAction";
     install.style.marginLeft = "8px";
-    install.hidden = true;
+    install.style.display = "none";
     install.dataset.i18n = "loyd.update.installNow";
     install.textContent = t("loyd.update.installNow", "Install now");
     install.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.updateInstallNow", String(Date.now())));
