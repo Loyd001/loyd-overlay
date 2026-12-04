@@ -67,7 +67,7 @@
       "autoWaiting": "Automatique : attend AION 2"
     },
     "update": {
-      "auto": "Mettre à jour automatiquement (jamais pendant un jeu)",
+      "auto": "Mise à jour automatique (avis sur la carte, un clic pour installer – sinon à la fermeture du jeu)",
       "checkNow": "Rechercher des mises à jour",
       "latest": "Tu as la version la plus récente ({v}).",
       "offline": "Serveur de mise à jour injoignable, nouvel essai plus tard.",
@@ -91,7 +91,12 @@
       "found": "Npcap trouvé – le compteur fonctionne."
     },
     "features": "Que sait faire l’appli ?",
-    "featuresBtn": "✨ Fonctions"
+    "featuresBtn": "✨ Fonctions",
+    "sound": {
+      "on": "Sons (niveau, alertes d’esquive, étapes, mise à jour prête)",
+      "volume": "Volume",
+      "test": "Tester le son"
+    }
   },
   "target": {
     "identifying": "Change de zone une fois…"

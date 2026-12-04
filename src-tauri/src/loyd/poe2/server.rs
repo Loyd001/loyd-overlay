@@ -53,7 +53,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
     let mut parts = request.split_whitespace();
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
     let path = target.split('?').next().unwrap_or("/");
-    if method == "POST" && path == "/poe2/share" {
+    if method == "POST" && (path == "/poe2/share" || path == "/poe2/recap/save") {
         // The picture to share (PNG, made on the page): saved under
         // Pictures\loyd.gg. Only with the page's token, at most 8 MB.
         let query = target.split_once('?').map_or("", |(_, q)| q);
@@ -79,7 +79,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         let mut body = vec![0u8; length];
         std::io::Read::read_exact(&mut reader, &mut body)?;
         let name = param("name").unwrap_or_else(|| "loyd-poe2".into());
-        return match super::share::save_png(&body, &name) {
+        let saved = if path == "/poe2/recap/save" { super::share::save_recap(&body) } else { super::share::save_png(&body, &name) };
+        return match saved {
             Ok(path) => {
                 crate::loyd::diag::line(&format!("poe2 share: picture saved ({})", path.display()));
                 crate::loyd::guide::with(|g| g.used("share"));
@@ -107,6 +108,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             let g = param("g").unwrap_or_default();
             let json = match param("mode").as_deref() {
                 Some("intro") => crate::loyd::guide::with(|x| x.intro_json(&g, &lang)),
+                Some("recap") => Some(serde_json::json!({ "lang": lang, "recap": state.lock().last_recap() })),
                 Some("features") => crate::loyd::guide::with(|x| {
                     x.used("features");
                     x.features_json(&lang)
@@ -161,6 +163,15 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             }
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
+        // The QR code for the phone (made here, no service): the route on
+        // loyd.gg in phone mode, where you are, your build.
+        "/poe2/qr" => {
+            let url = state.lock().qr_url();
+            let svg = qrcode::QrCode::new(url.as_bytes())
+                .map(|c| c.render::<qrcode::render::svg::Color>().min_dimensions(200, 200).dark_color(qrcode::render::svg::Color("#080b1d")).light_color(qrcode::render::svg::Color("#ffffff")).build())
+                .unwrap_or_default();
+            respond(&mut stream, "200 OK", "image/svg+xml", svg.as_bytes())
+        }
         "/poe2/item" => {
             let page = ITEM.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
@@ -192,7 +203,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -226,10 +237,6 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
                 // The gear: the app's Settings (same as the start page's).
                 "/poe2/settings" => crate::loyd::games::start_page_op("settings"),
-                "/poe2/catchup" => {
-                    let n = s.catch_up();
-                    crate::loyd::diag::line(&format!("poe2 catch-up: {n} steps ticked"));
-                }
                 "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" => {
                     let op = match path {
                         "/poe2/item/close" => super::WindowOp::ItemClose,
@@ -243,6 +250,11 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
                 // ✨ on the card: "Was kann die App?" while playing.
                 "/poe2/features" => crate::loyd::guide::open_features("poe2"),
+                "/poe2/recap" => {
+                    if let Some(open) = crate::loyd::guide::PANEL.get() {
+                        open(Some("/panel?mode=recap"));
+                    }
+                }
                 // The build's buttons on the card (builds.rs).
                 "/poe2/build" => {
                     let what = param("do").unwrap_or_default();

@@ -49,5 +49,10 @@
     "de": "Neu: der Build-Begleiter für Path of Exile 2. Wähle auf der Karte deinen Build – bei jedem Stufenaufstieg sagt dir das Overlay den nächsten Passivpunkt, neue Gemmen und die Aszendenz. Stand 0.5, wird zum Launch angepasst.",
     "en": "New: the build companion for Path of Exile 2. Pick your build on the card – at every level up the overlay tells you the next passive point, new gems and the Ascendancy. Based on 0.5, updated for launch.",
     "fr": "Nouveau : le compagnon de build pour Path of Exile 2. Choisis ton build sur la carte – à chaque niveau, l’overlay te dit le prochain point passif, les nouvelles gemmes et l’Ascendance. Basé sur la 0.5, mis à jour pour le lancement."
+  },
+  "2.1.23": {
+    "de": "Der Build-Begleiter weiß jetzt von selbst, wo du stehst – kein Aufholen mehr, auch die Route hakt alles davor ab. Größerer Build-Block mit Fortschritt, Empfehlung pro Klasse, Aszendenz-Erinnerung. Neu: Meilensteine, Rückblick nach dem Spielen zum Teilen, leise Töne und „📱 Aufs Handy“.",
+    "en": "The build companion now knows where you are by itself – no more catching up, and the route ticks everything before you. Bigger build block with progress, a pick per class, an Ascendancy reminder. New: milestones, a shareable recap after playing, quiet sounds and \"📱 To phone\".",
+    "fr": "Le compagnon de build sait maintenant tout seul où tu en es – plus besoin de rattraper, la route coche tout ce qui précède. Bloc de build plus grand avec progression, un conseil par classe, rappel d’Ascendance. Nouveau : étapes, bilan à partager après la partie, sons discrets et « 📱 Sur le téléphone »."
   }
 }

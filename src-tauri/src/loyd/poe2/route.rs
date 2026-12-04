@@ -504,12 +504,11 @@ impl Progress {
         let Some(at) = route.areas.iter().position(|a| a.id == area) else { return 0 };
         let set = self.0.entry(character.to_string()).or_default();
         let before = set.len();
+        // Required steps only: optional ones and rewards ("nicht verpassen")
+        // stay open, so a missed one is still told about.
         for a in &route.areas[..at] {
-            for s in &a.steps {
+            for s in a.steps.iter().filter(|s| !s.optional) {
                 set.insert(s.id.clone());
-            }
-            for r in &a.rewards {
-                set.insert(r.id.clone());
             }
         }
         set.len() - before
@@ -574,7 +573,7 @@ mod tests {
         assert_eq!(a.id, "x1_clearfell", "found by its name");
         assert!(a.rewards[0].permanent && a.rewards[0].kind == "resist");
         let mut p = Progress::default();
-        assert_eq!(p.catch_up("T", &r, "x1_clearfell"), 1);
+        assert_eq!(p.catch_up("T", &r, "x1_clearfell"), 1, "the required step of G1_1");
     }
 
     /// 44 of 60 areas were boss areas: the route names a boss in nearly every
@@ -662,6 +661,22 @@ mod tests {
     #[test]
     fn the_built_in_route_reads() {
         assert!(Route::from_json(BUILT_IN_ROUTE, &fields()).unwrap().area("G1_town").is_some());
+    }
+
+    /// TEST-14: "0 von 81" in Ogham. Entering an area ticks the required
+    /// steps before it, never optional ones or rewards, never backwards.
+    #[test]
+    fn auto_catch_up_required_only_never_back() {
+        let json = r#"{ "version": 1, "acts": [ { "nr": 1, "areas": [
+          { "id": "a", "steps": [ { "id": "a1", "text": "x" }, { "id": "a2", "optional": true, "text": "y" } ], "rewards": [ { "id": "ar", "miss": true, "text": "z" } ] },
+          { "id": "b", "steps": [ { "id": "b1", "text": "x" } ] },
+          { "id": "c", "steps": [ { "id": "c1", "text": "x" } ] } ] } ] }"#;
+        let r = Route::from_json(json, &fields()).unwrap();
+        let mut p = Progress::default();
+        assert_eq!(p.catch_up("T", &r, "c"), 2, "a1 and b1");
+        assert!(p.done("T", "a1") && p.done("T", "b1") && !p.done("T", "a2") && !p.done("T", "ar"));
+        assert_eq!(p.catch_up("T", &r, "a"), 0, "back in a: nothing undone");
+        assert!(p.done("T", "b1"));
     }
 
     #[test]

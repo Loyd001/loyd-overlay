@@ -68,6 +68,13 @@ body.features footer { display: none; }
   background: linear-gradient(160deg, rgba(240, 200, 105, .12), rgba(111, 90, 224, .12)); }
 .soonbox h3 { font: 700 22px "Cormorant Garamond", serif; color: var(--gold); margin-bottom: 10px; }
 .soonbox .tile { border-color: rgba(240, 200, 105, .35); }
+.recap h2 { font: 700 26px "Cormorant Garamond", serif; margin-bottom: 10px; }
+.recap .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.recap .st { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: rgba(26, 31, 74, .6); }
+.recap .st b { display: block; font: 700 22px "Cormorant Garamond", serif; color: var(--accent); }
+.recap .st span { font-size: 12px; color: var(--mute); }
+.recap ul { list-style: none; margin-top: 10px; font-size: 13.5px; }
+.recap .msg { margin-top: 8px; color: var(--accent); font-size: 13px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font: 800 10.5px/1.6 Inter, sans-serif; letter-spacing: .04em; vertical-align: 2px; }
 .badge.neu { background: var(--accent); color: #080b1d; } .badge.bald { background: rgba(240, 200, 105, .2); color: var(--gold); border: 1px solid rgba(240, 200, 105, .5); }
 </style>
@@ -79,9 +86,9 @@ body.features footer { display: none; }
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const T = {
-  de: { again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
-  en: { again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
-  fr: { again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
+  de: { rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen", rCopied: "Bild kopiert – einfach in Discord/TikTok einfügen.", rSaved: "Gespeichert in Dokumente\\loyd.gg\\Rückblicke.", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
+  en: { rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share", rCopied: "Picture copied – just paste it into Discord/TikTok.", rSaved: "Saved in Documents\\loyd.gg\\Rückblicke.", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
+  fr: { rTitle: "Ton bilan", rTime: "Temps de jeu", rLevel: "Niveau", rAreas: "Zones", rBoss: "Zones de boss", rDeaths: "Morts", rAct: "Acte {n}", rBest: "Record !", rShare: "📷 Partager", rCopied: "Image copiée – colle-la dans Discord/TikTok.", rSaved: "Enregistrée dans Documents\\loyd.gg\\Rückblicke.", rNone: "Pas encore de bilan – joue une partie de PoE2.", rMin: "min", again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
 };
 const q = new URLSearchParams(location.search);
 const mode = q.get("mode") || "note", game = q.get("g") || "poe2";
@@ -97,7 +104,40 @@ async function load() {
   const s = await (await fetch(`/panel/state?mode=${mode}&g=${game}`, { cache: "no-store" })).json();
   const t = T[s.lang] || T.de;
   document.documentElement.lang = s.lang || "de";
-  if (mode === "note") {
+  if (mode === "recap") {
+    const r = s.recap;
+    const fmt = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h` : `${m} ${t.rMin}`; };
+    if (!r) { $("main").innerHTML = `<div class="note">${esc(t.rNone)}</div>`; $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`; $("ok").onclick = done; return; }
+    const tiles = [[fmt(r.minutes * 60000), t.rTime], [`${r.levelFrom} → ${r.levelTo}`, t.rLevel], [r.areas, t.rAreas], [r.bossAreas, t.rBoss], [r.deaths, t.rDeaths]];
+    $("main").innerHTML = `<div class="recap"><h2>${esc(t.rTitle)}${r.character ? " · " + esc(r.character) : ""}</h2><div class="grid">` +
+      tiles.map(([v, l]) => `<div class="st"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("") + `</div>` +
+      (r.acts && r.acts.length ? `<ul>${r.acts.map((a) => `<li>🏆 ${esc(t.rAct.replace("{n}", a.act > 10 ? a.act - 10 : a.act))}: ${esc(fmt(a.ms))}${a.best ? " ⭐ " + esc(t.rBest) : ""}</li>`).join("")}</ul>` : "") +
+      `<div class="msg" id="msg"></div></div>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="share">${esc(t.rShare)}</button><button class="b" id="ok">${esc(t.ok)}</button>`;
+    $("ok").onclick = done;
+    $("share").onclick = async () => {
+      const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+      const g = c.getContext("2d");
+      const bg = g.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, "#1b1450"); bg.addColorStop(.5, "#080b1d"); bg.addColorStop(1, "#05060f");
+      g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+      g.textAlign = "center"; g.fillStyle = "#eef1ff"; g.font = '700 96px "Cormorant Garamond", Georgia, serif';
+      g.fillText(t.rTitle, 540, 200);
+      if (r.character) { g.fillStyle = "#c9cff5"; g.font = "600 48px Inter, 'Segoe UI', sans-serif"; g.fillText(r.character + (r.class ? " · " + r.class : ""), 540, 280); }
+      tiles.forEach(([v, l], i) => {
+        const x = 200 + (i % 3) * 340 - (i >= 3 ? -170 : 0), y = 460 + Math.floor(i / 3) * 260;
+        g.fillStyle = "#5ee7ff"; g.font = '700 92px "Cormorant Garamond", Georgia, serif'; g.fillText(String(v), x, y);
+        g.fillStyle = "#8d96c4"; g.font = "500 38px Inter, 'Segoe UI', sans-serif"; g.fillText(l, x, y + 56);
+      });
+      (r.acts || []).slice(0, 3).forEach((a, i) => { g.fillStyle = "#f0c869"; g.font = "600 44px Inter, 'Segoe UI', sans-serif"; g.fillText(`🏆 ${t.rAct.replace("{n}", a.act > 10 ? a.act - 10 : a.act)}: ${fmt(a.ms)}${a.best ? " ⭐" : ""}`, 540, 1020 + i * 64); });
+      g.fillStyle = "#8d96c4"; g.font = "600 40px Inter, 'Segoe UI', sans-serif"; g.fillText("loyd.gg", 540, 1290);
+      const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+      let msg = "";
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); msg = t.rCopied; } catch {}
+      try { const res = await fetch(`/poe2/recap/save?t=${TOKEN}`, { method: "POST", body: blob }); if (res.ok) msg += (msg ? " " : "") + t.rSaved; } catch {}
+      $("msg").textContent = msg;
+    };
+    requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 16)}`));
+  } else if (mode === "note") {
     if (!s.title) return;
     $("main").innerHTML = `<div class="note"><h2>${esc(s.title)}</h2>${esc(s.text)}</div>`;
     $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;

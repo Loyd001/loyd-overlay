@@ -26,7 +26,9 @@ const SOURCES: [(&str, &str); 6] = [
 ];
 
 /// `loyd.…` strings that are settings or stored values, not texts.
-const SETTINGS_KEYS: [&str; 17] = [
+const SETTINGS_KEYS: [&str; 19] = [
+    "loyd.sound",
+    "loyd.soundVolume",
     "loyd.poe2.build",
     "loyd.openFeatures",
     "loyd.poe2.tips",

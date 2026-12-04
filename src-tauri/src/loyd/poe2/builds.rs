@@ -2,18 +2,18 @@
 //! (per character); at each level up (Client.txt) a short note says which
 //! passive point to take next, which new gems a section brings, and which
 //! Ascendancy node after a trial. On the card: next point, next gem, the
-//! next three steps, ticks, "Ich bin weiter", the build's page on loyd.gg.
+//! next steps, progress, the build's page on loyd.gg.
 //!
-//! Points: the file names only the important nodes (notable, keystone),
-//! each with the point it is taken with (`punkt`); the small nodes in
-//! between just count. Points spent ≈ level − 1 (quest points come on top,
-//! so the player may be ahead: ticks and "Ich bin weiter" follow them).
-//! Gems: sections from a level on (`ab`), each with what is new (`neu`).
-//! Ascendancy: trial 1 to 4; when a trial is due is a level guess
-//! (`aszendenzStufen` in the field names), confirmed by a tick.
+//! Done is worked out from the level, without a click (TEST-14: a level-16
+//! character started at point 5): a point is done once its level is
+//! reached (points spent ≈ level − 1), a gem once a later gem section has
+//! begun. The player can tick ahead (quest points) or untick a step; each
+//! build keeps its own ticks (switching builds and back loses nothing).
 //!
-//! Loaded like the route: loyd.gg, a copy kept, the copy built in; field
-//! names in `builds-fields.json` (a copy in the app's folder overrides).
+//! Sections without a level (`ab: null`, TEST-14: they read as level 1)
+//! sit between their neighbours. Extra data loyd.gg does not have yet
+//! (recommended build, "für wen", the trials) comes from
+//! `builds-extra.json`; fields of the same name in builds.json win.
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
@@ -28,6 +28,7 @@ use super::route::{Text, fetch_first, keep};
 
 pub const BUILT_IN: &str = include_str!("../../../../src/data/poe2/builds.json");
 pub const BUILT_IN_FIELDS: &str = include_str!("../../../../src/data/poe2/builds-fields.json");
+pub const EXTRA: &str = include_str!("../../../../src/data/poe2/builds-extra.json");
 pub const URLS: [&str; 2] = ["https://loyd.gg/data/poe2/builds.json", "https://poe2-hub.loyd-gg.pages.dev/data/poe2/builds.json"];
 pub const SITE: &str = "https://loyd.gg";
 /// Settings → Build-Begleiter (on unless "false").
@@ -62,9 +63,26 @@ pub struct Fields {
     pub asc_node: String,
     pub note: String,
     pub diff_names: String,
-    /// The levels the trials are about due at (a guess; a tick confirms).
+    #[serde(default = "d_budget")]
+    pub budget: String,
+    #[serde(default = "d_budget_names")]
+    pub budget_names: String,
+    #[serde(default = "d_why")]
+    pub why: String,
+    #[serde(default = "d_for_whom")]
+    pub for_whom: String,
+    #[serde(default = "d_recommended")]
+    pub recommended: String,
+    /// The levels the trials are about due at (fallback; builds-extra.json
+    /// has the trials).
     pub asc_levels: Vec<u32>,
 }
+
+fn d_budget() -> String { "budget".into() }
+fn d_budget_names() -> String { "budgetNames".into() }
+fn d_why() -> String { "warum".into() }
+fn d_for_whom() -> String { "fuerWen".into() }
+fn d_recommended() -> String { "empfohlen".into() }
 
 impl Fields {
     pub fn load(dir: &Path) -> Self {
@@ -75,11 +93,25 @@ impl Fields {
     }
 }
 
+/// An Ascendancy trial: which, where, from which level (builds-extra.json).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Trial {
+    pub nr: u32,
+    pub act: u32,
+    pub level: u32,
+    pub name: BTreeMap<String, String>,
+    #[serde(rename = "wo")]
+    pub place: BTreeMap<String, String>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Node {
     pub id: String,
     pub name: Text,
     pub point: u32,
+    pub keystone: bool,
+    pub why: Text,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -87,6 +119,7 @@ pub struct GemStep {
     pub from: u32,
     pub gem: Text,
     pub support: Option<Text>,
+    pub why: Text,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -103,8 +136,11 @@ pub struct Build {
     pub cls: String,
     pub asc: Text,
     pub diff: String,
+    pub budget: String,
     pub tier: String,
     pub sum: i64,
+    pub recommended: bool,
+    pub for_whom: Text,
     pub nodes: Vec<Node>,
     pub gems: Vec<GemStep>,
     pub asc_steps: Vec<AscStep>,
@@ -114,21 +150,49 @@ pub struct Build {
 pub struct Builds {
     pub builds: Vec<Build>,
     pub note: Text,
-    diff_names: BTreeMap<String, Text>,
-    asc_levels: Vec<u32>,
+    names: BTreeMap<String, Text>,
+    pub trials: Vec<Trial>,
 }
 
 fn pick<'a>(v: &'a Value, k: &str) -> Option<&'a Value> {
     v.get(k)
 }
 
+/// Section levels with gaps (`null`) filled: between the neighbours, or
+/// 10 levels after the last known one.
+pub fn fill_levels(levels: &[Option<u32>]) -> Vec<u32> {
+    let mut out = Vec::with_capacity(levels.len());
+    let mut i = 0;
+    while i < levels.len() {
+        if let Some(l) = levels[i] {
+            out.push(l);
+            i += 1;
+            continue;
+        }
+        let prev = out.last().copied().unwrap_or(1);
+        let j = (i..levels.len()).find(|&k| levels[k].is_some());
+        let gap = j.unwrap_or(levels.len()) - i;
+        for k in 0..gap {
+            out.push(match j.and_then(|j| levels[j]) {
+                Some(next) if next > prev => prev + (next - prev) * (k as u32 + 1) / (gap as u32 + 1),
+                _ => prev + 10 * (k as u32 + 1),
+            });
+        }
+        i += gap;
+    }
+    out
+}
+
 impl Builds {
     pub fn parse(text: &str, f: &Fields) -> Option<Self> {
         let v: Value = serde_json::from_str(text).ok()?;
+        let extra: Value = serde_json::from_str(EXTRA).unwrap_or_default();
         let builds: Vec<Build> = pick(&v, &f.builds)?
             .as_array()?
             .iter()
             .filter_map(|b| {
+                let slug = pick(b, &f.slug)?.as_str()?.to_string();
+                let ex = extra.get("builds").and_then(|e| e.get(&slug)).cloned().unwrap_or_default();
                 let mut nodes: Vec<Node> = pick(b, &f.passive)
                     .and_then(Value::as_array)
                     .into_iter()
@@ -139,22 +203,23 @@ impl Builds {
                             id: pick(&n, &f.node_id).map(|x| x.to_string().trim_matches('"').to_string())?,
                             name: Text::from(Some(&n)),
                             point: pick(&n, &f.point)?.as_u64()? as u32,
+                            keystone: n.get("art").and_then(Value::as_str) == Some("keystone"),
+                            why: Text::from(pick(&n, &f.why)),
                         })
                     })
                     .collect();
                 nodes.sort_by_key(|n| n.point);
-                let gems: Vec<GemStep> = pick(b, &f.gems)
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .flat_map(|s| {
-                        let from = pick(s, &f.from).and_then(Value::as_u64).unwrap_or(1) as u32;
-                        pick(s, &f.new).and_then(Value::as_array).cloned().unwrap_or_default().into_iter().map(move |x| (from, x))
-                    })
+                let sections: Vec<&Value> = pick(b, &f.gems).and_then(Value::as_array).into_iter().flatten().collect();
+                let froms = fill_levels(&sections.iter().map(|s| pick(s, &f.from).and_then(Value::as_u64).map(|l| l as u32)).collect::<Vec<_>>());
+                let gems: Vec<GemStep> = sections
+                    .iter()
+                    .zip(froms)
+                    .flat_map(|(s, from)| pick(s, &f.new).and_then(Value::as_array).cloned().unwrap_or_default().into_iter().map(move |x| (from, x)))
                     .map(|(from, x)| GemStep {
                         from,
                         gem: Text::from(pick(&x, &f.gem)),
                         support: (pick(&x, &f.kind).and_then(Value::as_str) != Some("gemme")).then(|| Text::from(pick(&x, &f.support))).filter(|t| !t.0.is_empty()),
+                        why: Text::from(pick(&x, &f.why)),
                     })
                     .collect();
                 let asc_steps = pick(b, &f.asc_path)
@@ -163,26 +228,33 @@ impl Builds {
                     .flatten()
                     .filter_map(|a| Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node: Text::from(pick(a, &f.asc_node)) }))
                     .collect();
+                let for_whom = pick(b, &f.for_whom).or_else(|| ex.get("fuerWen"));
                 Some(Build {
-                    slug: pick(b, &f.slug)?.as_str()?.to_string(),
                     title: Text::from(pick(b, &f.title)),
                     url: pick(b, &f.url).and_then(Value::as_str).map(|u| if u.starts_with('/') { format!("{SITE}{u}") } else { u.to_string() }).filter(|u| u.starts_with(&format!("{SITE}/"))),
                     cls: pick(b, &f.cls).and_then(Value::as_str).unwrap_or("").to_string(),
-                    asc: Text::from(pick(b, &f.asc)),
+                    asc: Text::from(pick(b, &f.asc).or_else(|| ex.get("asc"))),
                     diff: pick(b, &f.diff).and_then(Value::as_str).unwrap_or("").to_string(),
+                    budget: pick(b, &f.budget).and_then(Value::as_str).unwrap_or("").to_string(),
                     tier: pick(b, &f.tier).and_then(Value::as_str).unwrap_or("").to_string(),
                     sum: pick(b, &f.sum).and_then(Value::as_i64).unwrap_or(0),
+                    recommended: pick(b, &f.recommended).or_else(|| ex.get("empfohlen")).and_then(Value::as_bool).unwrap_or(false),
+                    for_whom: Text::from(for_whom),
+                    slug,
                     nodes,
                     gems,
                     asc_steps,
                 })
             })
             .collect();
-        let diff_names = pick(&v, &f.diff_names)
-            .and_then(Value::as_object)
-            .map(|m| m.iter().map(|(k, x)| (k.clone(), Text::from(Some(x)))).collect())
-            .unwrap_or_default();
-        (!builds.is_empty()).then(|| Builds { builds, note: Text::from(pick(&v, &f.note)), diff_names, asc_levels: f.asc_levels.clone() })
+        let mut names: BTreeMap<String, Text> = BTreeMap::new();
+        for key in [&f.diff_names, &f.budget_names] {
+            if let Some(m) = pick(&v, key).and_then(Value::as_object) {
+                names.extend(m.iter().map(|(k, x)| (k.clone(), Text::from(Some(x)))));
+            }
+        }
+        let trials: Vec<Trial> = extra.get("pruefungen").and_then(|t| serde_json::from_value(t.clone()).ok()).unwrap_or_default();
+        (!builds.is_empty()).then(|| Builds { builds, note: Text::from(pick(&v, &f.note)), names, trials })
     }
 
     pub fn load(dir: &Path, f: &Fields) -> Self {
@@ -197,27 +269,39 @@ impl Builds {
         self.builds.iter().find(|b| b.slug == slug)
     }
 
+    /// The level a trial is about due at.
+    pub fn trial_level(&self, nr: u32) -> u32 {
+        self.trials.iter().find(|t| t.nr == nr).map(|t| t.level).unwrap_or(nr * 20)
+    }
+
     /// The builds for the class the log names (its base class, or the
-    /// Ascendancy after a trial), best first; an unknown class: all.
+    /// Ascendancy after a trial): recommended first, then by rank; an
+    /// unknown class: all.
     pub fn for_class(&self, class: &str) -> Vec<&Build> {
         let c = class.trim().to_lowercase();
         let id = class_id(&c).map(str::to_string).or_else(|| {
             self.builds.iter().find(|b| b.asc.0.values().any(|n| n.to_lowercase() == c)).map(|b| b.cls.clone())
         });
         let mut out: Vec<&Build> = self.builds.iter().filter(|b| id.as_deref().is_none_or(|i| b.cls == i)).collect();
-        out.sort_by_key(|b| -b.sum);
+        out.sort_by_key(|b| (!b.recommended, -b.sum, diff_rank(&b.diff)));
         out
     }
 
-    /// The picker: builds for `class`, with rank and difficulty, in `lang`.
+    fn name_of(&self, key: &str, lang: &str) -> String {
+        self.names.get(key).and_then(|t| t.get(lang)).unwrap_or(key).to_string()
+    }
+
+    /// The picker: builds for `class`, recommended first, with rank,
+    /// difficulty, budget and for whom, in `lang`.
     pub fn picker_json(&self, class: &str, lang: &str) -> Value {
         let list: Vec<Value> = self
             .for_class(class)
             .iter()
             .map(|b| {
                 json!({
-                    "slug": b.slug, "title": b.title.get(lang), "tier": b.tier,
-                    "diff": self.diff_names.get(&b.diff).and_then(|t| t.get(lang)).unwrap_or(&b.diff),
+                    "slug": b.slug, "title": b.title.get(lang), "tier": b.tier, "cls": b.cls,
+                    "diff": self.name_of(&b.diff, lang), "budget": if b.budget.is_empty() { String::new() } else { self.name_of(&b.budget, lang) },
+                    "recommended": b.recommended, "forWhom": b.for_whom.get(lang),
                 })
             })
             .collect();
@@ -225,45 +309,88 @@ impl Builds {
     }
 }
 
-/// A class's id from its name in the log (German, English, French).
+fn diff_rank(d: &str) -> u8 {
+    match d {
+        "leicht" | "easy" => 0,
+        "mittel" | "medium" => 1,
+        _ => 2,
+    }
+}
+
+/// A class's id from its name in the log (German, English, French; also
+/// the Ascendancies whose names builds.json leaves empty).
 pub fn class_id(name: &str) -> Option<&'static str> {
-    const NAMES: [(&str, [&str; 4]); 8] = [
-        ("warrior", ["warrior", "krieger", "kriegerin", "guerrier"]),
-        ("ranger", ["ranger", "waldläuferin", "waldläufer", "rôdeuse"]),
-        ("huntress", ["huntress", "jägerin", "chasseresse", "jäger"]),
-        ("witch", ["witch", "hexe", "sorcière", "hexer"]),
-        ("sorceress", ["sorceress", "zauberin", "ensorceleuse", "zauberer"]),
-        ("mercenary", ["mercenary", "söldner", "mercenaire", "söldnerin"]),
-        ("monk", ["monk", "mönch", "moine", "mönchin"]),
-        ("druid", ["druid", "druide", "druidin", "druidesse"]),
+    const NAMES: [(&str, &[&str]); 8] = [
+        ("warrior", &["warrior", "krieger", "kriegerin", "guerrier", "titan", "titanin", "titane"]),
+        ("ranger", &["ranger", "waldläuferin", "waldläufer", "rôdeuse", "rôdeur"]),
+        ("huntress", &["huntress", "jägerin", "chasseresse"]),
+        ("witch", &["witch", "hexe", "sorcière"]),
+        ("sorceress", &["sorceress", "zauberin", "ensorceleuse", "stormweaver", "sturmweberin", "tisseuse de tempête", "disciple of varashta", "jüngerin varashtas", "jüngerin von varashta", "disciple de varashta"]),
+        ("mercenary", &["mercenary", "söldner", "söldnerin", "mercenaire", "witchhunter", "hexenjäger", "hexenjägerin", "chasseur de sorcières", "chasseuse de sorcières"]),
+        ("monk", &["monk", "mönch", "moine"]),
+        ("druid", &["druid", "druide", "druidin"]),
     ];
     let n = name.trim().to_lowercase();
     NAMES.iter().find(|(_, ns)| ns.contains(&n.as_str())).map(|(id, _)| *id)
 }
 
-/// One character's build and what is done.
+/// The log names a base class (not yet an Ascendancy).
+pub fn is_base_class(name: &str) -> bool {
+    const BASE: [&str; 26] = ["warrior", "krieger", "kriegerin", "guerrier", "ranger", "waldläuferin", "rôdeuse", "huntress", "jägerin", "chasseresse", "witch", "hexe", "sorcière", "sorceress", "zauberin", "ensorceleuse", "mercenary", "söldner", "söldnerin", "mercenaire", "monk", "mönch", "moine", "druid", "druide", "druidin"];
+    BASE.contains(&name.trim().to_lowercase().as_str())
+}
+
+/// One build's progress for a character.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Progress {
+    /// Ticked by hand ahead of the level: "n:<node id>", "g:<i>", "a:<trial>".
+    pub ticked: BTreeSet<String>,
+    /// Unticked by hand although the level says done.
+    pub unticked: BTreeSet<String>,
+    pub told_sections: BTreeSet<u32>,
+    pub told_trials: BTreeSet<u32>,
+    /// Trials done (ticked, or seen: the log names the Ascendancy).
+    pub trials_done: BTreeSet<u32>,
+}
+
+/// One character: its build and each build's progress.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Pick {
-    /// The build; None with `none`: "Keinen Build".
     pub slug: Option<String>,
     pub none: bool,
-    /// Ticked: "n:<node id>", "g:<index>", "a:<index>".
+    /// Progress per build slug (TEST-14: switching lost it).
+    pub builds: BTreeMap<String, Progress>,
+    // 2.1.22's single progress, moved into `builds` on load.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub ticked: BTreeSet<String>,
-    /// Gem sections (their level) and trials already told about.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub told_sections: BTreeSet<u32>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub told_trials: BTreeSet<u32>,
 }
 
-pub type Picks = BTreeMap<String, Pick>;
+impl Pick {
+    /// 2.1.22's fields into the build they belonged to.
+    pub fn migrate(&mut self) {
+        if let Some(slug) = self.slug.clone() {
+            if !self.ticked.is_empty() || !self.told_sections.is_empty() || !self.told_trials.is_empty() {
+                let p = self.builds.entry(slug).or_default();
+                p.ticked.append(&mut self.ticked);
+                p.told_sections.append(&mut self.told_sections);
+                p.told_trials.append(&mut self.told_trials);
+            }
+        }
+    }
 
-/// One step to show: what, its tick key, about when.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Step {
-    pub key: String,
-    pub text: String,
-    pub level: u32,
+    pub fn progress(&mut self) -> Option<&mut Progress> {
+        let slug = self.slug.clone()?;
+        Some(self.builds.entry(slug).or_default())
+    }
 }
+
+pub type Picks = BTreeMap<String, Pick>;
 
 fn t3<'a>(lang: &str, de: &'a str, en: &'a str, fr: &'a str) -> &'a str {
     match lang {
@@ -277,13 +404,34 @@ fn name(t: &Text, lang: &str) -> String {
     t.get(lang).unwrap_or("?").to_string()
 }
 
+fn tr(m: &BTreeMap<String, String>, lang: &str) -> String {
+    m.get(lang).or_else(|| m.get("de")).cloned().unwrap_or_default()
+}
+
 impl Build {
-    pub fn next_nodes(&self, p: &Pick) -> Vec<&Node> {
-        self.nodes.iter().filter(|n| !p.ticked.contains(&format!("n:{}", n.id))).collect()
+    /// The level-says-done part: points up to level − 1; gems of a section
+    /// once a later one has begun.
+    fn auto_done(&self, key: &str, level: u32) -> bool {
+        if let Some(id) = key.strip_prefix("n:") {
+            return self.nodes.iter().any(|n| n.id == id && n.point < level);
+        }
+        if let Some(i) = key.strip_prefix("g:").and_then(|i| i.parse::<usize>().ok()) {
+            let Some(g) = self.gems.get(i) else { return false };
+            return self.gems.iter().any(|o| o.from > g.from && o.from <= level);
+        }
+        false
     }
 
-    pub fn next_gems(&self, p: &Pick) -> Vec<(usize, &GemStep)> {
-        self.gems.iter().enumerate().filter(|(i, _)| !p.ticked.contains(&format!("g:{i}"))).collect()
+    pub fn done(&self, p: &Progress, key: &str, level: u32) -> bool {
+        p.ticked.contains(key) || (self.auto_done(key, level) && !p.unticked.contains(key))
+    }
+
+    pub fn next_nodes(&self, p: &Progress, level: u32) -> Vec<&Node> {
+        self.nodes.iter().filter(|n| !self.done(p, &format!("n:{}", n.id), level)).collect()
+    }
+
+    pub fn next_gems(&self, p: &Progress, level: u32) -> Vec<(usize, &GemStep)> {
+        self.gems.iter().enumerate().filter(|(i, _)| !self.done(p, &format!("g:{i}"), level)).collect()
     }
 
     fn gem_text(g: &GemStep, lang: &str) -> String {
@@ -293,32 +441,19 @@ impl Build {
         }
     }
 
-    /// The next steps (points, gems, Ascendancy) in the order they come.
-    pub fn steps(&self, p: &Pick, levels: &[u32], lang: &str, n: usize) -> Vec<Step> {
-        let mut out: Vec<Step> = Vec::new();
-        for node in self.next_nodes(p).into_iter().take(n) {
-            out.push(Step { key: format!("n:{}", node.id), text: format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&node.name, lang)), level: node.point + 1 });
-        }
-        for (i, g) in self.next_gems(p).into_iter().take(n) {
-            out.push(Step { key: format!("g:{i}"), text: Self::gem_text(g, lang), level: g.from });
-        }
-        for (i, a) in self.asc_steps.iter().enumerate().filter(|(i, _)| !p.ticked.contains(&format!("a:{i}"))).take(1) {
-            let at = levels.get(a.trial.saturating_sub(1) as usize).copied().unwrap_or(99);
-            out.push(Step { key: format!("a:{i}"), text: format!("{} {}: {}", t3(lang, "Aszendenz", "Ascendancy", "Ascendance"), a.trial, name(&a.node, lang)), level: at });
-        }
-        out.sort_by_key(|s| s.level);
-        out.truncate(n);
-        out
+    /// The next Ascendancy nodes: those of the first trial not done.
+    pub fn next_asc(&self, p: &Progress) -> Option<(u32, Vec<&Text>)> {
+        let trial = self.asc_steps.iter().map(|a| a.trial).filter(|t| !p.trials_done.contains(t)).min()?;
+        Some((trial, self.asc_steps.iter().filter(|a| a.trial == trial).map(|a| &a.node).collect()))
     }
 }
 
 /// What the level up to `level` brings, as one short note (None: nothing),
 /// remembering which gem sections and trials were told about.
-pub fn level_up_note(b: &Build, p: &mut Pick, levels: &[u32], level: u32, lang: &str) -> Option<String> {
+pub fn level_up_note(bs: &Builds, b: &Build, p: &mut Progress, level: u32, lang: &str) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
-    // Passive: points spent ≈ level − 1.
     let spent = level.saturating_sub(1);
-    if let Some(n) = b.next_nodes(p).first() {
+    if let Some(n) = b.next_nodes(p, level).first() {
         let to_go = n.point.saturating_sub(spent);
         parts.push(if to_go <= 1 {
             format!("{} {}", t3(lang, "Passivpunkt: Nimm als Nächstes", "Passive point: take next", "Point passif : prends ensuite"), name(&n.name, lang))
@@ -326,7 +461,6 @@ pub fn level_up_note(b: &Build, p: &mut Pick, levels: &[u32], level: u32, lang: 
             format!("{} {to_go} {} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), t3(lang, "Punkte Richtung", "points towards", "points vers"), name(&n.name, lang))
         });
     }
-    // A new gem section.
     let sections: BTreeSet<u32> = b.gems.iter().map(|g| g.from).filter(|f| *f <= level && !p.told_sections.contains(f)).collect();
     if let Some(&from) = sections.iter().max() {
         p.told_sections.extend(sections.iter().copied());
@@ -341,48 +475,87 @@ pub fn level_up_note(b: &Build, p: &mut Pick, levels: &[u32], level: u32, lang: 
             parts.push(s);
         }
     }
-    // A trial about due.
-    for (i, at) in levels.iter().enumerate() {
-        let trial = i as u32 + 1;
-        if level >= *at && !p.told_trials.contains(&trial) {
-            p.told_trials.insert(trial);
-            let nodes: Vec<String> = b.asc_steps.iter().filter(|a| a.trial == trial).map(|a| name(&a.node, lang)).collect();
+    for t in [1u32, 2, 3, 4] {
+        if level >= bs.trial_level(t) && !p.told_trials.contains(&t) && !p.trials_done.contains(&t) {
+            p.told_trials.insert(t);
+            let nodes: Vec<String> = b.asc_steps.iter().filter(|a| a.trial == t).map(|a| name(&a.node, lang)).collect();
             if !nodes.is_empty() {
-                parts.push(format!("{} {trial}: {} {}", t3(lang, "Aszendenz", "Ascendancy", "Ascendance"), t3(lang, "nimm", "take", "prends"), nodes.join(", ")));
+                parts.push(format!("{} {t}: {} {}", t3(lang, "Aszendenz", "Ascendancy", "Ascendance"), t3(lang, "nimm", "take", "prends"), nodes.join(", ")));
             }
         }
     }
     (!parts.is_empty()).then(|| format!("{} {level} – {}", t3(lang, "Stufe", "Level", "Niveau"), parts.join(" · ")))
 }
 
-/// A build picked now: what lies before `level` is not told again.
-pub fn picked(b: &Build, levels: &[u32], level: u32) -> Pick {
-    let mut p = Pick { slug: Some(b.slug.clone()), ..Default::default() };
-    p.told_sections = b.gems.iter().map(|g| g.from).filter(|f| *f <= level).collect();
-    p.told_trials = levels.iter().enumerate().filter(|(_, at)| level >= **at).map(|(i, _)| i as u32 + 1).collect();
-    p
+/// A build picked now (or picked again: its progress stays): what lies
+/// before `level` is not told again.
+pub fn picked(bs: &Builds, b: &Build, pick: &mut Pick, level: u32) {
+    pick.slug = Some(b.slug.clone());
+    pick.none = false;
+    let p = pick.builds.entry(b.slug.clone()).or_default();
+    p.told_sections.extend(b.gems.iter().map(|g| g.from).filter(|f| *f <= level));
+    p.told_trials.extend([1u32, 2, 3, 4].into_iter().filter(|t| level >= bs.trial_level(*t)));
 }
 
-/// "Ich bin weiter": everything up to `level` ticked (points and gems).
-pub fn catch_up(b: &Build, p: &mut Pick, level: u32) {
-    let spent = level.saturating_sub(1);
-    for n in b.nodes.iter().filter(|n| n.point <= spent) {
-        p.ticked.insert(format!("n:{}", n.id));
+/// A tick on the card: done ↔ not done.
+pub fn toggle(b: &Build, p: &mut Progress, key: &str, level: u32) {
+    if let Some(t) = key.strip_prefix("a:").and_then(|t| t.parse::<u32>().ok()) {
+        if !p.trials_done.remove(&t) {
+            p.trials_done.insert(t);
+        }
+        return;
     }
-    for (i, _) in b.gems.iter().enumerate().filter(|(_, g)| g.from <= level) {
-        p.ticked.insert(format!("g:{i}"));
+    if b.done(p, key, level) {
+        if !p.ticked.remove(key) {
+            p.unticked.insert(key.to_string());
+        }
+    } else {
+        p.unticked.remove(key);
+        p.ticked.insert(key.to_string());
+    }
+}
+
+/// "Ich bin weiter" (quest points ahead): the next point ticked.
+pub fn ahead(b: &Build, p: &mut Progress, level: u32) {
+    if let Some(n) = b.next_nodes(p, level).first() {
+        let key = format!("n:{}", n.id);
+        p.ticked.insert(key);
     }
 }
 
 /// The card's build part, in `lang`.
-pub fn card_json(bs: &Builds, b: &Build, p: &Pick, level: u32, lang: &str) -> Value {
-    let steps = b.steps(p, &bs.asc_levels, lang, 3);
-    let node = b.next_nodes(p).first().map(|n| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "spent": level.saturating_sub(1) }));
-    let gem = b.next_gems(p).first().map(|(i, g)| json!({ "key": format!("g:{i}"), "text": Build::gem_text(g, lang), "from": g.from }));
+pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lang: &str) -> Value {
+    let nodes = b.next_nodes(p, level);
+    let gems = b.next_gems(p, level);
+    let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang) });
+    let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": Build::gem_text(g, lang), "from": g.from, "support": g.support.is_some(), "why": g.why.get(lang) });
+    // The next steps, and the last two done (to untick).
+    let mut steps: Vec<(u32, Value)> = Vec::new();
+    for n in nodes.iter().take(3) {
+        steps.push((n.point + 1, json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": false })));
+    }
+    for g in gems.iter().take(3) {
+        steps.push((g.1.from, json!({ "key": format!("g:{}", g.0), "text": Build::gem_text(g.1, lang), "level": g.1.from, "done": false })));
+    }
+    steps.sort_by_key(|(l, _)| *l);
+    steps.truncate(3);
+    let done_nodes: Vec<&Node> = b.nodes.iter().filter(|n| b.done(p, &format!("n:{}", n.id), level)).collect();
+    let recent: Vec<Value> = done_nodes.iter().rev().take(2).rev().map(|n| json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": true })).collect();
+    // Ascendancy: the next nodes, and a reminder when its trial is due here.
+    let asc = b.next_asc(p).map(|(trial, ns)| {
+        let t = bs.trials.iter().find(|x| x.nr == trial);
+        let due = t.is_some_and(|t| (t.act > 0 && act >= t.act) || level >= t.level);
+        json!({
+            "trial": trial, "key": format!("a:{trial}"), "nodes": ns.iter().map(|n| name(n, lang)).collect::<Vec<_>>(),
+            "due": due, "trialName": t.map(|t| tr(&t.name, lang)), "where": t.map(|t| tr(&t.place, lang)),
+        })
+    });
     json!({
-        "slug": b.slug, "title": b.title.get(lang), "url": b.url, "note": bs.note.get(lang),
-        "node": node, "gem": gem,
-        "steps": steps.iter().map(|s| json!({ "key": s.key, "text": s.text, "level": s.level })).collect::<Vec<_>>(),
+        "slug": b.slug, "title": b.title.get(lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
+        "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
+        "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
+        "progress": { "points": done_nodes.len(), "pointsTotal": b.nodes.len(), "gems": b.gems.len() - gems.len(), "gemsTotal": b.gems.len() },
+        "asc": asc, "ascName": b.asc.get(lang),
     })
 }
 
@@ -409,51 +582,92 @@ mod tests {
         assert_eq!(bs.for_class("Infernalistin").len(), 2, "after the trial the log names the Ascendancy");
         assert_eq!(bs.for_class("Sorcière")[0].cls, "witch");
         assert_eq!(bs.for_class("Unbekannt").len(), bs.builds.len(), "unknown: all");
-        let p = bs.picker_json("Krieger", "de");
-        assert!(p["builds"].as_array().unwrap().iter().all(|b| b["tier"].is_string() && b["diff"].is_string()));
+        let p = bs.picker_json("Hexe", "de");
+        let list = p["builds"].as_array().unwrap();
+        assert_eq!(list[0]["slug"], "minion-army-infernalist", "the recommended one first");
+        assert_eq!(list[0]["recommended"], true);
+        assert!(list.iter().all(|b| b["tier"].is_string() && b["diff"].is_string() && b["forWhom"].is_string()));
         assert!(p["note"].as_str().unwrap().contains("0.5"));
+        for cls in ["warrior", "ranger", "huntress", "witch", "sorceress", "mercenary", "monk", "druid"] {
+            assert_eq!(bs.builds.iter().filter(|b| b.cls == cls && b.recommended).count(), 1, "one recommendation for {cls}");
+        }
+        assert_eq!(bs.trials.len(), 4);
     }
 
-    /// Level 1 to 40 with Boneshatter Titan: a note on most level ups, the
-    /// first notable at about its point, Act 2's gems at 16, a trial.
+    /// TEST-14: `ab: null` read as level 1; now between its neighbours.
+    #[test]
+    fn sections_without_a_level_sit_between_their_neighbours() {
+        assert_eq!(fill_levels(&[Some(1), None, None, Some(16), Some(33)]), vec![1, 6, 11, 16, 33]);
+        assert_eq!(fill_levels(&[Some(46), None]), vec![46, 56]);
+        let bs = builds();
+        let inf = bs.get("minion-army-infernalist").unwrap();
+        let froms: BTreeSet<u32> = inf.gems.iter().map(|g| g.from).collect();
+        assert!(froms.contains(&6) && froms.contains(&11) && froms.contains(&16), "{froms:?}");
+    }
+
+    /// TEST-14: a level-16 character started at point 5 and gem "ab 1".
+    /// Done follows the level without a click; the current section stays.
+    #[test]
+    fn a_level_16_character_is_where_it_is() {
+        let bs = builds();
+        let b = bs.get("minion-army-infernalist").unwrap();
+        let mut pick = Pick::default();
+        picked(&bs, b, &mut pick, 16);
+        let p = pick.progress().unwrap().clone();
+        let next = b.next_nodes(&p, 16)[0];
+        assert!(next.point >= 16, "next point is ahead of level 16: {}", next.point);
+        let (_, g) = b.next_gems(&p, 16)[0];
+        assert_eq!(g.from, 16, "the section begun at 16 is shown, not one from level 1 and not 33");
+        let card = card_json(&bs, b, &p, 16, 1, "de");
+        assert!(card["progress"]["points"].as_u64().unwrap() > 0);
+    }
+
+    /// Ticks and unticks; another build and back keeps both builds' progress.
+    #[test]
+    fn progress_is_kept_per_build() {
+        let bs = builds();
+        let inf = bs.get("minion-army-infernalist").unwrap();
+        let lich = bs.get("essence-drain-lich").unwrap();
+        let mut pick = Pick::default();
+        picked(&bs, inf, &mut pick, 16);
+        let first = inf.next_nodes(pick.progress().unwrap(), 16)[0].id.clone();
+        ahead(inf, pick.progress().unwrap(), 16);
+        assert_ne!(inf.next_nodes(pick.progress().unwrap(), 16)[0].id, first, "ticked ahead");
+        let old = inf.nodes.iter().find(|n| n.point < 16).unwrap().id.clone();
+        toggle(inf, pick.progress().unwrap(), &format!("n:{old}"), 16);
+        assert_eq!(inf.next_nodes(pick.progress().unwrap(), 16)[0].id, old, "unticked: shown again");
+        picked(&bs, lich, &mut pick, 16);
+        picked(&bs, inf, &mut pick, 16);
+        assert!(pick.progress().unwrap().unticked.contains(&format!("n:{old}")), "back: nothing lost");
+        // 2.1.22's format moves into its build.
+        let mut old_pick: Pick = serde_json::from_str(r#"{"slug":"minion-army-infernalist","ticked":["n:1"],"told_sections":[1]}"#).unwrap();
+        old_pick.migrate();
+        assert!(old_pick.builds["minion-army-infernalist"].ticked.contains("n:1"));
+    }
+
+    /// Level 1 to 40 with Boneshatter Titan: the notes come at the right
+    /// levels, a section once, the first trial with its nodes.
     #[test]
     fn levels_one_to_forty() {
         let bs = builds();
         let b = bs.get("boneshatter-titan").unwrap();
-        let mut p = picked(b, &bs.asc_levels, 1);
+        let mut pick = Pick::default();
+        picked(&bs, b, &mut pick, 1);
         let mut notes = Vec::new();
         for level in 2..=40 {
-            if let Some(n) = level_up_note(b, &mut p, &bs.asc_levels, level, "de") {
+            if let Some(n) = level_up_note(&bs, b, pick.progress().unwrap(), level, "de") {
                 notes.push((level, n));
             }
-            // The player takes the shown node when its point is reached.
-            let spent = level - 1;
-            let due: Vec<String> = b.next_nodes(&p).iter().filter(|n| n.point <= spent).map(|n| format!("n:{}", n.id)).collect();
-            p.ticked.extend(due);
         }
         let at = |l: u32| notes.iter().find(|(x, _)| *x == l).map(|(_, n)| n.clone()).unwrap_or_default();
         assert!(at(6).contains("Nimm als Nächstes Brutal") || at(7).contains("Nimm als Nächstes Brutal"), "{:?}", &notes[..6]);
         assert!(at(3).contains("Punkte Richtung Brutal"), "{}", at(3));
         assert!(at(16).contains("Schmiedehammer") && at(16).contains("ungeschliffenen Gemmen"), "{}", at(16));
         assert!(notes.iter().any(|(_, n)| n.contains("Aszendenz 1: nimm Steinhaut")), "trial 1");
-        assert!(notes.iter().all(|(_, n)| n.starts_with("Stufe ")));
         assert_eq!(notes.iter().filter(|(_, n)| n.contains("Schmiedehammer")).count(), 1, "a section is told once");
-        let card = card_json(&bs, b, &p, 40, "de");
-        assert!(card["node"]["point"].as_u64().unwrap() > 39, "points up to 39 ticked: {card}");
-        assert_eq!(card["steps"].as_array().unwrap().len(), 3);
+        let card = card_json(&bs, b, pick.progress().unwrap(), 40, 3, "de");
+        assert!(card["node"]["point"].as_u64().unwrap() >= 40, "{card}");
         assert_eq!(card["url"], "https://loyd.gg/poe2/starter-builds/boneshatter-titan");
-    }
-
-    #[test]
-    fn picked_late_and_caught_up() {
-        let bs = builds();
-        let b = bs.get("boneshatter-titan").unwrap();
-        let mut p = picked(b, &bs.asc_levels, 25);
-        assert!(p.told_sections.contains(&16) && p.told_trials.contains(&1), "nothing old told again");
-        catch_up(b, &mut p, 25);
-        assert!(b.next_nodes(&p)[0].point > 24);
-        assert!(b.next_gems(&p).iter().all(|(_, g)| g.from > 25));
-        let n = level_up_note(b, &mut p, &bs.asc_levels, 26, "en").unwrap();
-        assert!(n.starts_with("Level 26 – Passive point") && !n.contains("Ascendancy 1"), "{n}");
+        assert!(card["asc"]["due"].as_bool().unwrap(), "act 3, trial 1 open: reminder");
     }
 }

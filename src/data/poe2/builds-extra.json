@@ -1,0 +1,38 @@
+{
+  "_comment": "loyd.gg Overlay, Build-Begleiter: what loyd.gg's builds.json does not have yet (wishes in LOYDGG-WUENSCHE.md). Fields of the same name in builds.json win. empfohlen: one per class (best rank, then easiest). fuerWen: one short line, our own words. pruefungen: the Ascendancy trials (PoE2 0.5; from guides, not official patch notes: check at launch). asc: Ascendancy names builds.json leaves empty (to check in the game).",
+  "pruefungen": [
+    { "nr": 1, "act": 2, "level": 22,
+      "name": { "de": "Prüfung der Sekhemas", "en": "Trial of the Sekhemas", "fr": "Épreuve des Sekhemas" },
+      "wo": { "de": "Akt 2 – mit Balbalas Barya", "en": "Act 2 – with Balbala's Barya", "fr": "Acte 2 – avec le Barya de Balbala" } },
+    { "nr": 2, "act": 3, "level": 33,
+      "name": { "de": "Prüfung des Chaos", "en": "Trial of Chaos", "fr": "Épreuve du Chaos" },
+      "wo": { "de": "Akt 3 – Quest zur Prüfung des Chaos", "en": "Act 3 – the Trial of Chaos quest", "fr": "Acte 3 – la quête de l’Épreuve du Chaos" } },
+    { "nr": 3, "act": 0, "level": 60,
+      "name": { "de": "Prüfung der Sekhemas (Stufe 60+)", "en": "Trial of the Sekhemas (level 60+)", "fr": "Épreuve des Sekhemas (niveau 60+)" },
+      "wo": { "de": "Endgame – Barya ab Stufe 60", "en": "Endgame – Barya level 60+", "fr": "Fin de jeu – Barya niveau 60+" } },
+    { "nr": 4, "act": 0, "level": 75,
+      "name": { "de": "Prüfung der Sekhemas (Stufe 75+)", "en": "Trial of the Sekhemas (level 75+)", "fr": "Épreuve des Sekhemas (niveau 75+)" },
+      "wo": { "de": "Endgame – Barya ab Stufe 75", "en": "Endgame – Barya level 75+", "fr": "Fin de jeu – Barya niveau 75+" } }
+  ],
+  "builds": {
+    "boneshatter-titan": { "fuerWen": { "de": "Für Nahkampf-Fans: draufhauen, Gruppen platzen lassen", "en": "For melee fans: smash in, make packs burst", "fr": "Pour les fans de mêlée : frappe et fais exploser les packs" },
+      "asc": { "en": "Titan", "de": "Titan", "fr": "Titan" } },
+    "shield-wall-warbringer": { "empfohlen": true, "fuerWen": { "de": "Für Einsteiger: robust, Schild hoch, Wände sprengen", "en": "For beginners: sturdy, shield up, blow up walls", "fr": "Pour débutants : solide, bouclier levé, murs qui explosent" } },
+    "lightning-arrow-deadeye": { "empfohlen": true, "fuerWen": { "de": "Für Einsteiger: Abstand halten, Blitze räumen alles weg", "en": "For beginners: keep your distance, lightning clears it all", "fr": "Pour débutants : garde tes distances, la foudre nettoie tout" } },
+    "poisonburst-arrow-pathfinder": { "fuerWen": { "de": "Für Erfahrene: schnell, Gift springt von Gegner zu Gegner", "en": "For experienced players: fast, poison jumps between enemies", "fr": "Pour joueurs confirmés : rapide, le poison saute d’ennemi en ennemi" } },
+    "twister-spirit-walker": { "empfohlen": true, "fuerWen": { "de": "Für alle, die Tempo wollen: Wirbel fegen über den Bildschirm", "en": "For speed lovers: twisters sweep the screen", "fr": "Pour les amateurs de vitesse : les tornades balaient l’écran" } },
+    "lightning-spear-amazon": { "fuerWen": { "de": "Für Speer-Fans: werfen, springen lassen, Bosse schmelzen", "en": "For spear fans: throw, chain, melt bosses", "fr": "Pour les fans de lance : lance, enchaîne, fais fondre les boss" } },
+    "minion-army-infernalist": { "empfohlen": true, "fuerWen": { "de": "Für Einsteiger: Skelette kämpfen, du bleibst sicher hinten", "en": "For beginners: skeletons fight, you stay safe behind", "fr": "Pour débutants : les squelettes se battent, tu restes à l’abri" } },
+    "essence-drain-lich": { "fuerWen": { "de": "Für Taktiker: Flüche verteilen, Gegner verfallen lassen", "en": "For planners: spread curses, let enemies wither", "fr": "Pour les stratèges : répands les malédictions, laisse dépérir" } },
+    "arc-stormweaver": { "empfohlen": true, "fuerWen": { "de": "Für Zauber-Fans: Blitzketten durch ganze Gruppen", "en": "For caster fans: lightning chains through whole packs", "fr": "Pour les fans de sorts : chaînes d’éclairs à travers les packs" },
+      "asc": { "en": "Stormweaver", "de": "Sturmweberin", "fr": "Tisseuse de tempête" } },
+    "frostbolt-comet-disciple-of-varashta": { "fuerWen": { "de": "Für Erfahrene: alles einfrieren, Kometen regnen lassen", "en": "For experienced players: freeze it all, rain comets", "fr": "Pour joueurs confirmés : gèle tout, fais pleuvoir des comètes" },
+      "asc": { "en": "Disciple of Varashta", "de": "Jüngerin von Varashta", "fr": "Disciple de Varashta" } },
+    "grenade-mercenary": { "empfohlen": true, "fuerWen": { "de": "Für Einsteiger: Granaten werfen, aus sicherer Entfernung", "en": "For beginners: throw grenades from a safe distance", "fr": "Pour débutants : lance des grenades à bonne distance" } },
+    "permafrost-bolts-witchhunter": { "fuerWen": { "de": "Für Armbrust-Fans: einfrieren und zerschmettern", "en": "For crossbow fans: freeze and shatter", "fr": "Pour les fans d’arbalète : gèle et brise" },
+      "asc": { "en": "Witchhunter", "de": "Hexenjäger", "fr": "Chasseur de sorcières" } },
+    "whirling-assault-martial-artist": { "empfohlen": true, "fuerWen": { "de": "Für Nahkampf-Profis: mittendrin wirbeln, viel Tempo", "en": "For melee pros: spin right in, lots of speed", "fr": "Pour les pros de mêlée : tourbillonne au cœur du combat" } },
+    "ice-strike-invoker": { "fuerWen": { "de": "Für Erfahrene: schnelle Stabschläge mit Kälte und Blitz", "en": "For experienced players: fast staff hits with cold and lightning", "fr": "Pour joueurs confirmés : coups de bâton rapides, froid et foudre" } },
+    "walking-calamity-shaman": { "empfohlen": true, "fuerWen": { "de": "Für Abwechslung: zaubern und als Bär zuschlagen", "en": "For variety: cast spells and strike as a bear", "fr": "Pour varier : lance des sorts et frappe en ours" } }
+  }
+}

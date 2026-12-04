@@ -66,7 +66,7 @@
       "autoWaiting": "Automatic: waits for AION 2"
     },
     "update": {
-      "auto": "Update automatically (never while a game runs)",
+      "auto": "Update automatically (a note on the card, one click to install – otherwise when you close the game)",
       "checkNow": "Check for updates now",
       "latest": "You have the newest version ({v}).",
       "offline": "Update server not reachable, trying again later.",
@@ -90,7 +90,12 @@
       "found": "Npcap found – the meter is running."
     },
     "features": "What can the app do?",
-    "featuresBtn": "✨ Features"
+    "featuresBtn": "✨ Features",
+    "sound": {
+      "on": "Sounds (level up, dodge notes, milestones, update ready)",
+      "volume": "Volume",
+      "test": "Test sound"
+    }
   },
   "target": {
     "identifying": "Change zone once…"

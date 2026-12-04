@@ -75,7 +75,13 @@ pub struct Poe2 {
     pub builds: builds::Builds,
     pub build_fields: builds::Fields,
     pub picks: builds::Picks,
-    pub build_note: Option<(String, i64)>,
+    /// Short notes for the note window, one after the other: text, kind
+    /// ("build", "milestone"), from, until.
+    pub notes: Vec<(String, &'static str, i64, i64)>,
+    /// The build block glows until then (a new point or gem is due).
+    pub build_flash: i64,
+    /// This play session (since PoE2 started), for the recap.
+    pub session: Option<Session>,
     pub build_picker: bool,
     /// "loyd.gg" or "built-in".
     pub route_source: &'static str,
@@ -135,7 +141,9 @@ impl Poe2 {
             builds: builds::Builds::default(),
             build_fields: serde_json::from_str(builds::BUILT_IN_FIELDS).expect("build fields"),
             picks: builds::Picks::default(),
-            build_note: None,
+            notes: Vec::new(),
+            build_flash: 0,
+            session: None,
             build_picker: false,
             callout: None,
             item_stats: items::Stats::default(),
@@ -190,6 +198,8 @@ impl Poe2 {
             "resetArmed": self.reset_guard.armed(now),
             "area": self.area_json(),
             "build": self.build_json(&language(&self.dir)),
+            "sound": self.sound_json(),
+            "hasRecap": self.session.is_some() || !recaps(&self.dir).is_empty(),
             "route": { "version": self.route.version, "source": self.route_source, "areas": self.route.areas.len() },
             // "x of y": the route's steps and rewards as `Counting` says.
             "count": { "done": count.0, "total": count.1 },
@@ -263,10 +273,13 @@ impl Poe2 {
 
     /// The note showing now, for the callout window.
     pub fn callout_json(&self, now: i64) -> serde_json::Value {
-        match (&self.callout, &self.build_note) {
-            (Some((text, until)), _) if *until > now => json!({ "text": text, "left": until - now, "kind": "warn" }),
-            (_, Some((text, until))) if *until > now => json!({ "text": text, "left": until - now, "kind": "build" }),
-            _ => json!({ "text": null }),
+        let sound = self.sound_json();
+        if let Some((text, until)) = self.callout.as_ref().filter(|(_, u)| *u > now) {
+            return json!({ "text": text, "left": until - now, "kind": "warn", "sound": sound });
+        }
+        match self.notes.iter().find(|(_, _, from, until)| *from <= now && now < *until) {
+            Some((text, kind, from, until)) => json!({ "text": text, "left": until - now, "kind": kind, "id": from, "sound": sound }),
+            None => json!({ "text": null }),
         }
     }
 
@@ -279,8 +292,31 @@ impl Poe2 {
         let _ = crate::atomic_file::write(&self.dir.join(builds::FILE), serde_json::to_string_pretty(&self.picks).unwrap_or_default().as_bytes());
     }
 
+    /// A short note after the ones waiting (`ms` long).
+    pub fn push_note(&mut self, text: String, kind: &'static str, ms: i64, now: i64) {
+        self.notes.retain(|(_, _, _, until)| *until > now);
+        let from = self.notes.last().map_or(now, |(_, _, _, u)| (*u).max(now));
+        self.notes.push((text, kind, from, from + ms));
+    }
+
+    /// Sounds (Settings): on, and how loud (0..100).
+    pub fn sound_json(&self) -> serde_json::Value {
+        let vol = setting(&self.dir, "loyd.soundVolume").and_then(|v| v.parse::<u32>().ok()).unwrap_or(35).min(100);
+        json!({ "on": setting(&self.dir, "loyd.sound").as_deref() != Some("false"), "vol": vol })
+    }
+
     /// The card's build part: the picker, "Keinen Build", or the next steps.
     pub fn build_json(&self, lang: &str) -> serde_json::Value {
+        let v = self.build_json_inner(lang);
+        if v.is_object() && crate::clock::now_ms() < self.build_flash {
+            let mut v = v;
+            v["flash"] = json!(true);
+            return v;
+        }
+        v
+    }
+
+    fn build_json_inner(&self, lang: &str) -> serde_json::Value {
         let Some(who) = self.run.character.as_deref().filter(|_| self.build_on() && !self.builds.builds.is_empty()) else {
             return serde_json::Value::Null;
         };
@@ -294,22 +330,71 @@ impl Poe2 {
             return v;
         }
         match (pick, chosen) {
-            (Some(p), Some(b)) => builds::card_json(&self.builds, b, p, self.run.level, lang),
+            (Some(p), Some(b)) => {
+                let empty = builds::Progress::default();
+                let prog = p.builds.get(&b.slug).unwrap_or(&empty);
+                let mut v = builds::card_json(&self.builds, b, prog, self.run.level, self.run.act, lang);
+                v["qr"] = json!(self.qr_url());
+                v
+            }
             _ => json!({ "none": true }),
         }
     }
 
-    /// A level up of the player's character: the build's note for it.
-    pub fn note_level(&mut self, level: u32, now: i64) {
-        let Some(who) = self.run.character.clone().filter(|_| self.build_on()) else { return };
+    /// A level up of the player's character: the build's note for it, a
+    /// milestone at 10, 20, …, the Ascendancy when the log names it.
+    pub fn note_level(&mut self, level: u32, class: &str, now: i64) {
         let lang = language(&self.dir);
-        let Some(b) = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned()) else { return };
-        let levels = self.build_fields.asc_levels.clone();
-        let Some(p) = self.picks.get_mut(&who) else { return };
-        if let Some(text) = builds::level_up_note(&b, p, &levels, level, &lang) {
-            self.build_note = Some((text, now + 7_000));
+        let Some(who) = self.run.character.clone() else { return };
+        let build = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned()).filter(|_| self.build_on());
+        // The log names the Ascendancy instead of the class: trial 1 done.
+        let base = builds::is_base_class(class);
+        if build.is_some() && !(base || class.is_empty()) {
+            let new = self.picks.get_mut(&who).and_then(builds::Pick::progress).is_some_and(|p| p.trials_done.insert(1));
+            if new {
+                self.push_note(milestone(&lang, "asc", 0), "milestone", 3_000, now);
+            }
         }
-        self.save_picks();
+        if let Some(b) = build {
+            let bs = self.builds.clone();
+            let mut note = None;
+            let mut flash = false;
+            if let Some(p) = self.picks.get_mut(&who).and_then(builds::Pick::progress) {
+                let before = (b.next_nodes(p, level.saturating_sub(1)).first().map(|n| n.id.clone()), b.next_gems(p, level.saturating_sub(1)).first().map(|g| g.0));
+                note = builds::level_up_note(&bs, &b, p, level, &lang);
+                let after = (b.next_nodes(p, level).first().map(|n| n.id.clone()), b.next_gems(p, level).first().map(|g| g.0));
+                flash = before != after || note.is_some();
+            }
+            if let Some(text) = note {
+                self.notes.retain(|(_, k, _, _)| *k != "build");
+                self.push_note(text, "build", 7_000, now);
+            }
+            if flash {
+                self.build_flash = now + 3_000;
+            }
+            self.save_picks();
+        }
+        if level % 10 == 0 && level <= 100 {
+            self.push_note(milestone(&lang, "level", level), "milestone", 3_000, now);
+        }
+    }
+
+    /// The phone's view of the route on loyd.gg (QR code): phone mode, the
+    /// class, where you are, the build (loyd.gg reads what it knows).
+    pub fn qr_url(&self) -> String {
+        let mut url = String::from("https://loyd.gg/poe2/route?handy=1");
+        let enc = |s: &str| s.chars().filter(|c| c.is_ascii_alphanumeric() || "-_".contains(*c)).collect::<String>();
+        let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
+        if let Some(c) = self.run.class.as_deref().and_then(builds::class_id).or(chosen.map(|b| b.cls.as_str())) {
+            url.push_str(&format!("&klasse={c}"));
+        }
+        if let Some(a) = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()) {
+            url.push_str(&format!("&schritt={}", enc(&a.id)));
+        }
+        if let Some(slug) = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()) {
+            url.push_str(&format!("&build={}", enc(slug)));
+        }
+        url
     }
 
     /// The card's build buttons: "pick" (a slug or "" = none), "tick" a
@@ -318,26 +403,30 @@ impl Poe2 {
         let Some(who) = self.run.character.clone() else { return };
         let level = self.run.level;
         let levels = self.build_fields.asc_levels.clone();
+        let _ = levels;
+        let current = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned());
         match what {
             "pick" => {
-                self.picks.insert(who, match self.builds.get(arg) {
-                    Some(b) => builds::picked(b, &levels, level),
-                    None => builds::Pick { none: true, ..Default::default() },
-                });
+                let bs = self.builds.clone();
+                let pick = self.picks.entry(who).or_default();
+                match bs.get(arg) {
+                    Some(b) => builds::picked(&bs, b, pick, level),
+                    None => {
+                        pick.slug = None;
+                        pick.none = true;
+                    }
+                }
                 self.build_picker = false;
             }
             "picker" => self.build_picker = !self.build_picker,
             "tick" => {
-                if let Some(p) = self.picks.get_mut(&who) {
-                    if !p.ticked.remove(arg) {
-                        p.ticked.insert(arg.to_string());
-                    }
+                if let (Some(b), Some(p)) = (current, self.picks.get_mut(&who).and_then(builds::Pick::progress)) {
+                    builds::toggle(&b, p, arg, level);
                 }
             }
             "ahead" => {
-                let b = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned());
-                if let (Some(b), Some(p)) = (b, self.picks.get_mut(&who)) {
-                    builds::catch_up(&b, p, level);
+                if let (Some(b), Some(p)) = (current, self.picks.get_mut(&who).and_then(builds::Pick::progress)) {
+                    builds::ahead(&b, p, level);
                 }
             }
             _ => return,
@@ -443,6 +532,11 @@ impl Poe2 {
     /// for this character, warn ("don't miss"). `live` false only learns
     /// where you are (the log from before the start).
     pub fn note_area(&mut self, live: bool) {
+        // Everything required before this area is done (TEST-14: "0 von 81"
+        // in Ogham); never undone when going back.
+        if self.run.character.is_some() && self.catch_up() > 0 {
+            crate::loyd::diag::line("poe2 route: caught up to the current area");
+        }
         let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).map(|a| a.id.clone());
         if here == self.last_route_area || (here.is_none() && self.run.area_name.is_none() && self.last_route_area.is_none()) {
             return;
@@ -519,7 +613,16 @@ impl Poe2 {
                         self.best.note_campaign(c);
                     }
                     self.note_times(&done);
-                    self.act_done = Some((done, crate::clock::now_ms()));
+                    let now = crate::clock::now_ms();
+                    let lang = language(&self.dir);
+                    self.push_note(milestone(&lang, "act", if done.act > 10 { done.act - 10 } else { done.act }), "milestone", 3_000, now);
+                    if done.new_best || done.campaign_new_best {
+                        self.push_note(milestone(&lang, "best", 0), "milestone", 3_000, now);
+                    }
+                    if let Some(s) = self.session.as_mut() {
+                        s.acts.push((done.act, done.ms, done.new_best));
+                    }
+                    self.act_done = Some((done, now));
                 }
             }
         }
@@ -730,8 +833,14 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         callouts: callouts::Callouts::load(&dir),
         builds: builds::Builds::load(&dir, &builds::Fields::load(&dir)),
         build_fields: builds::Fields::load(&dir),
-        picks: read_json(&dir.join(builds::FILE)),
-        build_note: None,
+        picks: {
+            let mut p: builds::Picks = read_json(&dir.join(builds::FILE));
+            p.values_mut().for_each(builds::Pick::migrate);
+            p
+        },
+        notes: Vec::new(),
+        build_flash: 0,
+        session: None,
         build_picker: false,
         callout: None,
         item_stats: items::Stats::load(&dir),
@@ -992,11 +1101,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                             any |= s.run.apply(&patterns, &e, at, true);
                             s.note_area(true);
                             // The player's level up: the build's note.
-                            if let parser::Event::LevelUp { name, level, .. } = &e {
+                            if let parser::Event::LevelUp { name, level, class } = &e {
                                 if s.run.character.as_deref() == Some(name.as_str()) {
-                                    s.note_level(*level, now);
+                                    s.note_level(*level, class, now);
                                 }
                             }
+                            s.note_session(&e);
                         }
                     }
                     if any {
@@ -1060,6 +1170,16 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let mut s = state.lock();
             if s.game_running != running {
                 s.game_running = running;
+                if running {
+                    s.start_session();
+                } else if let Some(r) = s.end_session() {
+                    let lang = language(&s.dir);
+                    let _ = lang;
+                    crate::loyd::diag::line(&format!("poe2 session over: {} min", r["minutes"]));
+                    if let Some(open) = crate::loyd::guide::PANEL.get() {
+                        open(Some("/panel?mode=recap"));
+                    }
+                }
                 if !running {
                     // Closed: the time stands until the game moves again.
                     s.run.idle();
@@ -1428,6 +1548,99 @@ pub fn card_height(h: f64) -> f64 {
     h.clamp(200.0, 1600.0)
 }
 
+/// A milestone's words ("act" n, "level" n, "asc", "best").
+pub fn milestone(lang: &str, what: &str, n: u32) -> String {
+    let (de, en, fr) = match what {
+        "act" => (format!("🏆 Akt {n} geschafft!"), format!("🏆 Act {n} done!"), format!("🏆 Acte {n} terminé !")),
+        "level" => (format!("⭐ Stufe {n}!"), format!("⭐ Level {n}!"), format!("⭐ Niveau {n} !")),
+        "asc" => ("✨ Aszendenz geholt!".to_string(), "✨ Ascendancy unlocked!".to_string(), "✨ Ascendance obtenue !".to_string()),
+        _ => ("⏱️ Neue Bestzeit!".to_string(), "⏱️ New best time!".to_string(), "⏱️ Nouveau record !".to_string()),
+    };
+    match lang {
+        "en" => en,
+        "fr" => fr,
+        _ => de,
+    }
+}
+
+/// A play session (PoE2 started → closed), for the recap.
+#[derive(Debug, Clone, Default)]
+pub struct Session {
+    pub started: i64,
+    pub elapsed_at_start: i64,
+    pub level_at_start: u32,
+    pub deaths_at_start: u32,
+    pub character: Option<String>,
+    pub areas: std::collections::BTreeSet<String>,
+    pub boss_areas: std::collections::BTreeSet<String>,
+    pub acts: Vec<(u32, i64, bool)>,
+}
+
+const RECAPS: &str = "poe2-recaps.json";
+
+/// The recaps kept (newest last, at most 20).
+pub fn recaps(dir: &Path) -> Vec<serde_json::Value> {
+    read_json::<Vec<serde_json::Value>>(&dir.join(RECAPS))
+}
+
+impl Poe2 {
+    pub fn start_session(&mut self) {
+        self.session = Some(Session {
+            started: crate::clock::now_ms(),
+            elapsed_at_start: self.run.elapsed(crate::clock::now_ms()),
+            level_at_start: self.run.level,
+            deaths_at_start: self.run.deaths,
+            character: self.run.character.clone(),
+            ..Default::default()
+        });
+    }
+
+    /// What a session sees in the log: the areas.
+    pub fn note_session(&mut self, e: &parser::Event) {
+        if let parser::Event::Area { id, .. } = e {
+            let boss = self.route.find(Some(id), None).is_some_and(|a| a.boss);
+            if let Some(s) = self.session.as_mut() {
+                s.areas.insert(id.clone());
+                if boss {
+                    s.boss_areas.insert(id.clone());
+                }
+            }
+        }
+    }
+
+    /// The recap of the session now (None: no session).
+    pub fn recap_json(&self, now: i64) -> Option<serde_json::Value> {
+        let s = self.session.as_ref()?;
+        let played = (self.run.elapsed(now) - s.elapsed_at_start).max(0);
+        Some(json!({
+            "at": now, "character": self.run.character.clone().or(s.character.clone()), "class": self.run.class,
+            "minutes": played / 60_000, "levelFrom": s.level_at_start, "levelTo": self.run.level,
+            "areas": s.areas.len(), "bossAreas": s.boss_areas.len(), "deaths": self.run.deaths.saturating_sub(s.deaths_at_start),
+            "acts": s.acts.iter().map(|(a, ms, best)| json!({ "act": a, "ms": ms, "best": best })).collect::<Vec<_>>(),
+        }))
+    }
+
+    /// The game closed: the recap kept (the last 20), the session over.
+    pub fn end_session(&mut self) -> Option<serde_json::Value> {
+        let r = self.recap_json(crate::clock::now_ms())?;
+        self.session = None;
+        if r["minutes"].as_i64().unwrap_or(0) < 1 && r["areas"].as_u64().unwrap_or(0) == 0 {
+            return None;
+        }
+        let mut all = recaps(&self.dir);
+        all.push(r.clone());
+        let skip = all.len().saturating_sub(20);
+        let all: Vec<_> = all.into_iter().skip(skip).collect();
+        let _ = crate::atomic_file::write(&self.dir.join(RECAPS), serde_json::to_string(&all).unwrap_or_default().as_bytes());
+        Some(r)
+    }
+
+    /// For the recap window: the session now, else the last one kept.
+    pub fn last_recap(&self) -> serde_json::Value {
+        self.recap_json(crate::clock::now_ms()).or_else(|| recaps(&self.dir).pop()).unwrap_or(serde_json::Value::Null)
+    }
+}
+
 /// The item window closes after this long without the pointer on it.
 pub const ITEM_IDLE_MS: i64 = 8_000;
 
@@ -1642,6 +1855,24 @@ mod tests {
         let p = Poe2::for_test();
         let d = p.dir_path().to_string_lossy().to_lowercase();
         assert!(d.contains("loyd-poe2-test-") && !d.contains("gg.loyd.overlay"));
+    }
+
+    /// The recap: a session from start to close, kept (the last 20).
+    #[test]
+    fn a_session_recap_is_kept() {
+        let mut p = Poe2::for_test();
+        let _ = std::fs::remove_file(p.dir_path().join(RECAPS));
+        p.run.level = 12;
+        p.start_session();
+        p.note_session(&parser::Event::Area { id: "G1_2".into(), level: 3 });
+        p.note_session(&parser::Event::Area { id: "G1_3".into(), level: 4 });
+        p.run.level = 15;
+        p.run.deaths = 2;
+        let r = p.end_session().expect("two areas: a recap");
+        assert_eq!((r["levelFrom"].as_u64(), r["levelTo"].as_u64(), r["areas"].as_u64(), r["deaths"].as_u64()), (Some(12), Some(15), Some(2), Some(2)));
+        assert_eq!(recaps(p.dir_path()).len(), 1);
+        assert_eq!(p.last_recap()["levelTo"], 15, "closed: the last one kept");
+        assert!(milestone("de", "level", 20).contains("Stufe 20") && milestone("fr", "act", 2).contains("Acte 2"));
     }
 
     /// TEST-7 B2: a German game in Herrenhaus von Ogham (G1_15). Once the

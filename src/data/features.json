@@ -24,7 +24,7 @@
       "game": "poe2",
       "icon": "🧙",
       "status": "ok",
-      "since": "2.1.22",
+      "since": "2.1.23",
       "intro": true,
       "title": {
         "de": "Wähle deinen Build",
@@ -32,9 +32,9 @@
         "fr": "Choisis ton build"
       },
       "text": {
-        "de": "Build wählen – bei jedem Stufenaufstieg sagen wir dir den nächsten Passivpunkt, neue Gemmen und die Aszendenz.",
-        "en": "Pick a build – at every level up we tell you the next passive point, new gems and the Ascendancy.",
-        "fr": "Choisis un build – à chaque niveau, on te dit le prochain point passif, les nouvelles gemmes et l’Ascendance."
+        "de": "Build wählen – wir zeigen automatisch, wo du stehst: nächster Passivpunkt, Gemmen und Aszendenz, bei jedem Stufenaufstieg.",
+        "en": "Pick a build – we show where you are, automatically: next passive point, gems and Ascendancy, at every level up.",
+        "fr": "Choisis un build – on montre où tu en es, automatiquement : prochain point passif, gemmes et Ascendance, à chaque niveau."
       }
     },
     {
@@ -127,6 +127,78 @@
         "de": "Unbekanntes Wort? 🔍 auf der Karte – auf Deutsch oder Englisch, mit Erklärung.",
         "en": "Unknown word? 🔍 on the card – in German or English, with an explanation.",
         "fr": "Un mot inconnu ? 🔍 sur la carte – en allemand ou en anglais, avec explication."
+      }
+    },
+    {
+      "id": "milestones",
+      "game": "poe2",
+      "icon": "🏆",
+      "status": "ok",
+      "since": "2.1.23",
+      "intro": false,
+      "title": {
+        "de": "Meilensteine",
+        "en": "Milestones",
+        "fr": "Étapes"
+      },
+      "text": {
+        "de": "Akt geschafft, Stufe 10/20/30…, Aszendenz, neue Bestzeit – kurz gefeiert.",
+        "en": "Act done, level 10/20/30…, Ascendancy, new best time – a quick cheer.",
+        "fr": "Acte terminé, niveau 10/20/30…, Ascendance, nouveau record – vite fêté."
+      }
+    },
+    {
+      "id": "recap",
+      "game": "poe2",
+      "icon": "📊",
+      "status": "ok",
+      "since": "2.1.23",
+      "intro": false,
+      "title": {
+        "de": "Rückblick nach dem Spielen",
+        "en": "Recap after playing",
+        "fr": "Bilan après la partie"
+      },
+      "text": {
+        "de": "Spielzeit, Stufen, Gebiete, Tode – als Bild zum Teilen.",
+        "en": "Play time, levels, areas, deaths – as a picture to share.",
+        "fr": "Temps de jeu, niveaux, zones, morts – en image à partager."
+      }
+    },
+    {
+      "id": "phone",
+      "game": "poe2",
+      "icon": "📱",
+      "status": "ok",
+      "since": "2.1.23",
+      "intro": false,
+      "title": {
+        "de": "Aufs Handy",
+        "en": "To your phone",
+        "fr": "Sur ton téléphone"
+      },
+      "text": {
+        "de": "QR-Code scannen – die Route öffnet sich am Handy, wo du gerade bist.",
+        "en": "Scan the QR code – the route opens on your phone where you are.",
+        "fr": "Scanne le QR code – la route s’ouvre sur ton téléphone là où tu en es."
+      }
+    },
+    {
+      "id": "sounds",
+      "game": "all",
+      "icon": "🔔",
+      "status": "ok",
+      "since": "2.1.23",
+      "intro": false,
+      "title": {
+        "de": "Leise Töne",
+        "en": "Quiet sounds",
+        "fr": "Sons discrets"
+      },
+      "text": {
+        "de": "Ein kurzer Ton bei Stufenaufstieg, Ausweich-Hinweis, Meilenstein und Update – Lautstärke einstellbar.",
+        "en": "A short tone at level up, dodge notes, milestones and updates – volume adjustable.",
+        "fr": "Un petit son au niveau, aux alertes d’esquive, aux étapes et aux mises à jour – volume réglable."
       }
     },
     {

@@ -186,6 +186,12 @@ html.settingsWindow[data-theme="loyd"][data-settings-theme="meter"] {
 .settingsPanel {
   --set-nav-w: 196px;
 }
+/* Our rows in Spiele & Verbindung wrap, never scroll sideways (TEST-14:
+   "Einführung erneut zeigen" cut off). */
+.settingsPanel .loydGames .settingsRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.settingsPanel .loydGames .settingsAction { margin-left: 0 !important; white-space: normal; max-width: 100%; }
+.settingsPanel .settingsSection { overflow-x: hidden; }
+.settingsPanel .settingsToggleLabel { white-space: normal; }
 /* In its own window the list is shown at 120 % (styles.css): wider still. */
 html.settingsWindow .settingsPanel {
   --set-nav-w: 236px;

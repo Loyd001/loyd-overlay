@@ -45,7 +45,8 @@
     ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)"],
     ["loyd.poe2.build", true, "loyd.games.build", "Path of Exile 2: build companion (next passive point and gems at every level up)"],
     ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
-    ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (never while a game runs)"],
+    ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (a note on the card, one click to install – otherwise when you close the game)"],
+    ["loyd.sound", true, "loyd.sound.on", "Sounds (level up, dodge notes, milestones, update ready)"],
   ];
   const buildOptions = () => {
     const box = document.querySelector(".loydGames");
@@ -96,7 +97,6 @@
     const areas = document.createElement("button");
     areas.type = "button";
     areas.className = "settingsAction";
-    areas.style.marginLeft = "8px";
     areas.dataset.i18n = "loyd.games.openAreas";
     areas.textContent = t("loyd.games.openAreas", "Open collected areas");
     areas.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.openAreas", String(Date.now())));
@@ -104,7 +104,6 @@
     const intro = document.createElement("button");
     intro.type = "button";
     intro.className = "settingsAction";
-    intro.style.marginLeft = "8px";
     intro.dataset.i18n = "loyd.games.introAgain";
     intro.textContent = t("loyd.games.introAgain", "Show the introduction again");
     intro.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.introAgain", String(Date.now())));
@@ -153,7 +152,6 @@
     const install = document.createElement("button");
     install.type = "button";
     install.className = "settingsAction";
-    install.style.marginLeft = "8px";
     install.style.display = "none";
     install.dataset.i18n = "loyd.update.installNow";
     install.textContent = t("loyd.update.installNow", "Install now");
@@ -181,7 +179,40 @@
     if (v0) show(v0);
     box.append(row, status);
   };
-  const buildAll = () => { build(); buildOptions(); buildReset(); buildUpdate(); };
+  // Sound volume and "Ton testen" (the tones are made here, no files).
+  const buildSound = () => {
+    const box = document.querySelector(".loydGames");
+    if (!box || box.dataset.soundBuilt) return;
+    box.dataset.soundBuilt = "1";
+    const row = document.createElement("div");
+    row.className = "settingsRow loydRow";
+    const label = document.createElement("span");
+    label.className = "settingsLabel";
+    label.dataset.i18n = "loyd.sound.volume";
+    label.textContent = t("loyd.sound.volume", "Volume");
+    const range = document.createElement("input");
+    range.type = "range"; range.min = "0"; range.max = "100";
+    range.value = window.javaBridge?.getSetting?.("loyd.soundVolume") || "35";
+    range.style.cssText = "flex:1;min-width:120px;max-width:220px;";
+    range.addEventListener("change", () => window.javaBridge?.setSetting?.("loyd.soundVolume", range.value));
+    const test = document.createElement("button");
+    test.type = "button"; test.className = "settingsAction";
+    test.dataset.i18n = "loyd.sound.test";
+    test.textContent = t("loyd.sound.test", "Test sound");
+    test.addEventListener("click", () => {
+      try {
+        const ac = new AudioContext();
+        [660, 880].forEach((f, i) => {
+          const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.13;
+          o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.25 * range.value / 100, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+          o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.14);
+        });
+      } catch {}
+    });
+    row.append(label, range, test);
+    box.append(row);
+  };
+  const buildAll = () => { build(); buildOptions(); buildSound(); buildReset(); buildUpdate(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildAll);
   else buildAll();
 })();

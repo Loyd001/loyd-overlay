@@ -36,7 +36,8 @@ const MANIFEST: &str = "sicherung.json";
 const FORMAT: &str = "loyd-sicherung";
 
 /// The player's own files in the app's folder.
-pub const OWN: [&str; 18] = [
+pub const OWN: [&str; 19] = [
+    "poe2-recaps.json",
     "poe2-build.json",
     "loyd-guide.json",
     "settings.json",

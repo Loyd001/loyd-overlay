@@ -15,6 +15,18 @@ pub fn save_png(png: &[u8], name: &str) -> Result<PathBuf, String> {
     save_in(&dir, png, name, &chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string())
 }
 
+/// A session recap's picture: Dokumente\loyd.gg\Rückblicke, the last 20 kept.
+pub fn save_recap(png: &[u8]) -> Result<PathBuf, String> {
+    let dir = crate::loyd::documents_dir().ok_or("no Documents folder")?.join("loyd.gg").join("Rückblicke");
+    let path = save_in(&dir, png, "rueckblick", &chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string())?;
+    let mut all: Vec<PathBuf> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "png")).collect();
+    all.sort();
+    for old in all.iter().take(all.len().saturating_sub(20)) {
+        let _ = std::fs::remove_file(old);
+    }
+    Ok(path)
+}
+
 fn save_in(dir: &Path, png: &[u8], name: &str, stamp: &str) -> Result<PathBuf, String> {
     if !png.starts_with(PNG) {
         return Err("not a PNG".into());

@@ -1,6 +1,6 @@
 [package]
 name = "a2tools-dps-meter"
-version = "2.1.22"
+version = "2.1.23"
 description = "A2Tools DPS Meter - AION 2 real-time DPS overlay"
 authors = ["taengu"]
 edition = "2024"
@@ -159,6 +159,7 @@ flate2 = { version = "1.1.10", optional = true }
 # Evidence slices are compressed with zstd (share::compress_slice); the log
 # service reads it with a pure-Rust decoder.
 zstd = { version = "0.14.3", default-features = false, optional = true }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 
 [target.'cfg(windows)'.dependencies]
 # WebView2's own interfaces (the ones Tauri uses), for asking a window's
