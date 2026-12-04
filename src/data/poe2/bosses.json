@@ -1,0 +1,1587 @@
+{
+ "format": "loyd-poe2-bosses",
+ "version": 1,
+ "stand": "early-access",
+ "geprueft": false,
+ "hinweis": {
+  "de": "Stand Early Access 0.5 – wird zum Launch von 1.0 geprüft. Fakten aus zwei Guides je Akt abgeglichen, in eigenen Worten; Abweichungen sind als „wird geprüft“ markiert.",
+  "en": "Early Access 0.5 – will be checked at the 1.0 launch. Facts cross-checked from two guides per act, in our own words; differences are marked “to be checked”.",
+  "fr": "Accès anticipé 0.5 – sera vérifié au lancement de la 1.0. Faits recoupés à partir de deux guides par acte, dans nos propres mots ; les différences sont marquées « à vérifier »."
+ },
+ "dmgNames": {
+  "physical": {
+   "de": "Physisch",
+   "en": "Physical",
+   "fr": "Physique"
+  },
+  "fire": {
+   "de": "Feuer",
+   "en": "Fire",
+   "fr": "Feu"
+  },
+  "cold": {
+   "de": "Kälte",
+   "en": "Cold",
+   "fr": "Froid"
+  },
+  "lightning": {
+   "de": "Blitz",
+   "en": "Lightning",
+   "fr": "Foudre"
+  },
+  "chaos": {
+   "de": "Chaos",
+   "en": "Chaos",
+   "fr": "Chaos"
+  }
+ },
+ "resistNames": {
+  "fire": {
+   "de": "Feuerwiderstand",
+   "en": "Fire resistance",
+   "fr": "Résistance au feu"
+  },
+  "cold": {
+   "de": "Kältewiderstand",
+   "en": "Cold resistance",
+   "fr": "Résistance au froid"
+  },
+  "lightning": {
+   "de": "Blitzwiderstand",
+   "en": "Lightning resistance",
+   "fr": "Résistance à la foudre"
+  },
+  "chaos": {
+   "de": "Chaoswiderstand",
+   "en": "Chaos resistance",
+   "fr": "Résistance au chaos"
+  },
+  "physical": {
+   "de": "Rüstung",
+   "en": "Armour",
+   "fr": "Armure"
+  }
+ },
+ "bosses": [
+  {
+   "id": "x1_clearfell-s1",
+   "slug": "beira",
+   "url": "/poe2/bosse/beira",
+   "name": {
+    "de": null,
+    "en": "Beira of the Rotten Pack",
+    "fr": null
+   },
+   "act": "a1",
+   "actNr": 1,
+   "area": "x1_clearfell",
+   "areaName": {
+    "de": null,
+    "en": "Clearfell",
+    "fr": null
+   },
+   "level": 2,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "cold"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Schießt mehrere Eissplitter nacheinander, die dir folgen.",
+      "en": "Fires several ice shards in a row that follow you.",
+      "fr": "Tire plusieurs éclats de glace d’affilée qui te suivent."
+     },
+     "avoid": {
+      "de": "In Bewegung bleiben und seitlich laufen; im letzten Moment ausrollen.",
+      "en": "Keep moving sideways and dodge roll at the last moment.",
+      "fr": "Reste en mouvement sur le côté et fais une roulade au dernier moment."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Lässt Eisstacheln im Halbkreis vor sich aus dem Boden brechen.",
+      "en": "Makes ice spikes burst from the ground in a half circle in front of her.",
+      "fr": "Fait jaillir des pics de glace du sol en demi-cercle devant elle."
+     },
+     "avoid": {
+      "de": "Nicht direkt vor ihr stehen.",
+      "en": "Don’t stand right in front of her.",
+      "fr": "Ne reste pas juste devant elle."
+     }
+    },
+    {
+     "what": {
+      "de": "Ab etwa 80 % Leben: kleine Frostkreise am Boden, die nach kurzer Zeit zu Stacheln aufbrechen.",
+      "en": "From about 80% life: small frost circles on the ground that burst into spikes after a short delay.",
+      "fr": "À partir d’environ 80 % de vie : petits cercles de givre au sol qui se transforment en pics après un court délai."
+     },
+     "avoid": {
+      "de": "Raus aus den Kreisen, bevor sie aufbrechen.",
+      "en": "Leave the circles before they burst.",
+      "fr": "Sors des cercles avant qu’ils n’éclatent."
+     }
+    },
+    {
+     "what": {
+      "de": "Ab etwa 80 % Leben: ein Ring aus Eisstacheln um sie herum; kurz vorher erscheinen Splitter im Ring.",
+      "en": "From about 80% life: a ring of ice spikes around her; shards appear in the ring just before.",
+      "fr": "À partir d’environ 80 % de vie : un anneau de pics de glace autour d’elle ; des éclats apparaissent juste avant."
+     },
+     "avoid": {
+      "de": "In eine Lücke des Rings stellen.",
+      "en": "Stand in a gap of the ring.",
+      "fr": "Place-toi dans une ouverture de l’anneau."
+     }
+    }
+   ],
+   "adds": {
+    "de": "Sie holt ihre toten Wölfe zurück ins Leben.",
+    "en": "She brings her dead wolves back to life.",
+    "fr": "Elle ramène ses loups morts à la vie."
+   },
+   "prep": [],
+   "pruefen": [],
+   "rewards": [
+    "x1_clearfell-r1"
+   ],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-1-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-1-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x1_mud_burrow-s1",
+   "slug": "the-devourer",
+   "url": "/poe2/bosse/the-devourer",
+   "name": {
+    "de": null,
+    "en": "The Devourer",
+    "fr": null
+   },
+   "act": "a1",
+   "actNr": 1,
+   "area": "x1_mud_burrow",
+   "areaName": {
+    "de": null,
+    "en": "Mud Burrow",
+    "fr": null
+   },
+   "level": 3,
+   "aktBoss": false,
+   "optional": true,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "chaos"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Der Kopf leuchtet grün, dann schlägt er vor sich in den Boden.",
+      "en": "Its head glows green, then it slams the ground in front of it.",
+      "fr": "Sa tête brille en vert, puis il frappe le sol devant lui."
+     },
+     "avoid": {
+      "de": "Weg vom Kopf oder mit der Ausweichrolle raus.",
+      "en": "Move away from the head or dodge roll out.",
+      "fr": "Éloigne-toi de la tête ou esquive par une roulade."
+     }
+    },
+    {
+     "what": {
+      "de": "Leuchtet rot und sprüht dann Gift von einer Seite zur anderen.",
+      "en": "Flashes red, then sprays poison from side to side.",
+      "fr": "Brille en rouge, puis crache du poison d’un côté à l’autre."
+     },
+     "avoid": {
+      "de": "Mit der Ausweichrolle durch den Strahl.",
+      "en": "Dodge roll through the spray.",
+      "fr": "Esquive le jet par une roulade."
+     }
+    },
+    {
+     "what": {
+      "de": "Gräbt sich ein und taucht an einer anderen Stelle wieder auf.",
+      "en": "Burrows and comes back up somewhere else.",
+      "fr": "S’enfouit et ressort ailleurs."
+     },
+     "avoid": {
+      "de": "Nicht stehen bleiben; erst wieder angreifen, wenn er aufgetaucht ist und du siehst, wo.",
+      "en": "Keep moving; attack again once it has resurfaced and you can see where.",
+      "fr": "Ne reste pas immobile ; reprends l’attaque une fois qu’il a refait surface et que tu vois où."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Ab etwa 75 % Leben: Schwanzhieb, wenn du zu nah stehst.",
+      "en": "From about 75% life: tail swipe if you stand too close.",
+      "fr": "À partir d’environ 75 % de vie : coup de queue si tu es trop près."
+     },
+     "avoid": {
+      "de": "Abstand zum Schwanz halten.",
+      "en": "Keep away from the tail.",
+      "fr": "Garde tes distances avec la queue."
+     }
+    }
+   ],
+   "adds": {
+    "de": "Zwischendurch kommen Insekten dazu.",
+    "en": "Insects join the fight now and then.",
+    "fr": "Des insectes rejoignent le combat de temps en temps."
+   },
+   "prep": [],
+   "pruefen": [],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-1-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-1-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x1_red_vale-s1",
+   "slug": "the-rust-king",
+   "url": "/poe2/bosse/the-rust-king",
+   "name": {
+    "de": null,
+    "en": "The Rust King",
+    "fr": null
+   },
+   "act": "a1",
+   "actNr": 1,
+   "area": "x1_red_vale",
+   "areaName": {
+    "de": null,
+    "en": "The Red Vale",
+    "fr": null
+   },
+   "level": 5,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Hieb mit der linken Hand.",
+      "en": "Swipe with his left hand.",
+      "fr": "Coup de la main gauche."
+     },
+     "avoid": {
+      "de": "Abstand halten oder zur Seite ausrollen, wenn er ausholt.",
+      "en": "Keep your distance or dodge roll to the side when he winds up.",
+      "fr": "Garde tes distances ou fais une roulade sur le côté quand il arme son coup."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Mit der rechten Hand: Splitter verfolgen dich kurz und schlagen dann in einer Linie in den Boden.",
+      "en": "With his right hand: shards track you briefly, then slam into the ground in a line.",
+      "fr": "De la main droite : des éclats te suivent un instant puis s’abattent en ligne dans le sol."
+     },
+     "avoid": {
+      "de": "Aus der Linie gehen, sobald die Splitter stehen bleiben.",
+      "en": "Step out of the line once the shards stop tracking.",
+      "fr": "Sors de la ligne dès que les éclats arrêtent de te suivre."
+     }
+    },
+    {
+     "what": {
+      "de": "Ein Kreis aus Schwertern um ihn, die dann nach außen fliegen.",
+      "en": "A circle of swords around him that then fly outwards.",
+      "fr": "Un cercle d’épées autour de lui qui sont ensuite projetées vers l’extérieur."
+     },
+     "avoid": {
+      "de": "Ausrollen, sobald die Schwerter nach außen losfliegen.",
+      "en": "Dodge roll as soon as the swords fly outward.",
+      "fr": "Fais une roulade dès que les épées partent vers l’extérieur."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Zwei Peitschenhiebe aus Splittern, danach eine größere Salve.",
+      "en": "Two whip strikes made of shards, then a bigger volley.",
+      "fr": "Deux coups de fouet d’éclats, puis une salve plus grande."
+     },
+     "avoid": {
+      "de": "Nach den zwei Hieben nicht stehen bleiben und der größeren Salve seitlich ausweichen.",
+      "en": "Don’t stand still after the two lashes; sidestep the bigger volley.",
+      "fr": "Ne reste pas immobile après les deux coups de fouet ; esquive la grosse salve sur le côté."
+     },
+     "allg": true
+    }
+   ],
+   "adds": {
+    "de": "Er ruft alte ezomytische Krieger zu Hilfe.",
+    "en": "He calls ancient Ezomyte warriors to help.",
+    "fr": "Il appelle d’anciens guerriers ézomytes à l’aide."
+   },
+   "prep": [],
+   "pruefen": [
+    {
+     "de": "Schadensarten: Ein Guide nennt nur physischen Schaden, der andere zusätzlich Blitz.",
+     "en": "Damage types: one guide lists only physical damage, the other also lightning.",
+     "fr": "Types de dégâts : un guide n’indique que des dégâts physiques, l’autre aussi de la foudre."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-1-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-1-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x1_mausoleum-s1",
+   "slug": "draven-the-eternal-praetor",
+   "url": "/poe2/bosse/draven-the-eternal-praetor",
+   "name": {
+    "de": null,
+    "en": "Draven, the Eternal Praetor",
+    "fr": null
+   },
+   "act": "a1",
+   "actNr": 1,
+   "area": "x1_mausoleum",
+   "areaName": {
+    "de": null,
+    "en": "Mausoleum of the Praetor",
+    "fr": null
+   },
+   "level": 8,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "fire"
+   ],
+   "intro": {
+    "de": "Draven kämpft zusammen mit Asinia, der Gefährtin des Prätors.",
+    "en": "Draven fights together with Asinia, the Praetor’s Consort.",
+    "fr": "Draven combat avec Asinia, la compagne du préteur."
+   },
+   "attacks": [
+    {
+     "what": {
+      "de": "Lädt einen Hieb auf, fegt dann durch die Luft und feuert Geschosse ab, manchmal zweimal hintereinander.",
+      "en": "Charges up a slash, sweeps and fires projectiles, sometimes twice in a row.",
+      "fr": "Charge un coup, balaie et tire des projectiles, parfois deux fois de suite."
+     },
+     "avoid": {
+      "de": "Beim Aufladen zur Seite gehen und nach dem ersten Mal mit einem zweiten rechnen.",
+      "en": "Move to the side while he charges up and expect a second one after the first.",
+      "fr": "Écarte-toi pendant qu’il charge et attends-toi à un second après le premier."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Stampft auf, dann laufen zwei Linien über den Boden nach außen.",
+      "en": "Stomps, then two lines run outwards across the ground.",
+      "fr": "Frappe du pied, puis deux lignes partent vers l’extérieur au sol."
+     },
+     "avoid": {
+      "de": "Mit der Ausweichrolle aus den Linien.",
+      "en": "Dodge roll out of the lines.",
+      "fr": "Esquive les lignes par une roulade."
+     }
+    },
+    {
+     "what": {
+      "de": "Asinia sperrt dich mit einer Knochenwand ein, dann fallen Speere herab.",
+      "en": "Asinia traps you in a bone wall, then spears rain down.",
+      "fr": "Asinia t’enferme dans un mur d’os, puis des lances tombent."
+     },
+     "avoid": {
+      "de": "Eine Wand zerschlagen und raus.",
+      "en": "Break one wall and get out.",
+      "fr": "Brise un mur et sors."
+     }
+    },
+    {
+     "what": {
+      "de": "Asinia teleportiert sich hinter dich und verlangsamt dich kurz.",
+      "en": "Asinia teleports behind you and briefly slows you.",
+      "fr": "Asinia se téléporte derrière toi et te ralentit un moment."
+     },
+     "avoid": {
+      "de": "Rechne damit, dass sie hinter dir auftaucht, und bleib danach in Bewegung.",
+      "en": "Expect her to appear behind you and keep moving afterwards.",
+      "fr": "Attends-toi à ce qu’elle apparaisse derrière toi et reste en mouvement ensuite."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Vier Kreise unter dir: die ersten drei kommen schnell, der vierte ist größer und später.",
+      "en": "Four circles under you: the first three come quickly, the fourth is bigger and later.",
+      "fr": "Quatre cercles sous toi : les trois premiers arrivent vite, le quatrième est plus grand et plus tardif."
+     },
+     "avoid": {
+      "de": "Den drei schnellen Kreisen ausweichen, dann rechtzeitig aus dem großen vierten gehen.",
+      "en": "Dodge the three quick circles, then leave the big fourth one in time.",
+      "fr": "Esquive les trois cercles rapides, puis sors à temps du grand quatrième."
+     },
+     "allg": true
+    }
+   ],
+   "adds": {
+    "de": "Seelen wandern zum Boss. Läufst du über eine Seele, verschwindet sie. Wird eine Seele über einem Grab zerstört, entsteht ein Eternal Knight, der Geschosse zurückwirft.",
+    "en": "Souls drift towards the boss. Walking over a soul destroys it. A soul destroyed over a grave creates an Eternal Knight that reflects projectiles.",
+    "fr": "Des âmes dérivent vers le boss. Marcher sur une âme la détruit. Une âme détruite au-dessus d’une tombe fait apparaître un Eternal Knight qui renvoie les projectiles."
+   },
+   "prep": [],
+   "pruefen": [
+    {
+     "de": "Ab wann die Seelen kommen: etwa 75 % oder 90 % Leben, die Guides sind sich nicht einig.",
+     "en": "When the souls start: about 75% or 90% life, the guides disagree.",
+     "fr": "Début des âmes : vers 75 % ou 90 % de vie, les guides ne sont pas d’accord."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-1-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-1-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x1_freythorn-s1",
+   "slug": "the-king-in-the-mists",
+   "url": "/poe2/bosse/the-king-in-the-mists",
+   "name": {
+    "de": "König in den Nebeln",
+    "en": "The King in the Mists",
+    "fr": null
+   },
+   "act": "a1",
+   "actNr": 1,
+   "area": "x1_freythorn",
+   "areaName": {
+    "de": null,
+    "en": "Freythorn",
+    "fr": null
+   },
+   "level": 11,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "chaos"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Roter Kreis unter dir: Bewegst du dich, wirst du einige Sekunden festgehalten.",
+      "en": "Red circle under you: if you move, you are rooted for a few seconds.",
+      "fr": "Cercle rouge sous toi : si tu bouges, tu es immobilisé quelques secondes."
+     },
+     "avoid": {
+      "de": "Stehen bleiben, bis er weg ist.",
+      "en": "Stand still until it’s gone.",
+      "fr": "Reste immobile jusqu’à ce qu’il disparaisse."
+     }
+    },
+    {
+     "what": {
+      "de": "Lila Kreis unter dir: Stehst du still, wirst du festgehalten.",
+      "en": "Purple circle under you: standing still roots you.",
+      "fr": "Cercle violet sous toi : rester immobile t’immobilise."
+     },
+     "avoid": {
+      "de": "In Bewegung bleiben.",
+      "en": "Keep moving.",
+      "fr": "Continue de bouger."
+     }
+    },
+    {
+     "what": {
+      "de": "Schlag im Nahkampf.",
+      "en": "Melee slam.",
+      "fr": "Frappe au corps à corps."
+     },
+     "avoid": {
+      "de": "Aus seiner Nahkampfreichweite gehen.",
+      "en": "Step out of his melee range.",
+      "fr": "Sors de sa portée au corps à corps."
+     }
+    },
+    {
+     "what": {
+      "de": "Totems: Je länger sie leben, desto mehr Schaden nimmst du.",
+      "en": "Totems: the longer they live, the more damage you take.",
+      "fr": "Totems : plus ils vivent longtemps, plus tu subis de dégâts."
+     },
+     "avoid": {
+      "de": "Schnell zerstören, sie halten wenig aus.",
+      "en": "Destroy them quickly, they have little life.",
+      "fr": "Détruis-les vite, ils ont peu de vie."
+     }
+    },
+    {
+     "what": {
+      "de": "Bei 25 % Leben wird er unverwundbar und die zweite Phase beginnt.",
+      "en": "At 25% life he becomes immune and the second phase begins.",
+      "fr": "À 25 % de vie, il devient invulnérable et la seconde phase commence."
+     },
+     "avoid": {
+      "de": "Kein Ausweichen nötig: Leben auffüllen und Position suchen, bis die zweite Phase beginnt.",
+      "en": "No dodging needed: refill your life and find a good position until the second phase starts.",
+      "fr": "Pas besoin d’esquiver : remonte ta vie et place-toi bien avant le début de la seconde phase."
+     },
+     "allg": true
+    }
+   ],
+   "adds": null,
+   "prep": [],
+   "pruefen": [],
+   "rewards": [
+    "x1_freythorn-r1"
+   ],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-1-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-1-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x1_ogham_village-s1",
+   "slug": "the-executioner",
+   "url": "/poe2/bosse/the-executioner",
+   "name": {
+    "de": null,
+    "en": "The Executioner",
+    "fr": null
+   },
+   "act": "a1",
+   "actNr": 1,
+   "area": "x1_ogham_village",
+   "areaName": {
+    "de": null,
+    "en": "Ogham Village",
+    "fr": null
+   },
+   "level": 13,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "fire"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Hebt die Axt, sie glüht rot, dann schlägt er zu und es gibt eine Feuerexplosion.",
+      "en": "Raises his axe, it glows red, then he slams and a fire explosion follows.",
+      "fr": "Lève sa hache qui brille en rouge, puis frappe et provoque une explosion de feu."
+     },
+     "avoid": {
+      "de": "Beim roten Glühen ausweichen.",
+      "en": "Dodge when it glows red.",
+      "fr": "Esquive quand elle brille en rouge."
+     }
+    },
+    {
+     "what": {
+      "de": "Springt auf dich zu, schlägt zu, dreht sich und schlägt noch einmal.",
+      "en": "Leaps at you, slams, turns and slams again.",
+      "fr": "Bondit sur toi, frappe, se retourne et frappe encore."
+     },
+     "avoid": {
+      "de": "Nach dem ersten Schlag mit dem zweiten rechnen und erst danach angreifen.",
+      "en": "After the first hit, expect the second and only attack after it.",
+      "fr": "Après le premier coup, attends-toi au second et n’attaque qu’après."
+     },
+     "allg": true
+    }
+   ],
+   "adds": {
+    "de": "Während des Kampfs kommen Soldaten dazu.",
+    "en": "Soldiers join during the fight.",
+    "fr": "Des soldats rejoignent le combat."
+   },
+   "prep": [],
+   "pruefen": [
+    {
+     "de": "Wann die Verstärkung kommt, beschreiben die Guides unterschiedlich.",
+     "en": "The guides describe the timing of the reinforcements differently.",
+     "fr": "Les guides décrivent différemment le moment des renforts."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-1-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-1-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x1_ogham_manor-s2",
+   "slug": "count-geonor",
+   "url": "/poe2/bosse/count-geonor",
+   "name": {
+    "de": "Graf Geonor",
+    "en": "Count Geonor",
+    "fr": "Comte Géonor"
+   },
+   "act": "a1",
+   "actNr": 1,
+   "area": "x1_ogham_manor",
+   "areaName": {
+    "de": null,
+    "en": "Ogham Manor",
+    "fr": null
+   },
+   "level": 15,
+   "aktBoss": true,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "cold"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Stürmt auf dich zu: Trifft er, spießt er dich an der Wand auf; verfehlt er, fegt er Frost hinter sich.",
+      "en": "Charges at you: if he hits, he pins you to the wall; if he misses, he sweeps frost behind him.",
+      "fr": "Charge vers toi : s’il touche, il t’empale contre le mur ; s’il rate, il balaie du givre derrière lui."
+     },
+     "avoid": {
+      "de": "Zur Seite ausweichen und erst nach dem Frostschwung zurück.",
+      "en": "Dodge sideways and only come back after the frost sweep.",
+      "fr": "Esquive sur le côté et reviens seulement après le balayage de givre."
+     }
+    },
+    {
+     "what": {
+      "de": "Zwei Frostwände im Kegel, dann ein Schlag, der sie zerspringen lässt.",
+      "en": "Two frost walls in a cone, then a slam that shatters them.",
+      "fr": "Deux murs de givre en cône, puis une frappe qui les brise."
+     },
+     "avoid": {
+      "de": "Mit der Ausweichrolle durch die Wände.",
+      "en": "Dodge roll through the walls.",
+      "fr": "Traverse les murs par une roulade."
+     }
+    },
+    {
+     "what": {
+      "de": "Er rammt sein Schwert in den Boden und erzeugt eine Eisrune; wer darin steht, friert ein.",
+      "en": "He plants his sword and creates an ice rune; standing in it freezes you.",
+      "fr": "Il plante son épée et crée une rune de glace ; rester dedans te gèle."
+     },
+     "avoid": {
+      "de": "Nicht in die Rune gehen.",
+      "en": "Don’t step into the rune.",
+      "fr": "N’entre pas dans la rune."
+     }
+    },
+    {
+     "what": {
+      "de": "Drei Blutkugeln vor ihm, die zu beiden Seiten platzen.",
+      "en": "Three blood orbs in front of him that burst to both sides.",
+      "fr": "Trois orbes de sang devant lui qui éclatent des deux côtés."
+     },
+     "avoid": {
+      "de": "Nicht seitlich neben den Kugeln stehen; Abstand halten, bis sie geplatzt sind.",
+      "en": "Don’t stand beside the orbs; keep your distance until they have burst.",
+      "fr": "Ne reste pas à côté des orbes ; garde tes distances jusqu’à ce qu’ils éclatent."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Zweite Phase: kalter Nebel, er spricht ein Gedicht und springt nach jeder Zeile.",
+      "en": "Second phase: cold mist, he recites a poem and leaps after each line.",
+      "fr": "Seconde phase : brume glaciale, il récite un poème et bondit après chaque vers."
+     },
+     "avoid": {
+      "de": "Im Takt der Zeilen ausweichen.",
+      "en": "Dodge in time with the lines.",
+      "fr": "Esquive au rythme des vers."
+     }
+    },
+    {
+     "what": {
+      "de": "Kalte Lichtstrahlen, die dich verlangsamen.",
+      "en": "Beams of cold light that slow you.",
+      "fr": "Rayons de lumière froide qui te ralentissent."
+     },
+     "avoid": {
+      "de": "Schnell aus den Strahlen herausgehen, damit dich die Verlangsamung nicht in anderen Angriffen festhält.",
+      "en": "Leave the beams quickly so the slow doesn’t keep you stuck in other attacks.",
+      "fr": "Sors vite des rayons pour que le ralentissement ne te bloque pas dans d’autres attaques."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Stehst du hinter ihm, dreht er sich mit einem Frostschwung um.",
+      "en": "If you stand behind him, he turns with a frost sweep.",
+      "fr": "Si tu es derrière lui, il se retourne avec un balayage de givre."
+     },
+     "avoid": {
+      "de": "Nicht hinter ihm stehen.",
+      "en": "Don’t stand behind him.",
+      "fr": "Ne reste pas derrière lui."
+     }
+    }
+   ],
+   "adds": {
+    "de": "Werwölfe; manche explodieren, wenn sie sterben.",
+    "en": "Werewolves; some explode when they die.",
+    "fr": "Des loups-garous ; certains explosent à leur mort."
+   },
+   "prep": [],
+   "pruefen": [
+    {
+     "de": "Wann die zweite Phase beginnt (etwa 25 % oder 50 % Leben) und ob man bei den Eisflecken der zweiten Phase herauslaufen oder in die Lücken gehen soll, sagen die Guides unterschiedlich.",
+     "en": "When the second phase starts (about 25% or 50% life) and whether to run out of the ice patches in phase two or stand in the gaps differs between guides.",
+     "fr": "Le début de la seconde phase (vers 25 % ou 50 % de vie) et s’il faut sortir des plaques de glace ou se placer dans les ouvertures diffèrent selon les guides."
+    }
+   ],
+   "rewards": [
+    "x1_ogham_manor-r1"
+   ],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-1-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-1-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x2_vastiri_outskirts-s1",
+   "slug": "rathbreaker",
+   "url": "/poe2/bosse/rathbreaker",
+   "name": {
+    "de": null,
+    "en": "Rathbreaker",
+    "fr": null
+   },
+   "act": "a2",
+   "actNr": 2,
+   "area": "x2_vastiri_outskirts",
+   "areaName": {
+    "de": null,
+    "en": "Vastiri Outskirts",
+    "fr": null
+   },
+   "level": 16,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Zwei Schwerthiebe schicken Windwellen los, am Ende ein Schlag in deine Richtung.",
+      "en": "Two sword swings send out wind waves, ending with a slam towards you.",
+      "fr": "Deux coups d’épée envoient des vagues de vent, suivis d’une frappe dans ta direction."
+     },
+     "avoid": {
+      "de": "Ausweichen oder in Bewegung bleiben.",
+      "en": "Dodge or keep moving.",
+      "fr": "Esquive ou continue de bouger."
+     }
+    },
+    {
+     "what": {
+      "de": "Stürmt los, dabei fällt eine Linie aus Speeren.",
+      "en": "Charges while a line of spears falls.",
+      "fr": "Charge pendant qu’une ligne de lances tombe."
+     },
+     "avoid": {
+      "de": "Aus der Linie gehen.",
+      "en": "Get out of the line.",
+      "fr": "Sors de la ligne."
+     }
+    },
+    {
+     "what": {
+      "de": "Ruft Hyänen zu Hilfe.",
+      "en": "Calls hyenas for help.",
+      "fr": "Appelle des hyènes à l’aide."
+     },
+     "avoid": {
+      "de": "Die Hyänen schnell töten, damit sie dich nicht umzingeln.",
+      "en": "Kill the hyenas quickly so they don’t surround you.",
+      "fr": "Tue vite les hyènes pour qu’elles ne t’encerclent pas."
+     },
+     "allg": true
+    }
+   ],
+   "adds": {
+    "de": "Nach seinem Tod springen die Speerwerfer vom Hang und greifen an.",
+    "en": "When he dies, the spear throwers jump down and attack.",
+    "fr": "À sa mort, les lanceurs de lances sautent et attaquent."
+   },
+   "prep": [
+    {
+     "de": "Ein Guide rät zu Rüstung und Lebenserholung gegen den physischen Schaden.",
+     "en": "One guide recommends armour and life recovery against the physical damage.",
+     "fr": "Un guide conseille l’armure et la récupération de vie contre les dégâts physiques."
+    }
+   ],
+   "pruefen": [
+    {
+     "de": "Ab wann die Hyänen kommen (etwa 60 % oder 65 % Leben), sagen die Guides unterschiedlich.",
+     "en": "When the hyenas come (about 60% or 65% life) differs between guides.",
+     "fr": "Le moment où arrivent les hyènes (vers 60 % ou 65 % de vie) diffère selon les guides."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-2-boss-guide",
+    "https://poe-vault.com/poe2/guides/act-2-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x2_mawdun_mine-s1",
+   "slug": "rudja-the-dread-engineer",
+   "url": "/poe2/bosse/rudja-the-dread-engineer",
+   "name": {
+    "de": null,
+    "en": "Rudja, the Dread Engineer",
+    "fr": null
+   },
+   "act": "a2",
+   "actNr": 2,
+   "area": "x2_mawdun_mine",
+   "areaName": {
+    "de": null,
+    "en": "Mawdun Mine",
+    "fr": null
+   },
+   "level": 18,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "fire"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Wirft Granaten in Salven; je weniger Leben sie hat, desto mehr.",
+      "en": "Throws grenades in volleys; the lower her life, the more.",
+      "fr": "Lance des grenades en salves ; plus sa vie baisse, plus il y en a."
+     },
+     "avoid": {
+      "de": "Weg von den Einschlägen.",
+      "en": "Move away from where they land.",
+      "fr": "Éloigne-toi des points d’impact."
+     }
+    },
+    {
+     "what": {
+      "de": "Ölgranaten hinterlassen Öl. Wer darin steht, hat 10 % weniger Feuerwiderstand, und ihr Flammenwerfer setzt das Öl in Brand.",
+      "en": "Oil grenades leave oil pools. Standing in them lowers your fire resistance by 10%, and her flamethrower ignites the oil.",
+      "fr": "Les grenades d’huile laissent des flaques. Y rester réduit ta résistance au feu de 10 %, et son lance-flammes enflamme l’huile."
+     },
+     "avoid": {
+      "de": "Raus aus dem Öl.",
+      "en": "Get out of the oil.",
+      "fr": "Sors de l’huile."
+     }
+    }
+   ],
+   "adds": null,
+   "prep": [],
+   "pruefen": [],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-2-boss-guide",
+    "https://poe-vault.com/poe2/guides/act-2-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x2_halani_gates-s1",
+   "slug": "jamanra-the-risen-king",
+   "url": "/poe2/bosse/jamanra-the-risen-king",
+   "name": {
+    "de": null,
+    "en": "Jamanra, the Risen King",
+    "fr": null
+   },
+   "act": "a2",
+   "actNr": 2,
+   "area": "x2_halani_gates",
+   "areaName": {
+    "de": null,
+    "en": "The Halani Gates",
+    "fr": null
+   },
+   "level": 20,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "lightning",
+    "fire"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Rammt sein Schwert in den Boden, um das Schwert gibt es eine Flammenexplosion.",
+      "en": "Drives his sword into the ground, causing a flame explosion around it.",
+      "fr": "Plante son épée dans le sol, provoquant une explosion de flammes autour."
+     },
+     "avoid": {
+      "de": "In den kleinen sicheren Kreis direkt am Schwert stellen.",
+      "en": "Stand in the small safe circle right next to the sword.",
+      "fr": "Place-toi dans le petit cercle sûr juste à côté de l’épée."
+     }
+    },
+    {
+     "what": {
+      "de": "Zieht den linken Arm zurück und feuert einen Blitzstrahl.",
+      "en": "Pulls back his left arm and fires a lightning beam.",
+      "fr": "Recule son bras gauche et tire un rayon de foudre."
+     },
+     "avoid": {
+      "de": "Beim Stoß ausweichen.",
+      "en": "Dodge as he thrusts.",
+      "fr": "Esquive au moment de la poussée."
+     }
+    },
+    {
+     "what": {
+      "de": "Ein kleiner Sturm verfolgt dich.",
+      "en": "A small storm follows you.",
+      "fr": "Une petite tempête te suit."
+     },
+     "avoid": {
+      "de": "Aus seinem Radius gehen.",
+      "en": "Leave its radius.",
+      "fr": "Sors de sa zone."
+     }
+    },
+    {
+     "what": {
+      "de": "Schlussphase: Er wird unverwundbar, ruft einen Sandsturm und explosive Skarabäen.",
+      "en": "Final phase: he becomes immune and summons a sandstorm and volatile scarabs.",
+      "fr": "Phase finale : il devient invulnérable et invoque une tempête de sable et des scarabées explosifs."
+     },
+     "avoid": {
+      "de": "Die Skarabäen töten, um den Kampf zu beenden.",
+      "en": "Kill the scarabs to finish the fight.",
+      "fr": "Tue les scarabées pour terminer le combat."
+     }
+    }
+   ],
+   "adds": null,
+   "prep": [],
+   "pruefen": [
+    {
+     "de": "Ab wann die Schlussphase beginnt (25 % oder 30 % Leben), sagen die Guides unterschiedlich.",
+     "en": "When the final phase starts (25% or 30% life) differs between guides.",
+     "fr": "Le début de la phase finale (25 % ou 30 % de vie) diffère selon les guides."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-2-boss-guide",
+    "https://poe-vault.com/poe2/guides/act-2-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x2_bone_pits-s1",
+   "slug": "iktab-and-ekbab",
+   "url": "/poe2/bosse/iktab-and-ekbab",
+   "name": {
+    "de": null,
+    "en": "Iktab, the Deathlord & Ekbab, Ancient Steed",
+    "fr": null
+   },
+   "act": "a2",
+   "actNr": 2,
+   "area": "x2_bone_pits",
+   "areaName": {
+    "de": null,
+    "en": "The Bone Pits",
+    "fr": null
+   },
+   "level": 22,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "lightning",
+    "fire"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Iktab lässt über Runen drei Meteore fallen.",
+      "en": "Iktab drops three meteors via runes.",
+      "fr": "Iktab fait tomber trois météores via des runes."
+     },
+     "avoid": {
+      "de": "Aus den Runen am Boden herausgehen, bevor die Meteore einschlagen.",
+      "en": "Leave the runes on the ground before the meteors land.",
+      "fr": "Sors des runes au sol avant que les météores ne tombent."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Iktab erzeugt eine Blitzkugel, die Geschosse ringsum abgibt.",
+      "en": "Iktab creates a lightning sphere that fires projectiles all around.",
+      "fr": "Iktab crée une sphère de foudre qui tire des projectiles tout autour."
+     },
+     "avoid": {
+      "de": "Abstand zur Kugel halten und zwischen den Geschossen ausweichen.",
+      "en": "Keep away from the orb and weave between the projectiles.",
+      "fr": "Garde tes distances avec l’orbe et esquive entre les projectiles."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Ekbab stürmt los, bis er gegen eine Wand rennt.",
+      "en": "Ekbab charges until he hits a wall.",
+      "fr": "Ekbab charge jusqu’à heurter un mur."
+     },
+     "avoid": {
+      "de": "Seitlich aus seiner Bahn gehen.",
+      "en": "Step sideways out of his path.",
+      "fr": "Écarte-toi de sa trajectoire sur le côté."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Stirbt einer der beiden, wird der andere stärker.",
+      "en": "When one of them dies, the other gets stronger.",
+      "fr": "Quand l’un meurt, l’autre devient plus fort."
+     },
+     "avoid": {
+      "de": "Beide gleichmäßig schwächen und kurz nacheinander besiegen.",
+      "en": "Wear both down evenly and defeat them shortly after each other.",
+      "fr": "Affaiblis-les tous les deux de façon égale et achève-les à peu d’intervalle."
+     },
+     "allg": true
+    }
+   ],
+   "adds": {
+    "de": "Nach Iktabs Tod erscheinen zwei Blitzkugeln; eine verfolgt dich und explodiert.",
+    "en": "After Iktab dies, two lightning orbs appear; one follows you and explodes.",
+    "fr": "Après la mort d’Iktab, deux orbes de foudre apparaissent ; l’un te suit et explose."
+   },
+   "prep": [
+    {
+     "de": "Beide Guides raten: Iktab zuerst töten.",
+     "en": "Both guides advise killing Iktab first.",
+     "fr": "Les deux guides conseillent de tuer Iktab en premier."
+    }
+   ],
+   "pruefen": [],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-2-boss-guide",
+    "https://poe-vault.com/poe2/guides/act-2-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x2_titan_grotto-s1",
+   "slug": "zalmarath-the-colossus",
+   "url": "/poe2/bosse/zalmarath-the-colossus",
+   "name": {
+    "de": "Zalmarath, der Koloss",
+    "en": "Zalmarath, the Colossus",
+    "fr": null
+   },
+   "act": "a2",
+   "actNr": 2,
+   "area": "x2_titan_grotto",
+   "areaName": {
+    "de": null,
+    "en": "The Titan Grotto",
+    "fr": null
+   },
+   "level": 22,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "fire"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Fegt mit dem Arm durch die Arena, zieht dich heran und sticht dann mit dem Dolch zu.",
+      "en": "Sweeps the arena with his arm, pulls you in, then stabs with his dagger.",
+      "fr": "Balaie l’arène avec son bras, t’attire puis frappe avec sa dague."
+     },
+     "avoid": {
+      "de": "Wenn er dich heranzieht, sofort wegrollen, bevor der Dolch zusticht.",
+      "en": "When he pulls you in, dodge roll away at once before the dagger strikes.",
+      "fr": "Quand il t’attire, fais tout de suite une roulade avant le coup de dague."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Schlag, der eine Welle aus Erde losschickt.",
+      "en": "Slam that sends out a wave of earth.",
+      "fr": "Frappe qui envoie une vague de terre."
+     },
+     "avoid": {
+      "de": "Seitlich aus der Welle gehen oder ausrollen.",
+      "en": "Step sideways out of the wave or dodge roll.",
+      "fr": "Écarte-toi de la vague sur le côté ou fais une roulade."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Laserstrahl, der sich zu einem Kegel aufteilt.",
+      "en": "Laser beam that splits into a cone.",
+      "fr": "Rayon laser qui se divise en cône."
+     },
+     "avoid": {
+      "de": "Nicht direkt vor ihm stehen und früh seitlich aus dem Kegel gehen.",
+      "en": "Don’t stand right in front of him and leave the cone sideways early.",
+      "fr": "Ne reste pas juste devant lui et sors tôt du cône sur le côté."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Felsen fallen von der Decke.",
+      "en": "Rocks fall from the ceiling.",
+      "fr": "Des rochers tombent du plafond."
+     },
+     "avoid": {
+      "de": "In Bewegung bleiben, solange Felsen fallen.",
+      "en": "Keep moving while rocks are falling.",
+      "fr": "Reste en mouvement tant que des rochers tombent."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Großer Vernichtungsstrahl.",
+      "en": "Large disintegration beam.",
+      "fr": "Grand rayon de désintégration."
+     },
+     "avoid": {
+      "de": "Hinter den Dolch stellen, dort ist es sicher.",
+      "en": "Stand behind the dagger, that spot is safe.",
+      "fr": "Place-toi derrière la dague, c’est l’endroit sûr."
+     }
+    }
+   ],
+   "adds": {
+    "de": "Später kommen fliegende Gegner aus den Rändern dazu.",
+    "en": "Later, flying enemies come in from the edges.",
+    "fr": "Plus tard, des ennemis volants arrivent des bords."
+   },
+   "prep": [],
+   "pruefen": [
+    {
+     "de": "Die Lebensschwellen der Phasen unterscheiden sich zwischen den Guides.",
+     "en": "The life thresholds of the phases differ between guides.",
+     "fr": "Les seuils de vie des phases diffèrent selon les guides."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-2-boss-guide",
+    "https://poe-vault.com/poe2/guides/act-2-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x2_spires_deshar-s1",
+   "slug": "tor-gul-the-defiler",
+   "url": "/poe2/bosse/tor-gul-the-defiler",
+   "name": {
+    "de": null,
+    "en": "Tor Gul, the Defiler",
+    "fr": "Tor Gul, le Profanateur"
+   },
+   "act": "a2",
+   "actNr": 2,
+   "area": "x2_spires_deshar",
+   "areaName": {
+    "de": null,
+    "en": "The Spires of Deshar",
+    "fr": null
+   },
+   "level": 30,
+   "aktBoss": false,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "fire",
+    "chaos"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Feueratem über etwa ein Drittel der Arena, danach brennt der Boden. Die Richtung hängt davon ab, wo du stehst.",
+      "en": "Fire breath over about a third of the arena, leaving burning ground. The direction depends on where you stand.",
+      "fr": "Souffle de feu sur environ un tiers de l’arène, le sol reste en feu. La direction dépend de ta position."
+     },
+     "avoid": {
+      "de": "Aus dem Bereich des Atems laufen und nicht auf dem brennenden Boden bleiben.",
+      "en": "Get out of the breath’s area and don’t stay on the burning ground.",
+      "fr": "Sors de la zone du souffle et ne reste pas sur le sol en feu."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Feuerrunen um dich herum, aus denen Flammen schießen.",
+      "en": "Fire runes around you that erupt in flames.",
+      "fr": "Runes de feu autour de toi qui éclatent en flammes."
+     },
+     "avoid": {
+      "de": "Sofort aus dem Ring der Runen herauslaufen.",
+      "en": "Run out of the ring of runes at once.",
+      "fr": "Sors tout de suite de l’anneau de runes."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Unter 50 % Leben: aus den Runen werden Feuerwirbel, und Geister verfolgen dich.",
+      "en": "Below 50% life: the runes spawn fire tornadoes and spirits chase you.",
+      "fr": "Sous 50 % de vie : les runes créent des tornades de feu et des esprits te poursuivent."
+     },
+     "avoid": {
+      "de": "In Bewegung bleiben, den Feuerwirbeln ausweichen und die Geister nicht an dich herankommen lassen.",
+      "en": "Keep moving, avoid the fire vortexes and don’t let the spirits reach you.",
+      "fr": "Reste en mouvement, évite les tourbillons de feu et ne laisse pas les esprits t’atteindre."
+     },
+     "allg": true
+    }
+   ],
+   "adds": {
+    "de": "Er erbricht Gift, aus dem Skelette entstehen.",
+    "en": "He vomits poison that raises skeletons.",
+    "fr": "Il vomit du poison qui fait surgir des squelettes."
+   },
+   "prep": [],
+   "pruefen": [],
+   "rewards": [
+    "x2_spires_deshar-r1"
+   ],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-2-boss-guide",
+    "https://poe-vault.com/poe2/guides/act-2-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x2_dreadnought-s1",
+   "slug": "jamanra-the-abomination",
+   "url": "/poe2/bosse/jamanra-the-abomination",
+   "name": {
+    "de": null,
+    "en": "Jamanra, the Abomination",
+    "fr": null
+   },
+   "act": "a2",
+   "actNr": 2,
+   "area": "x2_dreadnought",
+   "areaName": {
+    "de": null,
+    "en": "The Dreadnought",
+    "fr": null
+   },
+   "level": 31,
+   "aktBoss": true,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "fire",
+    "lightning"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Wirft Blitz-Leuchtfeuer in die Arena.",
+      "en": "Throws lightning beacons into the arena.",
+      "fr": "Lance des balises de foudre dans l’arène."
+     },
+     "avoid": {
+      "de": "Hinter ihn laufen.",
+      "en": "Run behind him.",
+      "fr": "Cours derrière lui."
+     }
+    },
+    {
+     "what": {
+      "de": "Sandsturm: Sekhema Asala hält einen Schild.",
+      "en": "Sandstorm: Sekhema Asala holds up a shield.",
+      "fr": "Tempête de sable : Sekhema Asala lève un bouclier."
+     },
+     "avoid": {
+      "de": "Hinter ihren Schild stellen und die Zombies schnell töten.",
+      "en": "Stand behind her shield and kill the zombies quickly.",
+      "fr": "Place-toi derrière son bouclier et tue vite les zombies."
+     }
+    },
+    {
+     "what": {
+      "de": "Die zweite Phase beginnt mit Wirbelstürmen.",
+      "en": "The second phase starts with tornadoes.",
+      "fr": "La seconde phase commence par des tornades."
+     },
+     "avoid": {
+      "de": "Den Wirbelstürmen ausweichen und in Bewegung bleiben.",
+      "en": "Avoid the whirlwinds and keep moving.",
+      "fr": "Évite les tourbillons et reste en mouvement."
+     },
+     "allg": true
+    }
+   ],
+   "adds": null,
+   "prep": [
+    {
+     "de": "Ein Guide warnt: Mit sehr hohem Schaden überlappen sich die Mechaniken und es bleibt weniger sicherer Platz.",
+     "en": "One guide warns: with very high damage the mechanics overlap and safe spots shrink.",
+     "fr": "Un guide prévient : avec de très gros dégâts, les mécaniques se superposent et les zones sûres rétrécissent."
+    }
+   ],
+   "pruefen": [
+    {
+     "de": "Den Ablauf der zweiten Phase beschreiben die Guides sehr unterschiedlich. Wir prüfen ihn zum Launch im Spiel.",
+     "en": "The guides describe the second phase very differently. We’ll check it in game at launch.",
+     "fr": "Les guides décrivent la seconde phase de façon très différente. Nous la vérifierons en jeu au lancement."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-2-boss-guide",
+    "https://poe-vault.com/poe2/guides/act-2-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x3_black_chambers-s1",
+   "slug": "doryani-royal-thaumaturge",
+   "url": "/poe2/bosse/doryani-royal-thaumaturge",
+   "name": {
+    "de": null,
+    "en": "Doryani, Royal Thaumaturge",
+    "fr": null
+   },
+   "act": "a3",
+   "actNr": 3,
+   "area": "x3_black_chambers",
+   "areaName": {
+    "de": null,
+    "en": "The Black Chambers",
+    "fr": null
+   },
+   "level": 45,
+   "aktBoss": true,
+   "optional": false,
+   "pruefenRoute": false,
+   "dmg": [
+    "physical",
+    "lightning",
+    "cold",
+    "fire"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Erste Phase: Flammenwerfer aus der rechten Hand, Blitzbogen aus der linken, dazu ein Ansturm mit Feuerball.",
+      "en": "First phase: flamethrower from his right hand, lightning arc from his left, plus a fireball charge.",
+      "fr": "Première phase : lance-flammes de la main droite, arc de foudre de la gauche, et une charge avec boule de feu."
+     },
+     "avoid": {
+      "de": "Nicht direkt vor seinen Händen stehen; beim Ansturm zur Seite ausrollen.",
+      "en": "Don’t stand right in front of his hands; dodge roll to the side when he charges.",
+      "fr": "Ne reste pas juste devant ses mains ; fais une roulade sur le côté quand il charge."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Zweite Phase im Kampfkoloss: Eine riesige Faust folgt dir, wird langsamer und schlägt dann auf eine große Fläche – sehr viel Schaden.",
+      "en": "Second phase in the war machine: a giant fist follows you, slows down, then slams a large area – very high damage.",
+      "fr": "Seconde phase dans la machine de guerre : un poing géant te suit, ralentit puis frappe une grande zone – dégâts très élevés."
+     },
+     "avoid": {
+      "de": "In Bewegung bleiben und ausweichen, sobald die Faust langsamer wird.",
+      "en": "Keep moving and dodge as soon as the fist slows down.",
+      "fr": "Continue de bouger et esquive dès que le poing ralentit."
+     }
+    },
+    {
+     "what": {
+      "de": "Laser vom Himmel nach kurzer Aufladung.",
+      "en": "Lasers from the sky after a short charge-up.",
+      "fr": "Lasers venus du ciel après une courte charge."
+     },
+     "avoid": {
+      "de": "In Bewegung bleiben oder ausweichen, wenn sie geladen sind.",
+      "en": "Keep moving or dodge once they are charged.",
+      "fr": "Continue de bouger ou esquive quand ils sont chargés."
+     }
+    },
+    {
+     "what": {
+      "de": "Frostlaser.",
+      "en": "Frost laser.",
+      "fr": "Laser de givre."
+     },
+     "avoid": {
+      "de": "Mit der Ausweichrolle an ihm vorbei hinter ihn.",
+      "en": "Dodge roll past him to get behind him.",
+      "fr": "Passe derrière lui par une roulade."
+     }
+    }
+   ],
+   "adds": null,
+   "prep": [],
+   "pruefen": [
+    {
+     "de": "Wann der Kampfkoloss übernimmt (etwa 50 % oder 45 % Leben), sagen die Guides unterschiedlich.",
+     "en": "When the war machine takes over (about 50% or 45% life) differs between guides.",
+     "fr": "Le moment où la machine de guerre prend le relais (vers 50 % ou 45 % de vie) diffère selon les guides."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-3-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-3-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  },
+  {
+   "id": "x4_heart_tribe-s1",
+   "slug": "tavakai-the-chieftain",
+   "url": "/poe2/bosse/tavakai-the-chieftain",
+   "name": {
+    "de": null,
+    "en": "Tavakai, the Chieftain",
+    "fr": null
+   },
+   "act": "a4",
+   "actNr": 4,
+   "area": "x4_heart_tribe",
+   "areaName": {
+    "de": null,
+    "en": "Heart of the Tribe",
+    "fr": null
+   },
+   "level": 53,
+   "aktBoss": true,
+   "optional": false,
+   "pruefenRoute": true,
+   "dmg": [
+    "physical",
+    "fire",
+    "cold",
+    "lightning"
+   ],
+   "intro": null,
+   "attacks": [
+    {
+     "what": {
+      "de": "Wirft einen Haken am Seil: trifft er, zieht er dich heran und schlägt zu.",
+      "en": "Throws a hook on a rope: if it hits, he pulls you in and slams.",
+      "fr": "Lance un crochet au bout d’une corde : s’il touche, il t’attire et frappe."
+     },
+     "avoid": {
+      "de": "Dem Haken ausweichen.",
+      "en": "Dodge the hook.",
+      "fr": "Esquive le crochet."
+     }
+    },
+    {
+     "what": {
+      "de": "Bei 50 % Leben verwandelt er sich, und der Kampf geht in einer zweiten Arena weiter.",
+      "en": "At 50% life he transforms and the fight continues in a second arena.",
+      "fr": "À 50 % de vie, il se transforme et le combat continue dans une seconde arène."
+     },
+     "avoid": {
+      "de": "Kein Ausweichen nötig: Leben auffüllen, bevor es in der zweiten Arena weitergeht.",
+      "en": "No dodging needed: refill your life before the fight continues in the second arena.",
+      "fr": "Pas besoin d’esquiver : remonte ta vie avant que le combat reprenne dans la seconde arène."
+     },
+     "allg": true
+    },
+    {
+     "what": {
+      "de": "Kitava markiert dich; Schaden von Kitava heilt den Boss.",
+      "en": "Kitava marks you; Kitava’s damage heals the boss.",
+      "fr": "Kitava te marque ; les dégâts de Kitava soignent le boss."
+     },
+     "avoid": {
+      "de": "Solange du markiert bist, Kitavas Angriffen besonders ausweichen, sonst heilt sich der Boss.",
+      "en": "While you are marked, take extra care to dodge Kitava’s attacks, or the boss heals.",
+      "fr": "Tant que tu es marqué, esquive avec soin les attaques de Kitava, sinon le boss se soigne."
+     },
+     "allg": true
+    }
+   ],
+   "adds": {
+    "de": "Jade-Statuen kommen im Kampf dazu.",
+    "en": "Jade statues join the fight.",
+    "fr": "Des statues de jade rejoignent le combat."
+   },
+   "prep": [],
+   "pruefen": [
+    {
+     "de": "Ob Tavakai in 1.0 der letzte Boss von Akt 4 bleibt, prüfen wir zum Launch. Auch die Schwelle der letzten Phase (25 % oder 15 %) unterscheidet sich.",
+     "en": "Whether Tavakai remains the final boss of Act 4 in 1.0 will be checked at launch. The threshold of the last phase (25% or 15%) also differs.",
+     "fr": "Nous vérifierons au lancement si Tavakai reste le boss final de l’acte 4 en 1.0. Le seuil de la dernière phase (25 % ou 15 %) diffère aussi."
+    }
+   ],
+   "rewards": [],
+   "sources": [
+    "https://maxroll.gg/poe2/getting-started/act-4-boss-guide",
+    "https://www.poe-vault.com/poe2/guides/act-4-boss-guide"
+   ],
+   "names": "https://store.steampowered.com/news/app/2694490"
+  }
+ ]
+}

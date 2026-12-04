@@ -18,6 +18,8 @@ use super::Poe2;
 pub const PORT: u16 = 18732;
 
 const PAGE: &str = include_str!("page.html");
+/// The "Jetzt ausweichen" notes' window (callouts.rs).
+const CALLOUT: &str = include_str!("callout.html");
 /// The start page without a game (`crate::loyd::games`).
 const START: &str = include_str!("../start.html");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
@@ -90,6 +92,11 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         "/poe2" | "/poe2/" => {
             let page = PAGE.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/poe2/callout" => respond(&mut stream, "200 OK", "text/html; charset=utf-8", CALLOUT.as_bytes()),
+        "/poe2/callout/state" => {
+            let json = state.lock().callout_json(crate::clock::now_ms()).to_string();
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         "/poe2/state" => {
             let json = state.lock().state_json(crate::clock::now_ms()).to_string();
@@ -190,6 +197,24 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 crate::loyd::games::open(&g);
             }
             respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
+        "/poe2/guide" => {
+            // "Ganzer Guide": the boss page on loyd.gg in the browser. Only
+            // with the page's token, only a page the file names (bosses.rs).
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let url = param("id").and_then(|id| state.lock().bosses.get(&id).and_then(|b| b.url.clone()));
+            match url {
+                Some(u) => {
+                    super::open_in_browser(&u);
+                    give_focus(state, "/poe2/guide");
+                    respond(&mut stream, "200 OK", "text/plain", b"ok")
+                }
+                None => respond(&mut stream, "404 Not Found", "text/plain", b"no guide"),
+            }
         }
         "/poe2/glossary" => {
             // The search box: terms matching ?q=.

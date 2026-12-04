@@ -1,0 +1,15 @@
+{
+  "_comment": "loyd.gg Overlay, PoE2: the field names of bosses.json, so a renamed format can be followed here, without code. A copy in poe2-bosses-fields.json in the app folder (%APPDATA%/gg.loyd.overlay) replaces this file.",
+  "bosses": "bosses",
+  "id": "id",
+  "name": "name",
+  "url": "url",
+  "dmg": "dmg",
+  "attacks": "attacks",
+  "what": "what",
+  "avoid": "avoid",
+  "optional": "optional",
+  "actBoss": "aktBoss",
+  "dmgNames": "dmgNames",
+  "resistNames": "resistNames"
+}

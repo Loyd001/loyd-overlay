@@ -53,7 +53,9 @@
       "tip": "Off: no tile on the start page, the overlay never shows for this game.",
       "bestTimes": "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)",
       "resetPositions": "Reset window positions",
-      "resetDone": "Reset"
+      "resetDone": "Reset",
+      "openAreas": "Open collected areas",
+      "callouts": "Path of Exile 2: dodge notes (when a boss announces an attack)"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"

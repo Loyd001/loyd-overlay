@@ -19,6 +19,9 @@
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
+pub mod areas;
+pub mod bosses;
+pub mod callouts;
 pub mod glossary;
 pub mod keys;
 pub mod parser;
@@ -59,6 +62,12 @@ pub struct Poe2 {
     pub buttons: Vec<(i32, i32, i32, i32)>,
     pub route: route::Route,
     pub glossary: glossary::Glossary,
+    /// Boss tips (bosses.rs).
+    pub bosses: bosses::Bosses,
+    /// Boss lines → short notes (callouts.rs), and the note showing now
+    /// (text, until when).
+    pub callouts: callouts::Callouts,
+    pub callout: Option<(String, i64)>,
     /// "loyd.gg" or "built-in".
     pub route_source: &'static str,
     pub fields: route::Fields,
@@ -72,6 +81,9 @@ pub struct Poe2 {
     pub miss_warning: Option<serde_json::Value>,
     /// The search box open (button or key).
     pub glossary_open: bool,
+    /// The area collector (areas.rs); `collector_dirty`: to write out.
+    pub collector: areas::Collector,
+    pub collector_dirty: bool,
     /// Splits already told about (an act done shows once).
     pub splits_seen: usize,
     /// The act just done, for a few seconds on the card (and to share).
@@ -104,6 +116,9 @@ impl Poe2 {
             buttons: Vec::new(),
             route: route::Route::default(),
             glossary: glossary::Glossary::default(),
+            bosses: bosses::Bosses::default(),
+            callouts: callouts::Callouts::default(),
+            callout: None,
             route_source: "built-in",
             fields: route::Fields::load(&test_dir()),
             progress: route::Progress::default(),
@@ -111,6 +126,8 @@ impl Poe2 {
             last_route_area: None,
             miss_warning: None,
             glossary_open: false,
+            collector: Default::default(),
+            collector_dirty: false,
             splits_seen: 0,
             act_done: None,
             window_op: None,
@@ -148,6 +165,11 @@ impl Poe2 {
             "route": { "version": self.route.version, "source": self.route_source, "areas": self.route.areas.len() },
             // "x of y": the route's steps and rewards as `Counting` says.
             "count": { "done": count.0, "total": count.1 },
+            // Per act, done and total (the picture's bar over the acts).
+            "actProgress": self.route.counted_by_act().into_iter().map(|(act, ids)| {
+                let who = self.run.character.as_deref().unwrap_or("");
+                json!({ "act": act, "done": ids.iter().filter(|id| self.progress.done(who, id)).count(), "total": ids.len() })
+            }).collect::<Vec<_>>(),
             "bestTimes": self.best_times_on(),
             "actDone": act_done,
             "actNow": self.act_now_json(now),
@@ -164,6 +186,53 @@ impl Poe2 {
 
     /// The current area as the route has it: name, steps (ticked or not),
     /// rewards, where next, boss tips; in the app's language.
+    /// "Jetzt ausweichen" on (Settings → Spiele & Verbindung).
+    fn callouts_on(&self) -> bool {
+        setting(&self.dir, CALLOUTS_KEY).as_deref() != Some("false")
+    }
+
+    /// What a boss said: its note, when the list has one.
+    pub fn note_callout(&mut self, who: &str, what: &str, now: i64) {
+        if !self.callouts_on() {
+            return;
+        }
+        if let Some((text, ms)) = self.callouts.check(who, what, &language(&self.dir)) {
+            self.callout = Some((text, now + ms));
+        }
+    }
+
+    /// The note showing now, for the callout window.
+    pub fn callout_json(&self, now: i64) -> serde_json::Value {
+        match &self.callout {
+            Some((text, until)) if *until > now => json!({ "text": text, "left": until - now }),
+            _ => json!({ "text": null }),
+        }
+    }
+
+    /// An event for the area collector (any area line, also from the log
+    /// before the start).
+    pub fn collect(&mut self, e: &parser::Event, at: i64) {
+        let new = match e {
+            parser::Event::Area { id, level } => self.collector.note_area(id, *level, self.patterns.act_of(id), at),
+            parser::Event::AreaName(n) => self.collector.note_name(n),
+            _ => false,
+        };
+        self.collector_dirty |= new;
+    }
+
+    /// Keep what was collected, and the file for loyd.gg in Documents\loyd.gg.
+    pub fn write_collected(&mut self, version: &str) -> Option<PathBuf> {
+        self.collector_dirty = false;
+        self.collector.save(&self.dir);
+        match areas::write_export(&self.collector, &self.route, version) {
+            Ok(p) => Some(p),
+            Err(e) => {
+                crate::loyd::diag::line(&format!("poe2 areas not written: {e}"));
+                None
+            }
+        }
+    }
+
     /// A route (loaded or new from loyd.gg): ticks under ids it renamed
     /// (`frueher`) carried over; its count compared with what it states.
     pub fn set_route(&mut self, r: route::Route, src: &'static str) {
@@ -217,6 +286,8 @@ impl Poe2 {
                 "text": r.text.get(&lang), "done": self.progress.done(who, &r.id),
             })).collect::<Vec<_>>(),
             "routeId": a.id,
+            // The boss box: the bosses of this area's steps (bosses.json).
+            "bossBox": self.bosses.card_json(&a.steps.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), &lang),
         })
     }
 
@@ -470,6 +541,8 @@ fn override_path(dir: &Path) -> Option<PathBuf> {
 pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     let state = Arc::new(Mutex::new(Poe2 {
         run: load_run(&dir),
+        collector: areas::Collector::load(&dir),
+        collector_dirty: false,
         best: load_best(&dir),
         patterns: load_patterns(&dir),
         log_path: None,
@@ -480,6 +553,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         buttons: Vec::new(),
         route: route::Route::default(),
         glossary: glossary::Glossary::load(&dir),
+        bosses: bosses::Bosses::load(&dir, &bosses::Fields::load(&dir)),
+        callouts: callouts::Callouts::load(&dir),
+        callout: None,
         route_source: "built-in",
         fields: route::Fields::load(&dir),
         progress: read_json(&dir.join("poe2-progress.json")),
@@ -497,6 +573,11 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         dirty: false,
     }));
     let _ = DIR.set(dir.clone());
+    let _ = OPEN_URL.set(Box::new(|url: &str| {
+        if let Err(e) = tauri_plugin_opener::open_url(url, None::<&str>) {
+            crate::loyd::diag::line(&format!("guide not opened: {e}"));
+        }
+    }));
     let _ = STATE.set(state.clone());
     {
         // Acts done before this start: told about already.
@@ -530,6 +611,14 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
                 }
                 Err(e) => crate::loyd::diag::line(&format!("poe2 glossary not loaded from loyd.gg ({e})")),
             }
+            if let Ok(true) = callouts::download(&dir) {
+                state.lock().callouts = callouts::Callouts::load(&dir);
+            }
+            let bf = bosses::Fields::load(&dir);
+            match bosses::download(&dir, &bf) {
+                Ok(_) => state.lock().bosses = bosses::Bosses::load(&dir, &bf),
+                Err(e) => crate::loyd::diag::line(&format!("poe2 bosses not loaded from loyd.gg ({e})")),
+            }
         }).ok();
     }
     let port = server::start(state.clone());
@@ -537,6 +626,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     if let Some(port) = port {
         let scale = state.lock().scale;
         create_window(&app, port, &dir, scale);
+        create_callout_window(&app, port);
     }
     // Which game's view shows, and the start page (same server).
     crate::loyd::games::start(app.clone(), dir.clone(), port);
@@ -641,8 +731,9 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut key_labels = keys::labels(&dir);
     let mut held: Vec<(keys::Action, String)> = Vec::new();
     let mut reset_seen: Option<Option<String>> = None;
+    let mut open_seen: Option<Option<String>> = None;
     loop {
-        std::thread::sleep(Duration::from_millis(500));
+        std::thread::sleep(Duration::from_millis(250));
         let slow = last_slow.elapsed() >= Duration::from_secs(2);
         if tail.is_none() && last_search.elapsed() >= Duration::from_secs(30) {
             last_search = Instant::now();
@@ -652,8 +743,13 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     let mut s = state.lock();
                     let patterns = s.patterns.clone();
                     let now = crate::clock::now_ms();
-                    let events: Vec<parser::Event> =
-                        t.history(HISTORY_BYTES).iter().filter_map(|l| parser::parse_line(&patterns, l)).collect();
+                    let history = t.history(HISTORY_BYTES);
+                    for l in &history {
+                        if let Some(e) = parser::parse_line(&patterns, l) {
+                            s.collect(&e, parser::line_time(l).unwrap_or(now));
+                        }
+                    }
+                    let events: Vec<parser::Event> = history.iter().filter_map(|l| parser::parse_line(&patterns, l)).collect();
                     if s.run.character.is_none() {
                         s.run.character = own_name(&events);
                     }
@@ -678,7 +774,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         // The log's own time; any line (chat too) shows you play.
                         let at = parser::line_time(line).filter(|t| (*t - now).abs() < 60 * 60_000).unwrap_or(now);
                         s.run.touch(at);
+                        // A boss line: a short note when it announces something.
+                        if let Some((who, what)) = parser::message(line).and_then(callouts::speech) {
+                            s.note_callout(who, what, now);
+                        }
                         if let Some(e) = parser::parse_line(&patterns, line) {
+                            s.collect(&e, at);
                             any |= s.run.apply(&patterns, &e, at, true);
                             s.note_area(true);
                         }
@@ -705,6 +806,19 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             }
             // Hotkeys changed in Settings: taken below.
             key_labels = keys::labels(&dir);
+            // The area collector: written when it learned something; "Gesammelte
+            // Gebiete öffnen" (Settings) writes it and shows it in Explorer.
+            let open_areas = setting(&dir, OPEN_AREAS_KEY);
+            let pressed = open_seen.as_ref().is_some_and(|o| *o != open_areas);
+            open_seen = Some(open_areas);
+            let version = app.package_info().version.to_string();
+            let written = {
+                let mut s = state.lock();
+                if s.collector_dirty || pressed { s.write_collected(&version) } else { None }
+            };
+            if let (true, Some(path)) = (pressed, written) {
+                show_in_explorer(&path);
+            }
             // "Position zurücksetzen" in Settings: a new value each press.
             let reset = setting(&dir, RESET_KEY);
             if reset_seen.is_none() {
@@ -747,6 +861,9 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let by_hand = crate::loyd::games::manual(crate::loyd::games::POE2);
             let auto = crate::loyd::games::visible(crate::loyd::games::POE2) && show && !hidden;
             show_window(&app, by_hand || auto);
+            // The notes' window: while PoE2 is the game shown and they are on.
+            let notes = (by_hand || auto) && state.lock().callouts_on();
+            show_callout_window(&app, notes);
         }
     }
 }
@@ -787,6 +904,16 @@ pub fn drag_follow(_w: &tauri::WebviewWindow, _keep: Option<&str>) {}
 static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 /// The module's state, for the icon next to the clock ("Öffnen").
 static STATE: std::sync::OnceLock<Arc<Mutex<Poe2>>> = std::sync::OnceLock::new();
+
+/// Opens a web page in the player's browser (set at the start: shell code
+/// stays out of the tests, which reach the server).
+static OPEN_URL: std::sync::OnceLock<Box<dyn Fn(&str) + Send + Sync>> = std::sync::OnceLock::new();
+
+pub fn open_in_browser(url: &str) {
+    if let Some(f) = OPEN_URL.get() {
+        f(url);
+    }
+}
 
 /// The app's folder (set at the start).
 pub fn app_dir() -> Option<&'static PathBuf> {
@@ -890,6 +1017,69 @@ fn create_window(app: &tauri::AppHandle, port: u16, dir: &Path, scale: f64) {
         }
         Err(e) => crate::loyd::diag::line(&format!("poe2 window: not created: {e}")),
     }
+}
+
+/// Settings → "Jetzt ausweichen"-Hinweise (on unless "false").
+pub const CALLOUTS_KEY: &str = "loyd.poe2.callouts";
+const CALLOUT_LABEL: &str = "loyd-poe2-callout";
+
+/// The window for the notes: wide, at the top middle of the screen the
+/// game is on, see-through, clicks pass through; empty while no note shows.
+fn create_callout_window(app: &tauri::AppHandle, port: u16) {
+    let Ok(url) = format!("http://127.0.0.1:{port}/poe2/callout").parse() else { return };
+    let built = crate::platform::window::share_process(
+        tauri::WebviewWindowBuilder::new(app, CALLOUT_LABEL, tauri::WebviewUrl::External(url)),
+        crate::platform::ProcessGroup::Plugins,
+    )
+    .title("loyd.gg Overlay — Hinweis")
+    .inner_size(900.0, 150.0)
+    .decorations(false)
+    .transparent(true)
+    .shadow(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .resizable(false)
+    .focused(false)
+    .visible(false)
+    .build();
+    match built {
+        Ok(w) => {
+            let _ = w.set_ignore_cursor_events(true);
+            if let Ok(Some(m)) = w.primary_monitor() {
+                let (mw, mx, my) = (m.size().width as f64, m.position().x as f64, m.position().y as f64);
+                let scale = m.scale_factor();
+                let x = mx + (mw - 900.0 * scale) / 2.0;
+                let y = my + m.size().height as f64 * 0.16;
+                let _ = w.set_position(tauri::PhysicalPosition::new(x as i32, y as i32));
+            }
+        }
+        Err(e) => crate::loyd::diag::line(&format!("callout window: not created: {e}")),
+    }
+}
+
+fn show_callout_window(app: &tauri::AppHandle, show: bool) {
+    use tauri::Manager;
+    let Some(w) = app.get_webview_window(CALLOUT_LABEL) else { return };
+    let visible = w.is_visible().unwrap_or(false);
+    if show && !visible {
+        let _ = w.show();
+        let _ = w.set_ignore_cursor_events(true);
+    } else if !show && visible {
+        let _ = w.hide();
+    }
+}
+
+/// Settings → "Gesammelte Gebiete öffnen": its value changes with each press.
+pub const OPEN_AREAS_KEY: &str = "loyd.poe2.openAreas";
+
+/// Explorer with `path` selected.
+fn show_in_explorer(path: &Path) {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("explorer").arg(format!("/select,{}", path.display())).spawn();
+    }
+    #[cfg(not(windows))]
+    let _ = path;
 }
 
 /// Settings → "Position zurücksetzen": its value changes with each press.

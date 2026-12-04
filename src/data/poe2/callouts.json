@@ -1,0 +1,175 @@
+{
+  "_comment": "loyd.gg Overlay, PoE2: what a boss says (Client.txt) → a short note. speaker/says: per game language, as Client.txt writes it. match \"start\": the line begins with it. aktiv:false = a candidate not yet checked in a fight (never shown). Later also from loyd.gg (data/poe2/callouts.json). Found in a German Client.txt (EA, 2024-12); English lines still to collect.",
+  "format": "loyd-poe2-callouts",
+  "version": 1,
+  "callouts": [
+    {
+      "boss": "x1_ogham_manor-s2",
+      "speaker": {
+        "de": [
+          "Geonor, der verderbte Wolf"
+        ],
+        "en": [
+          "Geonor, the Putrid Wolf"
+        ]
+      },
+      "says": {
+        "de": [
+          "Ihr werdet gejagt …"
+        ]
+      },
+      "hint": {
+        "de": "Phase 2: Er springt nach jeder Zeile – im Takt ausweichen!",
+        "en": "Phase 2: he leaps after every line – dodge in rhythm!",
+        "fr": "Phase 2 : il bondit après chaque vers – esquive en rythme !"
+      },
+      "ms": 4000,
+      "aktiv": true
+    },
+    {
+      "boss": "x1_ogham_manor-s2",
+      "speaker": {
+        "de": [
+          "Geonor, der verderbte Wolf"
+        ],
+        "en": [
+          "Geonor, the Putrid Wolf"
+        ]
+      },
+      "says": {
+        "de": [
+          "Reißzahn, Gebiss und Klaue …",
+          "Gequält im Schein des Mondes …",
+          "Das Rudel litt, aber überlebte …",
+          "Und heulte von da an gemeinsam …",
+          "Es gab keine Geschichten …",
+          "Keine neuen, keine alten …",
+          "Und ihr endloser Hunger … wurde immer stärker."
+        ]
+      },
+      "hint": {
+        "de": "Ausweichen!",
+        "en": "Dodge!",
+        "fr": "Esquive !"
+      },
+      "ms": 1600,
+      "aktiv": true
+    },
+    {
+      "boss": "x1_mausoleum-s1",
+      "speaker": {
+        "de": [
+          "Asinia, die Gemahlin des Prätors"
+        ],
+        "en": [
+          "Asinia, the Praetor’s Consort"
+        ]
+      },
+      "says": {
+        "de": [
+          "Ein Gefängnis aus Knochen!"
+        ]
+      },
+      "match": "start",
+      "hint": {
+        "de": "Knochenwand! Eine Wand zerschlagen und raus – gleich fallen Speere.",
+        "en": "Bone prison! Break a wall and get out – spears come down next.",
+        "fr": "Prison d’os ! Casse un mur et sors – des lances vont tomber."
+      },
+      "ms": 3500,
+      "aktiv": true
+    },
+    {
+      "boss": "x1_mausoleum-s1",
+      "speaker": {
+        "de": [
+          "Asinia, die Gemahlin des Prätors"
+        ]
+      },
+      "says": {
+        "de": [
+          "Das Ritual des Vierten Mondes!"
+        ]
+      },
+      "hint": {
+        "de": "Vier Kreise: drei schnelle, dann ein großer – raus!",
+        "en": "Four circles: three fast, then a big one – get out!",
+        "fr": "Quatre cercles : trois rapides, puis un grand – sors !"
+      },
+      "ms": 3000,
+      "aktiv": false
+    },
+    {
+      "boss": "x1_ogham_manor-s2",
+      "speaker": {
+        "de": [
+          "Geonor, der verderbte Wolf"
+        ],
+        "en": [
+          "Geonor, the Putrid Wolf"
+        ]
+      },
+      "says": {
+        "de": [
+          "Eissturm.",
+          "Eisiger Frost.",
+          "Das Requiem der Himmel."
+        ]
+      },
+      "hint": {
+        "de": "Angriff angekündigt – ausweichen!",
+        "en": "Attack announced – dodge!",
+        "fr": "Attaque annoncée – esquive !"
+      },
+      "ms": 2000,
+      "aktiv": false
+    },
+    {
+      "boss": "x1_ogham_village-s1",
+      "speaker": {
+        "de": [
+          "Der Henker"
+        ],
+        "en": [
+          "The Executioner"
+        ]
+      },
+      "says": {
+        "de": [
+          "The Guillotine... Drops!"
+        ],
+        "en": [
+          "The Guillotine... Drops!"
+        ]
+      },
+      "hint": {
+        "de": "Großer Schlag – zur Seite!",
+        "en": "Big slam – step aside!",
+        "fr": "Gros coup – écarte-toi !"
+      },
+      "ms": 2500,
+      "aktiv": false
+    },
+    {
+      "boss": "x1_ogham_manor-s2",
+      "speaker": {
+        "de": [
+          "Graf Geonor"
+        ]
+      },
+      "says": {
+        "de": [
+          "Zorn der Ersten.",
+          "Ihr werdet wanken."
+        ]
+      },
+      "hint": {
+        "de": "Angriff angekündigt – ausweichen!",
+        "en": "Attack announced – dodge!",
+        "fr": "Attaque annoncée – esquive !"
+      },
+      "ms": 2000,
+      "aktiv": false
+    }
+  ]
+}

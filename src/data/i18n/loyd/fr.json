@@ -54,7 +54,9 @@
       "tip": "Désactivé : pas de tuile sur la page d’accueil, l’overlay ne s’affiche jamais pour ce jeu.",
       "bestTimes": "Path of Exile 2 : records par acte (message en fin d’acte, comparaison sur la carte)",
       "resetPositions": "Réinitialiser la position des fenêtres",
-      "resetDone": "Réinitialisé"
+      "resetDone": "Réinitialisé",
+      "openAreas": "Ouvrir les zones collectées",
+      "callouts": "Path of Exile 2 : alertes d’esquive (quand un boss annonce une attaque)"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"

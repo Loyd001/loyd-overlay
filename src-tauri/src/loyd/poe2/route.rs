@@ -144,7 +144,7 @@ impl Fields {
 pub struct Text(pub BTreeMap<String, String>);
 
 impl Text {
-    fn from(v: Option<&Value>) -> Self {
+    pub fn from(v: Option<&Value>) -> Self {
         match v {
             Some(Value::String(s)) => Text(BTreeMap::from([("de".into(), s.clone())])),
             Some(Value::Object(m)) => Text(
@@ -342,6 +342,17 @@ impl Route {
         self.areas.iter().find(|a| {
             a.name.0.values().chain(a.client_names.iter()).any(|n| n.trim().to_lowercase() == name)
         })
+    }
+
+    /// The counted ids per act (for the progress bar over the acts).
+    pub fn counted_by_act(&self) -> std::collections::BTreeMap<u32, Vec<&str>> {
+        let mut out: std::collections::BTreeMap<u32, Vec<&str>> = std::collections::BTreeMap::new();
+        let all: BTreeSet<&str> = self.counted().into_iter().collect();
+        for a in &self.areas {
+            let ids = a.steps.iter().map(|s| s.id.as_str()).chain(a.rewards.iter().map(|x| x.id.as_str())).filter(|id| all.contains(id));
+            out.entry(a.act).or_default().extend(ids);
+        }
+        out
     }
 
     /// What "x of y" counts (`Counting`): the ids of those steps and rewards.

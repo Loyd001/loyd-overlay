@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay — the "Jetzt ausweichen" note over the game (callouts.rs):
+  large, short, see-through; empty while none shows. Clicks pass through.
+
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loyd.gg Overlay — Hinweis</title>
+<style>
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+body { display: flex; align-items: center; justify-content: center; }
+#note { max-width: 860px; padding: 14px 28px; border-radius: 16px; text-align: center;
+  font: 800 34px/1.2 Inter, "Segoe UI", system-ui, sans-serif; color: #fff;
+  background: rgba(8, 11, 29, .93); border: 2px solid #ff3d6e; box-shadow: 0 0 0 4px rgba(255, 61, 110, .25), 0 10px 40px rgba(0, 0, 0, .5);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .8); opacity: 0; transform: scale(.94); transition: opacity .12s, transform .12s; }
+#note.on { opacity: 1; transform: scale(1); }
+</style>
+</head>
+<body>
+<div id="note"></div>
+<script>
+const note = document.getElementById("note");
+let last = null;
+async function poll() {
+  let s = null;
+  try { s = await (await fetch("/poe2/callout/state", { cache: "no-store" })).json(); } catch {}
+  const text = s && s.text;
+  if (text !== last) {
+    last = text;
+    if (text) note.textContent = text;
+    note.classList.toggle("on", !!text);
+  }
+}
+setInterval(poll, 120);
+poll();
+</script>
+</body>
+</html>

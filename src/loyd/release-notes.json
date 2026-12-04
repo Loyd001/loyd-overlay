@@ -9,5 +9,10 @@
     "de": "Neu: ein Zahnrad ⚙ auf der PoE2-Karte und der Startseite öffnet die Einstellungen. „Jetzt nach Updates suchen“ zeigt jetzt sofort, was passiert. Alle Texte gibt es auf Deutsch, Englisch und Französisch.",
     "en": "New: a gear ⚙ on the PoE2 card and the start page opens Settings. “Check for updates now” now shows right away what happens. All texts are in German, English and French.",
     "fr": "Nouveau : une roue dentée ⚙ sur la carte PoE2 et la page d’accueil ouvre les paramètres. « Rechercher des mises à jour » montre tout de suite ce qui se passe. Tous les textes existent en allemand, anglais et français."
+  },
+  "2.1.15": {
+    "de": "Boss-Kasten auf der PoE2-Karte: Schaden, was hilft, die wichtigsten Ausweich-Tipps und der ganze Guide auf loyd.gg. Bei angekündigten Boss-Angriffen kommt ein großer Ausweich-Hinweis. Das Teilen-Bild zeigt jetzt den Fortschritt über alle Akte.",
+    "en": "Boss box on the PoE2 card: damage, what helps, the key dodge tips and the full guide on loyd.gg. When a boss announces an attack, a large dodge note appears. The share picture now shows your progress across all acts.",
+    "fr": "Encadré boss sur la carte PoE2 : dégâts, ce qui aide, les conseils d’esquive essentiels et le guide complet sur loyd.gg. Quand un boss annonce une attaque, une grande alerte d’esquive apparaît. L’image à partager montre la progression sur tous les actes."
   }
 }

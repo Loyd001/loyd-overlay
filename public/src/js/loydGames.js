@@ -41,6 +41,7 @@
   // Path of Exile 2 options: [setting, default on, label key, label].
   const POE2_OPTIONS = [
     ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"],
+    ["loyd.poe2.callouts", true, "loyd.games.callouts", "Path of Exile 2: dodge notes (when a boss announces an attack)"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (never while a game runs)"],
   ];
   const buildOptions = () => {
@@ -87,7 +88,16 @@
       btn.textContent = t("loyd.games.resetDone", "Reset");
       setTimeout(() => { btn.textContent = t("loyd.games.resetPositions", "Reset window positions"); }, 2500);
     });
-    row.append(btn);
+    // "Gesammelte Gebiete öffnen": the launch-day area file for loyd.gg
+    // (Documents\loyd.gg\gebiete-gesammelt.json), shown in Explorer.
+    const areas = document.createElement("button");
+    areas.type = "button";
+    areas.className = "settingsAction";
+    areas.style.marginLeft = "8px";
+    areas.dataset.i18n = "loyd.games.openAreas";
+    areas.textContent = t("loyd.games.openAreas", "Open collected areas");
+    areas.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.openAreas", String(Date.now())));
+    row.append(btn, areas);
     box.append(row);
   };
   // "Jetzt nach Updates suchen" and what the check came to, shown at once
