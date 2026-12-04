@@ -1334,7 +1334,8 @@ fn apply_global_hotkeys(app: &tauri::AppHandle) {
         Some("false") => false,
         _ => platform::hotkeys::DEFAULT_ON,
     };
-    if wanted {
+    // loyd-overlay: the keys only while AION 2 runs (loyd/aion_keys.rs).
+    if crate::loyd::aion_keys::keys_on(wanted, crate::loyd::aion_keys::allowed()) {
         start_hotkeys(app, &state.settings);
     } else if let Some(hotkeys) = app.try_state::<Hotkeys>() {
         hotkeys.manager.stop();
@@ -1371,7 +1372,8 @@ fn restart_global_hotkeys(app: &tauri::AppHandle) {
 /// plugin windows and layout keys have none (`""`), so they are off until set.
 pub const HOTKEY_DEFAULTS: [(&str, &str); 5] = [
     ("dpsMeter.hotkey", "Ctrl+Alt+R"),
-    ("dpsMeter.toggleWindowHotkey", "Ctrl+Alt+Up"),
+    // loyd-overlay: F9, one key (F1–F8 are quick slots in AION 2, F12 hides its UI).
+    ("dpsMeter.toggleWindowHotkey", "F9"),
     ("dpsMeter.lockHotkey", "Ctrl+Alt+L"),
     ("dpsMeter.pluginWindowsHotkey", ""),
     ("dpsMeter.layoutHotkey", ""),
@@ -4766,6 +4768,8 @@ pub fn run() {
                 plugin_keys: Mutex::new(Vec::new()),
             });
             apply_global_hotkeys(app.handle());
+            // loyd-overlay: hold them while AION 2 runs, free them as it closes.
+            crate::loyd::aion_keys::start(app.handle().clone(), restart_global_hotkeys);
             crate::tray::spawn(app.handle());
 
             // DPS to the windows, checked at the meter update rate (200 ms

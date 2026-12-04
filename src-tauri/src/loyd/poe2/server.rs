@@ -71,7 +71,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -95,6 +95,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                         s.check(&step, param("on").as_deref() != Some("0"));
                     }
                 }
+                "/poe2/dismiss" => s.dismiss_warning(),
+                "/poe2/glossaryToggle" => s.glossary_open = !s.glossary_open,
                 "/poe2/catchup" => {
                     let n = s.catch_up();
                     crate::loyd::diag::line(&format!("poe2 catch-up: {n} steps ticked"));
@@ -116,6 +118,14 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 _ => {}
             }
             respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
+        "/poe2/glossary" => {
+            // The search box: terms matching ?q=.
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let q = query.split('&').find_map(|kv| kv.strip_prefix("q=")).map(decode).unwrap_or_default();
+            let s = state.lock();
+            let json = serde_json::to_string(&s.glossary.search(&q, 8)).unwrap_or_else(|_| "[]".into());
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         "/poe2/logo.png" => respond(&mut stream, "200 OK", "image/png", LOGO),
         "/poe2/font.woff2" => respond(&mut stream, "200 OK", "font/woff2", FONT),

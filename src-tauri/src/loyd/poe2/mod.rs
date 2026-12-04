@@ -19,6 +19,7 @@
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
+pub mod glossary;
 pub mod keys;
 pub mod parser;
 pub mod route;
@@ -56,12 +57,20 @@ pub struct Poe2 {
     /// The overlay page's clickable places, in its window's pixels.
     pub buttons: Vec<(i32, i32, i32, i32)>,
     pub route: route::Route,
+    pub glossary: glossary::Glossary,
     /// "loyd.gg" or "built-in".
     pub route_source: &'static str,
     pub fields: route::Fields,
     pub progress: route::Progress,
     /// The overlay's size, 0.7–1.6 (buttons on the card).
     pub scale: f64,
+    /// The route area you were last in (its route id), for "don't miss".
+    last_route_area: Option<String>,
+    /// Left an area with a permanent reward not ticked: its name and the
+    /// rewards, until dismissed.
+    pub miss_warning: Option<serde_json::Value>,
+    /// The search box open (button or key).
+    pub glossary_open: bool,
     /// Window moves the page asks for (drag, resize); set by `start`, so
     /// the window code stays out of what does not need it (tests).
     pub window_op: Option<Box<dyn Fn(WindowOp) + Send + Sync>>,
@@ -83,10 +92,14 @@ impl Poe2 {
             reset_guard: keys::ResetGuard::default(),
             buttons: Vec::new(),
             route: route::Route::default(),
+            glossary: glossary::Glossary::default(),
             route_source: "built-in",
             fields: route::Fields::load(&std::env::temp_dir()),
             progress: route::Progress::default(),
             scale: 1.0,
+            last_route_area: None,
+            miss_warning: None,
+            glossary_open: false,
             window_op: None,
             dir: std::env::temp_dir(),
             dirty: false,
@@ -115,6 +128,9 @@ impl Poe2 {
             "area": self.area_json(),
             "route": { "version": self.route.version, "source": self.route_source, "areas": self.route.areas.len() },
             "scale": self.scale,
+            "missWarning": self.miss_warning,
+            "glossaryOpen": self.glossary_open,
+            "glossaryTerms": self.glossary.terms.len(),
             "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
         })
     }
@@ -125,7 +141,7 @@ impl Poe2 {
         let lang = language(&self.dir);
         let Some(id) = self.run.area_id.as_deref() else { return serde_json::Value::Null };
         let who = self.run.character.as_deref().unwrap_or("");
-        let Some(a) = self.route.area(id) else {
+        let Some(a) = self.route.find(Some(id), self.run.area_name.as_deref()) else {
             return json!({ "id": id, "name": self.run.area_name, "known": false, "level": self.run.area_level });
         };
         let steps: Vec<_> = a.steps.iter().map(|s| json!({
@@ -145,7 +161,46 @@ impl Poe2 {
             "steps": steps,
             "next": a.next.get(&lang),
             "bossTips": a.boss_tips.iter().filter_map(|t| t.get(&lang)).collect::<Vec<_>>(),
+            "rewards": a.rewards.iter().map(|r| json!({
+                "id": r.id, "kind": r.kind, "permanent": r.permanent,
+                "text": r.text.get(&lang), "done": self.progress.done(who, &r.id),
+            })).collect::<Vec<_>>(),
+            "routeId": a.id,
         })
+    }
+
+    /// The area changed: when the one left has a permanent reward not ticked
+    /// for this character, warn ("don't miss"). `live` false only learns
+    /// where you are (the log from before the start).
+    pub fn note_area(&mut self, live: bool) {
+        let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).map(|a| a.id.clone());
+        if here == self.last_route_area || (here.is_none() && self.run.area_name.is_none() && self.last_route_area.is_none()) {
+            return;
+        }
+        let left = std::mem::replace(&mut self.last_route_area, here.clone());
+        if !live || here.is_none() && self.run.area_name.is_none() && left.is_none() {
+            return;
+        }
+        let Some(prev) = left.and_then(|id| self.route.area(&id).cloned()) else { return };
+        if here.as_deref() == Some(prev.id.as_str()) {
+            return;
+        }
+        let lang = language(&self.dir);
+        let who = self.run.character.clone().unwrap_or_default();
+        let missed: Vec<&str> = prev
+            .rewards
+            .iter()
+            .filter(|r| r.permanent && !self.progress.done(&who, &r.id))
+            .filter_map(|r| r.text.get(&lang))
+            .collect();
+        if !missed.is_empty() {
+            crate::loyd::diag::line(&format!("poe2 don't miss: left {} with {} reward(s) not ticked", prev.id, missed.len()));
+            self.miss_warning = Some(json!({ "area": prev.name.get(&lang).unwrap_or(&prev.id), "areaId": prev.id, "items": missed }));
+        }
+    }
+
+    pub fn dismiss_warning(&mut self) {
+        self.miss_warning = None;
     }
 
     /// Tick or untick a step for the current character.
@@ -157,7 +212,8 @@ impl Poe2 {
 
     /// Started mid-campaign: everything before the current area done.
     pub fn catch_up(&mut self) -> usize {
-        let (Some(who), Some(area)) = (self.run.character.clone(), self.run.area_id.clone()) else { return 0 };
+        let Some(who) = self.run.character.clone() else { return 0 };
+        let Some(area) = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).map(|a| a.id.clone()) else { return 0 };
         let n = self.progress.catch_up(&who, &self.route, &area);
         self.save_progress();
         n
@@ -249,9 +305,13 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         reset_guard: keys::ResetGuard::default(),
         buttons: Vec::new(),
         route: route::Route::default(),
+        glossary: glossary::Glossary::load(&dir),
         route_source: "built-in",
         fields: route::Fields::load(&dir),
         progress: read_json(&dir.join("poe2-progress.json")),
+        last_route_area: None,
+        miss_warning: None,
+        glossary_open: false,
         scale: read_json::<Option<f64>>(&dir.join("poe2-scale.json")).unwrap_or(1.0).clamp(0.7, 1.6),
         window_op: Some(Box::new({
             let app = app.clone();
@@ -283,6 +343,12 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
                 Ok(false) => crate::loyd::diag::line("poe2 route: loyd.gg copy unchanged"),
                 Err(e) => crate::loyd::diag::line(&format!("poe2 route not loaded from loyd.gg ({e}); using the {} one", state.lock().route_source)),
             }
+            match glossary::download(&dir) {
+                Ok(_) => {
+                    state.lock().glossary = glossary::Glossary::load(&dir);
+                }
+                Err(e) => crate::loyd::diag::line(&format!("poe2 glossary not loaded from loyd.gg ({e})")),
+            }
         }).ok();
     }
     let port = server::start(state.clone());
@@ -291,8 +357,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         let scale = state.lock().scale;
         create_window(&app, port, &dir, scale);
     }
-    let labels = keys::labels(&dir);
-    hotkeys(&app, state.clone(), &labels);
+    // Keys: none until PoE2 runs (`follow`).
     {
         let (app, state) = (app.clone(), state.clone());
         std::thread::Builder::new().name("loyd-poe2-hover".into()).spawn(move || hover(app, state)).ok();
@@ -306,6 +371,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
 /// What the page can ask of its window.
 pub enum WindowOp {
     Drag,
+    Focus,
     Scale(f64),
 }
 
@@ -315,6 +381,11 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
     match op {
         WindowOp::Drag => {
             let _ = w.start_dragging();
+        }
+        WindowOp::Focus => {
+            let _ = w.show();
+            let _ = w.set_ignore_cursor_events(false);
+            let _ = w.set_focus();
         }
         WindowOp::Scale(scale) => {
             let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale));
@@ -373,6 +444,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut last_slow = Instant::now() - Duration::from_secs(60);
     let mut patterns_stamp = None;
     let mut key_labels = keys::labels(&dir);
+    let mut held: Vec<(keys::Action, String)> = Vec::new();
     loop {
         std::thread::sleep(Duration::from_millis(500));
         let slow = last_slow.elapsed() >= Duration::from_secs(2);
@@ -392,6 +464,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     for e in &events {
                         s.run.apply(&patterns, e, now, false);
                     }
+                    s.note_area(false);
                     s.log_path = Some(path);
                     s.changed();
                     tail = Some(t);
@@ -408,6 +481,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     for line in &lines {
                         if let Some(e) = parser::parse_line(&patterns, line) {
                             any |= s.run.apply(&patterns, &e, now, true);
+                            s.note_area(true);
                         }
                     }
                     if any {
@@ -430,14 +504,18 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 patterns_stamp = stamp;
                 state.lock().patterns = load_patterns(&dir);
             }
-            // Hotkeys changed in Settings: register them anew.
-            let labels = keys::labels(&dir);
-            if labels != key_labels {
-                tracing::info!("loyd poe2: hotkeys changed: {labels:?}");
-                hotkeys(&app, state.clone(), &labels);
-                key_labels = labels;
-            }
-            let running = game_running();
+            // Hotkeys changed in Settings: taken below.
+            key_labels = keys::labels(&dir);
+        }
+        // Every half second: the game started or closed holds or frees the keys.
+        let running = game_running();
+        let want = keys::wanted(running, &key_labels);
+        if want != held {
+            tracing::info!("loyd poe2: keys now {want:?} (game running: {running})");
+            hotkeys(&app, state.clone(), &want);
+            held = want;
+        }
+        if slow {
             let (show, hidden) = {
                 let mut s = state.lock();
                 if s.game_running != running {
@@ -566,6 +644,10 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
             s.run.reset();
         }
         keys::Action::Window => return false,
+        keys::Action::Glossary => {
+            s.glossary_open = !s.glossary_open;
+            return true;
+        }
     }
     s.changed();
     true
@@ -573,6 +655,14 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
 
 /// What a key does.
 fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
+    if action == keys::Action::Glossary {
+        act(state, action);
+        // Show the overlay and let it take the typing.
+        if let Some(op) = state.lock().window_op.as_ref() {
+            op(WindowOp::Focus);
+        }
+        return;
+    }
     if action != keys::Action::Window {
         act(state, action);
         return;

@@ -35,7 +35,8 @@
       "clear": "No key",
       "takenPoe": "PoE2 probably uses this key",
       "takenSteam": "Steam uses this key (screenshot/overlay)",
-      "single": "Note: the game no longer gets this key while the overlay runs"
+      "single": "Note: the game no longer gets this key while the overlay runs",
+      "glossary": "Term search"
     },
     "meter": {
       "groupDps": "Group DPS",

@@ -9,6 +9,7 @@
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
+pub mod aion_keys;
 pub mod diag;
 pub mod identity;
 pub mod poe2;

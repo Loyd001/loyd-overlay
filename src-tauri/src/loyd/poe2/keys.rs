@@ -9,8 +9,9 @@
 //! `loyd.poe2.key.<action>`, "" for none): a single key, a combination, or a
 //! mouse side button ("Mouse4", "Mouse5"; `mouse`). Settings only warns about a
 //! key the game or another program may use. A key taken this way reaches no
-//! other program while the overlay runs (Windows' RegisterHotKey); a mouse
-//! button still does. Reset needs two presses within `RESET_CONFIRM_MS`.
+//! other program (Windows' RegisterHotKey), so keys are held only while
+//! PoE2 runs (`wanted`) and let go as it closes; a mouse button always
+//! reaches the game. Reset needs two presses within `RESET_CONFIRM_MS`.
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
@@ -26,10 +27,11 @@ pub enum Action {
     Split,
     Reset,
     Window,
+    Glossary,
 }
 
 impl Action {
-    pub const ALL: [Action; 4] = [Action::StartPause, Action::Split, Action::Reset, Action::Window];
+    pub const ALL: [Action; 5] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary];
 
     /// The settings key.
     pub fn key(self) -> &'static str {
@@ -38,6 +40,7 @@ impl Action {
             Action::Split => "loyd.poe2.key.split",
             Action::Reset => "loyd.poe2.key.reset",
             Action::Window => "loyd.poe2.key.window",
+            Action::Glossary => "loyd.poe2.key.glossary",
         }
     }
 
@@ -89,6 +92,17 @@ pub fn labels(settings_dir: &Path) -> Vec<(Action, String)> {
             (a, label.to_string())
         })
         .collect()
+}
+
+/// The keys to hold right now: all of them while PoE2 runs, none otherwise,
+/// so F7 (or any key the player chose) reaches every other program as soon
+/// as the game is closed.
+pub fn wanted(game_running: bool, labels: &[(Action, String)]) -> Vec<(Action, String)> {
+    if game_running {
+        labels.iter().filter(|(_, l)| !l.is_empty()).cloned().collect()
+    } else {
+        Vec::new()
+    }
 }
 
 /// Reset's two presses: the first arms it, a second within the time resets.
@@ -180,6 +194,16 @@ mod tests {
         assert!(!g.press(10_000));
         assert!(!g.press(14_000), "too late: arms again instead");
         assert!(g.press(15_000));
+    }
+
+    #[test]
+    fn keys_only_while_the_game_runs() {
+        let labels = vec![(Action::Window, "F7".to_string()), (Action::Split, "Mouse4".to_string()), (Action::Reset, String::new())];
+        assert!(wanted(false, &labels).is_empty(), "game closed: no key held, not even one the player chose");
+        let on = wanted(true, &labels);
+        assert_eq!(on.len(), 2, "running: every key set, none for a cleared one");
+        assert!(on.contains(&(Action::Split, "Mouse4".to_string())));
+        assert!(wanted(false, &on).is_empty(), "closed again: all released");
     }
 
     #[test]

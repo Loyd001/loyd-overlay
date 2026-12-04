@@ -51,10 +51,18 @@ body.overlay .step { cursor: pointer; }
 .step .box { flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 4px; border: 1px solid var(--mute); display: grid; place-items: center; font-size: 11px; }
 .step.done { color: var(--mute); text-decoration: line-through; }
 .step.done .box { background: var(--violet); border-color: var(--violet); color: #fff; }
-.reward { color: var(--gold); font-size: 11.5px; white-space: nowrap; text-decoration: none; display: inline-block; }
+.reward { color: var(--gold); font-size: 11.5px; text-decoration: none; }
+.step .reward { font-size: 12.5px; }
 .next { margin-top: 5px; font-size: 12.5px; color: var(--accent); }
 .empty { color: var(--mute); font-size: 12.5px; margin-top: 4px; }
 .tips { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 61, 110, .12); border: 1px solid rgba(255, 61, 110, .35); font-size: 12.5px; position: relative; }
+.gloss { margin-top: 8px; }
+.gloss input { width: 100%; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--accent); background: rgba(5, 6, 15, .9); color: var(--ink); font: 13px Inter, sans-serif; }
+.gloss ul { list-style: none; margin-top: 5px; display: grid; gap: 4px; font-size: 12.5px; }
+.gloss b { color: var(--accent); } .gloss small { color: var(--mute); display: block; }
+.miss { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(240, 200, 105, .14); border: 1px solid rgba(240, 200, 105, .55); font-size: 12.5px; position: relative; }
+.miss h4 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); margin: 0 18px 3px 0; }
+.miss ul { margin-left: 16px; } .miss .x { position: absolute; top: 4px; right: 6px; }
 .tips h4 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--crim); margin-bottom: 3px; }
 .tips ul { margin-left: 16px; }
 .tips .x { position: absolute; top: 4px; right: 6px; }
@@ -86,11 +94,17 @@ body.overlay .obs-hide { display: block; }
     <span class="logo"></span><span class="brand">loyd<b>.gg</b></span>
     <span class="who" id="who"></span>
     <span class="tools">
+      <button class="hit" id="search" type="button">🔍</button>
       <button class="hit" id="smaller" type="button">−</button>
       <button class="hit" id="bigger" type="button">+</button>
       <button class="hit grip" id="grip" type="button" title="">⠿</button>
     </span>
   </div>
+  <div class="gloss obs-hide" id="gloss" hidden>
+    <input class="hit" id="q" type="search" autocomplete="off" spellcheck="false">
+    <ul id="hits"></ul>
+  </div>
+  <div class="miss obs-hide" id="miss" hidden><h4 id="missTitle"></h4><ul id="missList"></ul><button class="mini hit x" id="missClose" type="button">×</button></div>
   <section class="obs-hide" id="now">
     <div class="area"><span class="name" id="areaName"></span><span class="meta" id="areaMeta"></span></div>
     <div class="xp" id="xp" hidden></div>
@@ -113,21 +127,21 @@ body.overlay .obs-hide { display: block; }
 </div>
 <script>
 const T = {
-  de: { act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Bereit – ein neuer Charakter startet die Zeit",
+  de: { qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Bereit – ein neuer Charakter startet die Zeit",
         noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", resetAgain: "Nochmal drücken zum Zurücksetzen",
         start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen",
         noSteps: "Für dieses Gebiet gibt es noch keine Schritte.", next: "Danach:", tips: "Worauf achten?",
         catchup: "Aufholen (alles davor abhaken)", areaLevel: "Gebietsstufe", move: "Verschieben",
         xpHigh: "Du bist {d} Stufen über dem Gebiet – weiter, sonst weniger Erfahrung.",
         xpLow: "Du bist {d} Stufen unter dem Gebiet – noch etwas farmen oder vorsichtig." },
-  en: { act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "Ready – a new character starts the clock",
+  en: { qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "Ready – a new character starts the clock",
         noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", resetAgain: "Press again to reset",
         start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset",
         noSteps: "No steps for this area yet.", next: "Then:", tips: "Watch out for",
         catchup: "Catch up (tick everything before)", areaLevel: "Area level", move: "Move",
         xpHigh: "You are {d} levels above the area – move on, or you get less experience.",
         xpLow: "You are {d} levels below the area – farm a little or take care." },
-  fr: { act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Prêt – un nouveau personnage lance le chrono",
+  fr: { qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Prêt – un nouveau personnage lance le chrono",
         noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", resetAgain: "Appuie encore pour remettre à zéro",
         start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro",
         noSteps: "Pas encore d'étapes pour cette zone.", next: "Ensuite :", tips: "Attention à",
@@ -149,7 +163,8 @@ const fmt = (ms) => {
 };
 const delta = (ms) => (ms < 0 ? "−" : "+") + fmt(Math.abs(ms));
 const actName = (n, t) => n > CRUEL ? `${t.cruel} ${n - CRUEL}` : `${t.act} ${n}`;
-// XP: PoE's safe range is 3 + level/16 (PoE 1; PoE 2 to be confirmed).
+// XP: safe range 3 + level/16, rounded down (PoE 1; for PoE 2 per a
+// Mobalytics guide, not confirmed by GGG or the wiki as of Dec 2026).
 const xpNote = (level, areaLevel, t) => {
   if (!level || !areaLevel) return "";
   const safe = 3 + Math.floor(level / 16), d = level - areaLevel;
@@ -159,15 +174,42 @@ const xpNote = (level, areaLevel, t) => {
 };
 const tipsClosed = () => { try { return JSON.parse(localStorage.getItem("loyd.poe2.tipsClosed") || "[]"); } catch { return []; } };
 
+let glossOpen = false, lastQ = null;
+async function searchTerms(t) {
+  const q = $("q").value;
+  if (q === lastQ) return;
+  lastQ = q;
+  if (!s.glossaryTerms) { $("hits").innerHTML = `<li><small>${esc(t.qEmpty)}</small></li>`; return; }
+  if (!q.trim()) { $("hits").innerHTML = ""; return; }
+  let list = [];
+  try { list = await (await fetch(`/poe2/glossary?q=${encodeURIComponent(q)}`, { cache: "no-store" })).json(); } catch {}
+  const lang = s.lang || "de";
+  $("hits").innerHTML = list.length ? list.map((x) => `<li><b>${esc(x.de || "–")}</b> ↔ <b>${esc(x.en || "–")}</b>${x.fr ? " ↔ " + esc(x.fr) : ""}` +
+    `<small>${esc((x.explain && (x.explain[lang] || x.explain.de || x.explain.en)) || "")}</small></li>`).join("") : `<li><small>${esc(t.qNone)}</small></li>`;
+}
+
 function drawNow(t) {
-  const a = s.area, run = s.run;
+  if (s.glossaryOpen !== glossOpen) {
+    glossOpen = s.glossaryOpen;
+    $("gloss").hidden = !glossOpen;
+    if (glossOpen) setTimeout(() => $("q").focus(), 50);
+  }
+  $("q").placeholder = t.qPh;
+  if (glossOpen) searchTerms(t);
+  const a = s.area, run = s.run, w = s.missWarning;
+  $("miss").hidden = !w;
+  if (w) {
+    $("missTitle").textContent = t.missTitle.replace("{area}", w.area);
+    $("missList").innerHTML = w.items.map((x) => `<li>★ ${esc(x)}</li>`).join("");
+  }
   $("areaName").textContent = a ? (a.name || a.id) : "";
   $("areaMeta").textContent = a ? [a.act || run.act ? actName(a.act || run.act, t) : "", a.level ? `${t.areaLevel} ${a.level}` : ""].filter(Boolean).join(" · ") : "";
   const xp = a ? xpNote(run.level, a.level, t) : "";
   $("xp").hidden = !xp; $("xp").textContent = xp;
-  const steps = (a && a.steps) || [];
+  // Steps, then the area's rewards (gold; ★ = permanent, "don't miss").
+  const steps = [...((a && a.steps) || []), ...((a && a.rewards) || []).map((r) => ({ ...r, isReward: true }))];
   $("steps").innerHTML = steps.map((st) => `<li><button type="button" class="step hit ${st.done ? "done" : ""}" data-step="${esc(st.id)}" data-done="${st.done ? 1 : 0}">` +
-    `<span class="box">${st.done ? "✓" : ""}</span><span>${esc(st.text || st.id)}` +
+    `<span class="box">${st.done ? "✓" : ""}</span><span class="${st.isReward ? "reward" : ""}">${st.isReward && st.permanent ? "★ " : ""}${esc(st.text || st.id)}` +
     (st.reward && st.reward.text ? ` <span class="reward">${st.reward.permanent ? "★ " : ""}${esc(st.reward.text)}</span>` : "") +
     `</span></button></li>`).join("");
   $("empty").hidden = !(a && steps.length === 0); $("empty").textContent = t.noSteps;
@@ -235,6 +277,8 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.do) await call(`/poe2/do/${b.dataset.do}`);
   else if (b.dataset.step) await call(`/poe2/check?step=${encodeURIComponent(b.dataset.step)}&on=${b.dataset.done === "1" ? 0 : 1}`);
   else if (b.id === "catchup") await call("/poe2/catchup");
+  else if (b.id === "missClose") await call("/poe2/dismiss");
+  else if (b.id === "search") await call("/poe2/glossaryToggle");
   else if (b.id === "smaller") await call("/poe2/scale?d=-1");
   else if (b.id === "bigger") await call("/poe2/scale?d=1");
   else if (b.id === "tipsClose" && s && s.area) {
@@ -244,6 +288,8 @@ document.addEventListener("click", async (e) => {
   poll();
 });
 $("grip").addEventListener("mousedown", () => call("/poe2/drag"));
+$("q").addEventListener("input", () => { lastQ = null; if (s) searchTerms(T[s.lang] || T.de); });
+$("q").addEventListener("keydown", (e) => { if (e.key === "Escape") call("/poe2/glossaryToggle").then(poll); });
 poll();
 setInterval(poll, 1000);
 setInterval(draw, 250);

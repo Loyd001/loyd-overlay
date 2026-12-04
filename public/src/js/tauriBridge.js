@@ -785,7 +785,7 @@
       return this.getSetting("dpsMeter.hotkey") || "Ctrl+Alt+R";
     },
     getCurrentToggleWindowHotKey() {
-      return this.getSetting("dpsMeter.toggleWindowHotkey") || "Ctrl+Alt+Up";
+      return this.getSetting("dpsMeter.toggleWindowHotkey") || "F9"; // loyd-overlay: F9
     },
     getCurrentLockHotKey() {
       return this.getSetting("dpsMeter.lockHotkey") || "Ctrl+Alt+L";
@@ -813,7 +813,7 @@
     },
     restoreDefaultHotkeys() {
       this.setSetting("dpsMeter.hotkey", "Ctrl+Alt+R");
-      this.setSetting("dpsMeter.toggleWindowHotkey", "Ctrl+Alt+Up");
+      this.setSetting("dpsMeter.toggleWindowHotkey", "F9"); // loyd-overlay: F9
       this.setSetting("dpsMeter.lockHotkey", "Ctrl+Alt+L");
       this.setSetting("dpsMeter.pluginWindowsHotkey", "");
       this.setSetting("dpsMeter.layoutHotkey", "");

@@ -36,7 +36,8 @@
       "clear": "Aucune touche",
       "takenPoe": "PoE2 utilise probablement cette touche",
       "takenSteam": "Steam utilise cette touche (capture/overlay)",
-      "single": "Remarque : le jeu ne reçoit plus cette touche tant que l’overlay tourne"
+      "single": "Remarque : le jeu ne reçoit plus cette touche tant que l’overlay tourne",
+      "glossary": "Recherche de termes"
     },
     "meter": {
       "groupDps": "DPS groupe",

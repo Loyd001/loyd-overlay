@@ -5413,7 +5413,7 @@ class DpsApp {
         reloadBtn.querySelector(".keybindText").textContent = reloadLabel || "Ctrl+Alt+R";
       }
       if (toggleBtn) {
-        toggleBtn.querySelector(".keybindText").textContent = toggleLabel || "Ctrl+Alt+Up";
+        toggleBtn.querySelector(".keybindText").textContent = toggleLabel || "F9"; // loyd-overlay: F9
       }
       if (lockKeyBtn) {
         lockKeyBtn.querySelector(".keybindText").textContent =

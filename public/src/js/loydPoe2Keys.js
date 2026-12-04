@@ -13,6 +13,7 @@
     ["startPause", "", "loyd.poe2Keys.startPause", "Start / pause"],
     ["split", "", "loyd.poe2Keys.split", "Act done (split)"],
     ["reset", "", "loyd.poe2Keys.reset", "Reset (press twice)"],
+    ["glossary", "", "loyd.poe2Keys.glossary", "Term search"],
   ];
   // Keys someone else likely uses: [label, note key, note].
   const TAKEN = [

@@ -39,7 +39,8 @@
       "clear": "Keine Taste",
       "takenPoe": "Diese Taste nutzt PoE2 wahrscheinlich schon",
       "takenSteam": "Steam nutzt diese Taste (Screenshot/Overlay)",
-      "single": "Hinweis: Diese Taste kommt dann im Spiel nicht mehr an, solange das Overlay läuft"
+      "single": "Hinweis: Diese Taste kommt dann im Spiel nicht mehr an, solange das Overlay läuft",
+      "glossary": "Begriffe-Suche"
     },
     "meter": {
       "groupDps": "DPS Gruppe",
