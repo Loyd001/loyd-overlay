@@ -23,7 +23,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `public/src/js/loydLinks.js` | Verbindet Knöpfe mit `data-loyd-url` (loyd.gg, Über) ohne Inline-`onclick`, das die CSP der App blockiert |
 | `src/loyd/build-msi.mjs` | `npm run build:loyd`: Offline-Build + MSI-Name `loyd-overlay_<version>_x64.msi` |
 | `src/data/i18n/loyd/{de,en,fr}.json` | Eigene Texte und Überschreibungen einzelner A2Tools-Texte (Titel, Admin-Dialog, Npcap, Unterstützen, „Netzwerk“, frz. „Compteur“, Über) |
-| `src-tauri/src/loyd/mod.rs`, `identity.rs` | Eigenes Modul: unbenanntes „Du“ benennen (aus den gespeicherten Charakteren, nach Klasse, sonst zuletzt gespielt; nie eine ID speichern); Puppe mit verpasstem Erscheinen, die A2Tools an den HP erkennt, bekommt den Code der Trainingspuppe (Name + Puppen-Regeln). 3 Tests |
+| `src-tauri/src/loyd/mod.rs`, `identity.rs` | Eigenes Modul: unbenanntes „Du“ benennen, nur wenn eindeutig: gespeicherte Charaktere nach Server + Klasse gefiltert, dann eigene Werte (EStat) gegen die gespeicherten abgleichen; ohne klaren Treffer kein Name („Einmal Gebiet wechseln…“); nie eine ID speichern; Puppe mit verpasstem Erscheinen, die A2Tools an den HP erkennt, bekommt den Code der Trainingspuppe (Name + Puppen-Regeln). 5 Tests |
 | `PATCHES.md` | diese Liste |
 
 ## Geänderte A2Tools-Dateien
