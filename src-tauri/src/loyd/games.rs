@@ -98,10 +98,27 @@ pub fn start_shown(active: Option<&str>, dismissed: bool, any_game: bool) -> boo
     active.is_none() && !dismissed && any_game
 }
 
+/// One look at the games (`seen`: id, running, in front): what to show;
+/// true when the start page shows.
+fn step(n: &mut Now, seen: &[(&'static str, bool, bool)]) -> bool {
+    let active = choose(seen, &n.hidden, n.active);
+    n.active = active;
+    n.running = seen.iter().filter(|(_, r, _)| *r).map(|(id, _, _)| *id).collect();
+    if active.is_some() {
+        // A game runs: it decides; the start page may come again after.
+        n.manual = None;
+        n.dismissed = false;
+    }
+    start_shown(n.active, n.dismissed, n.hidden.len() < GAMES.len())
+}
+
+fn shows(n: &Now, id: &str) -> bool {
+    n.active == Some(id) || n.manual == Some(id)
+}
+
 /// This game's view is wanted now (automatic, or opened by hand).
 pub fn visible(id: &str) -> bool {
-    let n = NOW.lock();
-    n.active == Some(id) || n.manual == Some(id)
+    shows(&NOW.lock(), id)
 }
 
 /// Opened by hand from the start page.
@@ -156,7 +173,7 @@ pub fn open(id: &str) {
         n.manual = if n.manual == Some(game.id) { None } else { Some(game.id) };
         n.manual.is_some()
     };
-    tracing::info!("loyd games: {} {} by hand", game.name, if opened { "opened" } else { "closed" });
+    crate::loyd::diag::line(&format!("games: {} {} by hand", game.name, if opened { "opened" } else { "closed" }));
     if opened && game.id == AION2 {
         if let Some(show) = SHOW_METER.get() {
             show();
@@ -192,6 +209,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
         .spawn(move || {
             let mut last_settings = Instant::now() - Duration::from_secs(60);
             let mut shown_start = None;
+            let mut last_meter: Option<bool> = None;
             loop {
                 if last_settings.elapsed() >= Duration::from_secs(2) {
                     last_settings = Instant::now();
@@ -205,22 +223,32 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                         (g.id, running, running && (g.in_front)())
                     })
                     .collect();
-                let show_start = {
+                let (show_start, meter) = {
                     let mut n = NOW.lock();
-                    let active = choose(&seen, &n.hidden, n.active);
-                    if active != n.active {
-                        tracing::info!("loyd games: showing {:?}", active);
+                    let before = n.active;
+                    let show = step(&mut n, &seen);
+                    if n.active != before {
+                        crate::loyd::diag::line(&format!("games: showing {:?}", n.active));
                     }
-                    n.active = active;
-                    n.running = seen.iter().filter(|(_, r, _)| *r).map(|(id, _, _)| *id).collect();
-                    if active.is_some() {
-                        // A game runs: it decides; the start page may come again after.
-                        n.manual = None;
-                        n.dismissed = false;
-                    }
-                    start_shown(n.active, n.dismissed, n.hidden.len() < GAMES.len())
+                    (show, shows(&n, AION2))
                 };
+                // The meter out of sight while AION 2 is not the game to show.
+                // A2Tools hides it once, as the rule changes; the page shows it
+                // again as it loads (TEST-3 A, a cold start): kept hidden here.
+                if !meter {
+                    hide_meter(&app);
+                } else if last_meter == Some(false) {
+                    // AION 2 now: up again, whatever A2Tools' rule last did.
+                    if let Some(show) = SHOW_METER.get() {
+                        show();
+                    }
+                }
+                last_meter = Some(meter);
+                if show_start && shown_start == Some(true) {
+                    keep_start_up(&app);
+                }
                 if shown_start != Some(show_start) {
+                    crate::loyd::diag::line(&format!("games: start page {}", if show_start { "shown" } else { "hidden" }));
                     shown_start = Some(show_start);
                     show_start_window(&app, show_start);
                 }
@@ -230,17 +258,34 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
         .ok();
 }
 
+fn hide_meter(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let Some(w) = app.get_webview_window("main") else { return };
+    if w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(true) {
+        crate::loyd::diag::line("games: meter hidden (AION 2 not the game to show)");
+        crate::platform::window::minimize_off_top(&w);
+    }
+}
+
 fn create_start_window(app: &tauri::AppHandle, port: u16) {
     let Ok(url) = format!("http://127.0.0.1:{port}/start").parse() else { return };
-    let built = tauri::WebviewWindowBuilder::new(app, START_LABEL, tauri::WebviewUrl::External(url))
-        .title("loyd.gg Overlay")
+    crate::loyd::diag::line("start page: building");
+    // With the flags every window has, or WebView2 refuses it (TEST-3: no
+    // start page at all).
+    let built = crate::platform::window::share_process(
+        tauri::WebviewWindowBuilder::new(app, START_LABEL, tauri::WebviewUrl::External(url)),
+        crate::platform::ProcessGroup::Plugins,
+    )
+        .title("loyd.gg Overlay – Start")
         .inner_size(560.0, 330.0)
         .resizable(false)
+        .maximizable(false)
         .center()
         .visible(false)
         .build();
     match built {
         Ok(w) => {
+            crate::loyd::diag::line("start page: built");
             let win = w.clone();
             w.on_window_event(move |e| {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = e {
@@ -251,7 +296,19 @@ fn create_start_window(app: &tauri::AppHandle, port: u16) {
                 }
             });
         }
-        Err(e) => tracing::warn!("loyd games: start page not created: {e}"),
+        Err(e) => crate::loyd::diag::line(&format!("start page: not created: {e}")),
+    }
+}
+
+/// Minimised by something else meanwhile (TEST-3: gone after a few
+/// seconds): up again, without taking the focus.
+fn keep_start_up(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let Some(w) = app.get_webview_window(START_LABEL) else { return };
+    if w.is_minimized().unwrap_or(false) || !w.is_visible().unwrap_or(true) {
+        crate::loyd::diag::line("games: start page was minimised, shown again");
+        let _ = w.unminimize();
+        let _ = w.show();
     }
 }
 
@@ -259,7 +316,10 @@ fn show_start_window(app: &tauri::AppHandle, show: bool) {
     use tauri::Manager;
     let Some(w) = app.get_webview_window(START_LABEL) else { return };
     if show {
+        // In front: no game runs, nothing to take the focus from.
+        let _ = w.unminimize();
         let _ = w.show();
+        let _ = w.set_focus();
     } else {
         let _ = w.hide();
     }
@@ -324,6 +384,35 @@ mod tests {
         assert!(!start_shown(Some(POE2), false, true), "a game runs");
         assert!(!start_shown(None, true, true), "closed by the player");
         assert!(!start_shown(None, false, false), "every game hidden");
+    }
+
+    /// TEST-3 A: started with no game running, the start page shows and
+    /// neither the meter nor the PoE2 card does.
+    #[test]
+    fn a_fresh_start_without_a_game_shows_the_start_page() {
+        let mut n = Now::default();
+        let none = [(AION2, false, false), (POE2, false, false)];
+        assert!(step(&mut n, &none), "start page shown");
+        assert!(!shows(&n, AION2), "meter hidden");
+        assert!(!shows(&n, POE2), "card hidden");
+        // AION 2 starts: the meter, no start page; closed again: back.
+        assert!(!step(&mut n, &[(AION2, true, true), (POE2, false, false)]));
+        assert!(shows(&n, AION2));
+        assert!(step(&mut n, &none));
+        assert!(!shows(&n, AION2));
+    }
+
+    /// The windows get the flags every window has, or WebView2 refuses to
+    /// make them (TEST-3 A: no start page, no PoE2 card).
+    #[test]
+    fn the_overlay_windows_share_the_meters_webview_flags() {
+        for (file, text) in [("games.rs", include_str!("games.rs")), ("poe2/mod.rs", include_str!("poe2/mod.rs"))] {
+            let text = text.split("#[cfg(test)]\nmod tests").next().unwrap_or("");
+            let builders = text.matches("WebviewWindowBuilder::new(").count();
+            let shared = text.matches("share_process(
+        tauri::WebviewWindowBuilder::new(").count();
+            assert!(builders > 0 && builders == shared, "{file}: {builders} windows, {shared} with the flags");
+        }
     }
 
     #[test]

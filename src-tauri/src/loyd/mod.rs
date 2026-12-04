@@ -38,4 +38,5 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
         })
         .ok();
     poe2::start(app, app_data_dir);
+    diag::line("loyd start: done");
 }

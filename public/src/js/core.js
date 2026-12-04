@@ -7449,7 +7449,8 @@ class DpsApp {
       (rawIp === "127.0.0.1" || rawIp === "::1"
         ? this.i18n?.t("connection.loopback", "Local Loopback") ?? "Local Loopback"
         : rawIp);
-    const hasPort = Number.isFinite(Number(info?.port));
+    // loyd-overlay: no port yet (null) is none, not "null" (TEST-3).
+    const hasPort = info?.port != null && info.port !== "" && Number.isFinite(Number(info.port));
     this.isDetectingPort = this.aionRunning && !hasPort;
     const port = hasPort
       ? String(info.port)
@@ -7556,7 +7557,11 @@ class DpsApp {
       this.deviceDropdownMenu.appendChild(item);
     });
     const textEl = this.deviceDropdownBtn.querySelector(".settingsDropdownText");
-    if (textEl) textEl.textContent = selected;
+    // loyd-overlay: automatic and nothing found yet: say so, not the first
+    // adapter in the list (it looked chosen, TEST-3).
+    if (textEl) textEl.textContent = this._autoDetectDevice && !lockedDevice
+      ? (this.i18n?.t?.("loyd.connection.autoWaiting", "Automatic: waits for AION 2") ?? "Automatic: waits for AION 2")
+      : selected;
     this.deviceDropdownBtn.onclick = (event) => {
       if (this.deviceDropdownBtn.disabled) return;
       event.stopPropagation();

@@ -55,6 +55,9 @@
       "title": "Spiele",
       "hint": "Das Overlay erkennt das laufende Spiel selbst. Schalte ein Spiel aus, das du nicht spielst.",
       "tip": "Aus: keine Kachel auf der Startseite, das Overlay erscheint für dieses Spiel nie."
+    },
+    "connection": {
+      "autoWaiting": "Automatisch: wartet auf AION 2"
     }
   },
   "target": {

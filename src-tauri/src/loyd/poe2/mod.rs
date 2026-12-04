@@ -590,7 +590,13 @@ pub fn game_running() -> bool {
 fn create_window(app: &tauri::AppHandle, port: u16, dir: &Path, scale: f64) {
     let place: Option<(i32, i32)> = read_json::<Option<(i32, i32)>>(&dir.join("poe2-window.json"));
     let Ok(url) = format!("http://127.0.0.1:{port}/poe2?view=overlay").parse() else { return };
-    let built = tauri::WebviewWindowBuilder::new(app, WINDOW_LABEL, tauri::WebviewUrl::External(url))
+    crate::loyd::diag::line("poe2 window: building");
+    // With the flags every window has (WebView2 refuses a window whose flags
+    // differ: TEST-3, no window at all).
+    let built = crate::platform::window::share_process(
+        tauri::WebviewWindowBuilder::new(app, WINDOW_LABEL, tauri::WebviewUrl::External(url)),
+        crate::platform::ProcessGroup::Plugins,
+    )
         .title("loyd.gg Overlay — Path of Exile 2")
         .inner_size(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale)
         .decorations(false)
@@ -604,11 +610,12 @@ fn create_window(app: &tauri::AppHandle, port: u16, dir: &Path, scale: f64) {
         .build();
     match built {
         Ok(w) => {
+            crate::loyd::diag::line("poe2 window: built");
             let (x, y) = place.unwrap_or((40, 160));
             let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
             let _ = w.set_ignore_cursor_events(true);
         }
-        Err(e) => tracing::warn!("loyd poe2: overlay window not created: {e}"),
+        Err(e) => crate::loyd::diag::line(&format!("poe2 window: not created: {e}")),
     }
 }
 
@@ -617,6 +624,7 @@ fn show_window(app: &tauri::AppHandle, show: bool) {
     let Some(w) = app.get_webview_window(WINDOW_LABEL) else { return };
     let visible = w.is_visible().unwrap_or(false);
     if show && !visible {
+        crate::loyd::diag::line("poe2 window: shown");
         let _ = w.show();
         let _ = w.set_ignore_cursor_events(true);
     } else if !show && visible {
