@@ -729,7 +729,9 @@ class DpsApp {
     this.startStreamLookSync();
 
     try {
-      const extras = JSON.parse(this.safeGetStorage(this.storageKeys.extraMetrics) || "[]");
+      // loyd-overlay: total damage beside DPS unless turned off (QuestLog and
+      // Shugo.GG show it; it was missed in TEST-2c review).
+      const extras = JSON.parse(this.safeGetStorage(this.storageKeys.extraMetrics) || '["totalDamage"]');
       this.extraMetrics = Array.isArray(extras) ? extras : [];
     } catch {
       this.extraMetrics = [];
@@ -745,7 +747,8 @@ class DpsApp {
       document.body.classList.toggle("noStatColours", !this.statColours);
     });
     // The death count badge (meter.js); off unless turned on.
-    this.showDeaths = this.safeGetStorage(this.storageKeys.showDeaths) === "true";
+    // loyd-overlay: deaths per player on unless turned off (as Shugo.GG).
+    this.showDeaths = this.safeGetStorage(this.storageKeys.showDeaths) !== "false";
     document.body.classList.toggle("noDeaths", !this.showDeaths);
     const storedDisplayMode = this.safeGetStorage(this.storageKeys.displayMode);
     // "both" was damage with DPS beside it: now damage, with DPS as an extra.
