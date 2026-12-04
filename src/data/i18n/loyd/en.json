@@ -21,5 +21,8 @@
     "aboutText": "loyd.gg Overlay: the damage meter and tools for AION 2 from loyd.gg.",
     "notAffiliated": "Not published or endorsed by NCSOFT or A2Tools.",
     "licenseLink": "Read GPL-3.0"
+  },
+  "target": {
+    "identifying": "Change zone once…"
   }
 }

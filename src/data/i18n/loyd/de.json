@@ -4,7 +4,11 @@
   },
   "settings": {
     "runAsAdminTitle": "loyd.gg Overlay – Als Administrator ausführen",
-    "connection": "Netzwerk"
+    "connection": "Netzwerk",
+    "meterSettings": "Meter",
+    "damageNumbers": {
+      "title": "Schadenszahlen"
+    }
   },
   "support": {
     "button": "Unterstützen"
@@ -21,5 +25,8 @@
     "aboutText": "loyd.gg Overlay: DPS-Meter und Werkzeuge für AION 2 von loyd.gg.",
     "notAffiliated": "Nicht von NCSOFT oder A2Tools herausgegeben oder unterstützt.",
     "licenseLink": "GPL-3.0 lesen"
+  },
+  "target": {
+    "identifying": "Einmal Gebiet wechseln…"
   }
 }

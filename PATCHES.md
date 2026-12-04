@@ -23,6 +23,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `public/src/js/loydLinks.js` | Verbindet Knöpfe mit `data-loyd-url` (loyd.gg, Über) ohne Inline-`onclick`, das die CSP der App blockiert |
 | `src/loyd/build-msi.mjs` | `npm run build:loyd`: Offline-Build + MSI-Name `loyd-overlay_<version>_x64.msi` |
 | `src/data/i18n/loyd/{de,en,fr}.json` | Eigene Texte und Überschreibungen einzelner A2Tools-Texte (Titel, Admin-Dialog, Npcap, Unterstützen, „Netzwerk“, frz. „Compteur“, Über) |
+| `src-tauri/src/loyd/mod.rs`, `identity.rs` | Eigenes Modul: unbenanntes „Du“ benennen (aus den gespeicherten Charakteren, nach Klasse, sonst zuletzt gespielt; nie eine ID speichern); Puppe mit verpasstem Erscheinen, die A2Tools an den HP erkennt, bekommt den Code der Trainingspuppe (Name + Puppen-Regeln). 3 Tests |
 | `PATCHES.md` | diese Liste |
 
 ## Geänderte A2Tools-Dateien
@@ -32,7 +33,8 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/tauri.conf.json` | 2026-12-04 | `productName` „loyd.gg Overlay“, `mainBinaryName` `loyd-overlay`, `identifier` `gg.loyd.overlay`, Fenstertitel, `bundle.publisher` „loyd.gg“; WiX `language` de-DE mit `localePath`, `bannerPath`, `dialogImagePath` | Eigener Name und App-ID; Installer deutsch im loyd.gg-Look |
 | `src-tauri/icons/*` (ohne android/ios) | 2026-12-04 | Neu erzeugt aus `src/loyd/icon-source.png` (`npx tauri icon`) | loyd.gg-Symbol statt A2Tools |
 | `src-tauri/wix/main.wxs` | 2026-12-04 | Npcap-Seite deutsch, ohne „Npcap installieren“-Haken (`A2T_INSTALL_NPCAP` = 0) | Offline-Build lädt Npcap nicht herunter |
-| `src-tauri/src/app.rs` | 2026-12-04 | `IDENTIFIER` = `gg.loyd.overlay`; Fenstertitel | App-ID; Produktname |
+| `src-tauri/src/app.rs` | 2026-12-04 | `IDENTIFIER` = `gg.loyd.overlay`; Fenstertitel; `crate::loyd::start(…)` nach dem Laden der Charakterbögen | App-ID; Produktname; eigenes Modul |
+| `src-tauri/src/lib.rs` | 2026-12-04 | `mod loyd;` | eigenes Modul einhängen |
 | `src-tauri/src/tray.rs` | 2026-12-04 | Tooltip | Produktname |
 | `src-tauri/src/npcap_setup.rs` | 2026-12-04 | Dialogtitel | Produktname |
 | `src-tauri/src/platform/win32/screen.rs` | 2026-12-04 | Screenshot-Ordner `Bilder\loyd.gg Overlay` | Produktname |
@@ -42,7 +44,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `index.html` | 2026-12-04 | `<title>`; lädt `src/loyd/theme.css` und `loydLinks.js`; Knopf „loyd.gg“ statt „A2Tools.app“; Bereich „Über“ (Herkunft A2Tools, GPL-3.0) | Produktname, Theme, Herkunft |
 | `README.md` | 2026-12-04 | Kopf mit Name „loyd.gg Overlay“ und Herkunftshinweis; Original-Text darunter unverändert | Herkunft nennen |
 | `package.json` | 2026-12-04 | `dev:stop` mit neuer App-ID; Skript `build:loyd` | App-ID; Installer-Name |
-| `public/src/js/core.js` | 2026-12-04 | Theme „loyd“ Standard und oben; Standardschrift Inter; Sprachliste DE/EN/FR; Discord → discord.gg/loyd; Unterstützen → twitch.tv/loyd; Versionslink → „Über“; Titelzeile beim Sprachwechsel neu zeichnen (TRAIN/„Identifiziere dich“); Admin-Haken Standard an | loyd.gg-Design und -Links; Fehler TEST-2 Punkt 5 |
+| `public/src/js/core.js` | 2026-12-04 | Theme „loyd“ Standard und oben; Standardschrift Inter; Sprachliste DE/EN/FR; Discord → discord.gg/loyd; Unterstützen → twitch.tv/loyd; Versionslink → „Über“; Titelzeile beim Sprachwechsel neu zeichnen (TRAIN/„Identifiziere dich“); Admin-Haken Standard an; vom Backend vergebenen Namen als eigenen übernehmen, solange das Spiel keinen nennt | loyd.gg-Design und -Links; Fehler TEST-2 Punkt 5 |
 | `public/src/js/i18n.js` | 2026-12-04 | Sprachen de/en/fr; Startsprache = Windows-Sprache; loyd-Texte (`i18n/loyd/<lang>.json`) über die A2Tools-Texte legen | F12; eigene Texte ohne A2Tools-Dateien zu ändern |
 | `public/src/js/battleTime.js` | 2026-12-04 | Nach 3 s ohne Treffer zeigt die Uhr die echte Kampfzeit statt der weitergetickten | TEST-2: 1:04 statt 1:01. **PR-Kandidat** (vor dem Release, F-Entscheidung 2026-12-04) |
 | `public/src/js/skillIcons.js` | 2026-12-04 | Skill-Symbole nur vom Spiele-CDN, nicht mehr zuerst von a2tools.app | nichts an a2tools.app senden |

@@ -22,5 +22,8 @@
     "aboutText": "loyd.gg Overlay : compteur de dégâts et outils pour AION 2 par loyd.gg.",
     "notAffiliated": "Ni publié ni soutenu par NCSOFT ou A2Tools.",
     "licenseLink": "Lire la GPL-3.0"
+  },
+  "target": {
+    "identifying": "Change de zone une fois…"
   }
 }

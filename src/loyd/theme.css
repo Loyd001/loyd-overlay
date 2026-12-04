@@ -180,6 +180,18 @@ html.settingsWindow[data-theme="loyd"][data-settings-theme="meter"] {
 }
 .settingsPanel .loydSiteButton:hover { filter: brightness(1.12); }
 
+/* Settings: a wider section list, so German and French names fit
+   ("Meter-Einstellungen", "Nombres flottants" were cut off, TEST-2b). */
+.settingsPanel {
+  --set-nav-w: 172px;
+}
+
+/* The entity id beside the character name: it changes with every login and
+   zone and is always found on its own, so it is neither shown nor typed. */
+.settingsPanel .settingsActorInline {
+  display: none !important;
+}
+
 /* A2Tools' own services in this build: Plugins (F13), What's new (A2Tools'
    releases) and Feedback (goes to the A2Tools developer) are left out. */
 .settingsNavItem[data-section="plugins"],

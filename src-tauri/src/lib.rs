@@ -88,6 +88,9 @@ mod server_clock;
 mod atomic_file;
 #[cfg(feature = "desktop")]
 mod blocking;
+// loyd-overlay: loyd.gg's own additions (src/loyd/).
+#[cfg(feature = "desktop")]
+mod loyd;
 
 #[cfg(feature = "desktop")]
 pub use app::run;

@@ -7453,6 +7453,11 @@ class DpsApp {
     if (this.localActorIdInput && document.activeElement !== this.localActorIdInput) {
       this.localActorIdInput.value = this.localPlayerId ? String(this.localPlayerId) : "";
     }
+    // loyd-overlay: a name the backend gave you from the characters seen
+    // before (src-tauri/src/loyd/identity.rs) is yours until the game says.
+    if (!this.USER_NAME && this.localPlayerId && info?.characterName) {
+      this.USER_NAME = String(info.characterName).trim();
+    }
     // Never under the player's cursor: they may be typing a new name.
     // This window's own name first: it changes the moment the player saves
     // one, while the backend's copy here is a poll up to 3 s old and would
