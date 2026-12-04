@@ -213,6 +213,18 @@ pub fn reset_places(app: &tauri::AppHandle) {
     }
 }
 
+/// The app's Settings window (its own window, also with the meter hidden):
+/// from the gear on the PoE2 card and the start page (TEST-5: who plays
+/// only PoE2 did not find Settings).
+pub fn open_settings(app: &tauri::AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = crate::app::open_settings_window(app).await {
+            crate::loyd::diag::line(&format!("settings not opened: {e}"));
+        }
+    });
+}
+
 /// "Öffnen" (the icon next to the clock): the view of the game shown now,
 /// else the start page.
 pub fn open_from_tray(app: &tauri::AppHandle) {
@@ -261,6 +273,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             "drag" => {
                 std::thread::spawn(move || crate::loyd::poe2::drag_follow(&w, Some("start-window.json")));
             }
+            "settings" => open_settings(&ops_app),
             "close" => {
                 NOW.lock().dismissed = true;
                 let _ = w.hide();

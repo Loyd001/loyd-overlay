@@ -65,12 +65,12 @@
     "update": {
       "auto": "Automatisch aktualisieren (nie während ein Spiel läuft)",
       "checkNow": "Jetzt nach Updates suchen",
-      "latest": "Du hast die neueste Version.",
-      "offline": "Update-Server nicht erreichbar, später neuer Versuch.",
-      "found": "Update {v} wird heruntergeladen …",
-      "waiting": "Update {v} bereit, wird installiert, sobald kein Spiel läuft.",
+      "latest": "Du hast die neueste Version ({v}).",
+      "offline": "Update-Server nicht erreichbar, neuer Versuch später.",
+      "found": "Update {v} gefunden – wird geladen …",
+      "waiting": "Update {v} gefunden – wird installiert, sobald kein Spiel läuft.",
       "installing": "Update {v} wird installiert …",
-      "checking": "Suche …"
+      "checking": "Suche nach Updates …"
     }
   },
   "target": {

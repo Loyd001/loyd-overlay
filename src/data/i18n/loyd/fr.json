@@ -62,12 +62,12 @@
     "update": {
       "auto": "Mettre à jour automatiquement (jamais pendant un jeu)",
       "checkNow": "Rechercher des mises à jour",
-      "latest": "Tu as la version la plus récente.",
+      "latest": "Tu as la version la plus récente ({v}).",
       "offline": "Serveur de mise à jour injoignable, nouvel essai plus tard.",
-      "found": "Mise à jour {v} en téléchargement…",
-      "waiting": "Mise à jour {v} prête, installée dès qu’aucun jeu ne tourne.",
+      "found": "Mise à jour {v} trouvée – téléchargement…",
+      "waiting": "Mise à jour {v} trouvée – installée dès qu’aucun jeu ne tourne.",
       "installing": "Installation de la mise à jour {v}…",
-      "checking": "Recherche…"
+      "checking": "Recherche de mises à jour…"
     }
   },
   "target": {

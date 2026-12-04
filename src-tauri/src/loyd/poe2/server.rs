@@ -109,7 +109,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -135,6 +135,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
                 "/poe2/dismiss" => s.dismiss_warning(),
                 "/poe2/glossaryToggle" => s.glossary_open = !s.glossary_open,
+                // The gear: the app's Settings (same as the start page's).
+                "/poe2/settings" => crate::loyd::games::start_page_op("settings"),
                 "/poe2/catchup" => {
                     let n = s.catch_up();
                     crate::loyd::diag::line(&format!("poe2 catch-up: {n} steps ticked"));
@@ -168,7 +170,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             let json = crate::loyd::games::state_json(&lang).to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
-        "/start/drag" | "/start/close" => {
+        "/start/drag" | "/start/close" | "/start/settings" => {
             // The start page's own header. With the page's token.
             let query = target.split_once('?').map_or("", |(_, q)| q);
             if !query.split('&').any(|kv| kv == format!("t={}", token())) {

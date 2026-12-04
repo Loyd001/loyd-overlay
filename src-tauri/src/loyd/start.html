@@ -21,6 +21,8 @@ body { background: radial-gradient(120% 90% at 0% 0%, rgba(111, 90, 224, .28), t
   border: 1px solid var(--line); }
 header { display: flex; align-items: center; gap: 10px; height: 52px; margin: 0 -20px 0; padding: 0 8px 0 20px; cursor: move; }
 header h1 { flex: 1; }
+#gear { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); font: 17px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
+#gear:hover { background: rgba(94, 231, 255, .18); color: var(--ink); }
 #close { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute);
   font: 18px/1 "Segoe UI", sans-serif; }
 #close:hover { background: rgba(255, 61, 110, .85); color: #fff; }
@@ -41,7 +43,7 @@ footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
 </style>
 </head>
 <body>
-<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="close" type="button">✕</button></header>
+<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="gear" class="hbtn" type="button">⚙</button><button id="close" class="hbtn" type="button">✕</button></header>
 <p class="lead" id="lead"></p>
 <div class="tiles" id="tiles"></div>
 <footer id="foot"></footer>
@@ -49,11 +51,11 @@ footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
 const TOKEN = "__LOYD_TOKEN__";
 const T = {
   de: { lead: "Kein Spiel erkannt. Starte ein Spiel: Das Overlay erscheint von selbst. Oder öffne es hier, um es vorher einzustellen.",
-        open: "Öffnen", close: "Schließen", foot: "Ein Spiel ausblenden: AION-2-Kachel öffnen → Zahnrad → Spiele & Verbindung." },
+        open: "Öffnen", close: "Schließen", foot: "Einstellungen (Spiele ausblenden, Updates): Zahnrad ⚙ oben rechts → Spiele & Verbindung.", settings: "Einstellungen" },
   en: { lead: "No game found. Start a game: the overlay appears by itself. Or open it here to set it up first.",
-        open: "Open", close: "Close", foot: "Hide a game: open the AION 2 tile → gear → Games & Connection." },
+        open: "Open", close: "Close", foot: "Settings (hide a game, updates): gear ⚙ at the top right → Games & Connection.", settings: "Settings" },
   fr: { lead: "Aucun jeu détecté. Lance un jeu : l’overlay apparaît tout seul. Ou ouvre-le ici pour le régler avant.",
-        open: "Ouvrir", close: "Fermer", foot: "Masquer un jeu : tuile AION 2 → roue dentée → Jeux & connexion." },
+        open: "Ouvrir", close: "Fermer", foot: "Paramètres (masquer un jeu, mises à jour) : roue dentée ⚙ en haut à droite → Jeux & connexion.", settings: "Paramètres" },
 };
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let last = "";
@@ -69,13 +71,15 @@ async function poll() {
   document.documentElement.lang = s.lang;
   document.getElementById("lead").textContent = t.lead;
   document.getElementById("foot").textContent = t.foot;
+  document.getElementById("gear").title = t.settings;
   document.getElementById("tiles").innerHTML = html;
 }
 // Our own header: drag to move, ✕ to close (the overlay runs on).
 document.getElementById("head").addEventListener("mousedown", (e) => {
-  if (e.button === 0 && e.target.id !== "close") { e.preventDefault(); fetch(`/start/drag?t=${TOKEN}`, { cache: "no-store" }); }
+  if (e.button === 0 && !e.target.closest(".hbtn")) { e.preventDefault(); fetch(`/start/drag?t=${TOKEN}`, { cache: "no-store" }); }
 });
 document.getElementById("close").addEventListener("click", () => fetch(`/start/close?t=${TOKEN}`, { cache: "no-store" }));
+document.getElementById("gear").addEventListener("click", () => fetch(`/start/settings?t=${TOKEN}`, { cache: "no-store" }));
 document.addEventListener("click", async (e) => {
   const tile = e.target.closest(".tile");
   if (!tile) return;

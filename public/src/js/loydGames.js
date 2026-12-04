@@ -90,8 +90,24 @@
     row.append(btn);
     box.append(row);
   };
-  // "Jetzt nach Updates suchen" and what the last check came to
-  // (loyd/update.rs: loyd.updateCheckNow, loyd.updateStatus).
+  // "Jetzt nach Updates suchen" and what the check came to, shown at once
+  // ("Suche nach Updates …") and as the backend answers (loyd/update.rs
+  // writes loyd.updateStatus: latest:<v>, found:<v>, waiting:<v>,
+  // installing:<v>, offline). Texts looked up when shown, so they follow
+  // the language (TEST-5: English, and nothing visible).
+  const statusText = (value) => {
+    const [kind, version = ""] = String(value || "").split(":");
+    const keys = {
+      checking: ["loyd.update.checking", "Checking for updates…"],
+      latest: ["loyd.update.latest", "You have the newest version ({v})."],
+      found: ["loyd.update.found", "Update {v} found – downloading…"],
+      waiting: ["loyd.update.waiting", "Update {v} found – installs once no game runs."],
+      installing: ["loyd.update.installing", "Update {v} is being installed…"],
+      offline: ["loyd.update.offline", "Update server not reachable, trying again later."],
+    };
+    const k = keys[kind];
+    return k ? t(k[0], k[1]).replace("{v}", version) : "";
+  };
   const buildUpdate = () => {
     const box = document.querySelector(".loydGames");
     if (!box || box.dataset.updateBuilt) return;
@@ -101,32 +117,30 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "settingsAction";
+    btn.dataset.i18n = "loyd.update.checkNow";
     btn.textContent = t("loyd.update.checkNow", "Check for updates now");
-    const note = document.createElement("span");
-    note.className = "settingsHint";
-    note.style.marginLeft = "10px";
-    const show = () => {
-      const v = String(window.javaBridge?.getSetting?.("loyd.updateStatus") || "");
-      const [kind, version] = v.split(":");
-      const texts = {
-        latest: t("loyd.update.latest", "You have the newest version."),
-        offline: t("loyd.update.offline", "No connection to the update server, trying again later."),
-        found: t("loyd.update.found", "Update {v} is being downloaded…"),
-        waiting: t("loyd.update.waiting", "Update {v} ready, installs once no game runs."),
-        installing: t("loyd.update.installing", "Update {v} is being installed…"),
-      };
-      note.textContent = (texts[kind] || "").replace("{v}", version || "");
-    };
+    row.append(btn);
+    const status = document.createElement("div");
+    status.className = "loydUpdateStatus";
+    status.style.cssText = "display:block;margin:4px 0 10px;font-size:12.5px;color:var(--accent,#5ee7ff);min-height:16px;";
+    let shown = null, waiting = false;
+    const show = (value) => { shown = value; status.textContent = statusText(value); };
     btn.addEventListener("click", () => {
+      waiting = true;
+      show("checking");
       window.javaBridge?.setSetting?.("loyd.updateStatus", "");
       window.javaBridge?.setSetting?.("loyd.updateCheckNow", String(Date.now()));
-      note.textContent = t("loyd.update.checking", "Checking…");
     });
-    // The backend writes the status; shown once there is one ("Suche …" until then).
-    setInterval(() => { if (window.javaBridge?.getSetting?.("loyd.updateStatus")) show(); }, 2000);
-    show();
-    row.append(btn, note);
-    box.append(row);
+    setInterval(() => {
+      const v = window.javaBridge?.getSetting?.("loyd.updateStatus") || "";
+      if (v && v !== shown) { waiting = false; show(v); }
+      else if (!v && !waiting && shown !== null) show(null);
+      // Texts loaded or the language changed meanwhile: in the right language.
+      else if (shown !== null && status.textContent !== statusText(shown)) show(shown);
+    }, 700);
+    const v0 = window.javaBridge?.getSetting?.("loyd.updateStatus");
+    if (v0) show(v0);
+    box.append(row, status);
   };
   const buildAll = () => { build(); buildOptions(); buildReset(); buildUpdate(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildAll);

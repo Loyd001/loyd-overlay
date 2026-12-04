@@ -61,12 +61,12 @@
     "update": {
       "auto": "Update automatically (never while a game runs)",
       "checkNow": "Check for updates now",
-      "latest": "You have the newest version.",
-      "offline": "No connection to the update server, trying again later.",
-      "found": "Update {v} is being downloaded…",
-      "waiting": "Update {v} ready, installs once no game runs.",
+      "latest": "You have the newest version ({v}).",
+      "offline": "Update server not reachable, trying again later.",
+      "found": "Update {v} found – downloading…",
+      "waiting": "Update {v} found – installs once no game runs.",
       "installing": "Update {v} is being installed…",
-      "checking": "Checking…"
+      "checking": "Checking for updates…"
     }
   },
   "target": {

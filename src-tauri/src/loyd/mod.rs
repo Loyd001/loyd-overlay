@@ -12,6 +12,8 @@
 pub mod aion_keys;
 pub mod diag;
 pub mod games;
+#[cfg(test)]
+mod i18n_check;
 pub mod identity;
 pub mod mouse;
 pub mod tray;

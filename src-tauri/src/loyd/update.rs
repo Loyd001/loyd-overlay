@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 pub const AUTO_KEY: &str = "loyd.autoUpdate";
 /// "Jetzt nach Updates suchen": a new value each press.
 pub const CHECK_NOW_KEY: &str = "loyd.updateCheckNow";
-/// What the last check came to, for Settings: "latest", "found:<v>",
+/// What the last check came to, for Settings: "latest:<this version>", "found:<v>",
 /// "installing:<v>", "waiting:<v>" (a game runs), "offline".
 pub const STATUS_KEY: &str = "loyd.updateStatus";
 /// The update about to be installed: version and notes, for the note after.
@@ -76,8 +76,9 @@ pub fn start(app: tauri::AppHandle) {
         state.settings.set(PENDING_KEY, "");
     }
     tauri::async_runtime::spawn(async move {
-        // A moment after the start, not in its way.
-        tokio::time::sleep(Duration::from_secs(20)).await;
+        // The automatic check a moment after the start, not in its way; a
+        // press of "Jetzt nach Updates suchen" is answered at once.
+        let started = Instant::now();
         let mut last_check: Option<Instant> = None;
         let mut now_seen = setting(&app, CHECK_NOW_KEY);
         loop {
@@ -85,12 +86,12 @@ pub fn start(app: tauri::AppHandle) {
             let pressed = asked != now_seen;
             now_seen = asked;
             let auto = setting(&app, AUTO_KEY).as_deref() != Some("false");
-            let due = last_check.is_none_or(|t| t.elapsed() >= CHECK_EVERY);
+            let due = started.elapsed() >= Duration::from_secs(20) && last_check.is_none_or(|t| t.elapsed() >= CHECK_EVERY);
             if pressed || (auto && due) {
                 last_check = Some(Instant::now());
                 check_and_install(&app).await;
             }
-            tokio::time::sleep(Duration::from_secs(3)).await;
+            tokio::time::sleep(Duration::from_secs(1)).await;
         }
     });
 }
@@ -128,7 +129,7 @@ async fn check_and_install(app: &tauri::AppHandle) {
     let update = match update {
         Ok(Some(u)) => u,
         Ok(None) => {
-            status(app, "latest");
+            status(app, &format!("latest:{}", app.package_info().version));
             return;
         }
         Err(e) => {
