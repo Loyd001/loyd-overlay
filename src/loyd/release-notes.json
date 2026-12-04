@@ -44,5 +44,10 @@
     "de": "„✨ Funktionen“ auf der PoE2-Karte und im AION-Meter zeigt, was die App kann; die Knöpfe oben auf der Karte erklären sich beim Drüberfahren sofort. „Jetzt installieren“ erscheint nur noch, wenn ein Update bereitliegt.",
     "en": "\"✨ Features\" on the PoE2 card and in the AION meter shows what the app can do; the buttons at the top of the card explain themselves as soon as you point at them. \"Install now\" only appears when an update is ready.",
     "fr": "« ✨ Fonctions » sur la carte PoE2 et dans le compteur AION montre ce que sait faire l’appli ; les boutons en haut de la carte s’expliquent dès qu’on les survole. « Installer maintenant » n’apparaît que si une mise à jour est prête."
+  },
+  "2.1.22": {
+    "de": "Neu: der Build-Begleiter für Path of Exile 2. Wähle auf der Karte deinen Build – bei jedem Stufenaufstieg sagt dir das Overlay den nächsten Passivpunkt, neue Gemmen und die Aszendenz. Stand 0.5, wird zum Launch angepasst.",
+    "en": "New: the build companion for Path of Exile 2. Pick your build on the card – at every level up the overlay tells you the next passive point, new gems and the Ascendancy. Based on 0.5, updated for launch.",
+    "fr": "Nouveau : le compagnon de build pour Path of Exile 2. Choisis ton build sur la carte – à chaque niveau, l’overlay te dit le prochain point passif, les nouvelles gemmes et l’Ascendance. Basé sur la 0.5, mis à jour pour le lancement."
   }
 }

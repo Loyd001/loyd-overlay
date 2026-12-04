@@ -43,6 +43,7 @@
     ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"],
     ["loyd.poe2.callouts", true, "loyd.games.callouts", "Path of Exile 2: dodge notes (when a boss announces an attack)"],
     ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)"],
+    ["loyd.poe2.build", true, "loyd.games.build", "Path of Exile 2: build companion (next passive point and gems at every level up)"],
     ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (never while a game runs)"],
   ];

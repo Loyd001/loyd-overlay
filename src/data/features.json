@@ -20,6 +20,24 @@
       }
     },
     {
+      "id": "buildGuide",
+      "game": "poe2",
+      "icon": "🧙",
+      "status": "ok",
+      "since": "2.1.22",
+      "intro": true,
+      "title": {
+        "de": "Wähle deinen Build",
+        "en": "Pick your build",
+        "fr": "Choisis ton build"
+      },
+      "text": {
+        "de": "Build wählen – bei jedem Stufenaufstieg sagen wir dir den nächsten Passivpunkt, neue Gemmen und die Aszendenz.",
+        "en": "Pick a build – at every level up we tell you the next passive point, new gems and the Ascendancy.",
+        "fr": "Choisis un build – à chaque niveau, on te dit le prochain point passif, les nouvelles gemmes et l’Ascendance."
+      }
+    },
+    {
       "id": "bosses",
       "game": "poe2",
       "icon": "⚔️",
@@ -274,24 +292,6 @@
         "fr": "Cet aperçu – avec NOUVEAU pour les nouveautés et BIENTÔT pour ce qui arrive."
       },
       "list": false
-    },
-    {
-      "id": "buildGuide",
-      "game": "poe2",
-      "icon": "🧙",
-      "status": "bald",
-      "since": "",
-      "intro": false,
-      "title": {
-        "de": "Build-Begleiter",
-        "en": "Build companion",
-        "fr": "Compagnon de build"
-      },
-      "text": {
-        "de": "Sagt dir bei jedem Stufenaufstieg, welchen Passivpunkt und welche Gemme du nehmen sollst.",
-        "en": "Tells you at every level up which passive point and which gem to take.",
-        "fr": "Te dit à chaque niveau quel point passif et quelle gemme prendre."
-      }
     },
     {
       "id": "passiveTree",

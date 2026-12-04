@@ -20,6 +20,7 @@
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
 pub mod areas;
+pub mod builds;
 pub mod bosses;
 pub mod callouts;
 pub mod glossary;
@@ -69,6 +70,13 @@ pub struct Poe2 {
     /// (text, until when).
     pub callouts: callouts::Callouts,
     pub callout: Option<(String, i64)>,
+    /// Build-Begleiter (builds.rs): the builds, each character's pick, the
+    /// level-up note showing, the picker open on the card.
+    pub builds: builds::Builds,
+    pub build_fields: builds::Fields,
+    pub picks: builds::Picks,
+    pub build_note: Option<(String, i64)>,
+    pub build_picker: bool,
     /// "loyd.gg" or "built-in".
     pub route_source: &'static str,
     pub fields: route::Fields,
@@ -124,6 +132,11 @@ impl Poe2 {
             glossary: glossary::Glossary::default(),
             bosses: bosses::Bosses::default(),
             callouts: callouts::Callouts::default(),
+            builds: builds::Builds::default(),
+            build_fields: serde_json::from_str(builds::BUILT_IN_FIELDS).expect("build fields"),
+            picks: builds::Picks::default(),
+            build_note: None,
+            build_picker: false,
             callout: None,
             item_stats: items::Stats::default(),
             item: None,
@@ -176,6 +189,7 @@ impl Poe2 {
             "gameRunning": self.game_running,
             "resetArmed": self.reset_guard.armed(now),
             "area": self.area_json(),
+            "build": self.build_json(&language(&self.dir)),
             "route": { "version": self.route.version, "source": self.route_source, "areas": self.route.areas.len() },
             // "x of y": the route's steps and rewards as `Counting` says.
             "count": { "done": count.0, "total": count.1 },
@@ -249,10 +263,93 @@ impl Poe2 {
 
     /// The note showing now, for the callout window.
     pub fn callout_json(&self, now: i64) -> serde_json::Value {
-        match &self.callout {
-            Some((text, until)) if *until > now => json!({ "text": text, "left": until - now }),
+        match (&self.callout, &self.build_note) {
+            (Some((text, until)), _) if *until > now => json!({ "text": text, "left": until - now, "kind": "warn" }),
+            (_, Some((text, until))) if *until > now => json!({ "text": text, "left": until - now, "kind": "build" }),
             _ => json!({ "text": null }),
         }
+    }
+
+    /// Build-Begleiter on (Settings → Spiele & Verbindung)?
+    pub fn build_on(&self) -> bool {
+        setting(&self.dir, builds::KEY).as_deref() != Some("false")
+    }
+
+    fn save_picks(&self) {
+        let _ = crate::atomic_file::write(&self.dir.join(builds::FILE), serde_json::to_string_pretty(&self.picks).unwrap_or_default().as_bytes());
+    }
+
+    /// The card's build part: the picker, "Keinen Build", or the next steps.
+    pub fn build_json(&self, lang: &str) -> serde_json::Value {
+        let Some(who) = self.run.character.as_deref().filter(|_| self.build_on() && !self.builds.builds.is_empty()) else {
+            return serde_json::Value::Null;
+        };
+        let class = self.run.class.as_deref().unwrap_or("");
+        let pick = self.picks.get(who);
+        let chosen = pick.and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
+        if self.build_picker || pick.is_none() {
+            let mut v = self.builds.picker_json(class, lang);
+            v["picking"] = json!(true);
+            v["chosen"] = json!(chosen.map(|b| b.slug.clone()));
+            return v;
+        }
+        match (pick, chosen) {
+            (Some(p), Some(b)) => builds::card_json(&self.builds, b, p, self.run.level, lang),
+            _ => json!({ "none": true }),
+        }
+    }
+
+    /// A level up of the player's character: the build's note for it.
+    pub fn note_level(&mut self, level: u32, now: i64) {
+        let Some(who) = self.run.character.clone().filter(|_| self.build_on()) else { return };
+        let lang = language(&self.dir);
+        let Some(b) = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned()) else { return };
+        let levels = self.build_fields.asc_levels.clone();
+        let Some(p) = self.picks.get_mut(&who) else { return };
+        if let Some(text) = builds::level_up_note(&b, p, &levels, level, &lang) {
+            self.build_note = Some((text, now + 7_000));
+        }
+        self.save_picks();
+    }
+
+    /// The card's build buttons: "pick" (a slug or "" = none), "tick" a
+    /// step, "ahead" (Ich bin weiter), "picker" (open/close the list).
+    pub fn build_do(&mut self, what: &str, arg: &str) {
+        let Some(who) = self.run.character.clone() else { return };
+        let level = self.run.level;
+        let levels = self.build_fields.asc_levels.clone();
+        match what {
+            "pick" => {
+                self.picks.insert(who, match self.builds.get(arg) {
+                    Some(b) => builds::picked(b, &levels, level),
+                    None => builds::Pick { none: true, ..Default::default() },
+                });
+                self.build_picker = false;
+            }
+            "picker" => self.build_picker = !self.build_picker,
+            "tick" => {
+                if let Some(p) = self.picks.get_mut(&who) {
+                    if !p.ticked.remove(arg) {
+                        p.ticked.insert(arg.to_string());
+                    }
+                }
+            }
+            "ahead" => {
+                let b = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned());
+                if let (Some(b), Some(p)) = (b, self.picks.get_mut(&who)) {
+                    builds::catch_up(&b, p, level);
+                }
+            }
+            _ => return,
+        }
+        self.save_picks();
+    }
+
+    /// The build's page on loyd.gg (only there).
+    pub fn build_url(&self) -> Option<String> {
+        let who = self.run.character.as_deref()?;
+        let slug = self.picks.get(who)?.slug.as_deref()?;
+        self.builds.get(slug)?.url.clone()
     }
 
     /// An event for the area collector (any area line, also from the log
@@ -631,6 +728,11 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         glossary: glossary::Glossary::load(&dir),
         bosses: bosses::Bosses::load(&dir, &bosses::Fields::load(&dir)),
         callouts: callouts::Callouts::load(&dir),
+        builds: builds::Builds::load(&dir, &builds::Fields::load(&dir)),
+        build_fields: builds::Fields::load(&dir),
+        picks: read_json(&dir.join(builds::FILE)),
+        build_note: None,
+        build_picker: false,
         callout: None,
         item_stats: items::Stats::load(&dir),
         item: None,
@@ -684,6 +786,10 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
                 }
                 Ok(false) => crate::loyd::diag::line("poe2 route: loyd.gg copy unchanged"),
                 Err(e) => crate::loyd::diag::line(&format!("poe2 route not loaded from loyd.gg ({e}); using the {} one", state.lock().route_source)),
+            }
+            let bf = builds::Fields::load(&dir);
+            if let Ok(true) = builds::download(&dir, &bf) {
+                state.lock().builds = builds::Builds::load(&dir, &bf);
             }
             match glossary::download(&dir) {
                 Ok(_) => {
@@ -885,6 +991,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                             s.collect(&e, at);
                             any |= s.run.apply(&patterns, &e, at, true);
                             s.note_area(true);
+                            // The player's level up: the build's note.
+                            if let parser::Event::LevelUp { name, level, .. } = &e {
+                                if s.run.character.as_deref() == Some(name.as_str()) {
+                                    s.note_level(*level, now);
+                                }
+                            }
                         }
                     }
                     if any {
@@ -965,7 +1077,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let auto = crate::loyd::games::visible(crate::loyd::games::POE2) && show && !hidden;
             show_window(&app, by_hand || auto);
             // The notes' window: while PoE2 is the game shown and they are on.
-            let notes = (by_hand || auto) && state.lock().callouts_on();
+            let notes = (by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() };
             show_callout_window(&app, notes);
         }
     }

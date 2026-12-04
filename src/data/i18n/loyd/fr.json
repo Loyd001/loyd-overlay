@@ -60,7 +60,8 @@
       "callouts": "Path of Exile 2 : alertes d’esquive (quand un boss annonce une attaque)",
       "itemCheck": "Path of Exile 2 : vérification d’objet (bouton latéral de la souris ou Ctrl+C sur un objet : ce qu’il fait et s’il vaut le coup)",
       "tips": "Path of Exile 2 : astuces en bas de la carte (seulement en ville)",
-      "introAgain": "Revoir l’introduction"
+      "introAgain": "Revoir l’introduction",
+      "build": "Path of Exile 2 : compagnon de build (prochain point passif et gemmes à chaque niveau)"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"

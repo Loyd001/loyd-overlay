@@ -305,7 +305,8 @@ mod tests {
         assert_eq!(badge("tips"), "neu");
         assert!(list["features"].as_array().unwrap().iter().all(|f| f["id"] != "features"), "not a tile of its own");
         assert_eq!(badge("share"), Value::Null, "older");
-        assert_eq!(badge("buildGuide"), "bald");
+        assert_eq!(badge("buildGuide"), "neu", "the build companion came in 2.1.22");
+        assert_eq!(badge("priceCheck"), "bald");
         g.used("features");
         assert!(g.marks().is_empty());
         // Next start, same version: still not NEU; a later version: its own NEU.
@@ -323,7 +324,8 @@ mod tests {
         let cards = poe["cards"].as_array().unwrap();
         assert!(cards.len() >= 7, "what now, bosses, item check, best times, share, search, soon");
         let last = cards.last().unwrap();
-        assert!(last["soon"].as_array().unwrap().iter().any(|s| s["title"] == "Build-Begleiter"));
+        assert!(last["soon"].as_array().unwrap().iter().any(|s| s["title"] == "Preis-Check"));
+        assert!(cards.iter().any(|c| c["title"] == "Wähle deinen Build"), "the build card");
         let aion = g.intro_json("aion2", "en");
         assert!(aion["cards"].as_array().unwrap().iter().any(|c| c["title"] == "F9 shows and hides it"));
         for f in &g.features {

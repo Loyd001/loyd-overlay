@@ -192,7 +192,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -243,6 +243,17 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
                 // ✨ on the card: "Was kann die App?" while playing.
                 "/poe2/features" => crate::loyd::guide::open_features("poe2"),
+                // The build's buttons on the card (builds.rs).
+                "/poe2/build" => {
+                    let what = param("do").unwrap_or_default();
+                    if what == "guide" {
+                        if let Some(url) = s.build_url() {
+                            super::open_in_browser(&url);
+                        }
+                    } else {
+                        s.build_do(&what, &param("arg").unwrap_or_default());
+                    }
+                }
                 // The card's height, as its content needs (CSS px).
                 "/poe2/size" => ops.push(super::WindowOp::CardHeight(param("h").and_then(|h| h.parse().ok()).unwrap_or(520.0))),
                 "/poe2/drag" => ops.push(super::WindowOp::Drag),

@@ -63,7 +63,8 @@
       "callouts": "Path of Exile 2: Ausweich-Hinweise (wenn ein Boss einen Angriff ankündigt)",
       "itemCheck": "Path of Exile 2: Item-Check (Maus-Seitentaste oder Strg+C über einem Item: was es kann und ob es sich lohnt)",
       "tips": "Path of Exile 2: Tipps unten auf der Karte (nur in der Stadt)",
-      "introAgain": "Einführung erneut zeigen"
+      "introAgain": "Einführung erneut zeigen",
+      "build": "Path of Exile 2: Build-Begleiter (bei jedem Stufenaufstieg: nächster Passivpunkt und Gemmen)"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"

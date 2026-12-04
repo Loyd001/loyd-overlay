@@ -59,7 +59,8 @@
       "callouts": "Path of Exile 2: dodge notes (when a boss announces an attack)",
       "itemCheck": "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)",
       "tips": "Path of Exile 2: tips at the bottom of the card (only in town)",
-      "introAgain": "Show the introduction again"
+      "introAgain": "Show the introduction again",
+      "build": "Path of Exile 2: build companion (next passive point and gems at every level up)"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"
