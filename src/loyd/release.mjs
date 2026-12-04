@@ -82,7 +82,7 @@ function release() {
   if (!tryRun("gh", ["repo", "view", FULL, "--json", "name"])) stop(`${FULL} gibt es noch nicht (erst --anlegen)`);
   if (tryRun("gh", ["release", "view", tag, "--repo", FULL])) stop(`Release ${tag} gibt es schon`);
   const notes = JSON.parse(readFileSync("src/loyd/release-notes.json", "utf8"))[version] || {};
-  const body = [`**Was ist neu?** ${notes.de || ""}`, "", `**What's new?** ${notes.en || ""}`, "",
+  const body = [`**Was ist neu?** ${notes.de || ""}`, "", `**What's new?** ${notes.en || ""}`, "", `**Quoi de neuf ?** ${notes.fr || ""}`, "",
     "Installieren: `" + `loyd-overlay_${version}_x64-setup.exe` + "` herunterladen und starten (nur für dich, keine Windows-Abfrage). Npcap wird für AION 2 gebraucht und separat installiert.",
     "", "Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu, GPL-3.0-or-later. Nicht von NCSOFT, GGG oder A2Tools herausgegeben."].join("\n");
   if (!tryRun("git", ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) step(`Tag ${tag}`, "git", ["tag", "-a", tag, "-m", `loyd.gg Overlay ${version}`]);
