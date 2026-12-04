@@ -29,5 +29,10 @@
     "de": "Item-Check jetzt mit der Maus-Seitentaste 4 – das Fenster schließt sich von selbst. Neu: eine kurze Einführung beim ersten Spielstart, die Seite „Was kann die App?“, Tipps auf der PoE2-Karte und ein Hinweis, wenn ein Update bereit ist („Jetzt installieren“). „Was ist neu?“ kommt jetzt im loyd.gg-Look.",
     "en": "Item check now with mouse button 4 – the window closes by itself. New: a short introduction the first time you play, the page \"What can the app do?\", tips on the PoE2 card and a note when an update is ready (\"Install now\"). \"What's new?\" now comes in the loyd.gg look.",
     "fr": "Vérification d’objet maintenant avec le bouton 4 de la souris – la fenêtre se ferme toute seule. Nouveau : une courte introduction au premier lancement, la page « Que sait faire l’appli ? », des astuces sur la carte PoE2 et un avis quand une mise à jour est prête (« Installer maintenant »). « Quoi de neuf ? » arrive désormais au style loyd.gg."
+  },
+  "2.1.19": {
+    "de": "Behoben: Das × am Item-Fenster legte das Overlay lahm. Die PoE2-Karte passt sich jetzt ihrem Inhalt an – Uhr und Knöpfe bleiben immer sichtbar. „Was kann die App?“ öffnet in einem großen Fenster mit Kacheln und Reitern für PoE2 und AION.",
+    "en": "Fixed: the × on the item window froze the overlay. The PoE2 card now fits its content – the clock and buttons always stay visible. \"What can the app do?\" opens in a large window with tiles and tabs for PoE2 and AION.",
+    "fr": "Corrigé : le × de la fenêtre d’objet bloquait l’overlay. La carte PoE2 s’adapte maintenant à son contenu – le chrono et les boutons restent toujours visibles. « Que sait faire l’appli ? » s’ouvre dans une grande fenêtre avec des tuiles et des onglets pour PoE2 et AION."
   }
 }

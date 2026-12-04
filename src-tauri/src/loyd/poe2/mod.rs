@@ -91,7 +91,7 @@ pub struct Poe2 {
     pub act_done: Option<(run::ActDone, i64)>,
     /// Window moves the page asks for (drag, resize); set by `start`, so
     /// the window code stays out of what does not need it (tests).
-    pub window_op: Option<Box<dyn Fn(WindowOp) + Send + Sync>>,
+    pub window_op: Option<Arc<dyn Fn(WindowOp) + Send + Sync>>,
     /// Item-Check: the property list, the item shown (card JSON) and a count
     /// that changes with each new item (the window renders on a change).
     pub item_stats: items::Stats,
@@ -644,7 +644,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         splits_seen: 0,
         act_done: None,
         scale: read_json::<Option<f64>>(&dir.join("poe2-scale.json")).unwrap_or(1.0).clamp(0.7, 1.6),
-        window_op: Some(Box::new({
+        window_op: Some(Arc::new({
             let app = app.clone();
             move |op| window_op(&app, op)
         })),
@@ -710,6 +710,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         create_item_window(&app, port);
         let panel_app = app.clone();
         let _ = crate::loyd::guide::PANEL.set(Box::new(move |p| panel(&panel_app, port, p)));
+        let features_app = app.clone();
+        let features_dir = dir.clone();
+        let _ = crate::loyd::guide::FEATURES_WINDOW.set(Box::new(move |g| features_window(&features_app, port, &features_dir, g)));
     }
     #[cfg(windows)]
     {
@@ -743,6 +746,8 @@ pub enum WindowOp {
     ItemDrag,
     ItemClose,
     ItemHeight(f64),
+    /// The card's height as its content needs (CSS px, before the scale).
+    CardHeight(f64),
 }
 
 fn window_op(app: &tauri::AppHandle, op: WindowOp) {
@@ -769,6 +774,10 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
             let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale));
         }
         WindowOp::ItemDrag | WindowOp::ItemClose | WindowOp::ItemHeight(_) => item_op(app, op),
+        WindowOp::CardHeight(h) => {
+            let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
+            let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, card_height(h)));
+        }
     }
 }
 
@@ -1038,7 +1047,7 @@ pub fn place_on_screen(place: Option<(i32, i32)>, screens: &[(i32, i32, i32, i32
 /// page's own reports (`/poe2/ui`) or a drag, which the player did not end yet.
 pub fn focus_after(path: &str, search_open: bool) -> Option<WindowOp> {
     match path {
-        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" => None,
+        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" => None,
         _ if search_open => Some(WindowOp::Focus),
         _ => Some(WindowOp::GameFocus),
     }
@@ -1300,6 +1309,13 @@ fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
 }
 
 
+/// The card's window height for its content, `h` CSS px as the page
+/// measured it (scale included); the page keeps it within the screen by
+/// scrolling its middle, the clock and buttons stay.
+pub fn card_height(h: f64) -> f64 {
+    h.clamp(200.0, 1600.0)
+}
+
 /// The item window closes after this long without the pointer on it.
 pub const ITEM_IDLE_MS: i64 = 8_000;
 
@@ -1335,6 +1351,72 @@ fn send_copy() {
 #[cfg(not(windows))]
 fn send_copy() {}
 
+const FEATURES_LABEL: &str = "loyd-features";
+
+/// "Was kann die App?": a large window of its own (about half the screen),
+/// with a title bar to move and size it; its place and size are kept.
+fn features_window(app: &tauri::AppHandle, port: u16, dir: &Path, game: &str) {
+    use tauri::Manager;
+    let Ok(url) = format!("http://127.0.0.1:{port}/panel?mode=features&g={game}").parse::<tauri::Url>() else { return };
+    if let Some(w) = app.get_webview_window(FEATURES_LABEL) {
+        let _ = w.navigate(url);
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let kept: Option<(i32, i32, u32, u32)> = read_json(&dir.join("features-window.json"));
+    let built = crate::platform::window::share_process(
+        tauri::WebviewWindowBuilder::new(app, FEATURES_LABEL, tauri::WebviewUrl::External(url)),
+        crate::platform::ProcessGroup::Plugins,
+    )
+    .title("loyd.gg Overlay – Was kann die App?")
+    .theme(Some(tauri::Theme::Dark))
+    .inner_size(1000.0, 720.0)
+    .min_inner_size(560.0, 420.0)
+    .resizable(true)
+    .center()
+    .visible(false)
+    .build();
+    let w = match built {
+        Ok(w) => w,
+        Err(e) => {
+            crate::loyd::diag::line(&format!("features window: not created: {e}"));
+            return;
+        }
+    };
+    // Kept place and size, when on a screen; else half the screen it is on.
+    let screens: Vec<(i32, i32, i32, i32)> = w.available_monitors().unwrap_or_default().iter()
+        .map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32)).collect();
+    match kept {
+        Some((x, y, cw, ch)) if place_on_screen(Some((x, y)), &screens) == (x, y) => {
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+            let _ = w.set_size(tauri::PhysicalSize::new(cw, ch));
+        }
+        _ => {
+            if let Ok(Some(m)) = w.current_monitor() {
+                let (mw, mh) = (m.size().width as f64, m.size().height as f64);
+                let (fw, fh) = ((mw * 0.55).max(560.0), (mh * 0.78).max(420.0));
+                let _ = w.set_size(tauri::PhysicalSize::new(fw as u32, fh as u32));
+                let _ = w.set_position(tauri::PhysicalPosition::new(m.position().x + ((mw - fw) / 2.0) as i32, m.position().y + ((mh - fh) / 2.0) as i32));
+            }
+        }
+    }
+    let keep = dir.join("features-window.json");
+    let w2 = w.clone();
+    w.on_window_event(move |e| {
+        if matches!(e, tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)) {
+            if let (Ok(p), Ok(s)) = (w2.outer_position(), w2.inner_size()) {
+                if s.width > 0 && s.height > 0 {
+                    let _ = crate::atomic_file::write(&keep, format!("[{},{},{},{}]", p.x, p.y, s.width, s.height).as_bytes());
+                }
+            }
+        }
+    });
+    let _ = w.show();
+    let _ = w.set_focus();
+}
+
 const PANEL_LABEL: &str = "loyd-panel";
 
 /// Our dark window (guide.rs): opened on a path of the server, moved, or
@@ -1354,6 +1436,11 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
         Some("drag") => {
             if let Some(w) = w {
                 std::thread::spawn(move || drag_follow(&w, None));
+            }
+        }
+        Some(p) if p.starts_with("size:") => {
+            if let (Some(w), Ok(h)) = (w, p["size:".len()..].parse::<f64>()) {
+                let _ = w.set_size(tauri::LogicalSize::new(560.0, h.clamp(180.0, 700.0)));
             }
         }
         Some(p) => {
@@ -1386,6 +1473,15 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// TEST-10: the card was cut off below the clock: it takes the height
+    /// its content needs.
+    #[test]
+    fn the_card_is_as_tall_as_its_content() {
+        assert_eq!(card_height(760.0), 760.0);
+        assert_eq!(card_height(20.0), 200.0);
+        assert_eq!(card_height(9000.0), 1600.0);
+    }
 
     /// The item window: reading it keeps it, going elsewhere closes it.
     #[test]
@@ -1533,11 +1629,11 @@ fn item_op(app: &tauri::AppHandle, op: WindowOp) {
                 focus_game();
             });
         }
+        // Only hidden; the state (the item) is cleared by the caller, which
+        // holds it (taking it here locked the app, TEST-10).
         WindowOp::ItemClose => {
             let _ = w.hide();
-            if let Some(s) = STATE.get() {
-                s.lock().item = None;
-            }
+            focus_game();
         }
         WindowOp::ItemHeight(h) => {
             let _ = w.set_size(tauri::LogicalSize::new(ITEM_WIDTH, h.clamp(80.0, 900.0)));

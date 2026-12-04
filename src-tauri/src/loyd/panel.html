@@ -50,6 +50,22 @@ button.b:hover { filter: brightness(1.15); }
 .feat .f { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid rgba(150, 170, 255, .1); }
 .feat .f i { font-style: normal; font-size: 22px; grid-row: span 2; }
 .feat .f b { font-size: 14px; } .feat .f span { color: var(--mute); font-size: 12.5px; }
+/* "Was kann die App?" in its own window (title bar of Windows): tabs, tiles. */
+body.features header { display: none; }
+body.features main { padding: 18px 26px 10px; }
+body.features footer { display: none; }
+.tabs { display: flex; gap: 8px; margin: 4px 0 16px; }
+.tabs button { cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 7px 18px; font: 700 14px Inter, "Segoe UI", sans-serif; color: var(--mute); background: rgba(26, 31, 74, .6); }
+.tabs button.on { color: #fff; border-color: transparent; background: linear-gradient(90deg, #6f5ae0, #5546c4); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: linear-gradient(160deg, rgba(26, 31, 74, .9), rgba(10, 13, 34, .9)); }
+.tile .ic { font-size: 34px; line-height: 1; margin-bottom: 8px; }
+.tile h4 { font: 700 18px/1.2 "Cormorant Garamond", serif; margin-bottom: 4px; }
+.tile p { color: var(--mute); font-size: 13px; }
+.soonbox { margin-top: 18px; padding: 14px 16px 16px; border-radius: 16px; border: 1px solid rgba(240, 200, 105, .55);
+  background: linear-gradient(160deg, rgba(240, 200, 105, .12), rgba(111, 90, 224, .12)); }
+.soonbox h3 { font: 700 22px "Cormorant Garamond", serif; color: var(--gold); margin-bottom: 10px; }
+.soonbox .tile { border-color: rgba(240, 200, 105, .35); }
 .badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font: 800 10.5px/1.6 Inter, sans-serif; letter-spacing: .04em; vertical-align: 2px; }
 .badge.neu { background: var(--accent); color: #080b1d; } .badge.bald { background: rgba(240, 200, 105, .2); color: var(--gold); border: 1px solid rgba(240, 200, 105, .5); }
 </style>
@@ -84,15 +100,25 @@ async function load() {
     $("main").innerHTML = `<div class="note"><h2>${esc(s.title)}</h2>${esc(s.text)}</div>`;
     $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
     $("ok").addEventListener("click", done);
+    // The window as tall as the text (TEST-10: much empty space under it).
+    requestAnimationFrame(() => {
+      const h = Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 16);
+      call(`/panel/size?h=${h}`);
+    });
   } else if (mode === "features") {
-    $("x").textContent = "←"; $("x").title = t.back;
-    const groups = ["poe2", "aion2", "all"].map((g) => {
-      const fs = s.features.filter((f) => f.game === g);
-      return fs.length ? `<h3>${esc(t[g])}</h3>` + fs.map((f) => `<div class="f"><i>${esc(f.icon)}</i><b>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</b><span>${esc(f.text)}</span></div>`).join("") : "";
-    }).join("");
-    $("main").innerHTML = `<div class="feat"><div class="card" style="text-align:left"><h2>${esc(t.featTitle)}</h2></div>${groups}</div>`;
-    $("foot").innerHTML = `<span class="dots"></span><button class="b" id="back">${esc(t.back)}</button>`;
-    $("back").addEventListener("click", done);
+    document.body.classList.add("features");
+    document.body.style.overflow = "auto";
+    let tab = game === "aion2" ? "aion2" : "poe2";
+    const tile = (f) => `<div class="tile"><div class="ic">${esc(f.icon)}</div><h4>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p></div>`;
+    const show = () => {
+      const mine = s.features.filter((f) => f.game === tab || f.game === "all");
+      const now = mine.filter((f) => f.badge !== "bald"), soon = mine.filter((f) => f.badge === "bald");
+      $("main").innerHTML = `<div class="tabs"><button data-tab="poe2" class="${tab === "poe2" ? "on" : ""}">${esc(t.poe2)}</button><button data-tab="aion2" class="${tab === "aion2" ? "on" : ""}">${esc(t.aion2)}</button></div>` +
+        `<div class="tiles">${now.map(tile).join("")}</div>` +
+        (soon.length ? `<div class="soonbox"><h3>🚀 ${esc(t.soonTitle)}</h3><div class="tiles">${soon.map(tile).join("")}</div></div>` : "");
+      for (const b of document.querySelectorAll("[data-tab]")) b.addEventListener("click", () => { tab = b.dataset.tab; show(); });
+    };
+    show();
   } else {
     let i = 0;
     const cards = s.cards;

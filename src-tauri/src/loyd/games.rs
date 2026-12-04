@@ -145,6 +145,13 @@ pub fn hidden(id: &str) -> bool {
     NOW.lock().hidden.iter().any(|h| h == id)
 }
 
+/// The game shown last (PoE2 until one was): "Was kann die App?" opens on it.
+static LAST_GAME: parking_lot::Mutex<&'static str> = parking_lot::Mutex::new(POE2);
+
+pub fn last_game() -> &'static str {
+    NOW.lock().active.unwrap_or(*LAST_GAME.lock())
+}
+
 /// A setting's value as text ("" when not set).
 fn setting_in(dir: &Path, key: &str) -> String {
     std::fs::read_to_string(dir.join("settings.json"))
@@ -364,6 +371,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                     let show = step(&mut n, &seen);
                     if n.active != before {
                         crate::loyd::diag::line(&format!("games: showing {:?}", n.active));
+                        if let Some(a) = n.active {
+                            *LAST_GAME.lock() = a;
+                        }
                     }
                     (show, shows(&n, AION2))
                 };

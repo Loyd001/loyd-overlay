@@ -101,7 +101,7 @@ document.getElementById("head").addEventListener("mousedown", (e) => {
   if (e.button === 0 && !e.target.closest(".hbtn")) { e.preventDefault(); fetch(`/start/drag?t=${TOKEN}`, { cache: "no-store" }); }
 });
 document.getElementById("close").addEventListener("click", () => fetch(`/start/close?t=${TOKEN}`, { cache: "no-store" }));
-document.getElementById("feat").addEventListener("click", () => { location.href = "/panel?mode=features"; });
+document.getElementById("feat").addEventListener("click", () => { fetch(`/start/features?t=${TOKEN}`, { cache: "no-store" }); last = ""; setTimeout(poll, 400); });
 document.getElementById("updNow").addEventListener("click", () => {
   if (gameRunning && !updArmed) { updArmed = true; last = ""; poll(); return; }
   fetch(`/update/install?t=${TOKEN}`, { cache: "no-store" });

@@ -120,7 +120,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             .unwrap_or_else(|| serde_json::json!({ "lang": lang, "cards": [], "features": [] }));
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.to_string().as_bytes())
         }
-        "/panel/done" | "/panel/close" | "/panel/drag" | "/update/install" => {
+        "/panel/done" | "/panel/close" | "/panel/drag" | "/panel/size" | "/update/install" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -137,6 +137,12 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 "/panel/drag" => {
                     if let Some(open) = crate::loyd::guide::PANEL.get() {
                         open(Some("drag"));
+                    }
+                }
+                // The note's window as tall as its text.
+                "/panel/size" => {
+                    if let (Some(open), Some(h)) = (crate::loyd::guide::PANEL.get(), param("h").and_then(|h| h.parse::<u32>().ok())) {
+                        open(Some(&format!("size:{h}")));
                     }
                 }
                 _ => crate::loyd::update::install_now(),
@@ -174,12 +180,15 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
+            // Window moves are done after the state is let go: the window code
+            // takes it too (TEST-10: × on the item window locked the app).
+            let mut ops: Vec<super::WindowOp> = Vec::new();
             let mut s = state.lock();
             match path {
                 // Where its clickable places are: "x,y,w,h;…" in window pixels.
@@ -215,27 +224,30 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                         "/poe2/item/drag" => super::WindowOp::ItemDrag,
                         _ => super::WindowOp::ItemHeight(param("h").and_then(|h| h.parse().ok()).unwrap_or(200.0)),
                     };
-                    if let Some(f) = s.window_op.as_ref() {
-                        f(op);
+                    if op == super::WindowOp::ItemClose {
+                        s.item = None;
                     }
+                    ops.push(op);
                 }
-                "/poe2/drag" => {
-                    if let Some(op) = s.window_op.as_ref() {
-                        op(super::WindowOp::Drag);
-                    }
-                }
+                // The card's height, as its content needs (CSS px).
+                "/poe2/size" => ops.push(super::WindowOp::CardHeight(param("h").and_then(|h| h.parse().ok()).unwrap_or(520.0))),
+                "/poe2/drag" => ops.push(super::WindowOp::Drag),
                 "/poe2/scale" => {
                     let d: f64 = param("d").and_then(|d| d.parse().ok()).unwrap_or(0.0);
                     s.scale = ((s.scale + d * 0.1) * 10.0).round() / 10.0;
                     s.scale = s.scale.clamp(0.7, 1.6);
                     let _ = crate::atomic_file::write(&s.dir_path().join("poe2-scale.json"), s.scale.to_string().as_bytes());
-                    if let Some(op) = s.window_op.as_ref() {
-                        op(super::WindowOp::Scale(s.scale));
-                    }
+                    ops.push(super::WindowOp::Scale(s.scale));
                 }
                 _ => {}
             }
+            let f = s.window_op.clone();
             drop(s);
+            if let Some(f) = f {
+                for op in ops {
+                    f(op);
+                }
+            }
             give_focus(state, path);
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
@@ -259,6 +271,15 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
             crate::loyd::games::start_page_op(&path["/start/".len()..]);
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
+        "/start/features" => {
+            // "Was kann die App?": its own window. With the page's token.
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            if !query.split('&').any(|kv| kv == format!("t={}", token())) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            crate::loyd::guide::open_features(crate::loyd::games::last_game());
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/start/open" => {
@@ -329,12 +350,47 @@ mod tests {
         assert!(st.contains("\"deaths\":3"), "{st}");
         assert!(get(port, "/elsewhere").starts_with("HTTP/1.1 404"));
     }
+
+    /// TEST-10: × on the item window locked the whole app (the window code
+    /// waited for the state the server still held). Window moves now run
+    /// with the state free: item shown → × → item again → card moved.
+    #[test]
+    fn window_moves_never_wait_for_the_state() {
+        let state = Arc::new(Mutex::new(super::super::Poe2::for_test()));
+        let seen: Arc<Mutex<Vec<(super::super::WindowOp, bool)>>> = Arc::default();
+        {
+            let (st, seen) = (state.clone(), seen.clone());
+            state.lock().window_op = Some(Arc::new(move |op| {
+                // As the real window code does: it takes the state.
+                let free = st.try_lock_for(Duration::from_millis(500)).is_some();
+                seen.lock().push((op, free));
+            }));
+        }
+        let port = start(state.clone()).expect("a free port");
+        let t = token();
+        let boots = "Item Class: Boots\nRarity: Rare\nDread Trail\nLaced Boots\n--------\nItem Level: 27\n--------\n+28 to maximum Life\n";
+        assert!(state.lock().note_clipboard(boots));
+        assert!(get(port, &format!("/poe2/item/close?t={t}")).starts_with("HTTP/1.1 200"));
+        assert!(state.lock().item.is_none(), "× hides the item");
+        assert!(state.lock().note_clipboard(boots), "the next item still comes");
+        assert!(get(port, "/poe2/item/state").contains("Dread Trail"));
+        assert!(get(port, &format!("/poe2/drag?t={t}")).starts_with("HTTP/1.1 200"), "the card still moves");
+        assert!(get(port, &format!("/poe2/size?h=640&t={t}")).starts_with("HTTP/1.1 200"));
+        let seen = seen.lock();
+        assert!(seen.iter().any(|(op, _)| *op == super::super::WindowOp::ItemClose));
+        assert!(seen.iter().any(|(op, _)| *op == super::super::WindowOp::Drag));
+        assert!(seen.iter().any(|(op, _)| *op == super::super::WindowOp::CardHeight(640.0)));
+        assert!(seen.iter().all(|(_, free)| *free), "every window move with the state free: {seen:?}");
+    }
 }
 
 /// The keyboard after a click: the search box, else the game (`focus_after`).
 fn give_focus(state: &Mutex<super::Poe2>, path: &str) {
-    let s = state.lock();
-    if let (Some(op), Some(to)) = (s.window_op.as_ref(), super::focus_after(path, s.glossary_open)) {
+    let (f, to) = {
+        let s = state.lock();
+        (s.window_op.clone(), super::focus_after(path, s.glossary_open))
+    };
+    if let (Some(op), Some(to)) = (f, to) {
         op(to);
     }
 }

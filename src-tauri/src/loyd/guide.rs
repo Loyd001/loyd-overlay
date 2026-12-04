@@ -230,6 +230,15 @@ pub fn with<T>(f: impl FnOnce(&mut Guide) -> T) -> Option<T> {
 /// of the tests).
 pub static PANEL: OnceLock<Box<dyn Fn(Option<&str>) + Send + Sync>> = OnceLock::new();
 
+/// Opens "Was kann die App?" in its own large window, on a game's tab.
+pub static FEATURES_WINDOW: OnceLock<Box<dyn Fn(&str) + Send + Sync>> = OnceLock::new();
+
+pub fn open_features(game: &str) {
+    if let Some(open) = FEATURES_WINDOW.get() {
+        open(game);
+    }
+}
+
 static NOTE: Mutex<Option<(String, String)>> = Mutex::new(None);
 
 /// The note showing, for the panel.

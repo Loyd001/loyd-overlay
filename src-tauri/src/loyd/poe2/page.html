@@ -358,6 +358,27 @@ function draw() {
   $("bSplit").textContent = t.split; $("bReset").textContent = t.reset;
   $("bReset").classList.toggle("armed", !!s.resetArmed);
   reportHits();
+  reportSize();
+}
+
+// The window as tall as the card (TEST-10: clock and buttons were cut off
+// under the boss box). Taller than the screen: the middle (area, steps,
+// boss box) scrolls, the clock and the buttons stay.
+let lastSize = 0;
+function reportSize() {
+  if (!overlay) return;
+  const card = document.querySelector(".card"), mid = $("areaName").closest("section");
+  mid.style.maxHeight = ""; mid.style.overflowY = "";
+  let h = Math.ceil(card.getBoundingClientRect().bottom + 10);
+  const max = Math.floor(screen.availHeight * 0.9), zoom = (s && s.scale) || 1;
+  const scrolls = h > max;
+  if (scrolls) {
+    mid.style.maxHeight = Math.max(80, (mid.getBoundingClientRect().height - (h - max)) / zoom) + "px";
+    mid.style.overflowY = "auto";
+    h = max;
+  }
+  mid.classList.toggle("hit", scrolls);
+  if (Math.abs(h - lastSize) > 2) { lastSize = h; call(`/poe2/size?h=${h}`); }
 }
 
 // Where the clickable places are, so only there clicks stay with the
