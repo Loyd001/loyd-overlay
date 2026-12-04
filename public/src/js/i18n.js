@@ -296,8 +296,22 @@ const createI18n = ({
     // Settings has no combat names. Do not put the megabyte-sized game
     // dictionaries (or missing dungeon-locale fallbacks) on its startup path.
     const uiOnly = window.A2_VIEW === "settings";
+    // loyd-overlay: loyd.gg's own texts (src/data/i18n/loyd) over A2Tools'
+    // ones, key by key, so the A2Tools files stay as they are.
+    const mergeDeep = (base, over) => {
+      const out = { ...(base || {}) };
+      for (const [key, value] of Object.entries(over || {})) {
+        out[key] = value && typeof value === "object" && !Array.isArray(value)
+          ? mergeDeep(out[key], value) : value;
+      }
+      return out;
+    };
+    const uiWithLoyd = async () => {
+      const [ui, loyd] = await Promise.all([localized("ui"), loadJson(`./i18n/loyd/${next}.json`)]);
+      return mergeDeep(ui, loyd);
+    };
     const promise = Promise.all([
-      localized("ui"),
+      uiWithLoyd(),
       uiOnly ? {} : localized("skills"),
       uiOnly ? {} : localized("npcs"),
       uiOnly ? {} : localized("dungeons"),

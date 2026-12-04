@@ -3534,7 +3534,8 @@ class DpsApp {
     if (this.runAsAdminCheckbox && /Windows/i.test(navigator.userAgent || "")) {
       const box = this.runAsAdminCheckbox;
       box.closest(".runAsAdminRow")?.removeAttribute("hidden");
-      box.checked = this.safeGetSetting("dpsMeter.runAsAdmin") === "true";
+      // loyd-overlay: on unless turned off (platform/win32/admin.rs wants_admin).
+      box.checked = this.safeGetSetting("dpsMeter.runAsAdmin") !== "false";
       box.addEventListener("change", async () => {
         const on = box.checked;
         box.disabled = true;
@@ -4109,11 +4110,12 @@ class DpsApp {
     });
 
     this.discordButton?.addEventListener("click", () => {
-      window.javaBridge?.openBrowser?.("https://discord.gg/Aion2Global");
+      window.javaBridge?.openBrowser?.("https://discord.gg/loyd"); // loyd-overlay
     });
 
     this.supportButton?.addEventListener("click", () => {
-      this.openSupportModal();
+      // loyd-overlay: support loyd.gg on Twitch; A2Tools is credited below.
+      window.javaBridge?.openBrowser?.("https://www.twitch.tv/loyd");
     });
     this.supportModalClose?.addEventListener("click", () => this.closeSupportModal());
     this.initBackup();
@@ -4167,9 +4169,9 @@ class DpsApp {
     });
 
     this.settingsVersionLink?.addEventListener("click", () => {
-      const releases = "https://github.com/taengu/A2Tools-DPS-Meter/releases";
-      const version = /^v\d+\.\d+\.\d+$/.exec(this.settingsVersionValue?.textContent?.trim() || "")?.[0];
-      window.javaBridge?.openBrowser?.(version ? `${releases}/tag/${version}` : releases);
+      // loyd-overlay: the version opens About (origin and licence), not
+      // A2Tools' release page.
+      document.querySelector('.settingsNavItem[data-section="about"]')?.click();
     });
 
     // Quit is wired in startApp, before anything that can be slow.
@@ -7935,7 +7937,10 @@ class DpsApp {
 
   refreshBossLabel() {
     if (!this.elBossName) return;
-    if (this.lastTargetName || this.lastTargetId) {
+    // loyd-overlay: the Train and "Identifying you..." labels name no target,
+    // so a language change redraws them too (TEST-2: stayed German in French).
+    const labelNamesNoTarget = this.lastTargetMode === "trainTargets" || !this.isLocalUserIdentified();
+    if ((this.lastTargetName || this.lastTargetId) && !labelNamesNoTarget) {
       return;
     }
     this.elBossName.textContent = this.getTargetLabel({

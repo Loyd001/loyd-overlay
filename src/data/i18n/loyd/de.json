@@ -1,0 +1,25 @@
+{
+  "header": {
+    "title": "loyd.gg Overlay"
+  },
+  "settings": {
+    "runAsAdminTitle": "loyd.gg Overlay – Als Administrator ausführen",
+    "connection": "Netzwerk"
+  },
+  "support": {
+    "button": "Unterstützen"
+  },
+  "npcapPrompt": {
+    "ask": "loyd.gg Overlay braucht Npcap, um den Netzwerkverkehr des Spiels zu lesen, und Npcap fehlt oder funktioniert nicht.\n\nJetzt installieren? Das Meter lädt den Npcap-Installer von npcap.com herunter und öffnet ihn. Sobald Npcap installiert ist, beginnt das Meter von selbst mit der Aufzeichnung.\n\nWähle Nein, um es selbst von https://npcap.com/#download zu installieren."
+  },
+  "loyd": {
+    "site": "loyd.gg",
+    "credits": "loyd.gg Overlay basiert auf A2Tools DPS Meter von taengu und Mitwirkenden (GPL-3.0). Danke!",
+    "creditsLink": "A2Tools auf GitHub",
+    "license": "Lizenz: GPL-3.0",
+    "about": "Über",
+    "aboutText": "loyd.gg Overlay: DPS-Meter und Werkzeuge für AION 2 von loyd.gg.",
+    "notAffiliated": "Nicht von NCSOFT oder A2Tools herausgegeben oder unterstützt.",
+    "licenseLink": "GPL-3.0 lesen"
+  }
+}

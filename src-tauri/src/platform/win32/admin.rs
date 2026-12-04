@@ -75,11 +75,15 @@ pub fn wait_for_exit(pid: u32, timeout: std::time::Duration) {
 /// Whether the player chose to run the meter as administrator
 /// (`dpsMeter.runAsAdmin`, for the game's frame rate), read from the settings
 /// file before anything starts.
+///
+/// loyd-overlay: on unless the player turned it off ("false"), so the meter
+/// starts as administrator from the Start menu and from the installer's
+/// "Launch" box too (one UAC prompt), as it was tested (TEST-1, TEST-2).
 pub fn wants_admin(identifier: &str) -> bool {
-    let Some(dir) = std::env::var_os("APPDATA") else { return false };
+    let Some(dir) = std::env::var_os("APPDATA") else { return true };
     let path = std::path::Path::new(&dir).join(identifier).join("settings.json");
     std::fs::read_to_string(path)
         .ok()
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .is_some_and(|v| v.get("dpsMeter.runAsAdmin").and_then(|x| x.as_str()) == Some("true"))
+        .is_none_or(|v| v.get("dpsMeter.runAsAdmin").and_then(|x| x.as_str()) != Some("false"))
 }

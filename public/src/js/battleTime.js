@@ -36,6 +36,14 @@ const createBattleTimeUI = ({
     return `${Math.floor(sec / 60)}:${ss}`;
   };
 
+  // loyd-overlay: the fight's own time, as the backend counts it.
+  // Never past a Train time limit (`capMs` of the last update).
+  let lastCapMs = 0;
+  const showBattleTime = (ms) => {
+    const formatted = formatMMSS(lastCapMs > 0 ? Math.min(ms, lastCapMs) : ms);
+    if (tickEl && tickEl.textContent !== formatted) tickEl.textContent = formatted;
+  };
+
   const setState = (state) => {
     const next = state || "";
     if (currentState === next) return;
@@ -86,6 +94,7 @@ const createBattleTimeUI = ({
   // more, and stops there.
   const update = (now, battleTimeMs, { capMs = 0 } = {}) => {
     lastSeenAt = now;
+    lastCapMs = Number(capMs) > 0 ? Number(capMs) : 0; // loyd-overlay
 
     const bt = Number(battleTimeMs);
     if (!Number.isFinite(bt)) return;
@@ -118,6 +127,9 @@ const createBattleTimeUI = ({
 
     const frozenMs = Math.max(0, now - lastChangedAt);
 
+    // loyd-overlay: once the hits stop, the timer shows the fight's real
+    // time again, not the time it ticked on for (TEST-2: 1:04 against 1:01).
+    if (frozenMs >= graceArmMs) showBattleTime(bt);
     if (frozenMs >= idleMs) setState("state-idle");
     else if (frozenMs >= graceMs) setState("state-ended");
     else if (frozenMs >= graceArmMs) setState("state-grace");
@@ -137,6 +149,7 @@ const createBattleTimeUI = ({
     if (lastBattleTimeMs === null) return;
 
     const frozenMs = Math.max(0, now - lastChangedAt);
+    if (frozenMs >= graceArmMs) showBattleTime(lastBattleTimeMs); // loyd-overlay
     if (frozenMs >= idleMs) setState("state-idle");
     else if (frozenMs >= graceMs) setState("state-ended");
     else if (frozenMs >= graceArmMs) setState("state-grace");

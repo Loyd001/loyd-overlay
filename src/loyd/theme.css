@@ -1,5 +1,5 @@
 /*
- * loyd.gg Overlay — theme "loyd" (loyd.gg colours on the A2Tools meter).
+ * loyd.gg Overlay — theme "loyd" (loyd.gg's look on the A2Tools meter).
  *
  * Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu
  * (https://github.com/taengu/A2Tools-DPS-Meter).
@@ -11,20 +11,47 @@
  * version. See LICENSE.
  *
  * Loaded after src/styles.css (index.html; here in src/ because public/ is
- * git-ignored as generated). Only sets the theme's variables, so
- * upstream changes to the meter's layout need no change here.
+ * git-ignored as generated). Only adds to the meter's own rules, so upstream
+ * layout changes need no change here.
  *
- * loyd.gg palette (loyd.gg/css, 2026-12-04):
+ * loyd.gg (loyd.gg/css, 2026-12-04):
  *   bg #080b1d  deep #05060f  card2 #1a1f4a  ink #eef1ff  mute #8d96c4
- *   accent #5ee7ff  cyan #a8f4ff  crimson #ff3d6e  violet #6f5ae0  award #f0c869
+ *   accent #5ee7ff  cyan #a8f4ff  crimson #ff3d6e  violet #6f5ae0  gold #f0c869
+ *   wordmark: "loyd" ink + ".gg" accent, Cormorant Garamond 700
+ *   page: navy with a violet glow top right and a blue one at the left
  */
 
+/* Cormorant Garamond (SIL OFL 1.1, fonts/LICENSE-CormorantGaramond.txt) */
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("./fonts/CormorantGaramond-var-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("./fonts/CormorantGaramond-var-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root[data-theme="loyd"] {
-  /* Bars: other players violet, you in the loyd.gg accent. */
+  /* The panel itself: loyd.gg navy instead of A2Tools' grey-blue. */
+  --hud-bg: 8, 11, 29;
+  --hud-hairline: rgba(150, 170, 255, 0.12);
+  --hud-row-bg: rgba(150, 170, 255, 0.05);
+  --hud-sub: rgba(141, 150, 196, 0.95);
+  --hud-faint: rgba(141, 150, 196, 0.7);
+
+  /* Bars: everyone violet, you in loyd.gg gold (the Gear-Check button). */
   --row-fill: #6f5ae0;
-  --isUser-fill: #5ee7ff;
-  --dmg-fill-bg: rgba(94, 231, 255, 0.8);
-  --meter-fill-opacity: 0.82;
+  --isUser-fill: #f0c869;
+  --dmg-fill-bg: rgba(240, 200, 105, 0.8);
+  --meter-fill-opacity: 0.85;
 
   --warning-fill: #f0c869;
   --error-fill: #ff3d6e;
@@ -33,10 +60,10 @@
   --text-color: #eef1ff;
   --dps: #eef1ff;
   --dps-text: #eef1ff;
-  --title: rgba(238, 241, 255, 0.98);
+  --title: #eef1ff;
 
   /* Glass panels as on loyd.gg */
-  --panel-bg: rgba(8, 11, 29, 0.9);
+  --panel-bg: rgba(8, 11, 29, 0.92);
   --panel-field-bg: rgba(16, 20, 52, 0.62);
   --panel-border: rgba(150, 170, 255, 0.28);
 
@@ -48,11 +75,11 @@
 
   /* Metric colours, kept apart from one another */
   --metric-dps: #5ee7ff;
-  --metric-totalDamage: #a8f4ff;
+  --metric-totalDamage: #f0c869;
   --metric-damageReceived: #ff3d6e;
   --metric-hps: #7ee2a8;
   --metric-totalHeal: #c3f27a;
-  --metric-stagger: #f0c869;
+  --metric-stagger: #a8f4ff;
 
   --text-shadow:
           0 0 1px rgba(0, 0, 0, 0.95),
@@ -62,7 +89,7 @@
   --dps-shadow:
           0 0 1px rgba(0, 0, 0, 0.95),
           0 1px 2px rgba(0, 0, 0, 0.85),
-          0 0 10px rgba(94, 231, 255, 0.28);
+          0 0 10px rgba(94, 231, 255, 0.25);
 
   --player-name-shadow:
           -1px  0   0 rgba(5, 6, 15, 0.95),
@@ -75,4 +102,92 @@
           1px  1px 0 rgba(5, 6, 15, 0.8),
           0    0  2px rgba(0, 0, 0, 0.75),
           0    0  10px rgba(111, 90, 224, 0.35);
+}
+
+/* The meter: loyd.gg's page in small — navy, a violet glow top right, a blue
+   one bottom left, a violet hairline. Same two base layers as styles.css
+   (title bar and body at their own opacity), the glows over them. */
+:root[data-theme="loyd"] .meter {
+  background:
+    radial-gradient(260px 120px at 92% -30%, rgba(111, 90, 224, calc(var(--window-opacity) * 0.9)), transparent 70%),
+    radial-gradient(240px 140px at -10% 115%, rgba(40, 70, 150, calc(var(--window-opacity) * 0.7)), transparent 70%),
+    linear-gradient(rgba(var(--hud-bg), var(--title-opacity, var(--window-opacity))),
+                    rgba(var(--hud-bg), var(--title-opacity, var(--window-opacity))))
+      top / 100% var(--title-h, 31px) no-repeat,
+    linear-gradient(rgba(var(--hud-bg), var(--window-opacity)), rgba(var(--hud-bg), var(--window-opacity)))
+      bottom / 100% calc(100% - var(--title-h, 31px)) no-repeat;
+  border: 1px solid rgba(150, 170, 255, min(0.32, calc(var(--window-opacity) * 0.45)));
+}
+
+/* Header: the loyd.gg avatar and the title in the wordmark's face. */
+:root[data-theme="loyd"] .header .bossNames {
+  align-items: center;
+}
+:root[data-theme="loyd"] .header .bossNames::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: url("./logo.png") center / cover no-repeat;
+  box-shadow: 0 0 0 1px rgba(94, 231, 255, 0.55), 0 0 8px rgba(111, 90, 224, 0.7);
+}
+:root[data-theme="loyd"] .header .bossNames .bossName:not(:lang(ko)):not(:lang(zh-Hans)):not(:lang(zh-Hant)) {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-variation-settings: normal;
+  font-weight: 700;
+  font-size: calc(var(--boss-name-size, 15px) + 3px);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: #eef1ff;
+}
+
+/* Settings window in loyd.gg navy (when "Settings colours" is the meter's). */
+html.settingsWindow[data-theme="loyd"]:not([data-settings-theme]),
+html.settingsWindow[data-theme="loyd"][data-settings-theme="meter"] {
+  --settings-bg: #080b1d;
+  --settings-nav-bg: #0d1130;
+  --settings-accent: #5ee7ff;
+}
+:root[data-theme="loyd"] .settingsPanel .settingsTitle {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-variation-settings: normal;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* Footer links: loyd.gg's gold (support) and violet (site) pills. */
+:root[data-theme="loyd"] .settingsPanel .supportButton {
+  background: linear-gradient(90deg, #f0c869, #e0a83a);
+  color: #1a1206;
+}
+.settingsPanel .loydSiteButton {
+  height: 28px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: #fff;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  background: linear-gradient(90deg, #6f5ae0, #5546c4);
+  transition: filter 120ms ease;
+}
+.settingsPanel .loydSiteButton:hover { filter: brightness(1.12); }
+
+/* A2Tools' own services in this build: Plugins (F13), What's new (A2Tools'
+   releases) and Feedback (goes to the A2Tools developer) are left out. */
+.settingsNavItem[data-section="plugins"],
+.settingsNavItem[data-section="changelog"],
+.settingsNavItem[data-section="feedback"],
+#settingsSection-plugins,
+#settingsSection-changelog,
+#settingsSection-feedback,
+.header .dockBtn {
+  display: none !important;
 }

@@ -3,7 +3,10 @@
   // Our own copy of the game's icons (a2tools.app/icons/game/<name>.png, a
   // WebP): tried first, the game's CDN after it.
   const A2_ICONS = "https://a2tools.app/icons/game";
-  const ownCopy = (url) => {
+  // loyd-overlay: the game's CDN only; nothing is fetched from a2tools.app.
+  const ownCopy = () => null;
+  // eslint-disable-next-line no-unused-vars
+  const a2ToolsCopy = (url) => {
     const name = String(url).startsWith(BASE_URL + "/") ? String(url).slice(BASE_URL.length + 1) : "";
     return name && !name.includes("/") ? `${A2_ICONS}/${name}` : null;
   };

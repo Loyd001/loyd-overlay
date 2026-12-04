@@ -497,6 +497,8 @@
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-advanced" aria-controls="settingsSection-advanced" aria-selected="false" tabindex="-1" data-section="advanced"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span data-i18n="settings.advanced">Advanced</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-feedback" aria-controls="settingsSection-feedback" aria-selected="false" tabindex="-1" data-section="feedback"><i data-lucide="message-square-text" aria-hidden="true"></i><span data-i18n="feedback.title">Feedback</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-changelog" aria-controls="settingsSection-changelog" aria-selected="false" tabindex="-1" data-section="changelog"><i data-lucide="sparkles" aria-hidden="true"></i><span data-i18n="changelog.title">What's new</span></button>
+                <!-- loyd-overlay: About, with the A2Tools credit (GPL-3.0) -->
+                <button class="settingsNavItem" type="button" role="tab" id="settingsTab-about" aria-controls="settingsSection-about" aria-selected="false" tabindex="-1" data-section="about"><i data-lucide="info" aria-hidden="true"></i><span data-i18n="loyd.about">About</span></button>
               </div>
               <div class="settingsVersionRow">
                 <button class="settingsFooterValue settingsVersionLink" type="button" data-i18n-aria-label="settings.version" aria-label="Version"><span class="settingsVersionValue">-</span></button>
@@ -1352,6 +1354,16 @@
                 <div class="changelogList"></div>
                 <button class="linkButton changelogAllLink" type="button" data-i18n="changelog.allReleases">All releases on GitHub</button>
               </section>
+              <!-- loyd-overlay: About -->
+              <section class="settingsSection" id="settingsSection-about" role="tabpanel" aria-labelledby="settingsTab-about" data-section="about" hidden>
+                <h2 class="settingsSectionTitle" data-i18n="loyd.about">About</h2>
+                <p class="settingsHint" data-i18n="loyd.aboutText">loyd.gg Overlay: the damage meter and tools for AION 2 from loyd.gg.</p>
+                <p class="settingsHint" data-i18n="loyd.credits">loyd.gg Overlay is based on A2Tools DPS Meter by taengu and contributors (GPL-3.0). Thank you!</p>
+                <p class="settingsHint" data-i18n="loyd.license">License: GPL-3.0</p>
+                <p class="settingsHint" data-i18n="loyd.notAffiliated">Not affiliated with NCSOFT or A2Tools.</p>
+                <button class="linkButton" type="button" data-loyd-url="https://github.com/taengu/A2Tools-DPS-Meter" data-i18n="loyd.creditsLink">A2Tools on GitHub</button>
+                <button class="linkButton" type="button" data-loyd-url="https://www.gnu.org/licenses/gpl-3.0.html" data-i18n="loyd.licenseLink">GPL-3.0</button>
+              </section>
               <section class="settingsSection" id="settingsSection-advanced" role="tabpanel" aria-labelledby="settingsTab-advanced" data-section="advanced" hidden>
                 <h2 class="settingsSectionTitle" data-i18n="settings.advanced">Advanced</h2>
                 <div class="settingsGroupBody">
@@ -1542,11 +1554,12 @@
                   </span>
                   <span data-i18n="settings.discord">Discord</span>
                 </button>
+                <!-- loyd-overlay: loyd.gg in place of the A2Tools.app button -->
                 <button
                   type="button"
-                  class="a2toolsButton"
-                  onclick="window.javaBridge?.openBrowser?.('https://A2Tools.app')">
-                  A2Tools.app
+                  class="loydSiteButton"
+                  data-loyd-url="https://loyd.gg">
+                  loyd.gg
                 </button>
                 <button class="supportButton" type="button">
                   <span class="supportIcon" aria-hidden="true">
@@ -1946,6 +1959,8 @@
 
     <script src="/src/js/i18n.js"></script>
     <script src="/src/js/core.js?v=2076a"></script>
+    <!-- loyd-overlay: the loyd.gg and About links -->
+    <script src="/src/js/loydLinks.js"></script>
     <script src="/src/js/pluginIcons.js"></script>
     <script src="/src/js/pluginSettings.js"></script>
     <script src="/src/js/damageNumbersOptions.js"></script>

@@ -2604,7 +2604,19 @@ impl DataStorage {
             }
         }
         self.capture_own_hit(&inner, &pdp, resolved);
-        if inner.training_dummy_ids.contains(&target_id) {
+        // loyd-overlay: also a target whose spawn the meter missed (started
+        // next to a dummy): no NPC code, no boss, no player, and only for an
+        // actor that has hit it directly, so damage that is ticks alone (a
+        // spirit's) still counts. Without this a dummy fight's DoT ticks after
+        // the last hit lengthened it (TEST-2, 2026-12-04: 290.5k against the
+        // game's 304.2k).
+        let spawn_missed = !inner.mob_storage.contains_key(&target_id)
+            && !inner.boss_entity_ids.contains(&target_id)
+            && !inner.known_player_ids.contains(&target_id)
+            && inner.target_combat.get(&target_id)
+                .and_then(|t| t.actors.get(&actor_id))
+                .is_some_and(|a| a.skills.keys().any(|&(_, dot)| !dot));
+        if inner.training_dummy_ids.contains(&target_id) || spawn_missed {
             let key = (target_id, actor_id);
             if pdp.is_dot() {
                 inner.held_dot_ticks.entry(key).or_default().push(pdp);
@@ -5389,6 +5401,22 @@ mod tests {
         assert_eq!(totals(&s, 500), (250, 2_000), "time ends at the last direct hit");
     }
 
+    /// loyd-overlay: a target whose spawn the meter missed (started next to a
+    /// dummy) is held to the dummy rule; one whose spawn it saw keeps every tick.
+    #[test]
+    fn dot_after_the_last_direct_hit_on_a_target_whose_spawn_was_missed() {
+        let s = DataStorage::new();
+        s.append_damage(hit(1454, 600, 1_000, 100, false));
+        s.append_damage(hit(1454, 600, 3_000, 100, false));
+        s.append_damage(hit(1454, 600, 4_000, 50, true));
+        assert_eq!(totals(&s, 600), (200, 2_000), "unknown target: the tick waits, time ends at the last hit");
+
+        s.append_mob(700, 2_100_001);
+        s.append_damage(hit(1454, 700, 1_000, 100, false));
+        s.append_damage(hit(1454, 700, 3_000, 50, true));
+        assert_eq!(totals(&s, 700), (150, 2_000), "a mob whose spawn was seen keeps every tick");
+    }
+
     /// With a Train time limit, a dummy fight is the player's own: from their
     /// first direct hit, for the limit. Other players' hits never count,
     /// nothing on a dummy counts after it, a boss still does, and only the
@@ -5549,6 +5577,9 @@ mod tests {
     #[test]
     fn on_anything_else_every_dot_tick_counts() {
         let s = DataStorage::new();
+        // loyd-overlay: a mob whose spawn was seen (one whose spawn was missed
+        // gets the dummy rule, see the test below `..._does_not_count`).
+        s.append_mob(600, 2_100_001);
         s.append_damage(hit(1454, 600, 1_000, 100, false));
         s.append_damage(hit(1454, 600, 2_000, 50, true));
         assert_eq!(totals(&s, 600), (150, 1_000));

@@ -69,7 +69,10 @@
     "windows": {
       "allowDowngrades": true,
       "wix": {
-        "template": "wix/main.wxs"
+        "template": "wix/main.wxs",
+        "language": { "de-DE": { "localePath": "../src/loyd/installer/de-DE.wxl" } },
+        "bannerPath": "../src/loyd/installer/banner.bmp",
+        "dialogImagePath": "../src/loyd/installer/dialog.bmp"
       },
       "webviewInstallMode": {
         "type": "skip"

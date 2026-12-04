@@ -7,35 +7,51 @@ wo die Sprache Kommentare erlaubt.
 
 Basis: A2Tools v2.1.11 (Commit `ba999b4`).
 
-Regel: Diese Liste kurz halten. Parser (`src-tauri/src/capture/`, `combat/`, `entity/`) wird nie
-geändert; Fehler dort gehen als Pull Request an upstream.
+Regel: Diese Liste kurz halten. Den Parser (`src-tauri/src/capture/`, `combat/`, `entity/`)
+nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten** für upstream.
 
 ## Eigene Dateien (neu, nicht aus A2Tools)
 
 | Datei | Inhalt |
 |---|---|
-| `src/loyd/theme.css` | Theme „loyd“ mit den loyd.gg-Farben |
+| `src/loyd/theme.css` | Theme „loyd“: Navy, violetter Schimmer, eigene Zeile gold, Wortmarke + Avatar im Kopf, Einstellungsfenster in Navy, A2Tools-Bereiche ausgeblendet (Plugins, Neuigkeiten, Feedback, Plugin-Dock-Knopf) |
+| `src/loyd/fonts/` | Cormorant Garamond (SIL OFL 1.1, `LICENSE-CormorantGaramond.txt`), von loyd.gg |
+| `src/loyd/logo.png` | loyd.gg-Avatar (192 px) für den Meter-Kopf |
+| `src/loyd/icon-source.png` | Vorlage der App-Symbole (rund, 1024 px, aus loyd.gg `icon-512.png`) |
+| `src/loyd/installer/banner.bmp`, `dialog.bmp` | Installer-Bilder im loyd.gg-Look |
+| `src/loyd/installer/de-DE.wxl` | Deutsche Installer-Texte („loyd.gg Overlay starten“ u. a.) |
+| `public/src/js/loydLinks.js` | Verbindet Knöpfe mit `data-loyd-url` (loyd.gg, Über) ohne Inline-`onclick`, das die CSP der App blockiert |
+| `src/loyd/build-msi.mjs` | `npm run build:loyd`: Offline-Build + MSI-Name `loyd-overlay_<version>_x64.msi` |
+| `src/data/i18n/loyd/{de,en,fr}.json` | Eigene Texte und Überschreibungen einzelner A2Tools-Texte (Titel, Admin-Dialog, Npcap, Unterstützen, „Netzwerk“, frz. „Compteur“, Über) |
 | `PATCHES.md` | diese Liste |
 
 ## Geänderte A2Tools-Dateien
 
 | Datei | Datum | Änderung | Grund |
 |---|---|---|---|
-| `src-tauri/tauri.conf.json` | 2026-12-04 | `productName` „loyd.gg Overlay“, `mainBinaryName` `loyd-overlay`, `identifier` `gg.loyd.overlay`, Fenstertitel, `bundle.publisher` „loyd.gg“ | Eigener Name, eigene App-ID (läuft neben A2Tools, eigenes Einstellungs- und WebView2-Profil, eigener MSI-Upgrade-Code) |
-| `src-tauri/src/app.rs` | 2026-12-04 | `IDENTIFIER` = `gg.loyd.overlay`; Titel der Fenster Details, Settings, Fight, Battle History | muss zur App-ID passen; Produktname |
-| `src-tauri/src/tray.rs` | 2026-12-04 | Tooltip im Infobereich | Produktname |
-| `src-tauri/src/npcap_setup.rs` | 2026-12-04 | Titel des Npcap-Dialogs | Produktname |
+| `src-tauri/tauri.conf.json` | 2026-12-04 | `productName` „loyd.gg Overlay“, `mainBinaryName` `loyd-overlay`, `identifier` `gg.loyd.overlay`, Fenstertitel, `bundle.publisher` „loyd.gg“; WiX `language` de-DE mit `localePath`, `bannerPath`, `dialogImagePath` | Eigener Name und App-ID; Installer deutsch im loyd.gg-Look |
+| `src-tauri/icons/*` (ohne android/ios) | 2026-12-04 | Neu erzeugt aus `src/loyd/icon-source.png` (`npx tauri icon`) | loyd.gg-Symbol statt A2Tools |
+| `src-tauri/wix/main.wxs` | 2026-12-04 | Npcap-Seite deutsch, ohne „Npcap installieren“-Haken (`A2T_INSTALL_NPCAP` = 0) | Offline-Build lädt Npcap nicht herunter |
+| `src-tauri/src/app.rs` | 2026-12-04 | `IDENTIFIER` = `gg.loyd.overlay`; Fenstertitel | App-ID; Produktname |
+| `src-tauri/src/tray.rs` | 2026-12-04 | Tooltip | Produktname |
+| `src-tauri/src/npcap_setup.rs` | 2026-12-04 | Dialogtitel | Produktname |
 | `src-tauri/src/platform/win32/screen.rs` | 2026-12-04 | Screenshot-Ordner `Bilder\loyd.gg Overlay` | Produktname |
-| `index.html` | 2026-12-04 | `<title>`; lädt `src/loyd/theme.css` nach `src/styles.css` | Produktname; Theme |
+| `src-tauri/src/platform/win32/admin.rs` | 2026-12-04 | `wants_admin`: an, solange nicht ausdrücklich „false“ | Start als Admin aus Startmenü und Installer (TEST-2b, Punkt 11) |
+| `src-tauri/src/combat/data_storage.rs` | 2026-12-04 | Puppen-Regel (DoT-Ticks nach dem letzten direkten Treffer zählen nicht, Kampfzeit endet dort) auch für Ziele, deren Erscheinen der Meter verpasst hat (kein NPC-Code, kein Boss, kein Spieler) und nur für Spieler, die das Ziel schon direkt getroffen haben (reine DoT-Schäden zählen weiter); 1 neuer Test, 1 Test angepasst | TEST-2: 290,5k statt 304,2k DPS, weil die Puppe ohne Spawn nicht erkannt wurde. **PR-Kandidat** |
+| `src-tauri/src/combat/dps_calculator.rs` | 2026-12-04 | Test `hover_omits_timelines…`: Ziele als gesehene Gegner registriert | folgt aus der Regel oben |
+| `index.html` | 2026-12-04 | `<title>`; lädt `src/loyd/theme.css` und `loydLinks.js`; Knopf „loyd.gg“ statt „A2Tools.app“; Bereich „Über“ (Herkunft A2Tools, GPL-3.0) | Produktname, Theme, Herkunft |
 | `README.md` | 2026-12-04 | Kopf mit Name „loyd.gg Overlay“ und Herkunftshinweis; Original-Text darunter unverändert | Herkunft nennen |
-| `package.json` | 2026-12-04 | `dev:stop` nutzt den Ordner der neuen App-ID | App-ID |
-| `public/src/js/core.js` | 2026-12-04 | Theme „loyd“ in `availableThemes` und als Standard, oben in der Theme-Liste; Standardschrift Inter; Sprachliste gefiltert auf DE/EN/FR | loyd.gg-Design; Sprachen wie loyd.gg (F12) |
-| `public/src/js/i18n.js` | 2026-12-04 | `supportedLanguages` = de, en, fr; Startsprache = Windows-Sprache, wenn unterstützt | Sprachen wie loyd.gg (F12) |
+| `package.json` | 2026-12-04 | `dev:stop` mit neuer App-ID; Skript `build:loyd` | App-ID; Installer-Name |
+| `public/src/js/core.js` | 2026-12-04 | Theme „loyd“ Standard und oben; Standardschrift Inter; Sprachliste DE/EN/FR; Discord → discord.gg/loyd; Unterstützen → twitch.tv/loyd; Versionslink → „Über“; Titelzeile beim Sprachwechsel neu zeichnen (TRAIN/„Identifiziere dich“); Admin-Haken Standard an | loyd.gg-Design und -Links; Fehler TEST-2 Punkt 5 |
+| `public/src/js/i18n.js` | 2026-12-04 | Sprachen de/en/fr; Startsprache = Windows-Sprache; loyd-Texte (`i18n/loyd/<lang>.json`) über die A2Tools-Texte legen | F12; eigene Texte ohne A2Tools-Dateien zu ändern |
+| `public/src/js/battleTime.js` | 2026-12-04 | Nach 3 s ohne Treffer zeigt die Uhr die echte Kampfzeit statt der weitergetickten | TEST-2: 1:04 statt 1:01. **PR-Kandidat** (vor dem Release, F-Entscheidung 2026-12-04) |
+| `public/src/js/skillIcons.js` | 2026-12-04 | Skill-Symbole nur vom Spiele-CDN, nicht mehr zuerst von a2tools.app | nichts an a2tools.app senden |
 
 ## Bewusst nicht geändert
 
 - Paket- und Crate-Namen (`a2tools-dps-meter`, `a2tools_dps_meter_lib`): sonst Konflikte bei jedem
   Merge. Die ausgelieferte Datei heißt trotzdem `loyd-overlay.exe` (`mainBinaryName`).
-- Texte in `src/data/i18n/ui/*.json`, die A2Tools nennen: Sie betreffen die Online-Funktionen
-  von A2Tools (Konto, Upload, Gruppe), die im Offline-Build fehlen.
+- `src/data/i18n/ui/*.json`: unverändert; Überschreibungen kommen aus `src/data/i18n/loyd/`.
+  Texte, die A2Tools nennen und nur Online-Funktionen betreffen, bleiben (im Offline-Build unsichtbar).
+- Der Npcap-Dialog im Rust-Code liest die A2Tools-Texte (nur Online-Build).
 - Linux-Dateien (`platform/linux/`, `kwin_rules.rs`, `packaging/`): V1 nur Windows (F14).

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- loyd.gg Overlay: German texts for the installer (Tauri's own strings).
+     Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu. GPL-3.0-or-later. -->
+<WixLocalization Culture="de-DE" Codepage="1252" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+    <String Id="LaunchApp">loyd.gg Overlay starten</String>
+    <String Id="DowngradeErrorMessage">Eine neuere Version von loyd.gg Overlay ist bereits installiert.</String>
+    <String Id="PathEnvVarFeature">Den Installationsordner zur PATH-Umgebungsvariable hinzufügen</String>
+    <String Id="InstallAppFeature">loyd.gg Overlay installieren</String>
+    <String Id="TauriLanguage">1031</String>
+    <String Id="TauriCodepage">1252</String>
+</WixLocalization>

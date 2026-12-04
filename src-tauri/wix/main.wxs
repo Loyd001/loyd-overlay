@@ -60,7 +60,9 @@
                 <FileSearch Id="A2tNpcapWpcap" Name="wpcap.dll" />
             </DirectorySearch>
         </Property>
-        <Property Id="A2T_INSTALL_NPCAP" Value="1" Secure="yes" />
+        <!-- loyd-overlay: the offline build downloads nothing, so it never
+             fetches Npcap's installer; the page below only says where to get it. -->
+        <Property Id="A2T_INSTALL_NPCAP" Value="0" Secure="yes" />
 
         {{#if allow_downgrades}}
             <MajorUpgrade Schedule="afterInstallInitialize" AllowDowngrades="yes" />
@@ -136,10 +138,10 @@
                 <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
                 <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
                 <Control Id="Title" Type="Text" X="15" Y="6" Width="290" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Npcap" />
-                <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="The meter needs Npcap to read the game's traffic." />
-                <Control Id="Body" Type="Text" X="20" Y="60" Width="330" Height="66" NoPrefix="yes" Text="Npcap isn't installed on this PC. When setup finishes, the meter can download Npcap's installer from npcap.com and open it for you: click through Npcap's setup and the meter starts reading the game as soon as it's done. Npcap is free for personal use and made by the Nmap Project." />
-                <Control Id="InstallNpcap" Type="CheckBox" X="20" Y="134" Width="330" Height="17" Property="A2T_INSTALL_NPCAP" CheckBoxValue="1" Text="Install Npcap when setup finishes" />
-                <Control Id="Later" Type="Text" X="20" Y="160" Width="330" Height="40" NoPrefix="yes" Text="Unticked, the meter asks again when it starts, or get Npcap yourself from npcap.com (tick &quot;WinPcap API-compatible Mode&quot; there)." />
+                <!-- loyd-overlay: German, and no "install Npcap" box (offline build). -->
+                <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="Das Overlay braucht Npcap, um den Spielverkehr zu lesen." />
+                <Control Id="Body" Type="Text" X="20" Y="60" Width="330" Height="66" NoPrefix="yes" Text="Npcap ist auf diesem PC nicht installiert. Lade es kostenlos von npcap.com herunter und installiere es. Sobald Npcap installiert ist, beginnt das Overlay von selbst mit der Aufzeichnung." />
+                <Control Id="Later" Type="Text" X="20" Y="134" Width="330" Height="40" NoPrefix="yes" Text="Wichtig: Bei der Npcap-Installation das Häkchen bei &quot;Install Npcap in WinPcap API-compatible Mode&quot; setzen." />
             </Dialog>
 
             <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />

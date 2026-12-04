@@ -2101,6 +2101,10 @@ mod tests {
     #[test]
     fn hover_omits_timelines_without_changing_damage_or_actor_filtering() {
         let storage = Arc::new(DataStorage::new());
+        // loyd-overlay: seen spawns, so the closing DoT tick counts at once
+        // (a target whose spawn was missed holds it, data_storage.rs).
+        storage.append_mob(50_000, 2_100_001);
+        storage.append_mob(50_001, 2_100_001);
         storage.set_local_player_id(Some(2259));
         storage.append_damage(hit(2259, 50_000, 1_000));
         storage.append_damage(hit(2259, 50_000, 1_100));
