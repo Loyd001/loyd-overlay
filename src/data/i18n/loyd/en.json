@@ -22,16 +22,20 @@
     "notAffiliated": "Not published or endorsed by NCSOFT or A2Tools.",
     "licenseLink": "Read GPL-3.0",
     "poe2Title": "Path of Exile 2",
-    "poe2Text": "Campaign splits and a death counter from the game’s log (Client.txt, read only). OBS browser source: http://127.0.0.1:18732/poe2 · Hotkeys under Settings → Keybinds (default Ctrl+Shift+F9 to F12; reset: press twice).",
+    "poe2Text": "Campaign help, splits and a death counter from the game’s log (Client.txt, read only). Npcap is not needed for PoE2. OBS browser source: http://127.0.0.1:18732/poe2 · F7: overlay on/off (change under Keybinds). Pause, split and reset are buttons on the overlay.",
     "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
     "poe2Sources": "Log line shapes learned from the open-source tools ExileCompass and Exile-UI (line shapes only, no code).",
     "poe2Keys": {
+      "window": "Overlay on / off",
       "startPause": "Start / pause",
       "split": "Act done (split)",
       "reset": "Reset (press twice)",
-      "window": "Window on / off",
-      "press": "Press keys…",
-      "needMod": "With Ctrl, Alt or Shift"
+      "press": "Press a key or a mouse side button…",
+      "none": "No key (button in the overlay)",
+      "clear": "No key",
+      "takenPoe": "PoE2 probably uses this key",
+      "takenSteam": "Steam uses this key (screenshot/overlay)",
+      "single": "Note: the game no longer gets this key while the overlay runs"
     },
     "meter": {
       "groupDps": "Group DPS",

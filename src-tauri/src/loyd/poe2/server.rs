@@ -50,10 +50,36 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         return respond(&mut stream, "405 Method Not Allowed", "text/plain", b"GET only");
     }
     match path {
-        "/poe2" | "/poe2/" => respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()),
+        "/poe2" | "/poe2/" => {
+            let page = PAGE.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
         "/poe2/state" => {
             let json = state.lock().state_json(crate::clock::now_ms()).to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
+        p if p.starts_with("/poe2/do/") => {
+            // An overlay button: pause, split, reset (twice). Only with the
+            // token the page was served with: another web page cannot read
+            // it, so it cannot press the buttons through 127.0.0.1.
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            if !query.split('&').any(|kv| kv == format!("t={}", token())) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let done = super::keys::Action::from_name(&p["/poe2/do/".len()..]).is_some_and(|a| super::act(state, a));
+            let body: &[u8] = if done { b"{\"done\":true}" } else { b"{\"done\":false}" };
+            respond(&mut stream, "200 OK", "application/json", body)
+        }
+        "/poe2/ui" => {
+            // The overlay page: where its buttons are (window pixels).
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let get = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).and_then(|v| v.parse::<i32>().ok());
+            if query.split('&').any(|kv| kv == format!("t={}", token())) {
+                if let (Some(x), Some(y), Some(w), Some(h)) = (get("x"), get("y"), get("w"), get("h")) {
+                    state.lock().buttons = Some((x, y, w, h));
+                }
+            }
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/poe2/logo.png" => respond(&mut stream, "200 OK", "image/png", LOGO),
         "/poe2/font.woff2" => respond(&mut stream, "200 OK", "font/woff2", FONT),
@@ -85,6 +111,16 @@ mod tests {
         assert!(st.contains("\"deaths\":3"), "{st}");
         assert!(get(port, "/elsewhere").starts_with("HTTP/1.1 404"));
     }
+}
+
+/// A random token for this run, put into the page.
+fn token() -> &'static str {
+    static TOKEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    TOKEN.get_or_init(|| {
+        let mut b = [0u8; 16];
+        let _ = getrandom::fill(&mut b);
+        b.iter().map(|x| format!("{x:02x}")).collect()
+    })
 }
 
 fn respond(stream: &mut TcpStream, status: &str, kind: &str, body: &[u8]) -> std::io::Result<()> {

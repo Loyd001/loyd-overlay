@@ -51,6 +51,12 @@ tr.future td { color: rgba(141, 150, 196, .55); }
 .ahead { color: #7ee2a8; } .behind { color: var(--crim); }
 .note { margin-top: 6px; font-size: 11.5px; color: var(--mute); }
 .note.warn { color: var(--gold); font-weight: 700; }
+.buttons { display: none; gap: 6px; margin-top: 8px; }
+body.overlay .buttons { display: flex; }
+.buttons button { flex: 1; padding: 5px 0; border-radius: 8px; border: 1px solid var(--line); cursor: pointer;
+  background: rgba(26, 31, 74, .85); color: var(--ink); font: 600 12px Inter, "Segoe UI", sans-serif; }
+.buttons button:hover { border-color: var(--accent); }
+.buttons button.reset.armed { border-color: var(--gold); color: var(--gold); }
 </style>
 </head>
 <body>
@@ -61,15 +67,20 @@ tr.future td { color: rgba(141, 150, 196, .55); }
   <div class="stats"><span class="level" id="level"></span><span class="deaths" id="deaths"></span></div>
   <table id="splits"></table>
   <div class="note" id="note" hidden></div>
+  <div class="buttons" id="buttons">
+    <button type="button" data-do="startPause" id="bPause"></button>
+    <button type="button" data-do="split" id="bSplit"></button>
+    <button type="button" data-do="reset" class="reset" id="bReset"></button>
+  </div>
 </div>
 <script>
 const T = {
   de: { act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Bereit – neuer Charakter startet die Zeit",
-        noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", paused: "Pause", resetAgain: "Nochmal drücken zum Zurücksetzen" },
+        noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", paused: "Pause", resetAgain: "Nochmal drücken zum Zurücksetzen", start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen" },
   en: { act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "Ready – a new character starts the clock",
-        noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", paused: "Paused", resetAgain: "Press again to reset" },
+        noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", paused: "Paused", resetAgain: "Press again to reset", start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset" },
   fr: { act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Prêt – un nouveau personnage lance le chrono",
-        noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", paused: "Pause", resetAgain: "Appuie encore pour remettre à zéro" },
+        noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", paused: "Pause", resetAgain: "Appuie encore pour remettre à zéro", start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro" },
 };
 const CRUEL = 10, ACTS = 6;
 let s = null, at = 0;
@@ -112,6 +123,10 @@ function draw() {
   $("note").hidden = !note;
   $("note").textContent = note;
   $("note").classList.toggle("warn", !!s.resetArmed);
+  $("bPause").textContent = !run.startedAt ? t.start : s.running ? t.pause : t.resume;
+  $("bSplit").textContent = t.split;
+  $("bReset").textContent = t.reset;
+  $("bReset").classList.toggle("armed", !!s.resetArmed);
 }
 async function poll() {
   try {
@@ -121,8 +136,25 @@ async function poll() {
   } catch { /* the overlay is closed or restarting */ }
   draw();
 }
+const TOKEN = "__LOYD_TOKEN__";
+const overlay = new URLSearchParams(location.search).get("view") === "overlay";
+document.body.classList.toggle("overlay", overlay);
+for (const b of document.querySelectorAll(".buttons button")) {
+  b.addEventListener("click", async () => {
+    try { await fetch(`/poe2/do/${b.dataset.do}?t=${TOKEN}`, { cache: "no-store" }); } catch {}
+    poll();
+  });
+}
+// Where the buttons are, so only there clicks stay with the overlay (the
+// rest pass through to the game). In the window's pixels.
+function reportButtons() {
+  if (!overlay) return;
+  const r = $("buttons").getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  fetch(`/poe2/ui?t=${TOKEN}&x=${Math.round(r.left * d)}&y=${Math.round(r.top * d)}&w=${Math.round(r.width * d)}&h=${Math.round(r.height * d)}`, { cache: "no-store" }).catch(() => {});
+}
 poll();
 setInterval(poll, 1000);
+setInterval(reportButtons, 2000);
 setInterval(draw, 250);
 </script>
 </body>

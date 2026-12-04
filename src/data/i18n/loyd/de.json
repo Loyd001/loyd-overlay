@@ -26,16 +26,20 @@
     "notAffiliated": "Nicht von NCSOFT oder A2Tools herausgegeben oder unterstützt.",
     "licenseLink": "GPL-3.0 lesen",
     "poe2Title": "Path of Exile 2",
-    "poe2Text": "Kampagnen-Splits und Todeszähler aus der Logdatei des Spiels (Client.txt, nur lesen). OBS-Browserquelle: http://127.0.0.1:18732/poe2 · Tastenkürzel unter Einstellungen → Tastenkürzel (Standard Strg+Umschalt+F9 bis F12; Zurücksetzen 2× drücken).",
+    "poe2Text": "Kampagnen-Hilfe, Splits und Todeszähler aus der Logdatei des Spiels (Client.txt, nur lesen). Npcap ist für PoE2 nicht nötig. OBS-Browserquelle: http://127.0.0.1:18732/poe2 · Taste F7: Overlay ein/aus (änderbar unter Tastenkürzel). Pause, Split und Zurücksetzen sind Knöpfe im Overlay.",
     "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
     "poe2Sources": "Aufbau der Log-Zeilen gelernt aus den Open-Source-Werkzeugen ExileCompass und Exile-UI (nur die Zeilenformen, kein Code).",
     "poe2Keys": {
+      "window": "Overlay ein / aus",
       "startPause": "Start / Pause",
       "split": "Akt fertig (Split)",
       "reset": "Zurücksetzen (2× drücken)",
-      "window": "Fenster ein / aus",
-      "press": "Tasten drücken…",
-      "needMod": "Mit Strg, Alt oder Umschalt"
+      "press": "Taste oder Maus-Seitentaste drücken…",
+      "none": "Keine Taste (Knopf im Overlay)",
+      "clear": "Keine Taste",
+      "takenPoe": "Diese Taste nutzt PoE2 wahrscheinlich schon",
+      "takenSteam": "Steam nutzt diese Taste (Screenshot/Overlay)",
+      "single": "Hinweis: Diese Taste kommt dann im Spiel nicht mehr an, solange das Overlay läuft"
     },
     "meter": {
       "groupDps": "DPS Gruppe",

@@ -28,8 +28,8 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src/data/poe2/patterns.json` | Log-Muster als Vorlagen (DE belegt, EN/FR vorläufig); Kopie in `%APPDATA%\gg.loyd.overlay\poe2-patterns.json` überschreibt ohne neuen Build |
 | `src-tauri/src/loyd/identity.rs` (neu gefasst 2026-12-04) | Eigenes Gedächtnis `loyd-memory.json`: vom Spiel genannte Charaktere (Name, Klasse, Server, Werte) und gesehene Puppen (Karte + Nummer). Name für ein unbenanntes „Du“: Charakter deiner Klasse; mehrere → Werte entscheiden; sonst keiner. Vorher (Gedächtnis leer): gespeicherter Name `dpsMeter.userName`. Puppe: gemerkte Nummer oder HP-Verhalten |
 | `src-tauri/src/loyd/diag.rs` | `loyd-diagnose.log`: jede Entscheidung zu Name/Puppe mit Grund, immer an, max. 512 KB |
-| `src-tauri/src/loyd/poe2/keys.rs` | PoE2-Tastenkürzel aus den Einstellungen (`loyd.poe2.key.*`), nur Kombinationen, Zurücksetzen mit Doppeldruck |
-| `public/src/js/loydPoe2Keys.js` | Einstellungen → Tastenkürzel → Block „Path of Exile 2“ (Taste aufnehmen) |
+| `src-tauri/src/loyd/poe2/keys.rs` | PoE2-Tasten aus den Einstellungen (`loyd.poe2.key.*`): jede Taste, auch Einzeltasten und Maus-Seitentasten (Maus über einen nur beobachtenden Low-Level-Hook); Standard nur F7 = Overlay ein/aus; Zurücksetzen mit Doppeldruck |
+| `public/src/js/loydPoe2Keys.js` | Einstellungen → Tastenkürzel → Block „Path of Exile 2“: Taste/Maus-Seitentaste aufnehmen, entfernen, Hinweis bei vermuteter Doppelbelegung |
 | `public/src/js/loydMeter.js` | Meter: Gruppen-DPS groß + Kampfzeit + Gruppen-Tode + Versuchszähler unter dem Titel; Spaltenköpfe; aktueller DPS (8 s) je Spieler. Hängt sich an `DpsApp.updateMeterTotalBar` |
 | `PATCHES.md` | diese Liste |
 

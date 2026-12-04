@@ -50,6 +50,8 @@ pub struct Poe2 {
     pub window_hidden: bool,
     pub port: Option<u16>,
     pub reset_guard: keys::ResetGuard,
+    /// The overlay page's buttons, in its window's pixels.
+    pub buttons: Option<(i32, i32, i32, i32)>,
     dir: PathBuf,
     dirty: bool,
 }
@@ -66,6 +68,7 @@ impl Poe2 {
             window_hidden: false,
             port: None,
             reset_guard: keys::ResetGuard::default(),
+            buttons: None,
             dir: std::env::temp_dir(),
             dirty: false,
         }
@@ -168,6 +171,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         window_hidden: false,
         port: None,
         reset_guard: keys::ResetGuard::default(),
+        buttons: None,
         dir: dir.clone(),
         dirty: false,
     }));
@@ -178,11 +182,45 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     }
     let labels = keys::labels(&dir);
     hotkeys(&app, state.clone(), &labels);
+    {
+        let (app, state) = (app.clone(), state.clone());
+        std::thread::Builder::new().name("loyd-poe2-hover".into()).spawn(move || hover(app, state)).ok();
+    }
     std::thread::Builder::new()
         .name("loyd-poe2".into())
         .spawn(move || follow(app, state, dir))
         .ok();
 }
+
+/// Clicks pass through the overlay to the game, except on its buttons: while
+/// the pointer is over them the window takes clicks.
+#[cfg(windows)]
+fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
+    use tauri::Manager;
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let mut taking = false;
+    loop {
+        std::thread::sleep(Duration::from_millis(60));
+        let Some(w) = app.get_webview_window(WINDOW_LABEL) else { continue };
+        let rect = state.lock().buttons;
+        let mut over = false;
+        if let (Some((x, y, bw, bh)), true, Ok(pos)) = (rect, w.is_visible().unwrap_or(false), w.inner_position()) {
+            let mut p = POINT::default();
+            if unsafe { GetCursorPos(&mut p) }.is_ok() {
+                let (cx, cy) = (p.x - pos.x, p.y - pos.y);
+                over = cx >= x && cx < x + bw && cy >= y && cy < y + bh;
+            }
+        }
+        if over != taking {
+            taking = over;
+            let _ = w.set_ignore_cursor_events(!over);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn hover(_app: tauri::AppHandle, _state: Arc<Mutex<Poe2>>) {}
 
 /// The follower: find the log, read what is new, keep the run, show the
 /// window while the game runs.
@@ -289,7 +327,7 @@ fn create_window(app: &tauri::AppHandle, port: u16) {
     let Ok(url) = format!("http://127.0.0.1:{port}/poe2?view=overlay").parse() else { return };
     let built = tauri::WebviewWindowBuilder::new(app, WINDOW_LABEL, tauri::WebviewUrl::External(url))
         .title("loyd.gg Overlay — Path of Exile 2")
-        .inner_size(316.0, 330.0)
+        .inner_size(316.0, 370.0)
         .position(24.0, 140.0)
         .decorations(false)
         .transparent(true)
@@ -320,29 +358,45 @@ fn show_window(app: &tauri::AppHandle, show: bool) {
     }
 }
 
-/// Register the hotkeys as set in Settings (`keys::labels`), and again
-/// whenever they change there (`follow` checks).
+/// Register the keys as set in Settings (`keys::labels`), and again whenever
+/// they change there (`follow` checks): keyboard keys through Windows, mouse
+/// side buttons through a hook that only watches.
 #[cfg(windows)]
 fn hotkeys(app: &tauri::AppHandle, state: Arc<Mutex<Poe2>>, labels: &[(keys::Action, String)]) {
-    use crate::platform::hotkeys::{Binding, HotkeyManager, parse_hotkey_label};
+    use crate::platform::hotkeys::{Binding, HotkeyManager};
     let mut bindings = Vec::new();
+    let mut mouse: Vec<(u16, keys::Action)> = Vec::new();
     for (action, label) in labels {
-        let Some((mods, vk)) = parse_hotkey_label(label) else { continue };
-        let (state, app, action) = (state.clone(), app.clone(), *action);
-        bindings.push(Binding {
-            name: format!("poe2:{}", action.key()),
-            description: None,
-            mods,
-            vk,
-            on_fire: Box::new(move || press(&app, &state, action)),
-        });
+        match keys::parse(label) {
+            Some(keys::Key::Keyboard { mods, vk }) => {
+                let (state, app, action) = (state.clone(), app.clone(), *action);
+                bindings.push(Binding {
+                    name: format!("poe2:{}", action.key()),
+                    description: None,
+                    mods,
+                    vk,
+                    on_fire: Box::new(move || press(&app, &state, action)),
+                });
+            }
+            Some(keys::Key::Mouse(b)) => mouse.push((b, *action)),
+            None => {}
+        }
     }
     static MANAGER: std::sync::OnceLock<HotkeyManager> = std::sync::OnceLock::new();
     let manager = MANAGER.get_or_init(HotkeyManager::new);
     manager.stop();
     manager.start(bindings, |name, status, _| {
         if status != "ok" {
-            tracing::warn!("loyd poe2: hotkey {name} is taken by another program");
+            tracing::warn!("loyd poe2: key {name} is taken by another program");
+        }
+    });
+    static MOUSE_MAP: parking_lot::Mutex<Vec<(u16, keys::Action)>> = parking_lot::Mutex::new(Vec::new());
+    *MOUSE_MAP.lock() = mouse.clone();
+    let (app, state) = (app.clone(), state.clone());
+    keys::mouse::watch(mouse.iter().map(|(b, _)| *b).collect(), move |button| {
+        let action = MOUSE_MAP.lock().iter().find(|(b, _)| *b == button).map(|(_, a)| *a);
+        if let Some(a) = action {
+            press(&app, &state, a);
         }
     });
 }
@@ -350,8 +404,10 @@ fn hotkeys(app: &tauri::AppHandle, state: Arc<Mutex<Poe2>>, labels: &[(keys::Act
 #[cfg(not(windows))]
 fn hotkeys(_app: &tauri::AppHandle, _state: Arc<Mutex<Poe2>>, _labels: &[(keys::Action, String)]) {}
 
-/// What a hotkey does.
-fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
+/// Pause, split or reset, from a key or an overlay button. False for an
+/// action that needs the window (`Window`) or a reset still waiting for its
+/// second press.
+pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
     let now = crate::clock::now_ms();
     let mut s = state.lock();
     match action {
@@ -360,17 +416,26 @@ fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
         keys::Action::Reset => {
             if !s.reset_guard.press(now) {
                 tracing::info!("loyd poe2: reset armed, press again to reset");
-                return;
+                return false;
             }
             s.run.reset();
         }
-        keys::Action::Window => {
-            s.window_hidden = !s.window_hidden;
-            let show = s.game_running && s.log_path.is_some() && !s.window_hidden;
-            drop(s);
-            show_window(app, show);
-            return;
-        }
+        keys::Action::Window => return false,
     }
     s.changed();
+    true
+}
+
+/// What a key does.
+fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
+    if action != keys::Action::Window {
+        act(state, action);
+        return;
+    }
+    let show = {
+        let mut s = state.lock();
+        s.window_hidden = !s.window_hidden;
+        s.game_running && s.log_path.is_some() && !s.window_hidden
+    };
+    show_window(app, show);
 }

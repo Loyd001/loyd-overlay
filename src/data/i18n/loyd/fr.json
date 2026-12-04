@@ -23,16 +23,20 @@
     "notAffiliated": "Ni publié ni soutenu par NCSOFT ou A2Tools.",
     "licenseLink": "Lire la GPL-3.0",
     "poe2Title": "Path of Exile 2",
-    "poe2Text": "Temps par acte et compteur de morts depuis le journal du jeu (Client.txt, lecture seule). Source navigateur OBS : http://127.0.0.1:18732/poe2 · Raccourcis dans Paramètres → Raccourcis (Ctrl+Maj+F9 à F12 ; remise à zéro : 2 fois).",
+    "poe2Text": "Aide de campagne, temps par acte et morts depuis le journal du jeu (Client.txt, lecture seule). Npcap n’est pas nécessaire pour PoE2. Source OBS : http://127.0.0.1:18732/poe2 · F7 : overlay on/off (modifiable dans Raccourcis). Pause, temps et remise à zéro sont des boutons de l’overlay.",
     "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
     "poe2Sources": "Format des lignes appris des outils libres ExileCompass et Exile-UI (formes des lignes uniquement, aucun code).",
     "poe2Keys": {
+      "window": "Overlay on / off",
       "startPause": "Départ / pause",
       "split": "Acte terminé",
       "reset": "Remise à zéro (2 fois)",
-      "window": "Fenêtre on / off",
-      "press": "Appuie sur les touches…",
-      "needMod": "Avec Ctrl, Alt ou Maj"
+      "press": "Appuie sur une touche ou un bouton latéral…",
+      "none": "Aucune touche (bouton dans l’overlay)",
+      "clear": "Aucune touche",
+      "takenPoe": "PoE2 utilise probablement cette touche",
+      "takenSteam": "Steam utilise cette touche (capture/overlay)",
+      "single": "Remarque : le jeu ne reçoit plus cette touche tant que l’overlay tourne"
     },
     "meter": {
       "groupDps": "DPS groupe",
