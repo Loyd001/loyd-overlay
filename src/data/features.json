@@ -38,6 +38,24 @@
       }
     },
     {
+      "id": "phone",
+      "game": "poe2",
+      "icon": "📱",
+      "status": "ok",
+      "since": "2.1.24",
+      "intro": true,
+      "title": {
+        "de": "📱 Aufs Handy",
+        "en": "📱 To your phone",
+        "fr": "📱 Sur ton téléphone"
+      },
+      "text": {
+        "de": "Oben auf der Karte „📱 Handy“: QR-Code scannen – die Route läuft auf deinem Handy mit.",
+        "en": "\"📱 Phone\" at the top of the card: scan the QR code – the route follows you on your phone.",
+        "fr": "« 📱 Mobile » en haut de la carte : scanne le QR code – la route te suit sur ton téléphone."
+      }
+    },
+    {
       "id": "bosses",
       "game": "poe2",
       "icon": "⚔️",
@@ -152,7 +170,7 @@
       "game": "poe2",
       "icon": "📊",
       "status": "ok",
-      "since": "2.1.23",
+      "since": "2.1.24",
       "intro": false,
       "title": {
         "de": "Rückblick nach dem Spielen",
@@ -160,27 +178,9 @@
         "fr": "Bilan après la partie"
       },
       "text": {
-        "de": "Spielzeit, Stufen, Gebiete, Tode – als Bild zum Teilen.",
-        "en": "Play time, levels, areas, deaths – as a picture to share.",
-        "fr": "Temps de jeu, niveaux, zones, morts – en image à partager."
-      }
-    },
-    {
-      "id": "phone",
-      "game": "poe2",
-      "icon": "📱",
-      "status": "ok",
-      "since": "2.1.23",
-      "intro": false,
-      "title": {
-        "de": "Aufs Handy",
-        "en": "To your phone",
-        "fr": "Sur ton téléphone"
-      },
-      "text": {
-        "de": "QR-Code scannen – die Route öffnet sich am Handy, wo du gerade bist.",
-        "en": "Scan the QR code – the route opens on your phone where you are.",
-        "fr": "Scanne le QR code – la route s’ouvre sur ton téléphone là où tu en es."
+        "de": "Nach dem Spielen: deine Session als Bild – Stufen, Bosse, Bestzeiten. Fertig für TikTok und Discord.",
+        "en": "After playing: your session as a picture – levels, bosses, best times. Ready for TikTok and Discord.",
+        "fr": "Après la partie : ta session en image – niveaux, boss, records. Prête pour TikTok et Discord."
       }
     },
     {

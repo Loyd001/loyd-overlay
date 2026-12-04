@@ -22,6 +22,7 @@ const PAGE: &str = include_str!("page.html");
 const CALLOUT: &str = include_str!("callout.html");
 const ITEM: &str = include_str!("item.html");
 const PANEL: &str = include_str!("../panel.html");
+const RECAP_JS: &str = include_str!("../recap.js");
 /// The start page without a game (`crate::loyd::games`).
 const START: &str = include_str!("../start.html");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
@@ -97,6 +98,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             let page = PAGE.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
         }
+        "/panel/recap.js" => respond(&mut stream, "200 OK", "text/javascript; charset=utf-8", RECAP_JS.as_bytes()),
         "/panel" => {
             let page = PANEL.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
@@ -165,6 +167,10 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         }
         // The QR code for the phone (made here, no service): the route on
         // loyd.gg in phone mode, where you are, your build.
+        p if p.starts_with("/poe2/img/") => match super::img::get(&p["/poe2/img/".len()..]) {
+            Some(bytes) => respond(&mut stream, "200 OK", "image/webp", bytes),
+            None => respond(&mut stream, "404 Not Found", "text/plain", b"no"),
+        },
         "/poe2/qr" => {
             let url = state.lock().qr_url();
             let svg = qrcode::QrCode::new(url.as_bytes())

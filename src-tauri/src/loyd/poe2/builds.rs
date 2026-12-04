@@ -144,6 +144,8 @@ pub struct Build {
     pub nodes: Vec<Node>,
     pub gems: Vec<GemStep>,
     pub asc_steps: Vec<AscStep>,
+    /// All passive points the build spends (passivPunkte).
+    pub points_total: u32,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -233,7 +235,16 @@ impl Builds {
                     title: Text::from(pick(b, &f.title)),
                     url: pick(b, &f.url).and_then(Value::as_str).map(|u| if u.starts_with('/') { format!("{SITE}{u}") } else { u.to_string() }).filter(|u| u.starts_with(&format!("{SITE}/"))),
                     cls: pick(b, &f.cls).and_then(Value::as_str).unwrap_or("").to_string(),
-                    asc: Text::from(pick(b, &f.asc).or_else(|| ex.get("asc"))),
+                    // The official names (game data) over what builds.json says.
+                    asc: {
+                        let t = Text::from(pick(b, &f.asc));
+                        let en = t.get("en").unwrap_or("").to_string();
+                        match official().get(&en) {
+                            Some((_, de, fr, _)) => Text::from(Some(&json!({ "en": en, "de": de, "fr": fr }))),
+                            None => t,
+                        }
+                    },
+                    points_total: b.get("passivPunkte").and_then(Value::as_u64).unwrap_or(0) as u32,
                     diff: pick(b, &f.diff).and_then(Value::as_str).unwrap_or("").to_string(),
                     budget: pick(b, &f.budget).and_then(Value::as_str).unwrap_or("").to_string(),
                     tier: pick(b, &f.tier).and_then(Value::as_str).unwrap_or("").to_string(),
@@ -302,6 +313,7 @@ impl Builds {
                     "slug": b.slug, "title": b.title.get(lang), "tier": b.tier, "cls": b.cls,
                     "diff": self.name_of(&b.diff, lang), "budget": if b.budget.is_empty() { String::new() } else { self.name_of(&b.budget, lang) },
                     "recommended": b.recommended, "forWhom": b.for_whom.get(lang),
+                    "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
                 })
             })
             .collect();
@@ -317,9 +329,44 @@ fn diff_rank(d: &str) -> u8 {
     }
 }
 
+/// The official class and Ascendancy names (builds-extra.json "klassen",
+/// from the game data): English name → (class id, de, fr, base class).
+pub fn official() -> &'static BTreeMap<String, (String, String, String, bool)> {
+    static T: std::sync::OnceLock<BTreeMap<String, (String, String, String, bool)>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let v: Value = serde_json::from_str(EXTRA).unwrap_or_default();
+        v.get("klassen")
+            .and_then(Value::as_object)
+            .map(|m| {
+                m.iter()
+                    .map(|(en, x)| {
+                        let s = |k: &str| x.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+                        (en.clone(), (s("cls"), s("de"), s("fr"), x.get("base").and_then(Value::as_bool).unwrap_or(false)))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    })
+}
+
+/// The official entry for a name the log gives (any language).
+pub fn official_of(name: &str) -> Option<(&'static str, &'static (String, String, String, bool))> {
+    let n = name.trim().to_lowercase();
+    official().iter().find(|(en, (_, de, fr, _))| en.to_lowercase() == n || de.to_lowercase() == n || fr.to_lowercase() == n).map(|(en, v)| (en.as_str(), v))
+}
+
+/// The picture key of a class or Ascendancy (its English name, lower case,
+/// dashes): /poe2/img/asc/<key>.webp or /poe2/img/klassen/<cls>.webp.
+pub fn img_key(en: &str) -> String {
+    en.to_lowercase().split(|c: char| !c.is_ascii_alphanumeric()).filter(|x| !x.is_empty()).collect::<Vec<_>>().join("-")
+}
+
 /// A class's id from its name in the log (German, English, French; also
 /// the Ascendancies whose names builds.json leaves empty).
 pub fn class_id(name: &str) -> Option<&'static str> {
+    if let Some((_, (cls, _, _, _))) = official_of(name) {
+        return ["warrior", "ranger", "huntress", "witch", "sorceress", "mercenary", "monk", "druid"].into_iter().find(|c| c == cls);
+    }
     const NAMES: [(&str, &[&str]); 8] = [
         ("warrior", &["warrior", "krieger", "kriegerin", "guerrier", "titan", "titanin", "titane"]),
         ("ranger", &["ranger", "waldläuferin", "waldläufer", "rôdeuse", "rôdeur"]),
@@ -336,6 +383,9 @@ pub fn class_id(name: &str) -> Option<&'static str> {
 
 /// The log names a base class (not yet an Ascendancy).
 pub fn is_base_class(name: &str) -> bool {
+    if let Some((_, (_, _, _, base))) = official_of(name) {
+        return *base;
+    }
     const BASE: [&str; 26] = ["warrior", "krieger", "kriegerin", "guerrier", "ranger", "waldläuferin", "rôdeuse", "huntress", "jägerin", "chasseresse", "witch", "hexe", "sorcière", "sorceress", "zauberin", "ensorceleuse", "mercenary", "söldner", "söldnerin", "mercenaire", "monk", "mönch", "moine", "druid", "druide", "druidin"];
     BASE.contains(&name.trim().to_lowercase().as_str())
 }
@@ -391,6 +441,19 @@ impl Pick {
 }
 
 pub type Picks = BTreeMap<String, Pick>;
+
+/// The picks file, any version (2.1.22 kept one progress per character).
+pub fn read_picks(text: &str) -> Picks {
+    let mut p: Picks = match serde_json::from_str(text) {
+        Ok(p) => p,
+        Err(e) => {
+            crate::loyd::diag::line(&format!("poe2 build picks not read: {e}"));
+            Picks::default()
+        }
+    };
+    p.values_mut().for_each(Pick::migrate);
+    p
+}
 
 fn t3<'a>(lang: &str, de: &'a str, en: &'a str, fr: &'a str) -> &'a str {
     match lang {
@@ -554,9 +617,24 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "slug": b.slug, "title": b.title.get(lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
-        "progress": { "points": done_nodes.len(), "pointsTotal": b.nodes.len(), "gems": b.gems.len() - gems.len(), "gemsTotal": b.gems.len() },
+        // Points as the game counts them (TEST-15: "bei Punkt 17" but "Punkt 3
+        // von 22"): spent ≈ level − 1, or further when ticked ahead.
+        "progress": {
+            "points": done_nodes.iter().map(|n| n.point).max().unwrap_or(0).max(level.saturating_sub(1)).min(b.points_total.max(1)),
+            "pointsTotal": b.points_total.max(b.nodes.last().map_or(0, |n| n.point)),
+            "section": sections_begun(b, level), "sections": sections_all(b),
+        },
+        "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
         "asc": asc, "ascName": b.asc.get(lang),
     })
+}
+
+fn sections_all(b: &Build) -> usize {
+    b.gems.iter().map(|g| g.from).collect::<BTreeSet<_>>().len()
+}
+
+fn sections_begun(b: &Build, level: u32) -> usize {
+    b.gems.iter().map(|g| g.from).filter(|f| *f <= level).collect::<BTreeSet<_>>().len()
 }
 
 /// Fetch from loyd.gg; Ok(true): a new copy kept.
@@ -643,6 +721,34 @@ mod tests {
         let mut old_pick: Pick = serde_json::from_str(r#"{"slug":"minion-army-infernalist","ticked":["n:1"],"told_sections":[1]}"#).unwrap();
         old_pick.migrate();
         assert!(old_pick.builds["minion-army-infernalist"].ticked.contains("n:1"));
+    }
+
+    /// The official names (game data): the log's class in any language.
+    #[test]
+    fn official_class_and_ascendancy_names() {
+        assert_eq!(class_id("Nekromantin"), Some("witch"));
+        assert_eq!(class_id("Magicienne"), Some("sorceress"));
+        assert_eq!(class_id("Tisseuse d'orages"), Some("sorceress"));
+        assert_eq!(class_id("Waldläuferin"), Some("ranger"));
+        assert!(is_base_class("Hexe") && !is_base_class("Infernalistin") && !is_base_class("Titan"));
+        let bs = builds();
+        assert_eq!(bs.get("essence-drain-lich").unwrap().asc.get("de"), Some("Nekromantin"), "official over builds.json");
+        assert_eq!(bs.get("arc-stormweaver").unwrap().asc.get("fr"), Some("Tisseuse d'orages"));
+        assert_eq!(img_key("Disciple of Varashta"), "disciple-of-varashta");
+        let card = card_json(&bs, bs.get("minion-army-infernalist").unwrap(), &Progress::default(), 17, 1, "de");
+        assert_eq!(card["progress"]["points"], 16, "points as the game counts them");
+        assert!(card["progress"]["pointsTotal"].as_u64().unwrap() >= 90);
+    }
+
+    /// TEST-15: after the update the pick was gone. The 2.1.22 file, as the
+    /// player had it, read by this version: the pick stays.
+    #[test]
+    fn the_pick_survives_the_update() {
+        let old = r#"{ "Loydd": { "slug": "minion-army-infernalist", "none": false, "ticked": [], "told_sections": [1, 16], "told_trials": [] } }"#;
+        let picks = read_picks(old);
+        let p = picks.get("Loydd").expect("the character's pick");
+        assert_eq!(p.slug.as_deref(), Some("minion-army-infernalist"));
+        assert!(p.builds["minion-army-infernalist"].told_sections.contains(&16), "moved into its build");
     }
 
     /// Level 1 to 40 with Boneshatter Titan: the notes come at the right

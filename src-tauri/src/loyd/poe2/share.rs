@@ -38,7 +38,13 @@ fn save_in(dir: &Path, png: &[u8], name: &str, stamp: &str) -> Result<PathBuf, S
         .collect();
     let clean = if clean.trim_matches('-').is_empty() { "loyd-poe2".to_string() } else { clean };
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let path = dir.join(format!("{clean}-{stamp}.png"));
+    // Two pictures in the same second (TikTok, then Discord): both kept.
+    let mut path = dir.join(format!("{clean}-{stamp}.png"));
+    let mut n = 2;
+    while path.exists() {
+        path = dir.join(format!("{clean}-{stamp}-{n}.png"));
+        n += 1;
+    }
     std::fs::write(&path, png).map_err(|e| e.to_string())?;
     Ok(path)
 }

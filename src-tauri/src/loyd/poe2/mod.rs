@@ -24,6 +24,7 @@ pub mod builds;
 pub mod bosses;
 pub mod callouts;
 pub mod glossary;
+pub mod img;
 pub mod items;
 pub mod keys;
 pub mod parser;
@@ -294,6 +295,11 @@ impl Poe2 {
 
     /// A short note after the ones waiting (`ms` long).
     pub fn push_note(&mut self, text: String, kind: &'static str, ms: i64, now: i64) {
+        if kind == "milestone" {
+            if let Some(s) = self.session.as_mut() {
+                s.milestones.push(text.clone());
+            }
+        }
         self.notes.retain(|(_, _, _, until)| *until > now);
         let from = self.notes.last().map_or(now, |(_, _, _, u)| (*u).max(now));
         self.notes.push((text, kind, from, from + ms));
@@ -352,6 +358,9 @@ impl Poe2 {
         if build.is_some() && !(base || class.is_empty()) {
             let new = self.picks.get_mut(&who).and_then(builds::Pick::progress).is_some_and(|p| p.trials_done.insert(1));
             if new {
+                if let Some(s) = self.session.as_mut() {
+                    s.asc = true;
+                }
                 self.push_note(milestone(&lang, "asc", 0), "milestone", 3_000, now);
             }
         }
@@ -1173,11 +1182,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 if running {
                     s.start_session();
                 } else if let Some(r) = s.end_session() {
-                    let lang = language(&s.dir);
-                    let _ = lang;
                     crate::loyd::diag::line(&format!("poe2 session over: {} min", r["minutes"]));
-                    if let Some(open) = crate::loyd::guide::PANEL.get() {
-                        open(Some("/panel?mode=recap"));
+                    // A mini session (under 10 minutes, nothing new): only on the button.
+                    if Poe2::recap_worth(&r) {
+                        if let Some(open) = crate::loyd::guide::PANEL.get() {
+                            open(Some("/panel?mode=recap"));
+                        }
                     }
                 }
                 if !running {
@@ -1574,6 +1584,9 @@ pub struct Session {
     pub areas: std::collections::BTreeSet<String>,
     pub boss_areas: std::collections::BTreeSet<String>,
     pub acts: Vec<(u32, i64, bool)>,
+    /// Ascendancy unlocked in this session; the milestones told.
+    pub asc: bool,
+    pub milestones: Vec<String>,
 }
 
 const RECAPS: &str = "poe2-recaps.json";
@@ -1593,12 +1606,15 @@ impl Poe2 {
             character: self.run.character.clone(),
             ..Default::default()
         });
+        if let Some(id) = self.run.area_id.clone() {
+            self.note_session(&parser::Event::Area { id, level: self.run.area_level });
+        }
     }
 
     /// What a session sees in the log: the areas.
     pub fn note_session(&mut self, e: &parser::Event) {
         if let parser::Event::Area { id, .. } = e {
-            let boss = self.route.find(Some(id), None).is_some_and(|a| a.boss);
+            let boss = self.route.find(Some(id), self.run.area_name.as_deref()).is_some_and(|a| a.boss);
             if let Some(s) = self.session.as_mut() {
                 s.areas.insert(id.clone());
                 if boss {
@@ -1611,13 +1627,48 @@ impl Poe2 {
     /// The recap of the session now (None: no session).
     pub fn recap_json(&self, now: i64) -> Option<serde_json::Value> {
         let s = self.session.as_ref()?;
+        let lang = language(&self.dir);
         let played = (self.run.elapsed(now) - s.elapsed_at_start).max(0);
+        // Bosses: an area with a boss the route names; beaten when you went on
+        // to a later area of the route (the log has no kill line).
+        let index = |id: &str| self.route.areas.iter().position(|a| a.id == id || a.earlier.iter().any(|e| e == id));
+        let furthest = s.areas.iter().filter_map(|a| index(a)).max();
+        let bosses: Vec<serde_json::Value> = s
+            .boss_areas
+            .iter()
+            .filter_map(|id| {
+                let i = index(id)?;
+                let a = &self.route.areas[i];
+                let ids: Vec<&str> = a.steps.iter().flat_map(|st| std::iter::once(st.id.as_str()).chain(st.earlier.iter().map(String::as_str))).collect();
+                let names: Vec<String> = self.bosses.card_json(&ids, &lang).iter().filter(|b| !b["optional"].as_bool().unwrap_or(false)).filter_map(|b| b["name"].as_str().map(str::to_string)).collect();
+                let name = names.first().cloned().or_else(|| a.name.get(&lang).map(str::to_string))?;
+                Some(json!({ "name": name, "beaten": furthest.is_some_and(|f| f > i), "actBoss": a.act_boss }))
+            })
+            .collect();
+        // What the build companion says came with these levels.
+        let (from, to) = (s.level_at_start, self.run.level);
+        let build = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|sl| self.builds.get(sl));
+        let gems = build.map_or(0, |b| b.gems.iter().filter(|g| g.from > from && g.from <= to).count());
+        let class_en = self.run.class.as_deref().and_then(builds::official_of).map(|(en, _)| en.to_string());
         Some(json!({
-            "at": now, "character": self.run.character.clone().or(s.character.clone()), "class": self.run.class,
-            "minutes": played / 60_000, "levelFrom": s.level_at_start, "levelTo": self.run.level,
-            "areas": s.areas.len(), "bossAreas": s.boss_areas.len(), "deaths": self.run.deaths.saturating_sub(s.deaths_at_start),
+            "at": now, "lang": lang, "character": self.run.character.clone().or(s.character.clone()), "class": self.run.class,
+            "img": class_en.as_deref().map(builds::img_key), "base": self.run.class.as_deref().is_some_and(builds::is_base_class),
+            "clsImg": self.run.class.as_deref().and_then(builds::class_id),
+            "build": build.map(|b| b.title.get(&lang).unwrap_or("").to_string()), "buildImg": build.map(|b| builds::img_key(b.asc.get("en").unwrap_or(""))),
+            "minutes": played / 60_000, "levelFrom": from, "levelTo": to,
+            "areas": s.areas.len(), "bossAreas": s.boss_areas.len(), "bosses": bosses, "deaths": self.run.deaths.saturating_sub(s.deaths_at_start),
             "acts": s.acts.iter().map(|(a, ms, best)| json!({ "act": a, "ms": ms, "best": best })).collect::<Vec<_>>(),
+            "points": to.saturating_sub(from), "gems": gems, "asc": s.asc, "milestones": s.milestones,
+            "act": if self.run.act > 10 { self.run.act - 10 } else { self.run.act },
         }))
+    }
+
+    /// Worth opening by itself: 10 minutes or more, or something happened.
+    pub fn recap_worth(r: &serde_json::Value) -> bool {
+        r["minutes"].as_i64().unwrap_or(0) >= 10
+            || r["points"].as_u64().unwrap_or(0) > 0
+            || !r["acts"].as_array().is_none_or(|a| a.is_empty())
+            || r["asc"].as_bool().unwrap_or(false)
     }
 
     /// The game closed: the recap kept (the last 20), the session over.
@@ -1782,7 +1833,7 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
         }
         Some(p) if p.starts_with("size:") => {
             if let (Some(w), Ok(h)) = (w, p["size:".len()..].parse::<f64>()) {
-                let _ = w.set_size(tauri::LogicalSize::new(560.0, h.clamp(180.0, 700.0)));
+                let _ = w.set_size(tauri::LogicalSize::new(560.0, h.clamp(180.0, 920.0)));
             }
         }
         Some(p) => {
@@ -1863,13 +1914,18 @@ mod tests {
         let mut p = Poe2::for_test();
         let _ = std::fs::remove_file(p.dir_path().join(RECAPS));
         p.run.level = 12;
+        p.run.area_id = Some("G1_15".into());
         p.start_session();
+        assert_eq!(p.session.as_ref().unwrap().areas.len(), 1, "TEST-15: the area it starts in counts");
         p.note_session(&parser::Event::Area { id: "G1_2".into(), level: 3 });
         p.note_session(&parser::Event::Area { id: "G1_3".into(), level: 4 });
         p.run.level = 15;
         p.run.deaths = 2;
         let r = p.end_session().expect("two areas: a recap");
-        assert_eq!((r["levelFrom"].as_u64(), r["levelTo"].as_u64(), r["areas"].as_u64(), r["deaths"].as_u64()), (Some(12), Some(15), Some(2), Some(2)));
+        assert_eq!((r["levelFrom"].as_u64(), r["levelTo"].as_u64(), r["areas"].as_u64(), r["deaths"].as_u64()), (Some(12), Some(15), Some(3), Some(2)));
+        assert_eq!(r["points"], 3);
+        assert!(Poe2::recap_worth(&r), "3 levels: worth showing");
+        assert!(!Poe2::recap_worth(&json!({ "minutes": 4, "points": 0, "acts": [], "asc": false })), "a mini session: only on the button");
         assert_eq!(recaps(p.dir_path()).len(), 1);
         assert_eq!(p.last_recap()["levelTo"], 15, "closed: the last one kept");
         assert!(milestone("de", "level", 20).contains("Stufe 20") && milestone("fr", "act", 2).contains("Acte 2"));

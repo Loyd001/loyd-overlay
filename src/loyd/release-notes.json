@@ -54,5 +54,10 @@
     "de": "Der Build-Begleiter weiß jetzt von selbst, wo du stehst – kein Aufholen mehr, auch die Route hakt alles davor ab. Größerer Build-Block mit Fortschritt, Empfehlung pro Klasse, Aszendenz-Erinnerung. Neu: Meilensteine, Rückblick nach dem Spielen zum Teilen, leise Töne und „📱 Aufs Handy“.",
     "en": "The build companion now knows where you are by itself – no more catching up, and the route ticks everything before you. Bigger build block with progress, a pick per class, an Ascendancy reminder. New: milestones, a shareable recap after playing, quiet sounds and \"📱 To phone\".",
     "fr": "Le compagnon de build sait maintenant tout seul où tu en es – plus besoin de rattraper, la route coche tout ce qui précède. Bloc de build plus grand avec progression, un conseil par classe, rappel d’Ascendance. Nouveau : étapes, bilan à partager après la partie, sons discrets et « 📱 Sur le téléphone »."
+  },
+  "2.1.24": {
+    "de": "📊 Neuer Rückblick: deine Session als Bild – für TikTok (9:16) und Discord\n🧙 Klassen- und Aszendenz-Bilder im Build-Block\n🔢 Fortschritt zählt echte Passivpunkte\n📱 „Handy“-Knopf oben auf der Karte\n🛠️ Build-Wahl bleibt bei Updates, Aszendenz-Namen offiziell",
+    "en": "📊 New recap: your session as a picture – for TikTok (9:16) and Discord\n🧙 Class and Ascendancy portraits in the build block\n🔢 Progress counts real passive points\n📱 \"Phone\" button at the top of the card\n🛠️ Build pick survives updates, official Ascendancy names",
+    "fr": "📊 Nouveau bilan : ta session en image – pour TikTok (9:16) et Discord\n🧙 Portraits de classe et d’Ascendance dans le bloc de build\n🔢 La progression compte les vrais points passifs\n📱 Bouton « Mobile » en haut de la carte\n🛠️ Le build choisi survit aux mises à jour, noms d’Ascendance officiels"
   }
 }
