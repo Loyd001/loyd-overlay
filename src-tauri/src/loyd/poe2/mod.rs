@@ -25,6 +25,7 @@ pub mod parser;
 pub mod route;
 pub mod run;
 pub mod server;
+pub mod share;
 pub mod tail;
 
 use std::path::{Path, PathBuf};
@@ -71,6 +72,10 @@ pub struct Poe2 {
     pub miss_warning: Option<serde_json::Value>,
     /// The search box open (button or key).
     pub glossary_open: bool,
+    /// Splits already told about (an act done shows once).
+    pub splits_seen: usize,
+    /// The act just done, for a few seconds on the card (and to share).
+    pub act_done: Option<(run::ActDone, i64)>,
     /// Window moves the page asks for (drag, resize); set by `start`, so
     /// the window code stays out of what does not need it (tests).
     pub window_op: Option<Box<dyn Fn(WindowOp) + Send + Sync>>,
@@ -100,6 +105,8 @@ impl Poe2 {
             last_route_area: None,
             miss_warning: None,
             glossary_open: false,
+            splits_seen: 0,
+            act_done: None,
             window_op: None,
             dir: std::env::temp_dir(),
             dirty: false,
@@ -116,6 +123,12 @@ impl Poe2 {
 
     /// What the page shows.
     pub fn state_json(&self, now: i64) -> serde_json::Value {
+        let act_done = self
+            .act_done
+            .as_ref()
+            .filter(|(_, at)| now - at < ACT_DONE_SHOWN_MS && self.best_times_on())
+            .map(|(d, _)| json!(d));
+        let count = self.progress.count(self.run.character.as_deref().unwrap_or(""), &self.route);
         json!({
             "lang": language(&self.dir),
             "run": self.run,
@@ -127,6 +140,12 @@ impl Poe2 {
             "resetArmed": self.reset_guard.armed(now),
             "area": self.area_json(),
             "route": { "version": self.route.version, "source": self.route_source, "areas": self.route.areas.len() },
+            // "x of y": the route's steps and rewards as `Counting` says.
+            "count": { "done": count.0, "total": count.1 },
+            "bestTimes": self.best_times_on(),
+            "actDone": act_done,
+            "actNow": self.act_now_json(now),
+            "lastActDone": self.act_done.as_ref().map(|(d, _)| json!(d)),
             "scale": self.scale,
             "missWarning": self.miss_warning,
             "glossaryOpen": self.glossary_open,
@@ -137,6 +156,22 @@ impl Poe2 {
 
     /// The current area as the route has it: name, steps (ticked or not),
     /// rewards, where next, boss tips; in the app's language.
+    /// A route (loaded or new from loyd.gg): ticks under ids it renamed
+    /// (`frueher`) carried over; its count compared with what it states.
+    pub fn set_route(&mut self, r: route::Route, src: &'static str) {
+        let moved = self.progress.carry_over(&r);
+        if moved > 0 {
+            crate::loyd::diag::line(&format!("poe2 progress: {moved} ticks carried over to new ids"));
+            self.save_progress();
+        }
+        let counted = r.counted().len() as u64;
+        if let Some(stated) = r.stated_total.filter(|t| *t != counted) {
+            crate::loyd::diag::line(&format!("poe2 route: counting gives {counted}, the route states {stated} (route-fields.json counting)"));
+        }
+        self.route = r;
+        self.route_source = src;
+    }
+
     fn area_json(&self) -> serde_json::Value {
         let lang = language(&self.dir);
         let Some(id) = self.run.area_id.as_deref() else { return serde_json::Value::Null };
@@ -149,6 +184,7 @@ impl Poe2 {
             "text": s.text.get(&lang),
             "done": self.progress.done(who, &s.id),
             "optional": s.optional,
+            "actBoss": s.act_boss,
             "reward": s.reward.as_ref().map(|r| json!({ "kind": r.kind, "permanent": r.permanent, "text": r.text.get(&lang) })),
         })).collect();
         json!({
@@ -159,7 +195,14 @@ impl Poe2 {
             "level": a.level.unwrap_or(self.run.area_level),
             "boss": a.boss,
             "steps": steps,
-            "next": a.next.get(&lang),
+            "next": a.next.get(&lang).map(str::to_string).or_else(|| {
+                // `next` naming an area or an act: its name.
+                let to = a.next_area.as_deref().and_then(|id| self.route.area(id))?;
+                to.name.get(&lang).map(str::to_string)
+            }),
+            "nextAct": a.next_act,
+            "town": a.town,
+            "actBoss": a.act_boss,
             "bossTips": a.boss_tips.iter().filter_map(|t| t.get(&lang)).collect::<Vec<_>>(),
             "rewards": a.rewards.iter().map(|r| json!({
                 "id": r.id, "kind": r.kind, "permanent": r.permanent,
@@ -239,10 +282,68 @@ impl Poe2 {
     }
 
     fn changed(&mut self) {
+        // An act just done: what to tell (before the best takes it in).
+        if self.run.splits.len() > self.splits_seen {
+            let last_act = self.route.areas.iter().map(|a| a.act).max().unwrap_or(0);
+            if let Some(split) = self.run.splits.last().cloned() {
+                if let Some(done) = self.best.done(&self.run, split.act, last_act) {
+                    if let Some(c) = done.campaign_ms {
+                        self.best.note_campaign(c);
+                    }
+                    self.note_times(&done);
+                    self.act_done = Some((done, crate::clock::now_ms()));
+                }
+            }
+        }
+        if self.run.splits.len() < self.splits_seen || self.run.splits.len() > self.splits_seen {
+            self.splits_seen = self.run.splits.len();
+        }
         if self.best.note(&self.run) {
-            tracing::info!("loyd poe2: new best split");
+            tracing::info!("loyd poe2: new best time");
         }
         self.dirty = true;
+    }
+
+    /// Each character's act times (`poe2-times.json`), only on this computer.
+    fn note_times(&self, done: &run::ActDone) {
+        let Some(who) = self.run.character.clone() else { return };
+        let path = self.file("poe2-times.json");
+        let mut all: serde_json::Map<String, serde_json::Value> = read_json(&path);
+        let me = all.entry(who).or_insert_with(|| json!({ "class": self.run.class, "acts": {} }));
+        me["acts"][done.act.to_string()] = json!(done.ms);
+        if let Some(c) = done.campaign_ms {
+            me["campaign"] = json!(c);
+        }
+        if let Ok(text) = serde_json::to_string_pretty(&all) {
+            let _ = crate::atomic_file::write(&path, text.as_bytes());
+        }
+    }
+
+    /// Best times on (Settings → Spiele → Path of Exile 2).
+    fn best_times_on(&self) -> bool {
+        setting(&self.dir, "loyd.poe2.bestTimes").as_deref() != Some("false")
+    }
+
+    /// The current act against the best: play time in it, the best act time,
+    /// and how far ahead or behind at this point.
+    fn act_now_json(&self, now: i64) -> serde_json::Value {
+        if !self.best_times_on() || self.run.started_at.is_none() || self.run.act == 0 {
+            return serde_json::Value::Null;
+        }
+        let act = self.run.act;
+        let ms = self.run.act_elapsed(now);
+        let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).map(|a| a.id.clone());
+        let area = self.run.area_id.clone();
+        let entered = area.as_ref().and_then(|a| self.run.act_areas.get(&act)?.get(a).copied());
+        // The best run's marks use the log's area ids.
+        let delta = self.best.delta(act, area.as_deref(), entered, ms);
+        let _ = here;
+        json!({
+            "act": act,
+            "ms": ms,
+            "best": self.best.acts.get(&act).map(|b| b.ms),
+            "delta": delta,
+        })
     }
 }
 
@@ -256,6 +357,17 @@ pub fn own_name(events: &[parser::Event]) -> Option<String> {
         }
     }
     counts.into_iter().max_by_key(|(n, c)| (*c, std::cmp::Reverse(*n))).map(|(n, _)| n.to_string())
+}
+
+/// How long the note "Akt 2 geschafft" stays on the card.
+const ACT_DONE_SHOWN_MS: i64 = 12_000;
+
+/// A setting from the app's settings.json.
+fn setting(dir: &Path, key: &str) -> Option<String> {
+    std::fs::read_to_string(dir.join("settings.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v.get(key).and_then(|x| x.as_str()).map(str::to_string))
 }
 
 /// The app's language (Settings), for the page: de, en or fr.
@@ -312,6 +424,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         last_route_area: None,
         miss_warning: None,
         glossary_open: false,
+        splits_seen: 0,
+        act_done: None,
         scale: read_json::<Option<f64>>(&dir.join("poe2-scale.json")).unwrap_or(1.0).clamp(0.7, 1.6),
         window_op: Some(Box::new({
             let app = app.clone();
@@ -321,10 +435,14 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         dirty: false,
     }));
     {
+        // Acts done before this start: told about already.
+        let mut s = state.lock();
+        s.splits_seen = s.run.splits.len();
+    }
+    {
         let mut s = state.lock();
         let (r, src) = route::Route::load(&dir, &s.fields);
-        s.route = r;
-        s.route_source = src;
+        s.set_route(r, src);
     }
     // The route from loyd.gg, in the background; the copy kept or built in
     // serves meanwhile and when offline.
@@ -336,8 +454,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
                 Ok(true) => {
                     let (r, src) = route::Route::load(&dir, &fields);
                     let mut s = state.lock();
-                    s.route = r;
-                    s.route_source = src;
+                    s.set_route(r, src);
                     crate::loyd::diag::line(&format!("poe2 route from loyd.gg: version {}, {} areas", s.route.version, s.route.areas.len()));
                 }
                 Ok(false) => crate::loyd::diag::line("poe2 route: loyd.gg copy unchanged"),
@@ -489,8 +606,11 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     let now = crate::clock::now_ms();
                     let mut any = false;
                     for line in &lines {
+                        // The log's own time; any line (chat too) shows you play.
+                        let at = parser::line_time(line).filter(|t| (*t - now).abs() < 60 * 60_000).unwrap_or(now);
+                        s.run.touch(at);
                         if let Some(e) = parser::parse_line(&patterns, line) {
-                            any |= s.run.apply(&patterns, &e, now, true);
+                            any |= s.run.apply(&patterns, &e, at, true);
                             s.note_area(true);
                         }
                     }
@@ -529,6 +649,10 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let mut s = state.lock();
             if s.game_running != running {
                 s.game_running = running;
+                if !running {
+                    // Closed: the time stands until the game moves again.
+                    s.run.idle();
+                }
             }
             if slow {
                 s.save();

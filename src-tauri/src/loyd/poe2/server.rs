@@ -43,11 +43,46 @@ pub fn start(state: Arc<Mutex<Poe2>>) -> Option<u16> {
 
 fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    let mut reader = BufReader::new(stream.try_clone()?);
     let mut request = String::new();
-    BufReader::new(&stream).read_line(&mut request)?;
+    reader.read_line(&mut request)?;
     let mut parts = request.split_whitespace();
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
     let path = target.split('?').next().unwrap_or("/");
+    if method == "POST" && path == "/poe2/share" {
+        // The picture to share (PNG, made on the page): saved under
+        // Pictures\loyd.gg. Only with the page's token, at most 8 MB.
+        let query = target.split_once('?').map_or("", |(_, q)| q);
+        let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+        if param("t").as_deref() != Some(token()) {
+            return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+        }
+        let mut length = 0usize;
+        loop {
+            let mut header = String::new();
+            if reader.read_line(&mut header)? == 0 || header.trim().is_empty() {
+                break;
+            }
+            if let Some((k, v)) = header.split_once(':') {
+                if k.trim().eq_ignore_ascii_case("content-length") {
+                    length = v.trim().parse().unwrap_or(0);
+                }
+            }
+        }
+        if length == 0 || length > 8 * 1024 * 1024 {
+            return respond(&mut stream, "413 Payload Too Large", "text/plain", b"size");
+        }
+        let mut body = vec![0u8; length];
+        std::io::Read::read_exact(&mut reader, &mut body)?;
+        let name = param("name").unwrap_or_else(|| "loyd-poe2".into());
+        return match super::share::save_png(&body, &name) {
+            Ok(path) => {
+                crate::loyd::diag::line(&format!("poe2 share: picture saved ({})", path.display()));
+                respond(&mut stream, "200 OK", "text/plain; charset=utf-8", path.display().to_string().as_bytes())
+            }
+            Err(e) => respond(&mut stream, "500 Internal Server Error", "text/plain; charset=utf-8", e.as_bytes()),
+        };
+    }
     if method != "GET" {
         return respond(&mut stream, "405 Method Not Allowed", "text/plain", b"GET only");
     }
@@ -74,7 +109,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {

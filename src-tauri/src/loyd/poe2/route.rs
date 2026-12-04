@@ -61,6 +61,66 @@ pub struct Fields {
     /// Whether the area id is the game's (else a placeholder: by name).
     #[serde(default = "d_id_sure")]
     pub id_sure: String,
+    /// A town (no steps to rush).
+    #[serde(default = "d_town")]
+    pub town: String,
+    /// The ids an area (or step, reward) had before (placeholder x… ids):
+    /// progress ticked under them is kept (`Progress::carry_over`).
+    #[serde(default = "d_earlier")]
+    pub earlier: String,
+    /// A step with the act's (story) boss: highlighted.
+    #[serde(default = "d_act_boss")]
+    pub act_boss: String,
+    /// The names the game's log gives the area, per language (lists).
+    #[serde(default = "d_client_names")]
+    pub client_names: String,
+    /// `next` as an object: the next area's id, or the next act.
+    #[serde(default = "d_next_area")]
+    pub next_area: String,
+    #[serde(default = "d_next_act")]
+    pub next_act: String,
+    /// How "x of y" counts (`Counting`).
+    #[serde(default)]
+    pub counting: Counting,
+}
+
+/// What "x of y" on the card counts; the loyd.gg page counts the same way.
+/// Set in route-fields.json (`counting`), no code needed when the rule changes.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Counting {
+    pub steps: bool,
+    pub optional_steps: bool,
+    pub town_steps: bool,
+    pub rewards: bool,
+}
+
+impl Default for Counting {
+    fn default() -> Self {
+        Counting { steps: true, optional_steps: true, town_steps: true, rewards: true }
+    }
+}
+
+fn d_town() -> String { "town".into() }
+fn d_earlier() -> String { "frueher".into() }
+fn d_act_boss() -> String { "aktBoss".into() }
+fn d_client_names() -> String { "clientNames".into() }
+fn d_next_area() -> String { "area".into() }
+fn d_next_act() -> String { "act".into() }
+
+/// A field by its name, or the first of several written "a|b" (a renamed
+/// field read under its new and its old name).
+fn pick<'a>(v: &'a Value, names: &str) -> Option<&'a Value> {
+    names.split('|').map(str::trim).filter(|n| !n.is_empty()).find_map(|n| v.get(n).filter(|x| !x.is_null()))
+}
+
+/// A list of ids, or one: `"x1"` or `["x1", "x2"]`.
+fn ids(v: Option<&Value>) -> Vec<String> {
+    match v {
+        Some(Value::String(s)) if !s.is_empty() => vec![s.clone()],
+        Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str()).map(str::to_string).collect(),
+        _ => Vec::new(),
+    }
 }
 
 fn d_rewards() -> String { "rewards".into() }
@@ -104,6 +164,8 @@ impl Text {
 pub struct Reward {
     /// Set for an area's own rewards (ticked by it).
     pub id: String,
+    /// Ids it had before.
+    pub earlier: Vec<String>,
     pub kind: String,
     pub permanent: bool,
     pub text: Text,
@@ -117,6 +179,10 @@ pub struct Step {
     pub optional: bool,
     /// A boss step (the step type `boss`).
     pub boss: bool,
+    /// The act's story boss (`aktBoss`).
+    pub act_boss: bool,
+    /// Ids it had before.
+    pub earlier: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -133,6 +199,16 @@ pub struct Area {
     pub rewards: Vec<Reward>,
     /// The id is the game's, not a placeholder.
     pub id_sure: bool,
+    pub town: bool,
+    /// The act's story boss is here (a step marked `aktBoss`).
+    pub act_boss: bool,
+    /// Ids it had before (`frueher`).
+    pub earlier: Vec<String>,
+    /// The names the log gives it, all languages.
+    pub client_names: Vec<String>,
+    /// `next` naming an area (its id) or an act (its number).
+    pub next_area: Option<String>,
+    pub next_act: Option<u32>,
 }
 
 /// The route, areas in campaign order.
@@ -140,77 +216,114 @@ pub struct Area {
 pub struct Route {
     pub version: i64,
     pub areas: Vec<Area>,
+    /// How "x of y" counts.
+    pub counting: Counting,
+    /// The total the route itself states (`zaehlung.gesamt`), to compare.
+    pub stated_total: Option<u64>,
 }
 
 impl Route {
     pub fn from_json(text: &str, f: &Fields) -> Option<Self> {
         let v: Value = serde_json::from_str(text).ok()?;
         let mut areas = Vec::new();
-        for act in v.get(&f.acts)?.as_array()? {
-            let n = act.get(&f.act).and_then(Value::as_u64).unwrap_or(0) as u32;
-            for a in act.get(&f.areas).and_then(Value::as_array).into_iter().flatten() {
-                let Some(id) = a.get(&f.area_id).and_then(Value::as_str) else { continue };
-                let steps: Vec<Step> = a
-                    .get(&f.steps)
+        for act in pick(&v, &f.acts)?.as_array()? {
+            let n = pick(act, &f.act).and_then(Value::as_u64).unwrap_or(0) as u32;
+            for a in pick(act, &f.areas).and_then(Value::as_array).into_iter().flatten() {
+                let Some(id) = pick(a, &f.area_id).and_then(Value::as_str) else { continue };
+                let steps: Vec<Step> = pick(a, &f.steps)
                     .and_then(Value::as_array)
                     .into_iter()
                     .flatten()
                     .filter_map(|s| {
-                        let text = Text::from(s.get(&f.text));
-                        // Optional: the field, or (as loyd.gg's route says it) in the text.
-                        let optional = s.get(&f.optional).and_then(Value::as_bool).unwrap_or(false)
-                            || ["de", "en", "fr"].iter().any(|l| text.get(l).is_some_and(|t| {
+                        let text = Text::from(pick(s, &f.text));
+                        // Optional: the field; only without it, the text ("(optional)").
+                        let optional = match pick(s, &f.optional).and_then(Value::as_bool) {
+                            Some(o) => o,
+                            None => text.0.values().any(|t| {
                                 let t = t.to_lowercase();
                                 t.contains("(optional)") || t.contains("(facultatif)")
-                            }));
+                            }),
+                        };
                         Some(Step {
-                            id: s.get(&f.step_id)?.as_str()?.to_string(),
+                            id: pick(s, &f.step_id)?.as_str()?.to_string(),
                             text,
-                            reward: s.get(&f.reward).filter(|r| r.is_object()).map(|r| Reward {
+                            reward: pick(s, &f.reward).filter(|r| r.is_object()).map(|r| Reward {
                                 id: String::new(),
-                                kind: r.get(&f.reward_kind).and_then(Value::as_str).unwrap_or("none").to_string(),
-                                permanent: r.get(&f.permanent).and_then(Value::as_bool).unwrap_or(false),
-                                text: Text::from(r.get(&f.reward_text)),
+                                earlier: Vec::new(),
+                                kind: pick(r, &f.reward_kind).and_then(Value::as_str).unwrap_or("none").to_string(),
+                                permanent: pick(r, &f.permanent).and_then(Value::as_bool).unwrap_or(false),
+                                text: Text::from(pick(r, &f.reward_text)),
                             }),
                             optional,
-                            boss: s.get(&f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str()),
+                            boss: pick(s, &f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str()),
+                            act_boss: pick(s, &f.act_boss).and_then(Value::as_bool).unwrap_or(false),
+                            earlier: ids(pick(s, &f.earlier)),
                         })
                     })
                     .collect();
-                let rewards: Vec<Reward> = a
-                    .get(&f.area_rewards)
+                let rewards: Vec<Reward> = pick(a, &f.area_rewards)
                     .and_then(Value::as_array)
                     .into_iter()
                     .flatten()
                     .filter_map(|r| {
                         Some(Reward {
-                            id: r.get(&f.reward_id)?.as_str()?.to_string(),
-                            kind: r.get(&f.reward_kind).and_then(Value::as_str).unwrap_or("none").to_string(),
-                            permanent: r.get(&f.permanent).and_then(Value::as_bool).unwrap_or(false),
-                            text: Text::from(r.get(&f.reward_text)),
+                            id: pick(r, &f.reward_id)?.as_str()?.to_string(),
+                            earlier: ids(pick(r, &f.earlier)),
+                            kind: pick(r, &f.reward_kind).and_then(Value::as_str).unwrap_or("none").to_string(),
+                            permanent: pick(r, &f.permanent).and_then(Value::as_bool).unwrap_or(false),
+                            text: Text::from(pick(r, &f.reward_text)),
                         })
                     })
                     .collect();
                 // A boss area: one with a boss the route says must be beaten,
-                // not an optional one.
-                let boss_step = steps.iter().any(|s: &Step| s.boss && !s.optional);
+                // not an optional one. The area's own `boss` only counts when
+                // no step says which boss (loyd.gg marks it on areas with only
+                // optional ones too).
+                let boss_steps: Vec<&Step> = steps.iter().filter(|s| s.boss).collect();
+                let boss = if boss_steps.is_empty() {
+                    pick(a, &f.boss).and_then(Value::as_bool).unwrap_or(false)
+                } else {
+                    boss_steps.iter().any(|s| !s.optional)
+                };
+                let next = pick(a, &f.next);
+                let next_obj = next.filter(|n| n.is_object() && (n.get(&f.next_area).is_some() || n.get(&f.next_act).is_some()));
+                let client_names: Vec<String> = pick(a, &f.client_names)
+                    .and_then(Value::as_object)
+                    .into_iter()
+                    .flat_map(|m| m.values())
+                    .flat_map(|v| ids(Some(v)))
+                    .collect();
                 // An id is sure unless the route says otherwise.
-                let id_sure = a.get(&f.id_sure).and_then(Value::as_bool).unwrap_or(true);
+                let id_sure = pick(a, &f.id_sure).and_then(Value::as_bool).unwrap_or(true);
                 areas.push(Area {
                     id: id.to_string(),
                     rewards,
                     id_sure,
                     act: n,
-                    name: Text::from(a.get(&f.name)),
-                    level: a.get(&f.level).and_then(Value::as_u64).map(|l| l as u32),
-                    boss: a.get(&f.boss).and_then(Value::as_bool).unwrap_or(false) || boss_step,
+                    name: Text::from(pick(a, &f.name)),
+                    level: pick(a, &f.level).and_then(Value::as_u64).map(|l| l as u32),
+                    boss,
+                    act_boss: steps.iter().any(|s| s.act_boss),
+                    town: pick(a, &f.town).and_then(Value::as_bool).unwrap_or(false),
+                    earlier: ids(pick(a, &f.earlier)),
+                    client_names,
+                    next_area: next_obj.and_then(|n| n.get(&f.next_area)).and_then(Value::as_str).map(str::to_string),
+                    next_act: next_obj.and_then(|n| n.get(&f.next_act)).and_then(|x| {
+                        x.as_u64().or_else(|| x.as_str().and_then(|s| s.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().ok()))
+                    }).map(|n| n as u32),
                     steps,
-                    next: Text::from(a.get(&f.next)),
-                    boss_tips: a.get(&f.boss_tips).and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
+                    next: if next_obj.is_some() { Text::default() } else { Text::from(next) },
+                    boss_tips: pick(a, &f.boss_tips).and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
                 });
             }
         }
-        (!areas.is_empty()).then(|| Route { version: v.get(&f.version).and_then(Value::as_i64).unwrap_or(0), areas })
+        let stated_total = v.get("zaehlung").and_then(|z| z.get("gesamt")).and_then(Value::as_u64);
+        (!areas.is_empty()).then(|| Route {
+            version: pick(&v, &f.version).and_then(Value::as_i64).unwrap_or(0),
+            areas,
+            counting: f.counting.clone(),
+            stated_total,
+        })
     }
 
     pub fn area(&self, id: &str) -> Option<&Area> {
@@ -226,7 +339,28 @@ impl Route {
             }
         }
         let name = name.map(str::trim).filter(|n| !n.is_empty())?.to_lowercase();
-        self.areas.iter().find(|a| a.name.0.values().any(|n| n.trim().to_lowercase() == name))
+        self.areas.iter().find(|a| {
+            a.name.0.values().chain(a.client_names.iter()).any(|n| n.trim().to_lowercase() == name)
+        })
+    }
+
+    /// What "x of y" counts (`Counting`): the ids of those steps and rewards.
+    pub fn counted(&self) -> Vec<&str> {
+        let c = &self.counting;
+        let mut out = Vec::new();
+        for a in &self.areas {
+            if c.steps {
+                for s in &a.steps {
+                    if (c.optional_steps || !s.optional) && (c.town_steps || !a.town) {
+                        out.push(s.id.as_str());
+                    }
+                }
+            }
+            if c.rewards {
+                out.extend(a.rewards.iter().map(|r| r.id.as_str()));
+            }
+        }
+        out
     }
 
     /// The route to use and where it came from: the copy from loyd.gg kept in
@@ -304,6 +438,44 @@ impl Progress {
         } else {
             set.remove(step);
         }
+    }
+
+    /// Ticks kept under ids the route now calls differently (`frueher`): an
+    /// area's old id carries its steps and rewards ("x1_clearfell-s1" →
+    /// "G1_3-s1"), a step's or reward's own old ids carry it. Returns how
+    /// many ticks were carried over.
+    pub fn carry_over(&mut self, route: &Route) -> usize {
+        let mut moves: Vec<(String, String)> = Vec::new();
+        for a in &route.areas {
+            let items = a.steps.iter().map(|s| (&s.id, &s.earlier)).chain(a.rewards.iter().map(|r| (&r.id, &r.earlier)));
+            for (id, earlier) in items {
+                for old in earlier {
+                    moves.push((old.clone(), id.clone()));
+                }
+                for old_area in &a.earlier {
+                    if let Some(rest) = id.strip_prefix(&format!("{}-", a.id)) {
+                        moves.push((format!("{old_area}-{rest}"), id.clone()));
+                    }
+                }
+            }
+        }
+        let mut n = 0;
+        for set in self.0.values_mut() {
+            for (old, new) in &moves {
+                if set.remove(old) {
+                    if set.insert(new.clone()) {
+                        n += 1;
+                    }
+                }
+            }
+        }
+        n
+    }
+
+    /// Of `counted`, how many this character ticked.
+    pub fn count(&self, character: &str, route: &Route) -> (usize, usize) {
+        let all = route.counted();
+        (all.iter().filter(|id| self.done(character, id)).count(), all.len())
     }
 
     /// Started mid-campaign: every step of every area before `area` done.
@@ -399,6 +571,60 @@ mod tests {
         assert!(!r.area("c").unwrap().boss);
     }
 
+    /// loyd.gg route v2: `optional` as a field (text only without it),
+    /// `town`, `aktBoss`, `next` as an area or act, `clientNames`,
+    /// `permanent` (formerly `miss`), `zaehlung`.
+    #[test]
+    fn the_route_v2_fields() {
+        let json = r#"{ "version": 2, "zaehlung": { "gesamt": 4 }, "acts": [ { "nr": 1, "areas": [
+          { "id": "G1_town", "town": true, "name": { "en": "Clearfell Encampment" }, "boss": false,
+            "steps": [ { "id": "G1_town-s1", "type": "talk", "text": "Reden" } ], "rewards": [], "next": { "area": "G1_3" } },
+          { "id": "G1_3", "boss": true, "name": { "de": null, "en": "Clearfell" }, "clientNames": { "en": ["Clearfell"], "de": ["Lichtung"] },
+            "steps": [ { "id": "G1_3-s1", "type": "boss", "optional": false, "aktBoss": true, "text": { "en": "Defeat Beira (optional)" } },
+                       { "id": "G1_3-s2", "type": "boss", "optional": true, "text": "Devourer" } ],
+            "rewards": [ { "id": "G1_3-r1", "type": "resist", "permanent": true, "text": "+10 %" } ], "next": { "act": "a2" } },
+          { "id": "x1_mud", "boss": true, "steps": [ { "id": "x1_mud-s1", "type": "boss", "optional": true, "text": "Devourer" } ] } ] } ] }"#;
+        let r = Route::from_json(json, &fields()).unwrap();
+        let town = r.area("G1_town").unwrap();
+        assert!(town.town && !town.boss);
+        assert_eq!(town.next_area.as_deref(), Some("G1_3"));
+        let a = r.area("G1_3").unwrap();
+        assert!(!a.steps[0].optional, "the field says required, whatever the text says");
+        assert!(a.steps[1].optional && a.steps[0].act_boss && a.act_boss && a.boss);
+        assert!(a.rewards[0].permanent, "permanent, the new name of miss");
+        assert_eq!(a.next_act, Some(2));
+        assert!(!r.area("x1_mud").unwrap().boss, "the area's boss: true, but only an optional boss");
+        assert_eq!(r.find(Some("G9"), Some("lichtung")).unwrap().id, "G1_3", "by the name the German log gives");
+        assert_eq!(r.stated_total, Some(4));
+        assert_eq!(r.counted().len(), 5, "all steps and rewards");
+        let mut f = fields();
+        f.counting.optional_steps = false;
+        f.counting.town_steps = false;
+        assert_eq!(Route::from_json(json, &f).unwrap().counted().len(), 2, "the rule changed in route-fields.json alone");
+    }
+
+    /// The launch brings the game's ids: ticks under the placeholder ids
+    /// (`frueher`) stay ticked.
+    #[test]
+    fn ticks_carry_over_to_the_new_ids() {
+        let json = r#"{ "acts": [ { "nr": 1, "areas": [
+          { "id": "G1_3", "frueher": "x1_clearfell", "steps": [ { "id": "G1_3-s1", "text": "Boss" } ],
+            "rewards": [ { "id": "G1_3-r1", "text": "+10 %" } ] },
+          { "id": "G1_4", "steps": [ { "id": "G1_4-s1", "frueher": ["old-step"], "text": "X" } ] } ] } ] }"#;
+        let r = Route::from_json(json, &fields()).unwrap();
+        let mut p = Progress::default();
+        p.set("Hexe", "x1_clearfell-s1", true);
+        p.set("Hexe", "x1_clearfell-r1", true);
+        p.set("Hexe", "old-step", true);
+        p.set("Andere", "unrelated", true);
+        assert_eq!(p.carry_over(&r), 3);
+        assert!(p.done("Hexe", "G1_3-s1") && p.done("Hexe", "G1_3-r1") && p.done("Hexe", "G1_4-s1"));
+        assert!(!p.done("Hexe", "x1_clearfell-s1"));
+        assert!(p.done("Andere", "unrelated"));
+        assert_eq!(p.carry_over(&r), 0, "once");
+        assert_eq!(p.count("Hexe", &r), (3, 3));
+    }
+
     #[test]
     fn the_built_in_route_reads() {
         assert!(Route::from_json(BUILT_IN_ROUTE, &fields()).unwrap().area("G1_town").is_some());
@@ -426,7 +652,8 @@ mod tests {
         let rewards: usize = r.areas.iter().map(|a| a.rewards.len()).sum();
         let sure = r.areas.iter().filter(|a| a.id_sure).count();
         let bosses = r.areas.iter().filter(|a| a.boss).count();
-        println!("areas {}, sure ids {sure}, steps {steps}, rewards {rewards}, boss areas {bosses}", r.areas.len());
+        println!("areas {}, sure ids {sure}, steps {steps}, rewards {rewards}, boss areas {bosses}, counted {}, stated {:?}, act bosses {}, towns {}",
+            r.areas.len(), r.counted().len(), r.stated_total, r.areas.iter().filter(|a| a.act_boss).count(), r.areas.iter().filter(|a| a.town).count());
         println!("by name: {:?}", r.find(Some("G9_9"), Some("Clearfell")).map(|a| &a.id));
         assert!(r.areas.len() > 50 && steps > 50);
     }

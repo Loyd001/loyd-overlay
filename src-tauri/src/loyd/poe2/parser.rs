@@ -162,6 +162,15 @@ pub fn message(line: &str) -> Option<&str> {
     Some(&line[close + 2..])
 }
 
+/// When a line was written: its timestamp ("2024/12/11 20:15:31", the
+/// computer's local time) as unix ms; None for a line without one.
+pub fn line_time(line: &str) -> Option<i64> {
+    use chrono::TimeZone;
+    let stamp = line.get(..19)?;
+    let naive = chrono::NaiveDateTime::parse_from_str(stamp, "%Y/%m/%d %H:%M:%S").ok()?;
+    chrono::Local.from_local_datetime(&naive).earliest().map(|t| t.timestamp_millis())
+}
+
 /// A chat line (global `#`, trade `$`, party `%`, guild `&`, whisper `@`):
 /// never read further, whatever it says.
 fn is_chat(message: &str) -> bool {

@@ -1,5 +1,1284 @@
 {
-  "_comment": "Built-in fallback until loyd.gg/data/poe2/glossary.json is reachable; the terms come from the loyd.gg project.",
-  "version": 0,
-  "terms": []
+ "format": "loyd-poe2-glossary",
+ "version": 1,
+ "stand": "2026-12-04",
+ "hinweis": {
+  "de": "Namen aus offiziellen Texten von Grinding Gear Games (Spiel-Handelsseite auf Deutsch, Englisch und Französisch). Wo es noch keinen offiziellen deutschen Namen gibt, steht ein Vorschlag von loyd.gg mit der Markierung „ungeprüft“. Erklärungen in eigenen Worten.",
+  "en": "Names from official Grinding Gear Games texts (the game’s trade site in German, English and French). Explanations written by loyd.gg.",
+  "fr": "Noms issus des textes officiels de Grinding Gear Games (site d’échange du jeu en allemand, anglais et français). Sans nom français officiel, le nom anglais est affiché. Explications rédigées par loyd.gg."
+ },
+ "cats": {
+  "waehrung": {
+   "de": "Währung",
+   "en": "Currency",
+   "fr": "Monnaie"
+  },
+  "gegenstand": {
+   "de": "Gegenstände",
+   "en": "Items",
+   "fr": "Objets"
+  },
+  "werte": {
+   "de": "Werte",
+   "en": "Stats",
+   "fr": "Statistiques"
+  },
+  "mechanik": {
+   "de": "Mechaniken",
+   "en": "Mechanics",
+   "fr": "Mécaniques"
+  },
+  "endgame": {
+   "de": "Endgame",
+   "en": "Endgame",
+   "fr": "Contenu de fin de jeu"
+  }
+ },
+ "terms": [
+  {
+   "id": "orb-of-transmutation",
+   "cat": "waehrung",
+   "name": {
+    "de": "Umwandlungssphäre",
+    "en": "Orb of Transmutation",
+    "fr": "Orbe de transmutation"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Macht aus einem normalen Gegenstand einen magischen mit einer Eigenschaft.",
+    "en": "Turns a normal item into a magic item with one modifier.",
+    "fr": "Transforme un objet normal en objet magique avec un modificateur."
+   }
+  },
+  {
+   "id": "orb-of-augmentation",
+   "cat": "waehrung",
+   "name": {
+    "de": "Aufwertungssphäre",
+    "en": "Orb of Augmentation",
+    "fr": "Orbe d’augmentation"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Gibt einem magischen Gegenstand eine zweite Eigenschaft.",
+    "en": "Adds a second modifier to a magic item.",
+    "fr": "Ajoute un second modificateur à un objet magique."
+   }
+  },
+  {
+   "id": "regal-orb",
+   "cat": "waehrung",
+   "name": {
+    "de": "Hoheitliche Sphäre",
+    "en": "Regal Orb",
+    "fr": "Orbe royal"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Macht aus einem magischen Gegenstand einen seltenen und fügt eine Eigenschaft hinzu.",
+    "en": "Upgrades a magic item to rare and adds a modifier.",
+    "fr": "Fait passer un objet magique en rare et ajoute un modificateur."
+   }
+  },
+  {
+   "id": "orb-of-alchemy",
+   "cat": "waehrung",
+   "name": {
+    "de": "Sphäre der Alchemie",
+    "en": "Orb of Alchemy",
+    "fr": "Orbe d’alchimie"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Macht aus einem normalen Gegenstand direkt einen seltenen.",
+    "en": "Turns a normal item straight into a rare item.",
+    "fr": "Transforme directement un objet normal en objet rare."
+   }
+  },
+  {
+   "id": "exalted-orb",
+   "cat": "waehrung",
+   "name": {
+    "de": "Erhabene Sphäre",
+    "en": "Exalted Orb",
+    "fr": "Orbe exalté"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Fügt einem seltenen Gegenstand eine weitere Eigenschaft hinzu. Wichtige Handelswährung.",
+    "en": "Adds another modifier to a rare item. An important trade currency.",
+    "fr": "Ajoute un modificateur à un objet rare. Monnaie d’échange importante."
+   }
+  },
+  {
+   "id": "chaos-orb",
+   "cat": "waehrung",
+   "name": {
+    "de": "Chaossphäre",
+    "en": "Chaos Orb",
+    "fr": "Orbe du chaos"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Tauscht bei einem seltenen Gegenstand eine Eigenschaft gegen eine neue aus.",
+    "en": "Replaces one modifier on a rare item with a new one.",
+    "fr": "Remplace un modificateur d’un objet rare par un nouveau."
+   }
+  },
+  {
+   "id": "divine-orb",
+   "cat": "waehrung",
+   "name": {
+    "de": "Göttliche Sphäre",
+    "en": "Divine Orb",
+    "fr": "Orbe divin"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Würfelt die Zahlenwerte der Eigenschaften neu. Sehr wertvoll im Handel.",
+    "en": "Rerolls the numeric values of modifiers. Very valuable in trade.",
+    "fr": "Relance les valeurs numériques des modificateurs. Très précieux en échange."
+   }
+  },
+  {
+   "id": "orb-of-annulment",
+   "cat": "waehrung",
+   "name": {
+    "de": "Sphäre der Annullierung",
+    "en": "Orb of Annulment",
+    "fr": "Orbe d’annulation"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Entfernt eine zufällige Eigenschaft.",
+    "en": "Removes a random modifier.",
+    "fr": "Retire un modificateur au hasard."
+   }
+  },
+  {
+   "id": "vaal-orb",
+   "cat": "waehrung",
+   "name": {
+    "de": "Vaalsphäre",
+    "en": "Vaal Orb",
+    "fr": "Orbe vaal"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Verdirbt einen Gegenstand mit unvorhersehbarem Ergebnis; danach ist er nicht mehr veränderbar.",
+    "en": "Corrupts an item with an unpredictable result; afterwards it can’t be changed any more.",
+    "fr": "Corrompt un objet avec un résultat imprévisible ; il ne peut plus être modifié ensuite."
+   }
+  },
+  {
+   "id": "orb-of-chance",
+   "cat": "waehrung",
+   "name": {
+    "de": "Sphäre der Möglichkeiten",
+    "en": "Orb of Chance",
+    "fr": "Orbe de chance"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Kleine Chance, einen normalen Gegenstand einzigartig zu machen – meist wird er zerstört.",
+    "en": "Small chance to make a normal item unique – usually it gets destroyed.",
+    "fr": "Faible chance de rendre unique un objet normal – le plus souvent il est détruit."
+   }
+  },
+  {
+   "id": "artificers-orb",
+   "cat": "waehrung",
+   "name": {
+    "de": "Handwerkersphäre",
+    "en": "Artificer’s Orb",
+    "fr": "Orbe d’artificier"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Fügt einem Gegenstand einen Sockel hinzu.",
+    "en": "Adds a socket to an item.",
+    "fr": "Ajoute une châsse à un objet."
+   }
+  },
+  {
+   "id": "jewellers-orb",
+   "cat": "waehrung",
+   "name": {
+    "de": "Kleine Sphäre des Goldschmieds",
+    "en": "Lesser Jeweller’s Orb",
+    "fr": "Orbe de joaillier mineur"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Gibt einer Fertigkeitengemme einen weiteren Platz für Unterstützungsgemmen. Es gibt sie als kleine, große und perfekte Sphäre.",
+    "en": "Gives a skill gem another slot for support gems. Comes as lesser, greater and perfect orb.",
+    "fr": "Donne à une gemme d’aptitude un emplacement de plus pour les gemmes de soutien. Existe en version mineure, majeure et parfaite."
+   }
+  },
+  {
+   "id": "gemcutters-prism",
+   "cat": "waehrung",
+   "name": {
+    "de": "Prisma des Gemmenschneiders",
+    "en": "Gemcutter’s Prism",
+    "fr": "Prisme de lapidaire"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Erhöht die Qualität einer Fertigkeitengemme.",
+    "en": "Raises the quality of a skill gem.",
+    "fr": "Augmente la qualité d’une gemme d’aptitude."
+   }
+  },
+  {
+   "id": "glassblowers-bauble",
+   "cat": "waehrung",
+   "name": {
+    "de": "Kugel des Glasbläsers",
+    "en": "Glassblower’s Bauble",
+    "fr": "Bulle de souffleur de verre"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Erhöht die Qualität eines Fläschchens.",
+    "en": "Raises the quality of a flask.",
+    "fr": "Augmente la qualité d’un flacon."
+   }
+  },
+  {
+   "id": "blacksmiths-whetstone",
+   "cat": "waehrung",
+   "name": {
+    "de": "Schleifstein",
+    "en": "Blacksmith’s Whetstone",
+    "fr": "Pierre à aiguiser de forgeron"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Erhöht die Qualität einer Waffe.",
+    "en": "Raises the quality of a weapon.",
+    "fr": "Augmente la qualité d’une arme."
+   }
+  },
+  {
+   "id": "armourers-scrap",
+   "cat": "waehrung",
+   "name": {
+    "de": "Plattnerstück",
+    "en": "Armourer’s Scrap",
+    "fr": "Ferraille d’armurier"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Erhöht die Qualität eines Rüstungsteils.",
+    "en": "Raises the quality of a piece of armour.",
+    "fr": "Augmente la qualité d’une pièce d’armure."
+   }
+  },
+  {
+   "id": "scroll-of-wisdom",
+   "cat": "waehrung",
+   "name": {
+    "de": "Identifikationsrolle",
+    "en": "Scroll of Wisdom",
+    "fr": "Parchemin de sagesse"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Identifiziert einen Gegenstand, damit seine Eigenschaften sichtbar werden.",
+    "en": "Identifies an item so its modifiers become visible.",
+    "fr": "Identifie un objet pour révéler ses modificateurs."
+   }
+  },
+  {
+   "id": "greater-orb",
+   "cat": "waehrung",
+   "name": {
+    "de": "Größere Erhabene Sphäre",
+    "en": "Greater Exalted Orb",
+    "fr": "Orbe exalté majeur"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Stärkere Form der Erhabenen Sphäre: die neue Eigenschaft hat eine Mindeststufe.",
+    "en": "Stronger form of the Exalted Orb: the new modifier has a minimum tier.",
+    "fr": "Forme plus forte de l’Orbe exalté : le nouveau modificateur a un palier minimum."
+   }
+  },
+  {
+   "id": "skill-gem",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Fertigkeitengemme",
+    "en": "Skill Gem",
+    "fr": "Gemme d’aptitude"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Gibt dir eine Fertigkeit. In PoE2 sitzen Fertigkeitengemmen nicht in der Ausrüstung, sondern in einer eigenen Leiste.",
+    "en": "Gives you a skill. In PoE2 skill gems sit in their own bar, not in your gear.",
+    "fr": "Te donne une aptitude. Dans PoE2, les gemmes d’aptitude ont leur propre barre, pas dans l’équipement."
+   }
+  },
+  {
+   "id": "support-gem",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Unterstützungsgemme",
+    "en": "Support Gem",
+    "fr": "Gemme de soutien"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Verstärkt oder verändert die Fertigkeit, in deren Sockel sie steckt.",
+    "en": "Empowers or changes the skill whose socket it is placed in.",
+    "fr": "Renforce ou modifie l’aptitude dans laquelle elle est sertie."
+   }
+  },
+  {
+   "id": "spirit-gem",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Wille-Gemme",
+    "en": "Spirit Gem",
+    "fr": "Gemme d’esprit"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Dauerhafte Fertigkeit (z. B. Aura oder Kreaturen), die Wille statt Mana reserviert.",
+    "en": "Persistent skill (e.g. an aura or minions) that reserves spirit instead of costing mana.",
+    "fr": "Aptitude permanente (aura ou créatures, par ex.) qui réserve de l’Esprit au lieu de coûter du mana."
+   }
+  },
+  {
+   "id": "uncut-skill-gem",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Ungeschnittene Fertigkeitengemme",
+    "en": "Uncut Skill Gem",
+    "fr": "Gemme d’aptitude brute"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Rohling, aus dem du dir eine Fertigkeit deiner Wahl schneidest.",
+    "en": "Blank gem you cut into a skill of your choice.",
+    "fr": "Gemme brute que tu tailles en l’aptitude de ton choix."
+   }
+  },
+  {
+   "id": "flask",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Fläschchen",
+    "en": "Flask",
+    "fr": "Flacon"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Füllt Leben oder Mana auf. Lädt sich beim Töten von Gegnern wieder auf.",
+    "en": "Restores life or mana. Recharges as you kill monsters.",
+    "fr": "Rend de la vie ou du mana. Se recharge en tuant des monstres."
+   }
+  },
+  {
+   "id": "charm",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Phiole",
+    "en": "Charm",
+    "fr": "Charme"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Löst automatisch aus, z. B. gegen Einfrieren oder Betäuben.",
+    "en": "Triggers automatically, for example against freeze or stun.",
+    "fr": "Se déclenche automatiquement, par exemple contre le gel ou l’étourdissement."
+   }
+  },
+  {
+   "id": "unique-item",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Einzigartig",
+    "en": "Unique",
+    "fr": "Unique"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Gegenstand mit festen, besonderen Eigenschaften und eigenem Namen.",
+    "en": "Item with fixed, special modifiers and its own name.",
+    "fr": "Objet aux modificateurs fixes et particuliers, avec son propre nom."
+   }
+  },
+  {
+   "id": "rare-item",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Selten",
+    "en": "Rare",
+    "fr": "Rare"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Gelber Gegenstand mit bis zu sechs zufälligen Eigenschaften.",
+    "en": "Yellow item with up to six random modifiers.",
+    "fr": "Objet jaune avec jusqu’à six modificateurs aléatoires."
+   }
+  },
+  {
+   "id": "magic-item",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Magisch",
+    "en": "Magic",
+    "fr": "Magique"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Blauer Gegenstand mit bis zu zwei Eigenschaften.",
+    "en": "Blue item with up to two modifiers.",
+    "fr": "Objet bleu avec jusqu’à deux modificateurs."
+   }
+  },
+  {
+   "id": "rune",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Rune",
+    "en": "Rune",
+    "fr": "Rune"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Kommt in einen Sockel der Ausrüstung und gibt einen festen Wert.",
+    "en": "Goes into a socket of your gear and grants a fixed bonus.",
+    "fr": "Se place dans une châsse de l’équipement et donne un bonus fixe."
+   }
+  },
+  {
+   "id": "soul-core",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Seelenkern",
+    "en": "Soul Core",
+    "fr": "Noyau d’âme"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Wie eine Rune, aber mit stärkeren oder besonderen Effekten.",
+    "en": "Like a rune, but with stronger or special effects.",
+    "fr": "Comme une rune, mais avec des effets plus forts ou particuliers."
+   }
+  },
+  {
+   "id": "jewel",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Juwel",
+    "en": "Jewel",
+    "fr": "Joyau"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Wird in einen Juwelen-Platz im Fertigkeitenbaum gesetzt und gibt zusätzliche Werte.",
+    "en": "Placed in a jewel socket on the passive tree for extra stats.",
+    "fr": "Se place dans un emplacement de joyau de l’arbre passif pour des statistiques en plus."
+   }
+  },
+  {
+   "id": "waystone",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Wegstein",
+    "en": "Waystone",
+    "fr": "Pierre de téléportation"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Öffnet ein Gebiet im Endgame-Atlas. Höhere Stufe, stärkere Gegner.",
+    "en": "Opens an area in the endgame Atlas. Higher tier, tougher monsters.",
+    "fr": "Ouvre une zone de l’Atlas de fin de jeu. Palier plus haut, monstres plus forts."
+   }
+  },
+  {
+   "id": "tablet",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Tafel",
+    "en": "Tablet",
+    "fr": "Tablette"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Wird in Türme im Atlas gesetzt und verstärkt Gebiete in der Umgebung.",
+    "en": "Placed in towers on the Atlas to empower nearby areas.",
+    "fr": "Se place dans les tours de l’Atlas pour renforcer les zones voisines."
+   }
+  },
+  {
+   "id": "quarterstaff",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Kampfstab",
+    "en": "Quarterstaff",
+    "fr": "Bâton de combat"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Zweihand-Nahkampfwaffe des Mönchs.",
+    "en": "Two-handed melee weapon used by the Monk.",
+    "fr": "Arme de mêlée à deux mains du Moine."
+   }
+  },
+  {
+   "id": "crossbow",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Armbrust",
+    "en": "Crossbow",
+    "fr": "Arbalète"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Fernwaffe mit Munition, die nachgeladen werden muss.",
+    "en": "Ranged weapon with ammunition that needs reloading.",
+    "fr": "Arme à distance avec des munitions à recharger."
+   }
+  },
+  {
+   "id": "buckler",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Faustschild",
+    "en": "Buckler",
+    "fr": "Bocle"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Kleiner Schild, mit dem man parieren kann.",
+    "en": "Small shield you can parry with.",
+    "fr": "Petit bouclier qui permet de parer."
+   }
+  },
+  {
+   "id": "focus",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Fokus",
+    "en": "Focus",
+    "fr": "Focus"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Zweithand-Gegenstand für Zauberwirker.",
+    "en": "Off-hand item for spellcasters.",
+    "fr": "Objet de main secondaire pour les lanceurs de sorts."
+   }
+  },
+  {
+   "id": "talisman",
+   "cat": "gegenstand",
+   "name": {
+    "de": "Talisman",
+    "en": "Talisman",
+    "fr": "Talisman"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Waffe des Druiden für Verwandlungsfertigkeiten.",
+    "en": "The Druid’s weapon for shapeshifting skills.",
+    "fr": "Arme du Druide pour les aptitudes de métamorphose."
+   }
+  },
+  {
+   "id": "life",
+   "cat": "werte",
+   "name": {
+    "de": "Leben",
+    "en": "Life",
+    "fr": "Vie"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Deine Lebenspunkte. Bei null stirbst du.",
+    "en": "Your hit points. At zero you die.",
+    "fr": "Tes points de vie. À zéro, tu meurs."
+   }
+  },
+  {
+   "id": "mana",
+   "cat": "werte",
+   "name": {
+    "de": "Mana",
+    "en": "Mana",
+    "fr": "Mana"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Wird von den meisten Fertigkeiten verbraucht.",
+    "en": "Spent by most skills.",
+    "fr": "Consommé par la plupart des aptitudes."
+   }
+  },
+  {
+   "id": "energy-shield",
+   "cat": "werte",
+   "name": {
+    "de": "Energieschild",
+    "en": "Energy Shield",
+    "fr": "Bouclier d’énergie"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Schutzschicht über dem Leben, lädt sich von selbst wieder auf.",
+    "en": "Protective layer over your life that recharges on its own.",
+    "fr": "Couche de protection au-dessus de la vie, qui se recharge toute seule."
+   }
+  },
+  {
+   "id": "spirit",
+   "cat": "werte",
+   "name": {
+    "de": "Wille",
+    "en": "Spirit",
+    "fr": "Esprit"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Begrenzt, wie viele dauerhafte Fertigkeiten (Wille-Gemmen) du gleichzeitig nutzen kannst.",
+    "en": "Limits how many persistent skills (spirit gems) you can run at once.",
+    "fr": "Limite le nombre d’aptitudes permanentes (gemmes d’esprit) actives en même temps."
+   }
+  },
+  {
+   "id": "armour",
+   "cat": "werte",
+   "name": {
+    "de": "Rüstung",
+    "en": "Armour",
+    "fr": "Armure"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Verringert körperlichen Schaden von Treffern.",
+    "en": "Reduces physical damage from hits.",
+    "fr": "Réduit les dégâts physiques des coups."
+   }
+  },
+  {
+   "id": "evasion",
+   "cat": "werte",
+   "name": {
+    "de": "Ausweichen",
+    "en": "Evasion",
+    "fr": "Évasion"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Chance, Angriffen ganz auszuweichen.",
+    "en": "Chance to avoid attacks entirely.",
+    "fr": "Chance d’éviter complètement les attaques."
+   }
+  },
+  {
+   "id": "resistance",
+   "cat": "werte",
+   "name": {
+    "de": "Widerstand",
+    "en": "Resistance",
+    "fr": "Résistance"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Senkt Schaden von Feuer, Kälte, Blitz oder Chaos. Später im Spiel fällt sie ab; deshalb sind dauerhafte Resistenz-Belohnungen wichtig.",
+    "en": "Lowers fire, cold, lightning or chaos damage. It drops later in the game, so permanent resistance rewards matter.",
+    "fr": "Réduit les dégâts de feu, froid, foudre ou chaos. Elle baisse plus tard dans le jeu, d’où l’importance des récompenses permanentes."
+   }
+  },
+  {
+   "id": "strength",
+   "cat": "werte",
+   "name": {
+    "de": "Stärke",
+    "en": "Strength",
+    "fr": "Force"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Attribut für schwere Waffen und Rüstung; gibt auch Leben.",
+    "en": "Attribute for heavy weapons and armour; also grants life.",
+    "fr": "Attribut pour les armes et armures lourdes ; donne aussi de la vie."
+   }
+  },
+  {
+   "id": "dexterity",
+   "cat": "werte",
+   "name": {
+    "de": "Geschick",
+    "en": "Dexterity",
+    "fr": "Dextérité"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Attribut für schnelle Waffen und Ausweichen; gibt auch Treffergenauigkeit.",
+    "en": "Attribute for fast weapons and evasion; also grants accuracy.",
+    "fr": "Attribut pour les armes rapides et l’esquive ; donne aussi de la précision."
+   }
+  },
+  {
+   "id": "intelligence",
+   "cat": "werte",
+   "name": {
+    "de": "Intelligenz",
+    "en": "Intelligence",
+    "fr": "Intelligence"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Attribut für Zauber und Energieschild; gibt auch Mana.",
+    "en": "Attribute for spells and energy shield; also grants mana.",
+    "fr": "Attribut pour les sorts et le bouclier d’énergie ; donne aussi du mana."
+   }
+  },
+  {
+   "id": "critical-hit",
+   "cat": "werte",
+   "name": {
+    "de": "Kritischer Treffer",
+    "en": "Critical Hit",
+    "fr": "Touche critique"
+   },
+   "deGeprueft": false,
+   "text": {
+    "de": "Treffer mit erhöhtem Schaden.",
+    "en": "A hit that deals extra damage.",
+    "fr": "Coup qui inflige des dégâts supplémentaires."
+   }
+  },
+  {
+   "id": "accuracy",
+   "cat": "werte",
+   "name": {
+    "de": "Treffgenauigkeit",
+    "en": "Accuracy Rating",
+    "fr": "Score de Précision"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Bestimmt, wie oft deine Angriffe treffen.",
+    "en": "Determines how often your attacks hit.",
+    "fr": "Détermine la fréquence à laquelle tes attaques touchent."
+   }
+  },
+  {
+   "id": "movement-speed",
+   "cat": "werte",
+   "name": {
+    "de": "Bewegungsgeschwindigkeit",
+    "en": "Movement Speed",
+    "fr": "Vitesse de déplacement"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Wie schnell du läufst. Auf Stiefeln besonders wertvoll.",
+    "en": "How fast you move. Especially valuable on boots.",
+    "fr": "Ta vitesse de déplacement. Très précieuse sur les bottes."
+   }
+  },
+  {
+   "id": "passive-skill-tree",
+   "cat": "mechanik",
+   "name": {
+    "de": "Fertigkeitenbaum",
+    "en": "Passive Skill Tree",
+    "fr": null
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Großer Baum, in dem du mit jedem Stufenaufstieg einen Punkt verteilst.",
+    "en": "Large tree where you spend a point with every level up.",
+    "fr": "Grand arbre où tu dépenses un point à chaque niveau."
+   }
+  },
+  {
+   "id": "weapon-set",
+   "cat": "mechanik",
+   "name": {
+    "de": "Waffenset",
+    "en": "Weapon Set",
+    "fr": null
+   },
+   "deGeprueft": false,
+   "text": {
+    "de": "Zwei Waffensätze zum Wechseln. Waffenset-Punkte gelten nur, während das jeweilige Set aktiv ist.",
+    "en": "Two weapon sets to swap between. Weapon set points only apply while that set is active.",
+    "fr": "Deux sets d’armes entre lesquels alterner. Les points de set ne s’appliquent que lorsque ce set est actif."
+   }
+  },
+  {
+   "id": "ascendancy",
+   "cat": "mechanik",
+   "name": {
+    "de": "Aszendenz",
+    "en": "Ascendancy",
+    "fr": "Ascendance"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Spezialisierung deiner Klasse, freigeschaltet durch Prüfungen im Lauf der Kampagne.",
+    "en": "Specialisation of your class, unlocked through trials during the campaign.",
+    "fr": "Spécialisation de ta classe, débloquée par des épreuves pendant la campagne."
+   }
+  },
+  {
+   "id": "trial-of-the-sekhemas",
+   "cat": "mechanik",
+   "name": {
+    "de": "Prüfung der Sekhemas",
+    "en": "Trial of the Sekhemas",
+    "fr": null
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Eine der Prüfungen für Aszendenzpunkte: ein Lauf durch mehrere Räume mit eigener Ehre-Leiste.",
+    "en": "One of the trials for Ascendancy points: a run through several rooms with its own honour bar.",
+    "fr": "L’une des épreuves pour les points d’Ascendance : un parcours de plusieurs salles avec sa propre jauge d’honneur."
+   }
+  },
+  {
+   "id": "trial-of-chaos",
+   "cat": "mechanik",
+   "name": {
+    "de": "Prüfung des Chaos",
+    "en": "Trial of Chaos",
+    "fr": null
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Weitere Prüfung für Aszendenzpunkte mit zufälligen Erschwernissen.",
+    "en": "Another trial for Ascendancy points with random afflictions.",
+    "fr": "Autre épreuve pour les points d’Ascendance, avec des handicaps aléatoires."
+   }
+  },
+  {
+   "id": "dodge-roll",
+   "cat": "mechanik",
+   "name": {
+    "de": "Ausweichrolle",
+    "en": "Dodge Roll",
+    "fr": "Roulade"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Schnelle Rolle, mit der du Angriffen aus dem Weg gehst. Jede Klasse hat sie.",
+    "en": "Quick roll to get out of the way of attacks. Every class has it.",
+    "fr": "Roulade rapide pour éviter les attaques. Toutes les classes l’ont."
+   }
+  },
+  {
+   "id": "checkpoint",
+   "cat": "mechanik",
+   "name": {
+    "de": "Kontrollpunkt",
+    "en": "Checkpoint",
+    "fr": "Point de contrôle"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Punkt im Gebiet, an dem du nach dem Tod weitermachst und zu dem du reisen kannst.",
+    "en": "Point in an area where you respawn after dying and can travel to.",
+    "fr": "Point d’une zone où tu réapparais après la mort et vers lequel tu peux voyager."
+   }
+  },
+  {
+   "id": "waypoint",
+   "cat": "mechanik",
+   "name": {
+    "de": "Wegpunkt",
+    "en": "Waypoint",
+    "fr": null
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Schnellreise zwischen Gebieten.",
+    "en": "Fast travel between areas.",
+    "fr": "Voyage rapide entre les zones."
+   }
+  },
+  {
+   "id": "stun",
+   "cat": "mechanik",
+   "name": {
+    "de": "Betäuben",
+    "en": "Stun",
+    "fr": "Étourdissement"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Unterbricht dich kurz. Füllt sich durch erlittene Treffer auf.",
+    "en": "Briefly interrupts you. Builds up from hits you take.",
+    "fr": "T’interrompt brièvement. Se remplit avec les coups reçus."
+   }
+  },
+  {
+   "id": "heavy-stun",
+   "cat": "mechanik",
+   "name": {
+    "de": "Schwere Betäubung",
+    "en": "Heavy Stun",
+    "fr": null
+   },
+   "deGeprueft": false,
+   "text": {
+    "de": "Längere Betäubung, wenn die Leiste voll ist – bei Bossen ein Schadensfenster.",
+    "en": "Longer stun when the bar is full – an opening for damage on bosses.",
+    "fr": "Étourdissement plus long quand la jauge est pleine – une fenêtre de dégâts sur les boss."
+   }
+  },
+  {
+   "id": "freeze",
+   "cat": "mechanik",
+   "name": {
+    "de": "Einfrieren",
+    "en": "Freeze",
+    "fr": "Gel"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Kälteschaden baut eine Leiste auf; ist sie voll, kann sich das Ziel nicht bewegen.",
+    "en": "Cold damage builds up a bar; when full, the target can’t move.",
+    "fr": "Les dégâts de froid remplissent une jauge ; pleine, la cible ne peut plus bouger."
+   }
+  },
+  {
+   "id": "ignite",
+   "cat": "mechanik",
+   "name": {
+    "de": "Entzünden",
+    "en": "Ignite",
+    "fr": "Embrasement"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Feuer verursacht Schaden über Zeit.",
+    "en": "Fire deals damage over time.",
+    "fr": "Le feu inflige des dégâts sur la durée."
+   }
+  },
+  {
+   "id": "shock",
+   "cat": "mechanik",
+   "name": {
+    "de": "Schock",
+    "en": "Shock",
+    "fr": "Électrocution"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Blitz lässt das Ziel mehr Schaden erleiden.",
+    "en": "Lightning makes the target take more damage.",
+    "fr": "La foudre fait subir plus de dégâts à la cible."
+   }
+  },
+  {
+   "id": "bleeding",
+   "cat": "mechanik",
+   "name": {
+    "de": "Bluten",
+    "en": "Bleeding",
+    "fr": "Saignement"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Körperlicher Schaden über Zeit.",
+    "en": "Physical damage over time.",
+    "fr": "Dégâts physiques sur la durée."
+   }
+  },
+  {
+   "id": "poison",
+   "cat": "mechanik",
+   "name": {
+    "de": "Gift",
+    "en": "Poison",
+    "fr": "Poison"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Chaosschaden über Zeit, stapelt sich.",
+    "en": "Chaos damage over time that stacks.",
+    "fr": "Dégâts de chaos sur la durée qui se cumulent."
+   }
+  },
+  {
+   "id": "minion",
+   "cat": "mechanik",
+   "name": {
+    "de": "Kreatur",
+    "en": "Minion",
+    "fr": "Créature"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Verbündetes Wesen, das für dich kämpft.",
+    "en": "Allied creature that fights for you.",
+    "fr": "Créature alliée qui combat pour toi."
+   }
+  },
+  {
+   "id": "curse",
+   "cat": "mechanik",
+   "name": {
+    "de": "Fluch",
+    "en": "Curse",
+    "fr": "Malédiction"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Schwächt Gegner in einem Bereich.",
+    "en": "Weakens enemies in an area.",
+    "fr": "Affaiblit les ennemis dans une zone."
+   }
+  },
+  {
+   "id": "aura",
+   "cat": "mechanik",
+   "name": {
+    "de": "Aura",
+    "en": "Aura",
+    "fr": "Aura"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Dauerhafter Effekt um dich herum, reserviert Wille.",
+    "en": "Persistent effect around you that reserves spirit.",
+    "fr": "Effet permanent autour de toi qui réserve de l’Esprit."
+   }
+  },
+  {
+   "id": "corrupted",
+   "cat": "mechanik",
+   "name": {
+    "de": "Verderbt",
+    "en": "Corrupted",
+    "fr": "Corrompu"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Gegenstand nach einer Vaalsphäre: nicht mehr veränderbar.",
+    "en": "Item after a Vaal Orb: it can’t be modified any more.",
+    "fr": "Objet après un Orbe vaal : il ne peut plus être modifié."
+   }
+  },
+  {
+   "id": "salvage-bench",
+   "cat": "mechanik",
+   "name": {
+    "de": "Bergungswerkbank",
+    "en": "Salvage Bench",
+    "fr": null
+   },
+   "deGeprueft": false,
+   "text": {
+    "de": "Zerlegt Gegenstände mit Qualität oder Sockeln in Material.",
+    "en": "Breaks down items with quality or sockets into materials.",
+    "fr": "Démonte les objets avec qualité ou châsses en matériaux."
+   }
+  },
+  {
+   "id": "reforging-bench",
+   "cat": "mechanik",
+   "name": {
+    "de": "Umschmiedewerkbank",
+    "en": "Reforging Bench",
+    "fr": "Établi de reforgeage"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Tauscht drei gleichartige Gegenstände gegen einen neuen.",
+    "en": "Trades three similar items for a new one.",
+    "fr": "Échange trois objets similaires contre un nouveau."
+   }
+  },
+  {
+   "id": "loot-filter",
+   "cat": "mechanik",
+   "name": {
+    "de": "Gegenstandsfilter",
+    "en": "Item Filter",
+    "fr": "Filtre d’objets"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Blendet unwichtige Beute aus und hebt wertvolle hervor.",
+    "en": "Hides unimportant loot and highlights valuable drops.",
+    "fr": "Masque le butin sans intérêt et met en avant les objets précieux."
+   }
+  },
+  {
+   "id": "atlas",
+   "cat": "endgame",
+   "name": {
+    "de": "Atlas",
+    "en": "Atlas",
+    "fr": "Atlas"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Die Endgame-Karte, auf der du nach der Kampagne Gebiete öffnest.",
+    "en": "The endgame map where you open areas after the campaign.",
+    "fr": "La carte de fin de jeu où tu ouvres des zones après la campagne."
+   }
+  },
+  {
+   "id": "atlas-passive-tree",
+   "cat": "endgame",
+   "name": {
+    "de": "Atlas-Fertigkeitenbaum",
+    "en": "Atlas Passive Tree",
+    "fr": "Arbre de l’Atlas"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Eigener Fertigkeitenbaum fürs Endgame, mit Punkten aus abgeschlossenen Gebieten.",
+    "en": "Separate tree for the endgame, with points from completed areas.",
+    "fr": "Arbre séparé pour la fin de jeu, avec des points tirés des zones terminées."
+   }
+  },
+  {
+   "id": "tower",
+   "cat": "endgame",
+   "name": {
+    "de": "Turm",
+    "en": "Tower",
+    "fr": "Tour"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Gebiet im Atlas; dort setzt du Tafeln ein.",
+    "en": "Area on the Atlas where you place tablets.",
+    "fr": "Zone de l’Atlas où tu places des tablettes."
+   }
+  },
+  {
+   "id": "pinnacle-boss",
+   "cat": "endgame",
+   "name": {
+    "de": "Gipfel-Boss",
+    "en": "Pinnacle Boss",
+    "fr": null
+   },
+   "deGeprueft": false,
+   "text": {
+    "de": "Die schwersten Bosse des Endgames.",
+    "en": "The hardest bosses of the endgame.",
+    "fr": "Les boss les plus difficiles de la fin de jeu."
+   }
+  },
+  {
+   "id": "breach",
+   "cat": "endgame",
+   "name": {
+    "de": "Riss",
+    "en": "Breach",
+    "fr": "Brèche"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Endgame-Mechanik: ein sich ausbreitender Riss mit vielen Gegnern.",
+    "en": "Endgame mechanic: a spreading rift full of monsters.",
+    "fr": "Mécanique de fin de jeu : une brèche qui s’étend, pleine de monstres."
+   }
+  },
+  {
+   "id": "delirium",
+   "cat": "endgame",
+   "name": {
+    "de": "Delirium",
+    "en": "Delirium",
+    "fr": "Délire"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Endgame-Mechanik: Nebel, der Gegner stärker und die Beute besser macht.",
+    "en": "Endgame mechanic: a fog that makes monsters stronger and loot better.",
+    "fr": "Mécanique de fin de jeu : un brouillard qui renforce les monstres et améliore le butin."
+   }
+  },
+  {
+   "id": "ritual",
+   "cat": "endgame",
+   "name": {
+    "de": "Ritual",
+    "en": "Ritual",
+    "fr": "Rituel"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Endgame-Mechanik: Altäre mit Gegnerwellen, die Tribut für Belohnungen geben.",
+    "en": "Endgame mechanic: altars with monster waves that give tribute for rewards.",
+    "fr": "Mécanique de fin de jeu : des autels avec des vagues de monstres qui donnent un tribut contre des récompenses."
+   }
+  },
+  {
+   "id": "expedition",
+   "cat": "endgame",
+   "name": {
+    "de": "Expedition",
+    "en": "Expedition",
+    "fr": "Expédition"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Endgame-Mechanik: Sprengladungen legen, um Schätze und Gegner freizulegen.",
+    "en": "Endgame mechanic: place explosives to uncover treasure and monsters.",
+    "fr": "Mécanique de fin de jeu : poser des explosifs pour révéler trésors et monstres."
+   }
+  },
+  {
+   "id": "league",
+   "cat": "endgame",
+   "name": {
+    "de": "Liga",
+    "en": "League",
+    "fr": "Ligue"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Spielzeitraum mit eigener Mechanik und frischem Neustart für alle.",
+    "en": "A play season with its own mechanic and a fresh start for everyone.",
+    "fr": "Saison de jeu avec sa propre mécanique et un nouveau départ pour tous."
+   }
+  },
+  {
+   "id": "hardcore",
+   "cat": "endgame",
+   "name": {
+    "de": "Hardcore",
+    "en": "Hardcore",
+    "fr": "Hardcore"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Modus, in dem der Charakter beim Tod in die normale Liga wechselt.",
+    "en": "Mode where your character moves to the normal league when it dies.",
+    "fr": "Mode où le personnage passe dans la ligue normale à sa mort."
+   }
+  },
+  {
+   "id": "ssf",
+   "cat": "endgame",
+   "name": {
+    "de": "Autarker Spielmodus",
+    "en": "Solo Self-Found",
+    "fr": "Solo self-found"
+   },
+   "deGeprueft": true,
+   "text": {
+    "de": "Modus ohne Handel und Gruppen: alles musst du selbst finden.",
+    "en": "Mode without trading or parties: you have to find everything yourself.",
+    "fr": "Mode sans échange ni groupe : tu dois tout trouver toi-même."
+   }
+  }
+ ]
 }

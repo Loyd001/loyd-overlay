@@ -38,6 +38,37 @@
       box.append(row);
     }
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
-  else build();
+  // Path of Exile 2 options: [setting, default on, label key, label].
+  const POE2_OPTIONS = [
+    ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"],
+  ];
+  const buildOptions = () => {
+    const box = document.querySelector(".loydGames");
+    if (!box || box.dataset.optionsBuilt) return;
+    box.dataset.optionsBuilt = "1";
+    for (const [key, on, labelKey, labelFallback] of POE2_OPTIONS) {
+      const row = document.createElement("label");
+      row.className = "settingsToggle";
+      const label = document.createElement("span");
+      label.className = "settingsToggleLabel settingsLabel";
+      label.dataset.i18n = labelKey;
+      label.textContent = t(labelKey, labelFallback);
+      const control = document.createElement("span");
+      control.className = "settingsToggleControl";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      const v = window.javaBridge?.getSetting?.(key);
+      input.checked = v == null || v === "" ? on : v === "true";
+      input.addEventListener("change", () => window.javaBridge?.setSetting?.(key, input.checked ? "true" : "false"));
+      const track = document.createElement("span");
+      track.className = "settingsToggleTrack";
+      track.setAttribute("aria-hidden", "true");
+      control.append(input, track);
+      row.append(label, control);
+      box.append(row);
+    }
+  };
+  const buildAll = () => { build(); buildOptions(); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildAll);
+  else buildAll();
 })();

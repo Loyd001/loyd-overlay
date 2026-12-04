@@ -1,5 +1,5 @@
 {
-  "_comment": "loyd.gg Overlay, PoE2: the field names of route.json, so the format agreed with the loyd.gg project can be followed by renaming here, without code. A copy in poe2-route-fields.json in the app folder (%APPDATA%/gg.loyd.overlay) replaces this file.",
+  "_comment": "loyd.gg Overlay, PoE2: the field names of route.json, so the format agreed with the loyd.gg project can be followed by renaming here, without code. \"a|b\": read under either name (new first). A copy in poe2-route-fields.json in the app folder (%APPDATA%/gg.loyd.overlay) replaces this file. counting: what x of y on the card counts (steps, optional steps, steps in towns, rewards).",
   "acts": "acts",
   "act": "nr",
   "areas": "areas",
@@ -12,16 +12,27 @@
   "text": "text",
   "reward": "reward",
   "rewardKind": "type",
-  "permanent": "miss",
+  "permanent": "permanent|miss",
   "rewardText": "text",
   "optional": "optional",
   "next": "next",
-  "bossTips": "bossTips",
+  "bossTips": "bossTips|tips",
   "version": "version",
   "areaRewards": "rewards",
   "rewardId": "id",
   "stepType": "type",
   "bossStepType": "boss",
   "idSure": "idSicher",
-  "town": "town"
+  "town": "town",
+  "earlier": "frueher",
+  "actBoss": "aktBoss",
+  "clientNames": "clientNames",
+  "nextArea": "area",
+  "nextAct": "act",
+  "counting": {
+    "steps": true,
+    "optionalSteps": true,
+    "townSteps": true,
+    "rewards": true
+  }
 }

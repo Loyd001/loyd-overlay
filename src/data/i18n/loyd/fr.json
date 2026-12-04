@@ -51,7 +51,8 @@
     "games": {
       "title": "Jeux",
       "hint": "L’overlay détecte tout seul le jeu lancé. Désactive un jeu auquel tu ne joues pas.",
-      "tip": "Désactivé : pas de tuile sur la page d’accueil, l’overlay ne s’affiche jamais pour ce jeu."
+      "tip": "Désactivé : pas de tuile sur la page d’accueil, l’overlay ne s’affiche jamais pour ce jeu.",
+      "bestTimes": "Path of Exile 2 : records par acte (message en fin d’acte, comparaison sur la carte)"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"

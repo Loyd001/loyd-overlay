@@ -42,6 +42,8 @@ button:hover { border-color: var(--accent); }
 section { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); }
 .area { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .area .name { font: 700 16px/1.1 "Cormorant Garamond", Georgia, serif; }
+.count { color: var(--mute); font-size: 11px; margin-top: 1px; }
+.step .actboss { color: var(--gold); font-weight: 700; }
 .area .meta { color: var(--accent); font-size: 12px; white-space: nowrap; }
 .xp { margin-top: 3px; font-size: 12px; color: var(--gold); }
 .steps { list-style: none; margin-top: 5px; display: grid; gap: 3px; }
@@ -59,7 +61,7 @@ body.overlay .step { cursor: pointer; }
 .gloss { margin-top: 8px; }
 .gloss input { width: 100%; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--accent); background: rgba(5, 6, 15, .9); color: var(--ink); font: 13px Inter, sans-serif; }
 .gloss ul { list-style: none; margin-top: 5px; display: grid; gap: 4px; font-size: 12.5px; }
-.gloss b { color: var(--accent); } .gloss small { color: var(--mute); display: block; }
+.gloss b { color: var(--accent); } .gloss b.unchecked { color: var(--mute); font-weight: 600; border-bottom: 1px dotted var(--mute); } .gloss small { color: var(--mute); display: block; }
 .miss { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(240, 200, 105, .14); border: 1px solid rgba(240, 200, 105, .55); font-size: 12.5px; position: relative; }
 .miss h4 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); margin: 0 18px 3px 0; }
 .miss ul { margin-left: 16px; } .miss .x { position: absolute; top: 4px; right: 6px; }
@@ -68,7 +70,14 @@ body.overlay .step { cursor: pointer; }
 .tips .x { position: absolute; top: 4px; right: 6px; }
 .run { display: flex; align-items: baseline; gap: 10px; }
 .timer { font: 700 24px/1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+[hidden] { display: none !important; }
 .timer.paused, .timer.idle { color: var(--mute); }
+.done { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px;
+  border: 1px solid var(--gold); background: rgba(240, 200, 105, .12); }
+.done span { flex: 1; } .done b { color: var(--gold); }
+.shareNote { color: var(--accent); font-size: 12px; margin-bottom: 4px; }
+.actnow { color: var(--mute); font-size: 12px; margin-top: 2px; }
+.actnow .ahead { color: #6ee7a8; } .actnow .behind { color: var(--crim); }
 .timer.idle { font-size: 13px; font-family: Inter, sans-serif; font-weight: 500; }
 .level { color: var(--gold); font-weight: 600; font-size: 13px; }
 .deaths { color: var(--crim); font-weight: 700; font-size: 13px; margin-left: auto; }
@@ -107,6 +116,7 @@ body.overlay .obs-hide { display: block; }
   <div class="miss obs-hide" id="miss" hidden><h4 id="missTitle"></h4><ul id="missList"></ul><button class="mini hit x" id="missClose" type="button">×</button></div>
   <section class="obs-hide" id="now">
     <div class="area"><span class="name" id="areaName"></span><span class="meta" id="areaMeta"></span></div>
+    <div class="count" id="count" hidden></div>
     <div class="xp" id="xp" hidden></div>
     <ul class="steps" id="steps"></ul>
     <div class="empty" id="empty" hidden></div>
@@ -115,33 +125,37 @@ body.overlay .obs-hide { display: block; }
     <button class="mini hit" id="catchup" type="button" style="margin-top:6px" hidden></button>
   </section>
   <section>
+    <div class="done obs-hide" id="done" hidden><span id="doneText"></span><button class="mini hit" id="share" type="button"></button></div>
+    <div class="shareNote obs-hide" id="shareNote" hidden></div>
     <div class="run"><span class="timer idle" id="timer">–</span><span class="level" id="level"></span><span class="deaths" id="deaths"></span></div>
+    <div class="actnow" id="actNow" hidden></div>
     <table id="splits"></table>
     <div class="note" id="note" hidden></div>
     <div class="buttons">
       <button type="button" class="hit" data-do="startPause" id="bPause"></button>
       <button type="button" class="hit" data-do="split" id="bSplit"></button>
       <button type="button" class="hit" data-do="reset" id="bReset"></button>
+      <button type="button" class="hit obs-hide" id="shareLast" hidden></button>
     </div>
   </section>
 </div>
 <script>
 const T = {
-  de: { qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Bereit – ein neuer Charakter startet die Zeit",
+  de: { doneAct: "Akt {n} geschafft", doneCampaign: "Kampagne geschafft", faster: "{m} schneller als deine Bestzeit", slower: "{m} langsamer als deine Bestzeit", newBest: "Neue Bestzeit!", share: "Teilen", shared: "Bild gespeichert und kopiert", savedOnly: "Bild gespeichert (in Bilder\\\\loyd.gg)", shareFail: "Bild konnte nicht gespeichert werden", inAct: "in {act}", best: "Bestzeit", min: "Min", cardLevel: "Stufe", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Deutscher Name noch nicht im Spiel geprüft", countOf: "{done} von {total} erledigt", actBoss: "Akt-Boss", qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Bereit – ein neuer Charakter startet die Zeit",
         noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", resetAgain: "Nochmal drücken zum Zurücksetzen",
         start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen",
         noSteps: "Für dieses Gebiet gibt es noch keine Schritte.", next: "Danach:", tips: "Worauf achten?",
         catchup: "Aufholen (alles davor abhaken)", areaLevel: "Gebietsstufe", move: "Verschieben",
         xpHigh: "Du bist {d} Stufen über dem Gebiet – weiter, sonst weniger Erfahrung.",
         xpLow: "Du bist {d} Stufen unter dem Gebiet – noch etwas farmen oder vorsichtig." },
-  en: { qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "Ready – a new character starts the clock",
+  en: { doneAct: "Act {n} done", doneCampaign: "Campaign done", faster: "{m} faster than your best", slower: "{m} slower than your best", newBest: "New best time!", share: "Share", shared: "Picture saved and copied", savedOnly: "Picture saved (in Pictures\\\\loyd.gg)", shareFail: "Picture could not be saved", inAct: "in {act}", best: "best", min: "min", cardLevel: "Level", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "German name not yet checked in the game", countOf: "{done} of {total} done", actBoss: "Act boss", qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "Ready – a new character starts the clock",
         noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", resetAgain: "Press again to reset",
         start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset",
         noSteps: "No steps for this area yet.", next: "Then:", tips: "Watch out for",
         catchup: "Catch up (tick everything before)", areaLevel: "Area level", move: "Move",
         xpHigh: "You are {d} levels above the area – move on, or you get less experience.",
         xpLow: "You are {d} levels below the area – farm a little or take care." },
-  fr: { qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Prêt – un nouveau personnage lance le chrono",
+  fr: { doneAct: "Acte {n} terminé", doneCampaign: "Campagne terminée", faster: "{m} plus rapide que ton record", slower: "{m} plus lent que ton record", newBest: "Nouveau record !", share: "Partager", shared: "Image enregistrée et copiée", savedOnly: "Image enregistrée (dans Images\\\\loyd.gg)", shareFail: "Impossible d'enregistrer l'image", inAct: "en {act}", best: "record", min: "min", cardLevel: "Niveau", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Nom allemand pas encore vérifié en jeu", countOf: "{done} sur {total} faits", actBoss: "Boss d'acte", qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Prêt – un nouveau personnage lance le chrono",
         noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", resetAgain: "Appuie encore pour remettre à zéro",
         start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro",
         noSteps: "Pas encore d'étapes pour cette zone.", next: "Ensuite :", tips: "Attention à",
@@ -161,6 +175,23 @@ const fmt = (ms) => {
   const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
 };
+// "1:12 h" or "42 Min": an act's time on the note and the picture.
+const fmtLong = (ms, t) => {
+  const m = Math.round(Math.max(0, ms) / 60000), h = Math.floor(m / 60);
+  return h ? `${h}:${String(m % 60).padStart(2, "0")} h` : `${m} ${t.min}`;
+};
+const doneLine = (d, t) => {
+  const title = d.campaignMs != null ? t.doneCampaign : t.doneAct.replace("{n}", d.act > CRUEL ? d.act - CRUEL : d.act);
+  const time = fmtLong(d.campaignMs != null ? d.campaignMs : d.ms, t);
+  let cmp = "";
+  if (d.newBest || d.campaignNewBest) cmp = t.newBest;
+  else if (d.bestBefore != null) {
+    const diff = d.ms - d.bestBefore;
+    cmp = Math.abs(diff) < 60000 ? "" : (diff < 0 ? t.faster : t.slower).replace("{m}", fmtLong(Math.abs(diff), t));
+  }
+  return { title, time, cmp };
+};
+let shownDone = null, shareMsg = null;
 const delta = (ms) => (ms < 0 ? "−" : "+") + fmt(Math.abs(ms));
 const actName = (n, t) => n > CRUEL ? `${t.cruel} ${n - CRUEL}` : `${t.act} ${n}`;
 // XP: safe range 3 + level/16, rounded down (PoE 1; for PoE 2 per a
@@ -184,7 +215,7 @@ async function searchTerms(t) {
   let list = [];
   try { list = await (await fetch(`/poe2/glossary?q=${encodeURIComponent(q)}`, { cache: "no-store" })).json(); } catch {}
   const lang = s.lang || "de";
-  $("hits").innerHTML = list.length ? list.map((x) => `<li><b>${esc(x.de || "–")}</b> ↔ <b>${esc(x.en || "–")}</b>${x.fr ? " ↔ " + esc(x.fr) : ""}` +
+  $("hits").innerHTML = list.length ? list.map((x) => `<li><b${x.deChecked === false ? ` class="unchecked" title="${esc(t.unchecked)}"` : ""}>${esc(x.de || "–")}${x.deChecked === false ? " ?" : ""}</b> ↔ <b>${esc(x.en || "–")}</b>${x.fr ? " ↔ " + esc(x.fr) : ""}` +
     `<small>${esc((x.explain && (x.explain[lang] || x.explain.de || x.explain.en)) || "")}</small></li>`).join("") : `<li><small>${esc(t.qNone)}</small></li>`;
 }
 
@@ -209,11 +240,14 @@ function drawNow(t) {
   // Steps, then the area's rewards (gold; ★ = permanent, "don't miss").
   const steps = [...((a && a.steps) || []), ...((a && a.rewards) || []).map((r) => ({ ...r, isReward: true }))];
   $("steps").innerHTML = steps.map((st) => `<li><button type="button" class="step hit ${st.done ? "done" : ""}" data-step="${esc(st.id)}" data-done="${st.done ? 1 : 0}">` +
-    `<span class="box">${st.done ? "✓" : ""}</span><span class="${st.isReward ? "reward" : ""}">${st.isReward && st.permanent ? "★ " : ""}${esc(st.text || st.id)}` +
+    `<span class="box">${st.done ? "✓" : ""}</span><span class="${st.isReward ? "reward" : st.actBoss ? "actboss" : ""}">${st.isReward && st.permanent ? "★ " : ""}${st.actBoss ? "👑 " + esc(t.actBoss) + ": " : ""}${esc(st.text || st.id)}` +
     (st.reward && st.reward.text ? ` <span class="reward">${st.reward.permanent ? "★ " : ""}${esc(st.reward.text)}</span>` : "") +
     `</span></button></li>`).join("");
   $("empty").hidden = !(a && steps.length === 0); $("empty").textContent = t.noSteps;
-  $("next").hidden = !(a && a.next); $("next").textContent = a && a.next ? `${t.next} ${a.next}` : "";
+  const nextText = a && (a.next || (a.nextAct ? actName(a.nextAct, t) : ""));
+  $("next").hidden = !nextText; $("next").textContent = nextText ? `${t.next} ${nextText}` : "";
+  const c = s.count;
+  $("count").hidden = !(c && c.total); if (c && c.total) $("count").textContent = t.countOf.replace("{done}", c.done).replace("{total}", c.total);
   const tips = (a && a.boss && a.bossTips) || [];
   const showTips = tips.length > 0 && !tipsClosed().includes(a.id);
   $("tips").hidden = !showTips; $("tipsTitle").textContent = t.tips;
@@ -235,6 +269,26 @@ function draw() {
   timer.textContent = run.startedAt ? fmt(elapsed) : t.ready;
   timer.className = "timer" + (!run.startedAt ? " idle" : s.running ? "" : " paused");
   $("level").textContent = run.level ? `${t.level} ${run.level}` : "";
+  // An act just done: a note for a few seconds, with "Teilen".
+  const d = s.actDone;
+  $("done").hidden = !(d && overlay);
+  if (d) {
+    const l = doneLine(d, t);
+    $("doneText").innerHTML = `<b>${esc(l.title)}</b> – ${esc(l.time)}${l.cmp ? " · " + esc(l.cmp) : ""}`;
+    shownDone = d;
+  }
+  $("share").textContent = t.share;
+  $("shareLast").hidden = !(overlay && s.lastActDone && !s.actDone && s.bestTimes);
+  $("shareLast").textContent = "📷 " + t.share;
+  $("shareNote").hidden = !(shareMsg && Date.now() - shareMsg.at < 5000);
+  if (shareMsg) $("shareNote").textContent = shareMsg.text;
+  // The act now against the best, at this point.
+  const n = s.actNow;
+  $("actNow").hidden = !(n && n.best != null);
+  if (n && n.best != null) {
+    const dl = n.delta == null ? "" : ` · <span class="${n.delta < 0 ? "ahead" : "behind"}">${n.delta < 0 ? "−" : "+"}${Math.max(1, Math.round(Math.abs(n.delta) / 60000))} ${esc(t.min)}</span>`;
+    $("actNow").innerHTML = `${esc(actName(n.act, t))}: ${fmt(n.ms)} · ${esc(t.best)} ${fmt(n.best)}${dl}`;
+  }
   $("deaths").textContent = `☠ ${run.deaths}`;
   const last = Math.max(ACTS, run.act || 0), acts = [];
   for (let n = 1; n <= last; n++) if (n <= ACTS || n > CRUEL) acts.push(n);
@@ -266,6 +320,67 @@ function reportHits() {
   if (r !== lastRects) { lastRects = r; call(`/poe2/ui?r=${encodeURIComponent(r)}`); }
 }
 
+// The picture to share: 1080×1920 (a story), own design only, no game
+// graphics. Copied to the clipboard and saved under Pictures\\loyd.gg.
+async function shareCard(d, t) {
+  const c = document.createElement("canvas");
+  c.width = 1080; c.height = 1920;
+  const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, 1080, 1920);
+  bg.addColorStop(0, "#1b1450"); bg.addColorStop(0.45, "#080b1d"); bg.addColorStop(1, "#05060f");
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
+  const glow = g.createRadialGradient(540, 760, 40, 540, 760, 620);
+  glow.addColorStop(0, "rgba(94, 231, 255, .22)"); glow.addColorStop(1, "rgba(94, 231, 255, 0)");
+  g.fillStyle = glow; g.fillRect(0, 0, 1080, 1920);
+  try { await document.fonts.load('700 120px "Cormorant Garamond"'); } catch {}
+  const logo = new Image(); logo.src = "/poe2/logo.png";
+  try { await logo.decode(); g.save(); g.beginPath(); g.roundRect(440, 170, 200, 200, 44); g.clip(); g.drawImage(logo, 440, 170, 200, 200); g.restore(); } catch {}
+  const l = doneLine(d, t);
+  g.textAlign = "center";
+  g.fillStyle = "#eef1ff"; g.font = '700 128px "Cormorant Garamond", Georgia, serif';
+  g.fillText(l.title, 540, 620);
+  g.fillStyle = "#5ee7ff"; g.font = '700 210px "Cormorant Garamond", Georgia, serif';
+  g.fillText(l.time, 540, 890);
+  const who = [s.run.class, s.run.level ? `${t.cardLevel} ${s.run.level}` : ""].filter(Boolean).join(" · ");
+  g.fillStyle = "#c9cff5"; g.font = "600 56px Inter, 'Segoe UI', sans-serif";
+  if (who) g.fillText(who, 540, 1010);
+  if (l.cmp) {
+    const best = d.newBest || d.campaignNewBest;
+    g.font = "700 60px Inter, 'Segoe UI', sans-serif";
+    const w = g.measureText(l.cmp).width + 90;
+    g.fillStyle = best ? "rgba(240, 200, 105, .18)" : "rgba(150, 170, 255, .14)";
+    g.strokeStyle = best ? "#f0c869" : "rgba(150, 170, 255, .5)"; g.lineWidth = 4;
+    g.beginPath(); g.roundRect(540 - w / 2, 1100, w, 120, 60); g.fill(); g.stroke();
+    g.fillStyle = best ? "#f0c869" : "#eef1ff"; g.fillText(l.cmp, 540, 1182);
+  }
+  g.fillStyle = "#eef1ff"; g.font = '700 190px "Cormorant Garamond", Georgia, serif';
+  g.textAlign = "left";
+  const w1 = g.measureText("loyd").width, w2 = g.measureText(".gg").width, x0 = 540 - (w1 + w2) / 2;
+  g.fillText("loyd", x0, 1690); g.fillStyle = "#5ee7ff"; g.fillText(".gg", x0 + w1, 1690);
+  g.textAlign = "center"; g.fillStyle = "#8d96c4"; g.font = "500 40px Inter, 'Segoe UI', sans-serif";
+  g.fillText(t.cardFooter, 540, 1790);
+  return await new Promise((r) => c.toBlob(r, "image/png"));
+}
+
+async function share(d) {
+  if (!d || !s) return;
+  const t = T[s.lang] || T.de;
+  const blob = await shareCard(d, t);
+  if (!blob) return;
+  let copied = false;
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch {}
+  let saved = false;
+  try {
+    const name = d.campaignMs != null ? "poe2-kampagne" : `poe2-akt-${d.act}`;
+    const r = await fetch(`/poe2/share?t=${TOKEN}&name=${encodeURIComponent(name)}`, { method: "POST", body: blob });
+    saved = r.ok;
+  } catch {}
+  shareMsg = { at: Date.now(), text: saved ? (copied ? t.shared : t.savedOnly) : t.shareFail };
+  // Keyboard back to the game.
+  await call("/poe2/dismissShare");
+  draw();
+}
+
 async function poll() {
   try { const res = await fetch("/poe2/state", { cache: "no-store" }); s = await res.json(); at = Date.now(); } catch { /* closed */ }
   draw();
@@ -279,6 +394,8 @@ document.addEventListener("click", async (e) => {
   else if (b.id === "catchup") await call("/poe2/catchup");
   else if (b.id === "missClose") await call("/poe2/dismiss");
   else if (b.id === "search") await call("/poe2/glossaryToggle");
+  else if (b.id === "share") await share(shownDone || (s && s.lastActDone));
+  else if (b.id === "shareLast") await share(s && s.lastActDone);
   else if (b.id === "smaller") await call("/poe2/scale?d=-1");
   else if (b.id === "bigger") await call("/poe2/scale?d=1");
   else if (b.id === "tipsClose" && s && s.area) {

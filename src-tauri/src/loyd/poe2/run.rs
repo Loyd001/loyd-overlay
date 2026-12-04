@@ -2,6 +2,11 @@
 //! each act at, your level and how often you died. Kept on disk, so a restart
 //! of the overlay mid-run loses nothing.
 //!
+//! Time is play time: it runs only while the run is not paused, the game
+//! runs and the log moves. A gap of more than `AFK_MS` between two log
+//! lines (away from the keyboard) or the game closed counts nothing
+//! (`touch`, `idle`). The times come from the log's own timestamps.
+//!
 //! Splits: an act is done when you first enter an area of a later act
 //! (going back to an earlier town is no split). The timer starts by itself
 //! when a new character enters the first area (`start` in the patterns), or
@@ -19,6 +24,9 @@ use super::parser::{Event, Patterns};
 /// A cruel act's number in `Run::act` and the splits: its act plus this, so
 /// it comes after every normal act.
 pub const CRUEL: u32 = 10;
+
+/// Longer than this without a log line: away, the time stands.
+pub const AFK_MS: i64 = 10 * 60_000;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,6 +55,14 @@ pub struct Run {
     /// Time spent paused so far, ms.
     pub paused_total: i64,
     pub splits: Vec<Split>,
+    /// Play time counted so far, ms (`touch`).
+    pub active_ms: i64,
+    /// The last moment counted (a log line); None while paused, the game
+    /// closed, or before the start.
+    pub last_at: Option<i64>,
+    /// Per act, the play time into the act at which each area was first
+    /// entered: "at this point" for the best time.
+    pub act_areas: BTreeMap<u32, BTreeMap<String, i64>>,
     /// A new character's first area was just generated: the next level up
     /// of another name is the new character, not a party member.
     #[serde(skip)]
@@ -54,11 +70,57 @@ pub struct Run {
 }
 
 impl Run {
-    /// Run time at `now`, ms (0 before the start; stands still while paused).
+    /// Play time at `now`, ms: what was counted, plus the time since the
+    /// last log line while that is not longer than `AFK_MS`.
     pub fn elapsed(&self, now: i64) -> i64 {
-        let Some(start) = self.started_at else { return 0 };
-        let until = self.paused_at.unwrap_or(now);
-        (until - start - self.paused_total).max(0)
+        if self.started_at.is_none() {
+            return 0;
+        }
+        let live = match (self.running(), self.last_at) {
+            (true, Some(l)) if (0..=AFK_MS).contains(&(now - l)) => now - l,
+            _ => 0,
+        };
+        self.active_ms + live
+    }
+
+    /// Something happened at `at` (a log line): the time since the last one
+    /// counts, unless it was longer than `AFK_MS`.
+    pub fn touch(&mut self, at: i64) {
+        if !self.running() {
+            return;
+        }
+        if let Some(l) = self.last_at {
+            let gap = at - l;
+            if (0..=AFK_MS).contains(&gap) {
+                self.active_ms += gap;
+            } else if gap < 0 {
+                return;
+            }
+        }
+        self.last_at = Some(at);
+    }
+
+    /// The game closed: nothing counts until it moves again.
+    pub fn idle(&mut self) {
+        self.last_at = None;
+    }
+
+    /// Play time in the current act so far.
+    pub fn act_elapsed(&self, now: i64) -> i64 {
+        self.elapsed(now) - self.splits.last().map_or(0, |s| s.at)
+    }
+
+    /// Each finished act's own time (not the run's time at its end).
+    pub fn act_times(&self) -> Vec<(u32, i64)> {
+        let mut before = 0;
+        self.splits
+            .iter()
+            .map(|s| {
+                let t = s.at - before;
+                before = s.at;
+                (s.act, t)
+            })
+            .collect()
     }
 
     pub fn running(&self) -> bool {
@@ -67,11 +129,19 @@ impl Run {
 
     pub fn start_or_pause(&mut self, now: i64) {
         match (self.started_at, self.paused_at) {
-            (None, _) => self.started_at = Some(now),
-            (Some(_), None) => self.paused_at = Some(now),
+            (None, _) => {
+                self.started_at = Some(now);
+                self.last_at = Some(now);
+            }
+            (Some(_), None) => {
+                self.touch(now);
+                self.paused_at = Some(now);
+                self.last_at = None;
+            }
             (Some(_), Some(p)) => {
                 self.paused_total += now - p;
                 self.paused_at = None;
+                self.last_at = Some(now);
             }
         }
     }
@@ -81,6 +151,7 @@ impl Run {
         if self.started_at.is_none() {
             return;
         }
+        self.touch(now);
         let act = self.act.max(self.splits.last().map_or(0, |s| s.act) + 1).max(1);
         if !self.splits.iter().any(|s| s.act == act) {
             self.splits.push(Split { act, at: self.elapsed(now) });
@@ -94,6 +165,9 @@ impl Run {
         self.paused_total = 0;
         self.splits.clear();
         self.deaths = 0;
+        self.active_ms = 0;
+        self.last_at = None;
+        self.act_areas.clear();
     }
 
     /// One event from the log. `live` is false while the overlay catches up
@@ -101,6 +175,9 @@ impl Run {
     /// where you are, it counts nothing. Returns whether anything changed.
     pub fn apply(&mut self, patterns: &Patterns, event: &Event, now: i64, live: bool) -> bool {
         let before = self.clone();
+        if live {
+            self.touch(now);
+        }
         match event {
             Event::Area { id, level } => {
                 self.area_id = Some(id.clone());
@@ -116,6 +193,7 @@ impl Run {
                     self.level = 1;
                     self.act = 1;
                     self.started_at = Some(now);
+                    self.last_at = Some(now);
                 }
                 if let Some((act, cruel)) = patterns.act_of(id) {
                     // Cruel acts count on after the normal ones (`CRUEL`).
@@ -128,6 +206,11 @@ impl Run {
                         self.act = n;
                         self.cruel = cruel;
                     }
+                }
+                // Where in the act this area was first reached.
+                if live && self.running() && self.act > 0 {
+                    let into = self.act_elapsed(now);
+                    self.act_areas.entry(self.act).or_default().entry(id.clone()).or_insert(into);
                 }
             }
             Event::AreaName(name) => self.area_name = Some(name.clone()),
@@ -145,6 +228,8 @@ impl Run {
                             self.reset();
                             self.act = 1;
                             self.started_at = self.fresh_at;
+                            self.last_at = self.fresh_at;
+                            self.touch(now);
                         }
                         self.character = Some(name.clone());
                     }
@@ -164,14 +249,41 @@ impl Run {
     }
 }
 
-/// The best time at each act's split, over every run of every character.
+/// The best times, over every run of every own character: each act's own
+/// play time (with where in it each area was reached), the run's time at
+/// each act's end (`splits`), and the whole campaign.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Best {
     pub splits: BTreeMap<u32, i64>,
+    pub acts: BTreeMap<u32, ActBest>,
+    pub campaign: Option<i64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ActBest {
+    pub ms: i64,
+    pub character: Option<String>,
+    pub areas: BTreeMap<String, i64>,
+}
+
+/// An act just done, for the note on the card and the picture to share.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActDone {
+    pub act: u32,
+    pub ms: i64,
+    /// The best before this one (None: the first time this act was done).
+    pub best_before: Option<i64>,
+    pub new_best: bool,
+    /// The last act: the campaign's time too.
+    pub campaign_ms: Option<i64>,
+    pub campaign_new_best: bool,
 }
 
 impl Best {
-    /// Keep a run's splits where they beat the best so far.
+    /// Keep a run's times where they beat the best so far.
     pub fn note(&mut self, run: &Run) -> bool {
         let mut changed = false;
         for s in &run.splits {
@@ -181,7 +293,58 @@ impl Best {
                 changed = true;
             }
         }
+        for (act, ms) in run.act_times() {
+            if ms <= 0 {
+                continue;
+            }
+            let better = self.acts.get(&act).is_none_or(|b| ms < b.ms);
+            if better {
+                self.acts.insert(act, ActBest {
+                    ms,
+                    character: run.character.clone(),
+                    areas: run.act_areas.get(&act).cloned().unwrap_or_default(),
+                });
+                changed = true;
+            }
+        }
         changed
+    }
+
+    /// The act `act` was just done in `run` (before `note` took it).
+    pub fn done(&self, run: &Run, act: u32, last_act: u32) -> Option<ActDone> {
+        let ms = run.act_times().into_iter().find(|(a, _)| *a == act)?.1;
+        let best_before = self.acts.get(&act).map(|b| b.ms);
+        let campaign_ms = (act == last_act).then(|| run.splits.iter().find(|s| s.act == act).map(|s| s.at)).flatten();
+        Some(ActDone {
+            act,
+            ms,
+            best_before,
+            new_best: best_before.is_some_and(|b| ms < b),
+            campaign_ms,
+            campaign_new_best: campaign_ms.is_some_and(|c| self.campaign.is_some_and(|b| c < b)),
+        })
+    }
+
+    /// The campaign done in `ms`: kept when faster.
+    pub fn note_campaign(&mut self, ms: i64) -> bool {
+        let better = self.campaign.is_none_or(|b| ms < b);
+        if better {
+            self.campaign = Some(ms);
+        }
+        better
+    }
+
+    /// "At this point": how far ahead (negative) or behind the best run of
+    /// `act` you are, where you entered `area` (the best run passed it
+    /// too); else, once past the best act's whole time, by how much.
+    pub fn delta(&self, act: u32, area: Option<&str>, entered_at: Option<i64>, act_now: i64) -> Option<i64> {
+        let b = self.acts.get(&act)?;
+        if let (Some(area), Some(at)) = (area, entered_at) {
+            if let Some(best_at) = b.areas.get(area) {
+                return Some(at - best_at);
+            }
+        }
+        (act_now > b.ms).then(|| act_now - b.ms)
     }
 }
 
@@ -201,6 +364,8 @@ mod tests {
         assert_eq!(r.started_at, Some(1_000));
         r.apply(&p, &Event::LevelUp { name: "Testheld".into(), class: "Hexe".into(), level: 2 }, 2_000, true);
         r.apply(&p, &area("G1_town", 15), 600_000, true);
+        r.apply(&p, &area("G1_2", 16), 1_200_000, true);
+        r.apply(&p, &area("G1_town", 15), 1_500_000, true);
         r.apply(&p, &area("G2_1", 16), 1_801_000, true);
         assert_eq!(r.splits, vec![Split { act: 1, at: 1_800_000 }]);
         // Back to act 1's town: no new split, still act 2.
@@ -246,9 +411,11 @@ mod tests {
     fn pause_stops_the_clock_and_reset_starts_over() {
         let mut r = Run::default();
         r.start_or_pause(1_000);
+        r.touch(11_000);
         r.start_or_pause(11_000); // pause at 10 s
         assert_eq!(r.elapsed(50_000), 10_000);
         r.start_or_pause(60_000); // resume
+        r.touch(65_000);
         assert_eq!(r.elapsed(65_000), 15_000);
         r.act = 1;
         r.split_now(65_000);
@@ -285,6 +452,73 @@ mod tests {
             r.character, r.class, r.level, r.act, r.deaths, r.splits
         );
         assert!(areas > 0 && levels > 0);
+    }
+
+    /// TEST-4: paused, game closed or more than 10 minutes without a log
+    /// line: the clock stands.
+    #[test]
+    fn only_play_time_counts() {
+        let p = Patterns::default_set();
+        let mut r = Run::default();
+        r.apply(&p, &area("G1_1", 1), 0, true);
+        r.touch(5 * 60_000);
+        assert_eq!(r.elapsed(6 * 60_000), 6 * 60_000, "live between lines");
+        // 30 minutes away: nothing more counts.
+        assert_eq!(r.elapsed(40 * 60_000), 5 * 60_000, "away: stands at the last line");
+        r.touch(40 * 60_000);
+        assert_eq!(r.active_ms, 5 * 60_000, "the gap is not counted");
+        r.touch(41 * 60_000);
+        assert_eq!(r.active_ms, 6 * 60_000);
+        // The game closed for 5 minutes: not counted either.
+        r.idle();
+        r.touch(46 * 60_000);
+        assert_eq!(r.active_ms, 6 * 60_000);
+        r.touch(47 * 60_000);
+        assert_eq!(r.active_ms, 7 * 60_000);
+        // Paused: nothing counts until resumed.
+        r.start_or_pause(47 * 60_000);
+        r.touch(48 * 60_000);
+        assert_eq!(r.elapsed(55 * 60_000), 7 * 60_000);
+        r.start_or_pause(55 * 60_000);
+        r.touch(56 * 60_000);
+        assert_eq!(r.elapsed(56 * 60_000), 8 * 60_000);
+    }
+
+    /// Best per act over all own characters, compared "at this point", and
+    /// what the card says when an act is done.
+    #[test]
+    fn best_times_per_act_and_at_this_point() {
+        let p = Patterns::default_set();
+        let lvl = |n: &str| Event::LevelUp { name: n.into(), class: "Hexe".into(), level: 2 };
+        let mut best = Best::default();
+        // First character: act 1 in 30 min, reaching G1_2 at 10 min.
+        let mut a = Run::default();
+        a.apply(&p, &area("G1_1", 1), 0, true);
+        a.apply(&p, &lvl("Erste"), 60_000, true);
+        for m in [5, 10, 15, 20, 25] {
+            a.apply(&p, &area(if m == 10 { "G1_2" } else { "G1_town" }, 2), m * 60_000, true);
+        }
+        a.apply(&p, &area("G2_1", 16), 30 * 60_000, true);
+        let d = best.done(&a, 1, 6).unwrap();
+        assert_eq!((d.ms, d.best_before, d.new_best), (30 * 60_000, None, false), "first time: no best yet");
+        assert!(best.note(&a));
+        assert_eq!(best.acts[&1].areas["G1_2"], 10 * 60_000);
+        // Second character, behind at G1_2 by 2 minutes, done 8 minutes faster.
+        let mut b = Run::default();
+        b.apply(&p, &area("G1_1", 1), 0, true);
+        b.apply(&p, &lvl("Zweite"), 60_000, true);
+        b.apply(&p, &area("G1_town", 2), 6 * 60_000, true);
+        b.apply(&p, &area("G1_2", 2), 12 * 60_000, true);
+        let at = b.act_areas[&1]["G1_2"];
+        assert_eq!(best.delta(1, Some("G1_2"), Some(at), b.act_elapsed(12 * 60_000)), Some(2 * 60_000), "+2 min here");
+        b.apply(&p, &area("G1_town", 2), 17 * 60_000, true);
+        b.apply(&p, &area("G2_1", 16), 22 * 60_000, true);
+        let d = best.done(&b, 1, 6).unwrap();
+        assert_eq!(d.best_before, Some(30 * 60_000));
+        assert!(d.new_best && d.ms == 22 * 60_000);
+        best.note(&b);
+        assert_eq!(best.acts[&1].character.as_deref(), Some("Zweite"), "fastest over all characters");
+        assert_eq!(best.done(&b, 1, 1).unwrap().campaign_ms, Some(22 * 60_000), "the last act: the campaign's time");
     }
 
     #[test]

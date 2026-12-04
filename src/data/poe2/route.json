@@ -1,114 +1,2293 @@
 {
-  "_comment": "Built-in fallback until loyd.gg/data/poe2/route.json is reachable. Placeholder: only the act 1 area ids seen in a real Client.txt (Dec 2024); names, steps and tips come from the loyd.gg project.",
-  "version": 0,
-  "updated": "2026-12-04",
-  "acts": [
+ "format": "loyd-poe2-route",
+ "version": 2,
+ "stand": "early-access",
+ "geprueft": false,
+ "zaehlung": {
+  "schritte": 63,
+  "belohnungen": 19,
+  "gesamt": 82,
+  "nichtVerpassen": 19
+ },
+ "hinweis": {
+  "de": "Stand Early Access (Version 0.5) – wird nach dem Launch geprüft. Gebietsnamen vorerst auf Englisch, deutsche Namen folgen aus dem Spiel. Akt 5 und 6 folgen in der Launch-Woche. Die Zwischenspiele aus dem Early Access fallen laut Fanseiten mit 1.0 weg.",
+  "en": "Early Access state (version 0.5) – will be checked after launch. Area names in English for now, German names will follow from the game. Acts 5 and 6 follow in launch week. According to fan sites, the Early Access interludes are removed with 1.0.",
+  "fr": "État de l’accès anticipé (version 0.5) – sera vérifié après le lancement. Noms de zones en anglais pour l’instant. Les actes 5 et 6 suivront pendant la semaine du lancement. Selon des sites de fans, les interludes de l’accès anticipé disparaissent avec la 1.0."
+ },
+ "quellen": [
+  "poe2db.tw (nur Fakten gegengeprüft)",
+  "maxroll.gg Campaign Guide (nur Fakten gegengeprüft)"
+ ],
+ "acts": [
+  {
+   "id": "a1",
+   "kind": "act",
+   "nr": 1,
+   "name": {
+    "de": "Akt 1",
+    "en": "Act 1",
+    "fr": "Acte 1"
+   },
+   "status": "ea",
+   "areas": [
     {
-      "act": 1,
-      "name": {
-        "de": "Akt 1",
-        "en": "Act 1",
-        "fr": "Acte 1"
+     "id": "G1_1",
+     "idSicher": true,
+     "name": {
+      "de": null,
+      "en": "The Riverbank",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Riverbank"
+      ],
+      "de": []
+     },
+     "level": 1,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "G1_1-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Bloated Miller besiegen",
+        "en": "Defeat The Bloated Miller",
+        "fr": "Vaincre The Bloated Miller"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": {
+      "area": "G1_town"
+     },
+     "tips": []
+    },
+    {
+     "id": "G1_town",
+     "idSicher": true,
+     "name": {
+      "de": null,
+      "en": "Clearfell Encampment",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Clearfell Encampment"
+      ],
+      "de": []
+     },
+     "level": null,
+     "town": true,
+     "boss": false,
+     "steps": [
+      {
+       "id": "G1_town-s1",
+       "type": "talk",
+       "text": {
+        "de": "In der Stadt mit Renly, Una und Finn sprechen",
+        "en": "Talk to Renly, Una and Finn in town",
+        "fr": "Parler à Renly, Una et Finn en ville"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_clearfell",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Clearfell",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Clearfell"
+      ],
+      "de": []
+     },
+     "level": 2,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_clearfell-s1",
+       "type": "boss",
+       "text": {
+        "de": "Beira of the Rotten Pack besiegen",
+        "en": "Defeat Beira of the Rotten Pack",
+        "fr": "Vaincre Beira of the Rotten Pack"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x1_clearfell-r1",
+       "type": "resist",
+       "text": {
+        "de": "+10 % Kälteresistenz dauerhaft (Head of the Winter Wolf benutzen)",
+        "en": "+10% cold resistance permanently (use Head of the Winter Wolf)",
+        "fr": "+10 % de résistance au froid de façon permanente (utiliser Head of the Winter Wolf)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_mud_burrow",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Mud Burrow",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Mud Burrow"
+      ],
+      "de": []
+     },
+     "level": 3,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_mud_burrow-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Devourer besiegen",
+        "en": "Defeat The Devourer",
+        "fr": "Vaincre The Devourer"
+       },
+       "optional": true
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_grelwood",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Grelwood",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Grelwood"
+      ],
+      "de": []
+     },
+     "level": 4,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_grelwood-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Brambleghast besiegen",
+        "en": "Defeat The Brambleghast",
+        "fr": "Vaincre The Brambleghast"
+       },
+       "optional": true
       },
-      "areas": [
-        {
-          "id": "G1_town",
-          "name": {},
-          "level": 15,
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_1",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_2",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_3",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_4",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_5",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_6",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_7",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_8",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_9",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_11",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_12",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_13_1",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_13_2",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_14",
-          "name": {},
-          "boss": false,
-          "steps": []
-        },
-        {
-          "id": "G1_15",
-          "name": {},
-          "boss": false,
-          "steps": []
-        }
-      ]
+      {
+       "id": "x1_grelwood-s2",
+       "type": "boss",
+       "text": {
+        "de": "Areagne, Forgotten Witch besiegen",
+        "en": "Defeat Areagne, Forgotten Witch",
+        "fr": "Vaincre Areagne, Forgotten Witch"
+       },
+       "optional": true
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_red_vale",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Red Vale",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Red Vale"
+      ],
+      "de": []
+     },
+     "level": 5,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_red_vale-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Rust King besiegen",
+        "en": "Defeat The Rust King",
+        "fr": "Vaincre The Rust King"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_grim_tangle",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Grim Tangle",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Grim Tangle"
+      ],
+      "de": []
+     },
+     "level": 6,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_grim_tangle-s1",
+       "type": "boss",
+       "text": {
+        "de": "Ervig, the Rotten Druid besiegen",
+        "en": "Defeat Ervig, the Rotten Druid",
+        "fr": "Vaincre Ervig, the Rotten Druid"
+       },
+       "optional": true
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_cemetery",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Cemetery of the Eternals",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Cemetery of the Eternals"
+      ],
+      "de": []
+     },
+     "level": 7,
+     "town": false,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x1_cemetery-s1",
+       "type": "talk",
+       "text": {
+        "de": "Mit Lachlann the Lost sprechen",
+        "en": "Talk to Lachlann the Lost",
+        "fr": "Parler à Lachlann the Lost"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_tomb_consort",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Tomb of the Consort",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Tomb of the Consort"
+      ],
+      "de": []
+     },
+     "level": 8,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_tomb_consort-s1",
+       "type": "boss",
+       "text": {
+        "de": "Asinia, the Praetor’s Consort besiegen",
+        "en": "Defeat Asinia, the Praetor’s Consort",
+        "fr": "Vaincre Asinia, the Praetor’s Consort"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_mausoleum",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Mausoleum of the Praetor",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Mausoleum of the Praetor"
+      ],
+      "de": []
+     },
+     "level": 8,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_mausoleum-s1",
+       "type": "boss",
+       "text": {
+        "de": "Draven, the Eternal Praetor besiegen",
+        "en": "Defeat Draven, the Eternal Praetor",
+        "fr": "Vaincre Draven, the Eternal Praetor"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_hunting_grounds",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Hunting Grounds",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Hunting Grounds"
+      ],
+      "de": []
+     },
+     "level": 10,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_hunting_grounds-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Crowbell besiegen",
+        "en": "Defeat The Crowbell",
+        "fr": "Vaincre The Crowbell"
+       },
+       "optional": true
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x1_hunting_grounds-r1",
+       "type": "weaponset",
+       "amount": 2,
+       "text": {
+        "de": "2 Waffenset-Passivpunkte (für The Crowbell)",
+        "en": "2 weapon set passive points (for The Crowbell)",
+        "fr": "2 points passifs de set d’armes (pour The Crowbell)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_freythorn",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Freythorn",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Freythorn"
+      ],
+      "de": []
+     },
+     "level": 11,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_freythorn-s1",
+       "type": "boss",
+       "text": {
+        "de": "The King in the Mists besiegen",
+        "en": "Defeat The King in the Mists",
+        "fr": "Vaincre The King in the Mists"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x1_freythorn-r1",
+       "type": "spirit",
+       "text": {
+        "de": "+30 Wille dauerhaft und eine Wille-Gemme (Gembloom Skull benutzen)",
+        "en": "+30 spirit permanently and a spirit gem (use Gembloom Skull)",
+        "fr": "+30 d’esprit de façon permanente et une gemme d’esprit (utiliser Gembloom Skull)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_ogham_farmlands",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Ogham Farmlands",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Ogham Farmlands"
+      ],
+      "de": []
+     },
+     "level": 12,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_ogham_farmlands-s1",
+       "type": "item",
+       "text": {
+        "de": "Unas Laute (Una’s Lute) finden und Una in der Stadt geben",
+        "en": "Find Una’s Lute and give it to Una in town",
+        "fr": "Trouver le luth d’Una (Una’s Lute) et le rendre à Una en ville"
+       }
+      },
+      {
+       "id": "x1_ogham_farmlands-s2",
+       "type": "boss",
+       "text": {
+        "de": "Scarecrow Beast besiegen",
+        "en": "Defeat Scarecrow Beast",
+        "fr": "Vaincre Scarecrow Beast"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x1_ogham_farmlands-r1",
+       "type": "passive",
+       "amount": 2,
+       "text": {
+        "de": "Book of Specialisation: 2 Punkte (laut Quellen Passiv- oder Waffenset-Punkte, wird geprüft)",
+        "en": "Book of Specialisation: 2 points (sources differ: passive or weapon set points, to be checked)",
+        "fr": "Book of Specialisation : 2 points (les sources divergent : points passifs ou de set d’armes, à vérifier)"
+       },
+       "permanent": true,
+       "pruefen": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_ogham_village",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Ogham Village",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Ogham Village"
+      ],
+      "de": []
+     },
+     "level": 13,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_ogham_village-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Executioner besiegen",
+        "en": "Defeat The Executioner",
+        "fr": "Vaincre The Executioner"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x1_manor_ramparts",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Manor Ramparts",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Manor Ramparts"
+      ],
+      "de": []
+     },
+     "level": 14,
+     "town": false,
+     "boss": false,
+     "steps": [],
+     "rewards": [],
+     "next": {
+      "area": "x1_ogham_manor"
+     },
+     "tips": []
+    },
+    {
+     "id": "x1_ogham_manor",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Ogham Manor",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Ogham Manor"
+      ],
+      "de": []
+     },
+     "level": 15,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x1_ogham_manor-s1",
+       "type": "boss",
+       "text": {
+        "de": "Candlemass, the Living Rite besiegen",
+        "en": "Defeat Candlemass, the Living Rite",
+        "fr": "Vaincre Candlemass, the Living Rite"
+       },
+       "optional": true
+      },
+      {
+       "id": "x1_ogham_manor-s2",
+       "type": "boss",
+       "text": {
+        "de": "Count Geonor besiegen",
+        "en": "Defeat Count Geonor",
+        "fr": "Vaincre Count Geonor"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x1_ogham_manor-r1",
+       "type": "life",
+       "text": {
+        "de": "+20 maximales Leben dauerhaft (Candlemass’ Essence benutzen)",
+        "en": "+20 maximum life permanently (use Candlemass’ Essence)",
+        "fr": "+20 de vie maximale de façon permanente (utiliser Candlemass’ Essence)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": {
+      "act": "a2"
+     },
+     "tips": []
     }
-  ]
+   ]
+  },
+  {
+   "id": "a2",
+   "kind": "act",
+   "nr": 2,
+   "name": {
+    "de": "Akt 2",
+    "en": "Act 2",
+    "fr": "Acte 2"
+   },
+   "status": "ea",
+   "areas": [
+    {
+     "id": "x2_vastiri_outskirts",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Vastiri Outskirts",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Vastiri Outskirts"
+      ],
+      "de": []
+     },
+     "level": 16,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_vastiri_outskirts-s1",
+       "type": "boss",
+       "text": {
+        "de": "Rathbreaker besiegen",
+        "en": "Defeat Rathbreaker",
+        "fr": "Vaincre Rathbreaker"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_ardura_caravan",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Ardura Caravan",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Ardura Caravan"
+      ],
+      "de": []
+     },
+     "level": null,
+     "town": true,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x2_ardura_caravan-s1",
+       "type": "talk",
+       "text": {
+        "de": "Mit Zarka und Sekhema Asala sprechen",
+        "en": "Talk to Zarka and Sekhema Asala",
+        "fr": "Parler à Zarka et Sekhema Asala"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_mawdun_quarry",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Mawdun Quarry",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Mawdun Quarry"
+      ],
+      "de": []
+     },
+     "level": 17,
+     "town": false,
+     "boss": false,
+     "steps": [],
+     "rewards": [],
+     "next": {
+      "area": "x2_mawdun_mine"
+     },
+     "tips": []
+    },
+    {
+     "id": "x2_mawdun_mine",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Mawdun Mine",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Mawdun Mine"
+      ],
+      "de": []
+     },
+     "level": 18,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_mawdun_mine-s1",
+       "type": "boss",
+       "text": {
+        "de": "Rudja, the Dread Engineer besiegen",
+        "en": "Defeat Rudja, the Dread Engineer",
+        "fr": "Vaincre Rudja, the Dread Engineer"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_halani_gates",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Halani Gates",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Halani Gates"
+      ],
+      "de": []
+     },
+     "level": 20,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_halani_gates-s1",
+       "type": "boss",
+       "text": {
+        "de": "Jamanra, the Risen King besiegen",
+        "en": "Defeat Jamanra, the Risen King",
+        "fr": "Vaincre Jamanra, the Risen King"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_traitors_passage",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Traitor’s Passage",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Traitor’s Passage"
+      ],
+      "de": []
+     },
+     "level": 19,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_traitors_passage-s1",
+       "type": "boss",
+       "text": {
+        "de": "Balbala, the Traitor besiegen",
+        "en": "Defeat Balbala, the Traitor",
+        "fr": "Vaincre Balbala, the Traitor"
+       },
+       "optional": true
+      },
+      {
+       "id": "x2_traitors_passage-s2",
+       "type": "item",
+       "text": {
+        "de": "Mit der Beute (Barya) wird die Trial of the Sekhemas frei",
+        "en": "Its drop (Barya) unlocks the Trial of the Sekhemas",
+        "fr": "Son butin (Barya) débloque la Trial of the Sekhemas"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_bone_pits",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Bone Pits",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Bone Pits"
+      ],
+      "de": []
+     },
+     "level": 22,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_bone_pits-s1",
+       "type": "boss",
+       "text": {
+        "de": "Iktab, the Deathlord & Ekbab, Ancient Steed besiegen",
+        "en": "Defeat Iktab, the Deathlord & Ekbab, Ancient Steed",
+        "fr": "Vaincre Iktab, the Deathlord & Ekbab, Ancient Steed"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_keth",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Keth",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Keth"
+      ],
+      "de": []
+     },
+     "level": 21,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_keth-s1",
+       "type": "boss",
+       "text": {
+        "de": "Kabala, Constrictor Queen besiegen",
+        "en": "Defeat Kabala, Constrictor Queen",
+        "fr": "Vaincre Kabala, Constrictor Queen"
+       },
+       "optional": true
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x2_keth-r1",
+       "type": "weaponset",
+       "amount": 2,
+       "text": {
+        "de": "2 Waffenset-Passivpunkte (für Kabala)",
+        "en": "2 weapon set passive points (for Kabala)",
+        "fr": "2 points passifs de set d’armes (pour Kabala)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_buried_shrines",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Buried Shrines",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Buried Shrines"
+      ],
+      "de": []
+     },
+     "level": 23,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_buried_shrines-s1",
+       "type": "boss",
+       "text": {
+        "de": "Azarian, the Forsaken Son besiegen",
+        "en": "Defeat Azarian, the Forsaken Son",
+        "fr": "Vaincre Azarian, the Forsaken Son"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_valley_titans",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Valley of the Titans",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Valley of the Titans"
+      ],
+      "de": []
+     },
+     "level": 21,
+     "town": false,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x2_valley_titans-s1",
+       "type": "item",
+       "text": {
+        "de": "Relikte am Relic Altar einsetzen (Quest Ancient Vows)",
+        "en": "Place relics at the Relic Altar (quest Ancient Vows)",
+        "fr": "Placer les reliques sur le Relic Altar (quête Ancient Vows)"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x2_valley_titans-r1",
+       "type": "other",
+       "text": {
+        "de": "Dauerhafter Bonus nach Wahl am Relic Altar (laut Quellen unter anderem Phiolen-Ladungen oder Fläschchen-Erholung; später änderbar)",
+        "en": "Permanent bonus of your choice at the Relic Altar (per sources e.g. charm charges or flask recovery; changeable later)",
+        "fr": "Bonus permanent au choix au Relic Altar (selon les sources, charges de charme ou récupération des flacons ; modifiable)"
+       },
+       "permanent": true,
+       "pruefen": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_titan_grotto",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Titan Grotto",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Titan Grotto"
+      ],
+      "de": []
+     },
+     "level": 22,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_titan_grotto-s1",
+       "type": "boss",
+       "text": {
+        "de": "Zalmarath, the Colossus besiegen",
+        "en": "Defeat Zalmarath, the Colossus",
+        "fr": "Vaincre Zalmarath, the Colossus"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_deshar",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Deshar",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Deshar"
+      ],
+      "de": []
+     },
+     "level": 28,
+     "town": false,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x2_deshar-s1",
+       "type": "quest",
+       "text": {
+        "de": "Quest Tradition’s Toll erledigen (optional)",
+        "en": "Complete the quest Tradition’s Toll (optional)",
+        "fr": "Terminer la quête Tradition’s Toll (facultatif)"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x2_deshar-r1",
+       "type": "passive",
+       "amount": 2,
+       "text": {
+        "de": "Book of Specialisation: 2 Punkte (laut Quellen Passiv- oder Waffenset-Punkte, wird geprüft)",
+        "en": "Book of Specialisation: 2 points (sources differ: passive or weapon set points, to be checked)",
+        "fr": "Book of Specialisation : 2 points (les sources divergent : points passifs ou de set d’armes, à vérifier)"
+       },
+       "permanent": true,
+       "pruefen": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_path_mourning",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Path of Mourning",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Path of Mourning"
+      ],
+      "de": []
+     },
+     "level": 29,
+     "town": false,
+     "boss": false,
+     "steps": [],
+     "rewards": [],
+     "next": {
+      "area": "x2_spires_deshar"
+     },
+     "tips": []
+    },
+    {
+     "id": "x2_spires_deshar",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Spires of Deshar",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Spires of Deshar"
+      ],
+      "de": []
+     },
+     "level": 30,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_spires_deshar-s1",
+       "type": "boss",
+       "text": {
+        "de": "Tor Gul, the Defiler besiegen",
+        "en": "Defeat Tor Gul, the Defiler",
+        "fr": "Vaincre Tor Gul, the Defiler"
+       }
+      },
+      {
+       "id": "x2_spires_deshar-s2",
+       "type": "talk",
+       "text": {
+        "de": "Sisters of Garukhan aufsuchen (optional)",
+        "en": "Visit the Sisters of Garukhan (optional)",
+        "fr": "Rendre visite aux Sisters of Garukhan (facultatif)"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x2_spires_deshar-r1",
+       "type": "resist",
+       "text": {
+        "de": "+10 % Blitzresistenz dauerhaft (Sisters of Garukhan)",
+        "en": "+10% lightning resistance permanently (Sisters of Garukhan)",
+        "fr": "+10 % de résistance à la foudre de façon permanente (Sisters of Garukhan)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x2_dreadnought",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Dreadnought",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Dreadnought"
+      ],
+      "de": []
+     },
+     "level": 31,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x2_dreadnought-s1",
+       "type": "boss",
+       "text": {
+        "de": "Jamanra, the Abomination besiegen",
+        "en": "Defeat Jamanra, the Abomination",
+        "fr": "Vaincre Jamanra, the Abomination"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": {
+      "act": "a3"
+     },
+     "tips": []
+    }
+   ]
+  },
+  {
+   "id": "a3",
+   "kind": "act",
+   "nr": 3,
+   "name": {
+    "de": "Akt 3",
+    "en": "Act 3",
+    "fr": "Acte 3"
+   },
+   "status": "ea",
+   "areas": [
+    {
+     "id": "G3_1",
+     "idSicher": true,
+     "name": {
+      "de": null,
+      "en": "Sandswept Marsh",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Sandswept Marsh"
+      ],
+      "de": []
+     },
+     "level": 33,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "G3_1-s1",
+       "type": "boss",
+       "text": {
+        "de": "Rootdredge besiegen",
+        "en": "Defeat Rootdredge",
+        "fr": "Vaincre Rootdredge"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "G3_town",
+     "idSicher": true,
+     "name": {
+      "de": null,
+      "en": "Ziggurat Encampment",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Ziggurat Encampment"
+      ],
+      "de": []
+     },
+     "level": null,
+     "town": true,
+     "boss": false,
+     "steps": [
+      {
+       "id": "G3_town-s1",
+       "type": "talk",
+       "text": {
+        "de": "In der Stadt mit Alva, Oswald und Servi sprechen",
+        "en": "Talk to Alva, Oswald and Servi in town",
+        "fr": "Parler à Alva, Oswald et Servi en ville"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_jungle_ruins",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Jungle Ruins",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Jungle Ruins"
+      ],
+      "de": []
+     },
+     "level": 34,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_jungle_ruins-s1",
+       "type": "boss",
+       "text": {
+        "de": "Mighty Silverfist besiegen",
+        "en": "Defeat Mighty Silverfist",
+        "fr": "Vaincre Mighty Silverfist"
+       },
+       "optional": true
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x3_jungle_ruins-r1",
+       "type": "weaponset",
+       "amount": 2,
+       "text": {
+        "de": "2 Waffenset-Passivpunkte (für Mighty Silverfist)",
+        "en": "2 weapon set passive points (for Mighty Silverfist)",
+        "fr": "2 points passifs de set d’armes (pour Mighty Silverfist)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_venom_crypts",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Venom Crypts",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Venom Crypts"
+      ],
+      "de": []
+     },
+     "level": 35,
+     "town": false,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x3_venom_crypts-s1",
+       "type": "item",
+       "text": {
+        "de": "Corpse-snake Venom holen und Servi in der Stadt geben (Quest The Slithering Dead)",
+        "en": "Get the Corpse-snake Venom and give it to Servi in town (quest The Slithering Dead)",
+        "fr": "Récupérer le Corpse-snake Venom et le donner à Servi en ville (quête The Slithering Dead)"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x3_venom_crypts-r1",
+       "type": "other",
+       "text": {
+        "de": "Dauerhafter Bonus nach Wahl: Betäubungsschwelle, Schwelle für Element-Zustände oder Mana-Regeneration (die Wahl gilt für immer)",
+        "en": "Permanent bonus of your choice: stun threshold, elemental ailment threshold or mana regeneration (the choice is permanent)",
+        "fr": "Bonus permanent au choix : seuil d’étourdissement, seuil d’altérations élémentaires ou régénération de mana (choix définitif)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_chimeral_wetlands",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Chimeral Wetlands",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Chimeral Wetlands"
+      ],
+      "de": []
+     },
+     "level": 36,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_chimeral_wetlands-s1",
+       "type": "boss",
+       "text": {
+        "de": "Xyclucian, the Chimera besiegen",
+        "en": "Defeat Xyclucian, the Chimera",
+        "fr": "Vaincre Xyclucian, the Chimera"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_machinarium",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Jiquani’s Machinarium",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Jiquani’s Machinarium"
+      ],
+      "de": []
+     },
+     "level": 37,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_machinarium-s1",
+       "type": "boss",
+       "text": {
+        "de": "Blackjaw, the Remnant besiegen",
+        "en": "Defeat Blackjaw, the Remnant",
+        "fr": "Vaincre Blackjaw, the Remnant"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x3_machinarium-r1",
+       "type": "resist",
+       "text": {
+        "de": "+10 % Feuerresistenz dauerhaft (The Flame Core)",
+        "en": "+10% fire resistance permanently (The Flame Core)",
+        "fr": "+10 % de résistance au feu de façon permanente (The Flame Core)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_sanctum",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Jiquani’s Sanctum",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Jiquani’s Sanctum"
+      ],
+      "de": []
+     },
+     "level": 38,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_sanctum-s1",
+       "type": "boss",
+       "text": {
+        "de": "Zicoatl, Warden of the Core besiegen",
+        "en": "Defeat Zicoatl, Warden of the Core",
+        "fr": "Vaincre Zicoatl, Warden of the Core"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_azak_bog",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Azak Bog",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Azak Bog"
+      ],
+      "de": []
+     },
+     "level": 40,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_azak_bog-s1",
+       "type": "boss",
+       "text": {
+        "de": "Ignagduk, the Bog Witch besiegen",
+        "en": "Defeat Ignagduk, the Bog Witch",
+        "fr": "Vaincre Ignagduk, the Bog Witch"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x3_azak_bog-r1",
+       "type": "spirit",
+       "text": {
+        "de": "+30 Wille dauerhaft und eine Wille-Gemme (Schädel von Ignagduk benutzen)",
+        "en": "+30 spirit permanently and a spirit gem (use the skull from Ignagduk)",
+        "fr": "+30 d’esprit de façon permanente et une gemme d’esprit (utiliser le crâne d’Ignagduk)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_drowned_city",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Drowned City",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Drowned City"
+      ],
+      "de": []
+     },
+     "level": 40,
+     "town": false,
+     "boss": false,
+     "steps": [],
+     "rewards": [],
+     "next": {
+      "area": "x3_apex_filth"
+     },
+     "tips": []
+    },
+    {
+     "id": "x3_molten_vault",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Molten Vault",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Molten Vault"
+      ],
+      "de": []
+     },
+     "level": 41,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_molten_vault-s1",
+       "type": "boss",
+       "text": {
+        "de": "Mektul, the Forgemaster besiegen",
+        "en": "Defeat Mektul, the Forgemaster",
+        "fr": "Vaincre Mektul, the Forgemaster"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_apex_filth",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Apex of Filth",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Apex of Filth"
+      ],
+      "de": []
+     },
+     "level": 41,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_apex_filth-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Queen of Filth besiegen",
+        "en": "Defeat The Queen of Filth",
+        "fr": "Vaincre The Queen of Filth"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_temple_kopec",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Temple of Kopec",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Temple of Kopec"
+      ],
+      "de": []
+     },
+     "level": 42,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_temple_kopec-s1",
+       "type": "boss",
+       "text": {
+        "de": "Ketzuli, High Priest of the Sun besiegen",
+        "en": "Defeat Ketzuli, High Priest of the Sun",
+        "fr": "Vaincre Ketzuli, High Priest of the Sun"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_utzaal",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Utzaal",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Utzaal"
+      ],
+      "de": []
+     },
+     "level": 43,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_utzaal-s1",
+       "type": "boss",
+       "text": {
+        "de": "Viper Napuatzi besiegen",
+        "en": "Defeat Viper Napuatzi",
+        "fr": "Vaincre Viper Napuatzi"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_aggorat",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Aggorat",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Aggorat"
+      ],
+      "de": []
+     },
+     "level": 44,
+     "town": false,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x3_aggorat-s1",
+       "type": "quest",
+       "text": {
+        "de": "Opferstätte in Aggorat (optional)",
+        "en": "Sacrificial site in Aggorat (optional)",
+        "fr": "Lieu de sacrifice à Aggorat (facultatif)"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x3_aggorat-r1",
+       "type": "weaponset",
+       "amount": 2,
+       "text": {
+        "de": "2 Waffenset-Passivpunkte (in Aggorat)",
+        "en": "2 weapon set passive points (in Aggorat)",
+        "fr": "2 points passifs de set d’armes (à Aggorat)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x3_black_chambers",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Black Chambers",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Black Chambers"
+      ],
+      "de": []
+     },
+     "level": 45,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x3_black_chambers-s1",
+       "type": "boss",
+       "text": {
+        "de": "Doryani, Royal Thaumaturge besiegen",
+        "en": "Defeat Doryani, Royal Thaumaturge",
+        "fr": "Vaincre Doryani, Royal Thaumaturge"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": {
+      "act": "a4"
+     },
+     "tips": []
+    }
+   ]
+  },
+  {
+   "id": "a4",
+   "kind": "act",
+   "nr": 4,
+   "name": {
+    "de": "Akt 4",
+    "en": "Act 4",
+    "fr": "Acte 4"
+   },
+   "status": "ea",
+   "note": {
+    "de": "Akt 4 ist nicht linear: Die Inseln kannst du in freier Reihenfolge besuchen.",
+    "en": "Act 4 is not linear: you can visit the islands in any order.",
+    "fr": "L’acte 4 n’est pas linéaire : tu peux visiter les îles dans l’ordre que tu veux."
+   },
+   "areas": [
+    {
+     "id": "G4_town",
+     "idSicher": true,
+     "name": {
+      "de": null,
+      "en": "Kingsmarch",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Kingsmarch"
+      ],
+      "de": []
+     },
+     "level": null,
+     "town": true,
+     "boss": false,
+     "steps": [
+      {
+       "id": "G4_town-s1",
+       "type": "talk",
+       "text": {
+        "de": "Stadt von Akt 4, von hier per Schiff zu den Inseln",
+        "en": "Act 4 town, take the ship to the islands from here",
+        "fr": "Ville de l’acte 4, prends le bateau vers les îles d’ici"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_isle_kin",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Isle of Kin",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Isle of Kin"
+      ],
+      "de": []
+     },
+     "level": 46,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_isle_kin-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Blind Beast besiegen",
+        "en": "Defeat The Blind Beast",
+        "fr": "Vaincre The Blind Beast"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_volcanic_warrens",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Volcanic Warrens",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Volcanic Warrens"
+      ],
+      "de": []
+     },
+     "level": 47,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_volcanic_warrens-s1",
+       "type": "boss",
+       "text": {
+        "de": "Krutog, Lord of Kin besiegen",
+        "en": "Defeat Krutog, Lord of Kin",
+        "fr": "Vaincre Krutog, Lord of Kin"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_journeys_end",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Journey’s End",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Journey’s End"
+      ],
+      "de": []
+     },
+     "level": 47,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_journeys_end-s1",
+       "type": "boss",
+       "text": {
+        "de": "Captain Hartlin besiegen",
+        "en": "Defeat Captain Hartlin",
+        "fr": "Vaincre Captain Hartlin"
+       }
+      },
+      {
+       "id": "x4_journeys_end-s2",
+       "type": "quest",
+       "text": {
+        "de": "Tujen helfen (Omniphobia)",
+        "en": "Help Tujen (Omniphobia)",
+        "fr": "Aider Tujen (Omniphobia)"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x4_journeys_end-r1",
+       "type": "weaponset",
+       "amount": 2,
+       "text": {
+        "de": "2 Waffenset-Passivpunkte (von Tujen)",
+        "en": "2 weapon set passive points (from Tujen)",
+        "fr": "2 points passifs de set d’armes (de Tujen)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_singing_caverns",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Singing Caverns",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Singing Caverns"
+      ],
+      "de": []
+     },
+     "level": 47,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_singing_caverns-s1",
+       "type": "boss",
+       "text": {
+        "de": "Diamora, Song of Death besiegen",
+        "en": "Defeat Diamora, Song of Death",
+        "fr": "Vaincre Diamora, Song of Death"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_eye_hinekora",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Eye of Hinekora",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Eye of Hinekora"
+      ],
+      "de": []
+     },
+     "level": 46,
+     "town": false,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x4_eye_hinekora-s1",
+       "type": "item",
+       "text": {
+        "de": "Den versteckten Bereich (Silent Hall) suchen",
+        "en": "Find the hidden area (Silent Hall)",
+        "fr": "Trouver la zone cachée (Silent Hall)"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x4_eye_hinekora-r1",
+       "type": "mana",
+       "text": {
+        "de": "+5 % maximales Mana dauerhaft",
+        "en": "+5% maximum mana permanently",
+        "fr": "+5 % de mana maximal de façon permanente"
+       },
+       "permanent": true,
+       "pruefen": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_halls_dead",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Halls of the Dead",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Halls of the Dead"
+      ],
+      "de": []
+     },
+     "level": 47,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_halls_dead-s1",
+       "type": "boss",
+       "text": {
+        "de": "Yama The White besiegen",
+        "en": "Defeat Yama The White",
+        "fr": "Vaincre Yama The White"
+       }
+      },
+      {
+       "id": "x4_halls_dead-s2",
+       "type": "quest",
+       "text": {
+        "de": "Tests of Strength: eine Tätowierung wählen",
+        "en": "Tests of Strength: choose a tattoo",
+        "fr": "Tests of Strength : choisir un tatouage"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x4_halls_dead-r1",
+       "type": "weaponset",
+       "amount": 2,
+       "text": {
+        "de": "2 Waffenset-Passivpunkte (für Yama)",
+        "en": "2 weapon set passive points (for Yama)",
+        "fr": "2 points passifs de set d’armes (pour Yama)"
+       },
+       "permanent": true
+      },
+      {
+       "id": "x4_halls_dead-r2",
+       "type": "stat",
+       "text": {
+        "de": "Dauerhafter Bonus nach Wahl aus den Tests: +5 auf ein Attribut oder +5 % auf eine Element-Resistenz",
+        "en": "Permanent bonus of your choice from the tests: +5 to an attribute or +5% to an elemental resistance",
+        "fr": "Bonus permanent au choix des épreuves : +5 à un attribut ou +5 % à une résistance élémentaire"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_trial_ancestors",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Trial of the Ancestors",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Trial of the Ancestors"
+      ],
+      "de": []
+     },
+     "level": 51,
+     "town": false,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x4_trial_ancestors-s1",
+       "type": "talk",
+       "text": {
+        "de": "Oben mit Navali sprechen",
+        "en": "Talk to Navali at the top",
+        "fr": "Parler à Navali en haut"
+       }
+      }
+     ],
+     "rewards": [
+      {
+       "id": "x4_trial_ancestors-r1",
+       "type": "weaponset",
+       "amount": 2,
+       "text": {
+        "de": "2 Waffenset-Passivpunkte (von Navali)",
+        "en": "2 weapon set passive points (from Navali)",
+        "fr": "2 points passifs de set d’armes (de Navali)"
+       },
+       "permanent": true
+      }
+     ],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_abandoned_prison",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Abandoned Prison",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Abandoned Prison"
+      ],
+      "de": []
+     },
+     "level": 46,
+     "town": false,
+     "boss": false,
+     "steps": [
+      {
+       "id": "x4_abandoned_prison-s1",
+       "type": "quest",
+       "text": {
+        "de": "Goddess of Justice: Bonus für Fläschchen-Erholung wählen (später änderbar)",
+        "en": "Goddess of Justice: choose a flask recovery bonus (changeable later)",
+        "fr": "Goddess of Justice : choisir un bonus de récupération des flacons (modifiable)"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_solitary",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Solitary Confinement",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Solitary Confinement"
+      ],
+      "de": []
+     },
+     "level": 47,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_solitary-s1",
+       "type": "boss",
+       "text": {
+        "de": "The Prisoner besiegen",
+        "en": "Defeat The Prisoner",
+        "fr": "Vaincre The Prisoner"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_shrike_island",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Shrike Island",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Shrike Island"
+      ],
+      "de": []
+     },
+     "level": 46,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_shrike_island-s1",
+       "type": "boss",
+       "text": {
+        "de": "Scourge of the Skies besiegen",
+        "en": "Defeat Scourge of the Skies",
+        "fr": "Vaincre Scourge of the Skies"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_arastas",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Arastas",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Arastas"
+      ],
+      "de": []
+     },
+     "level": 52,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_arastas-s1",
+       "type": "boss",
+       "text": {
+        "de": "Torvian, Hand of the Saviour besiegen",
+        "en": "Defeat Torvian, Hand of the Saviour",
+        "fr": "Vaincre Torvian, Hand of the Saviour"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_excavation",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "The Excavation",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "The Excavation"
+      ],
+      "de": []
+     },
+     "level": 52,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_excavation-s1",
+       "type": "boss",
+       "text": {
+        "de": "Benedictus, First Herald of Utopia besiegen",
+        "en": "Defeat Benedictus, First Herald of Utopia",
+        "fr": "Vaincre Benedictus, First Herald of Utopia"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    },
+    {
+     "id": "x4_heart_tribe",
+     "idSicher": false,
+     "name": {
+      "de": null,
+      "en": "Heart of the Tribe",
+      "fr": null
+     },
+     "clientNames": {
+      "en": [
+       "Heart of the Tribe"
+      ],
+      "de": []
+     },
+     "level": 53,
+     "town": false,
+     "boss": true,
+     "steps": [
+      {
+       "id": "x4_heart_tribe-s1",
+       "type": "boss",
+       "text": {
+        "de": "Tavakai, the Chieftain besiegen",
+        "en": "Defeat Tavakai, the Chieftain",
+        "fr": "Vaincre Tavakai, the Chieftain"
+       }
+      }
+     ],
+     "rewards": [],
+     "next": null,
+     "tips": []
+    }
+   ]
+  },
+  {
+   "id": "a5",
+   "kind": "act",
+   "nr": 5,
+   "name": {
+    "de": "Akt 5",
+    "en": "Act 5",
+    "fr": "Acte 5"
+   },
+   "status": "folgt",
+   "areas": []
+  },
+  {
+   "id": "a6",
+   "kind": "act",
+   "nr": 6,
+   "name": {
+    "de": "Akt 6",
+    "en": "Act 6",
+    "fr": "Acte 6"
+   },
+   "status": "folgt",
+   "areas": []
+  }
+ ]
 }
