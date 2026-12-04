@@ -76,7 +76,10 @@
       "checking": "Recherche de mises à jour…",
       "ready": "Mise à jour {v} prête – installée après la partie.",
       "installNow": "Installer maintenant",
-      "installSure": "L’overlay redémarre (le jeu continue) – clique encore"
+      "installSure": "L’overlay redémarre (le jeu continue) – clique encore",
+      "alreadyReady": "La mise à jour {v} est déjà prête – installée après la partie, ou installe-la maintenant.",
+      "busy": "La recherche de mises à jour est déjà en cours…",
+      "noAnswer": "Pas de réponse de la recherche – réessaie plus tard."
     },
     "npcap": {
       "title": "Pour le compteur AION, il te faut Npcap une seule fois (gratuit).",
@@ -85,7 +88,8 @@
       "step2": "Coche « Install Npcap in WinPcap API-compatible Mode », laisse le reste tel quel, clique sur « Install ».",
       "step3": "Clique sur « Finish ». Le compteur détecte Npcap tout seul, sans redémarrage.",
       "found": "Npcap trouvé – le compteur fonctionne."
-    }
+    },
+    "features": "Que sait faire l’appli ?"
   },
   "target": {
     "identifying": "Change de zone une fois…"

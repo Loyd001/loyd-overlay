@@ -41,6 +41,27 @@ pub fn ready() -> Option<String> {
     READY.lock().clone()
 }
 
+/// A check or download running (a second press is answered "busy").
+static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// What a press of "Jetzt nach Updates suchen" does (TEST-11: a second
+/// press waited for ever while an update waited for the game to close).
+#[derive(Debug, PartialEq)]
+pub enum Press {
+    /// Answer at once with this status.
+    Answer(String),
+    /// Look for an update.
+    Check,
+}
+
+pub fn on_press(ready: Option<&str>, busy: bool) -> Press {
+    match (ready, busy) {
+        (Some(v), _) => Press::Answer(format!("ready:{v}")),
+        (None, true) => Press::Answer("busy".into()),
+        (None, false) => Press::Check,
+    }
+}
+
 /// "Jetzt installieren": install the waiting update now (the overlay
 /// restarts; a running game is not touched).
 pub fn install_now() {
@@ -106,7 +127,23 @@ pub fn start(app: tauri::AppHandle) {
             let due = started.elapsed() >= Duration::from_secs(20) && last_check.is_none_or(|t| t.elapsed() >= CHECK_EVERY);
             if pressed || (auto && due) {
                 last_check = Some(Instant::now());
-                check_and_install(&app).await;
+                match on_press(ready().as_deref(), BUSY.load(std::sync::atomic::Ordering::SeqCst)) {
+                    Press::Answer(s) => {
+                        if pressed {
+                            status(&app, &s);
+                        }
+                    }
+                    // Apart from this loop: waiting for the game to close
+                    // never keeps a press from being answered.
+                    Press::Check => {
+                        BUSY.store(true, std::sync::atomic::Ordering::SeqCst);
+                        let app = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            check_and_install(&app).await;
+                            BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+                        });
+                    }
+                }
             }
             tokio::time::sleep(Duration::from_secs(1)).await;
         }
@@ -216,6 +253,14 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_press_is_always_answered() {
+        assert_eq!(on_press(Some("2.1.20"), false), Press::Answer("ready:2.1.20".into()), "ready: say so, no new search");
+        assert_eq!(on_press(Some("2.1.20"), true), Press::Answer("ready:2.1.20".into()));
+        assert_eq!(on_press(None, true), Press::Answer("busy".into()), "a search runs: say so");
+        assert_eq!(on_press(None, false), Press::Check);
+    }
 
     #[test]
     fn notes_in_each_language_and_never_while_playing() {

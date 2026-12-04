@@ -34,5 +34,10 @@
     "de": "Behoben: Das × am Item-Fenster legte das Overlay lahm. Die PoE2-Karte passt sich jetzt ihrem Inhalt an – Uhr und Knöpfe bleiben immer sichtbar. „Was kann die App?“ öffnet in einem großen Fenster mit Kacheln und Reitern für PoE2 und AION.",
     "en": "Fixed: the × on the item window froze the overlay. The PoE2 card now fits its content – the clock and buttons always stay visible. \"What can the app do?\" opens in a large window with tiles and tabs for PoE2 and AION.",
     "fr": "Corrigé : le × de la fenêtre d’objet bloquait l’overlay. La carte PoE2 s’adapte maintenant à son contenu – le chrono et les boutons restent toujours visibles. « Que sait faire l’appli ? » s’ouvre dans une grande fenêtre avec des tuiles et des onglets pour PoE2 et AION."
+  },
+  "2.1.20": {
+    "de": "Behoben: „Update bereit – Jetzt installieren“ erscheint jetzt oben auf der PoE2-Karte, und eine zweite Update-Suche bleibt nicht mehr hängen. „Was kann die App?“ jetzt auch während des Spielens (✨ auf der Karte und im AION-Meter), mit eigener dunkler Kopfzeile. Keine weißen Windows-Fenster mehr.",
+    "en": "Fixed: \"Update ready – Install now\" now appears at the top of the PoE2 card, and a second update check no longer hangs. \"What can the app do?\" now also while playing (✨ on the card and in the AION meter), with its own dark header. No more white Windows boxes.",
+    "fr": "Corrigé : « Mise à jour prête – Installer maintenant » apparaît désormais en haut de la carte PoE2, et une seconde recherche ne bloque plus. « Que sait faire l’appli ? » aussi en jeu (✨ sur la carte et dans le compteur AION), avec son propre en-tête sombre. Plus de fenêtres Windows blanches."
   }
 }

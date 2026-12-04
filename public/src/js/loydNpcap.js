@@ -59,6 +59,27 @@
   };
 })();
 
+// ✨ in the meter's header: "Was kann die App?" while playing (games.rs
+// watches loyd.openFeatures).
+(function loydFeaturesButton() {
+  const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback;
+  const add = () => {
+    const btns = document.querySelector(".meter .headerBtns");
+    if (!btns || btns.querySelector(".loydFeatBtn")) return;
+    const b = document.createElement("div");
+    b.className = "headerBtn loydFeatBtn";
+    b.setAttribute("role", "button");
+    b.tabIndex = 0;
+    b.textContent = "✨";
+    b.style.cssText = "font-size:13px;line-height:1;display:grid;place-items:center;";
+    b.title = t("loyd.features", "What can the app do?");
+    b.addEventListener("click", (e) => { e.stopPropagation(); window.javaBridge?.setSetting?.("loyd.openFeatures", String(Date.now())); });
+    btns.insertBefore(b, btns.querySelector(".settingsBtn"));
+  };
+  setInterval(add, 2000);
+  add();
+})();
+
 // An update downloaded and waiting while AION runs (loyd/update.rs:
 // loyd.updateStatus "waiting:<v>"): a note with "Jetzt installieren"; a
 // second click installs (the overlay restarts, the game runs on).
@@ -69,7 +90,7 @@
     const v = String(window.javaBridge?.getSetting?.("loyd.updateStatus") || "");
     const meter = document.querySelector(".meter");
     if (!meter) return;
-    if (!v.startsWith("waiting:")) { if (box) box.hidden = true; armed = false; return; }
+    if (!/^(waiting|ready):/.test(v)) { if (box) box.hidden = true; armed = false; return; }
     if (!box) {
       box = document.createElement("div");
       box.className = "loydUpdateReady";
@@ -87,7 +108,7 @@
       meter.prepend(box);
     }
     box.hidden = false;
-    box.firstChild.textContent = t("loyd.update.ready", "Update {v} ready – installs after you play.").replace("{v}", v.slice(8));
+    box.firstChild.textContent = t("loyd.update.ready", "Update {v} ready – installs after you play.").replace("{v}", v.split(":")[1] || "");
     box.lastChild.textContent = armed ? t("loyd.update.installSure", "Overlay restarts (game keeps running) – click again") : t("loyd.update.installNow", "Install now");
   }, 1000);
 })();

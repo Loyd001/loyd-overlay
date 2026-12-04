@@ -205,6 +205,9 @@ html.settingsWindow .settingsPanel {
 #settingsSection-plugins,
 #settingsSection-changelog,
 #settingsSection-feedback,
+/* "Logs an Entwickler senden" sends packet logs (other players' names) to
+   A2Tools' developer, after a white Windows question: not in this build. */
+.settingsPanel .sendLogsRow,
 .header .dockBtn {
   display: none !important;
 }

@@ -43,6 +43,8 @@ pub struct Feature {
     pub since: String,
     pub intro: bool,
     pub mark: Option<String>,
+    /// false: not in the overview (only its NEU mark).
+    pub list: Option<bool>,
     pub title: BTreeMap<String, String>,
     pub text: BTreeMap<String, String>,
 }
@@ -160,7 +162,7 @@ impl Guide {
                 "badge": if f.status == "bald" { Some("bald") } else if self.is_new(f) { Some("neu") } else { None },
             })
         };
-        json!({ "lang": lang, "features": self.features.iter().map(item).collect::<Vec<_>>() })
+        json!({ "lang": lang, "features": self.features.iter().filter(|f| f.list != Some(false)).map(item).collect::<Vec<_>>() })
     }
 
     /// The introduction's cards for `game`; for PoE2 the last one says what
@@ -262,7 +264,7 @@ pub fn show_note(title: String, text: String) {
             }
             std::thread::sleep(std::time::Duration::from_millis(500));
         }
-        crate::loyd::tray::message(&title, &text);
+        crate::loyd::diag::line(&format!("note not shown (no window): {title}"));
     });
 }
 
@@ -300,7 +302,8 @@ mod tests {
         assert_eq!(g.marks(), vec!["features".to_string()], "the start page's button is NEU");
         let list = g.features_json("de");
         let badge = |id: &str| list["features"].as_array().unwrap().iter().find(|f| f["id"] == id).unwrap()["badge"].clone();
-        assert_eq!(badge("itemKey"), "neu");
+        assert_eq!(badge("tips"), "neu");
+        assert!(list["features"].as_array().unwrap().iter().all(|f| f["id"] != "features"), "not a tile of its own");
         assert_eq!(badge("share"), Value::Null, "older");
         assert_eq!(badge("buildGuide"), "bald");
         g.used("features");

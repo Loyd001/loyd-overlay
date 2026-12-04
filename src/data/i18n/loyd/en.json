@@ -75,7 +75,10 @@
       "checking": "Checking for updates…",
       "ready": "Update {v} ready – installs after you play.",
       "installNow": "Install now",
-      "installSure": "Overlay restarts (game keeps running) – click again"
+      "installSure": "Overlay restarts (game keeps running) – click again",
+      "alreadyReady": "Update {v} is already ready – installs after you play, or install it now.",
+      "busy": "Already looking for updates…",
+      "noAnswer": "No answer from the update check – try again later."
     },
     "npcap": {
       "title": "For the AION meter you need Npcap once (free).",
@@ -84,7 +87,8 @@
       "step2": "Tick \"Install Npcap in WinPcap API-compatible Mode\", leave the rest as it is, click \"Install\".",
       "step3": "Click \"Finish\". The meter notices Npcap by itself, no restart needed.",
       "found": "Npcap found – the meter is running."
-    }
+    },
+    "features": "What can the app do?"
   },
   "target": {
     "identifying": "Change zone once…"

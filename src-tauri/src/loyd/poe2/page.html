@@ -121,6 +121,7 @@ body.overlay .obs-hide { display: block; }
   <div class="head">
     <span class="drag" id="dragArea"><span class="logo"></span><span class="brand">loyd<b>.gg</b></span></span>
     <span class="tools">
+      <button class="hit" id="feat" type="button">✨</button>
       <button class="hit" id="gear" type="button">⚙</button>
       <button class="hit" id="search" type="button">🔍</button>
       <button class="hit" id="smaller" type="button">−</button>
@@ -130,6 +131,8 @@ body.overlay .obs-hide { display: block; }
   </div>
   <!-- Name and class on a line of their own (TEST-7: cut off beside the buttons). -->
   <div class="who" id="who" hidden></div>
+  <!-- An update waiting: at the top, always in sight (TEST-11). -->
+  <div class="upd obs-hide" id="upd" hidden><span id="updText"></span><button class="mini hit" id="updNow" type="button"></button></div>
   <div class="gloss obs-hide" id="gloss" hidden>
     <input class="hit" id="q" type="search" autocomplete="off" spellcheck="false">
     <ul id="hits"></ul>
@@ -159,27 +162,26 @@ body.overlay .obs-hide { display: block; }
       <button type="button" class="hit" data-do="reset" id="bReset"></button>
       <button type="button" class="hit obs-hide" id="shareLast" hidden></button>
     </div>
-    <div class="upd obs-hide" id="upd" hidden><span id="updText"></span><button class="mini hit" id="updNow" type="button"></button></div>
     <div class="tipline obs-hide" id="tip" hidden></div>
   </section>
 </div>
 <script>
 const T = {
-  de: { neu: "NEU", updReady: "Update {v} bereit – wird nach dem Spielen installiert.", updNow: "Jetzt installieren", updSure: "Overlay startet neu (Spiel läuft weiter) – nochmal klicken", almostDone: "{act} · fast geschafft", ofActDone: "von {act} geschafft", cardInvite: "Schaffst du’s schneller?", bossDmg: "Schaden", bossHelps: "hilft", bossGuide: "Ganzer Guide ↗", bossOptional: "optional", bossAct: "Akt-Boss", settings: "Einstellungen", cardProgress: "Fortschritt", cardDone: "erledigt", nothingMissed: "Nichts verpasst ✓", partial: "unvollständig – seit {time} gemessen", partialTip: "unvollständig gemessen, zählt nicht als Bestzeit", doneAct: "Akt {n} geschafft", doneCampaign: "Kampagne geschafft", faster: "{m} schneller als deine Bestzeit", slower: "{m} langsamer als deine Bestzeit", newBest: "Neue Bestzeit!", share: "Teilen", shared: "Bild gespeichert und kopiert", savedOnly: "Bild gespeichert (in Bilder\\\\loyd.gg)", shareFail: "Bild konnte nicht gespeichert werden", inAct: "in {act}", best: "Bestzeit", min: "Min", cardLevel: "Stufe", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Deutscher Name noch nicht im Spiel geprüft", countOf: "{done} von {total} erledigt", actBoss: "Akt-Boss", qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Die Uhr startet, sobald du spielst.",
+  de: { featTitle: "Was kann die App?", neu: "NEU", updReady: "Update {v} bereit – wird nach dem Spielen installiert.", updNow: "Jetzt installieren", updSure: "Overlay startet neu (Spiel läuft weiter) – nochmal klicken", almostDone: "{act} · fast geschafft", ofActDone: "von {act} geschafft", cardInvite: "Schaffst du’s schneller?", bossDmg: "Schaden", bossHelps: "hilft", bossGuide: "Ganzer Guide ↗", bossOptional: "optional", bossAct: "Akt-Boss", settings: "Einstellungen", cardProgress: "Fortschritt", cardDone: "erledigt", nothingMissed: "Nichts verpasst ✓", partial: "unvollständig – seit {time} gemessen", partialTip: "unvollständig gemessen, zählt nicht als Bestzeit", doneAct: "Akt {n} geschafft", doneCampaign: "Kampagne geschafft", faster: "{m} schneller als deine Bestzeit", slower: "{m} langsamer als deine Bestzeit", newBest: "Neue Bestzeit!", share: "Teilen", shared: "Bild gespeichert und kopiert", savedOnly: "Bild gespeichert (in Bilder\\\\loyd.gg)", shareFail: "Bild konnte nicht gespeichert werden", inAct: "in {act}", best: "Bestzeit", min: "Min", cardLevel: "Stufe", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Deutscher Name noch nicht im Spiel geprüft", countOf: "{done} von {total} erledigt", actBoss: "Akt-Boss", qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Die Uhr startet, sobald du spielst.",
         noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", resetAgain: "Nochmal drücken zum Zurücksetzen",
         start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen",
         noSteps: "Für dieses Gebiet gibt es noch keine Schritte.", next: "Danach:", tips: "Worauf achten?",
         catchup: "Aufholen (alles davor abhaken)", areaLevel: "Gebietsstufe", move: "Verschieben",
         xpHigh: "Du bist {d} Stufen über dem Gebiet – weiter, sonst weniger Erfahrung.",
         xpLow: "Du bist {d} Stufen unter dem Gebiet – noch etwas farmen oder vorsichtig." },
-  en: { neu: "NEW", updReady: "Update {v} ready – installs after you play.", updNow: "Install now", updSure: "Overlay restarts (game keeps running) – click again", almostDone: "{act} · almost done", ofActDone: "of {act} done", cardInvite: "Can you do it faster?", bossDmg: "Damage", bossHelps: "helps", bossGuide: "Full guide ↗", bossOptional: "optional", bossAct: "Act boss", settings: "Settings", cardProgress: "Progress", cardDone: "done", nothingMissed: "Nothing missed ✓", partial: "incomplete – measured since {time}", partialTip: "measured in part, not a best time", doneAct: "Act {n} done", doneCampaign: "Campaign done", faster: "{m} faster than your best", slower: "{m} slower than your best", newBest: "New best time!", share: "Share", shared: "Picture saved and copied", savedOnly: "Picture saved (in Pictures\\\\loyd.gg)", shareFail: "Picture could not be saved", inAct: "in {act}", best: "best", min: "min", cardLevel: "Level", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "German name not yet checked in the game", countOf: "{done} of {total} done", actBoss: "Act boss", qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "The clock starts as soon as you play.",
+  en: { featTitle: "What can the app do?", neu: "NEW", updReady: "Update {v} ready – installs after you play.", updNow: "Install now", updSure: "Overlay restarts (game keeps running) – click again", almostDone: "{act} · almost done", ofActDone: "of {act} done", cardInvite: "Can you do it faster?", bossDmg: "Damage", bossHelps: "helps", bossGuide: "Full guide ↗", bossOptional: "optional", bossAct: "Act boss", settings: "Settings", cardProgress: "Progress", cardDone: "done", nothingMissed: "Nothing missed ✓", partial: "incomplete – measured since {time}", partialTip: "measured in part, not a best time", doneAct: "Act {n} done", doneCampaign: "Campaign done", faster: "{m} faster than your best", slower: "{m} slower than your best", newBest: "New best time!", share: "Share", shared: "Picture saved and copied", savedOnly: "Picture saved (in Pictures\\\\loyd.gg)", shareFail: "Picture could not be saved", inAct: "in {act}", best: "best", min: "min", cardLevel: "Level", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "German name not yet checked in the game", countOf: "{done} of {total} done", actBoss: "Act boss", qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "The clock starts as soon as you play.",
         noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", resetAgain: "Press again to reset",
         start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset",
         noSteps: "No steps for this area yet.", next: "Then:", tips: "Watch out for",
         catchup: "Catch up (tick everything before)", areaLevel: "Area level", move: "Move",
         xpHigh: "You are {d} levels above the area – move on, or you get less experience.",
         xpLow: "You are {d} levels below the area – farm a little or take care." },
-  fr: { neu: "NOUVEAU", updReady: "Mise à jour {v} prête – installée après la partie.", updNow: "Installer maintenant", updSure: "L’overlay redémarre (le jeu continue) – clique encore", almostDone: "{act} · presque fini", ofActDone: "de l'{act} fait", cardInvite: "Tu fais mieux ?", bossDmg: "Dégâts", bossHelps: "utile", bossGuide: "Guide complet ↗", bossOptional: "facultatif", bossAct: "Boss d'acte", settings: "Paramètres", cardProgress: "Progression", cardDone: "faits", nothingMissed: "Rien raté ✓", partial: "incomplet – mesuré depuis {time}", partialTip: "mesuré en partie, pas un record", doneAct: "Acte {n} terminé", doneCampaign: "Campagne terminée", faster: "{m} plus rapide que ton record", slower: "{m} plus lent que ton record", newBest: "Nouveau record !", share: "Partager", shared: "Image enregistrée et copiée", savedOnly: "Image enregistrée (dans Images\\\\loyd.gg)", shareFail: "Impossible d'enregistrer l'image", inAct: "en {act}", best: "record", min: "min", cardLevel: "Niveau", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Nom allemand pas encore vérifié en jeu", countOf: "{done} sur {total} faits", actBoss: "Boss d'acte", qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Le chrono démarre dès que tu joues.",
+  fr: { featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "Mise à jour {v} prête – installée après la partie.", updNow: "Installer maintenant", updSure: "L’overlay redémarre (le jeu continue) – clique encore", almostDone: "{act} · presque fini", ofActDone: "de l'{act} fait", cardInvite: "Tu fais mieux ?", bossDmg: "Dégâts", bossHelps: "utile", bossGuide: "Guide complet ↗", bossOptional: "facultatif", bossAct: "Boss d'acte", settings: "Paramètres", cardProgress: "Progression", cardDone: "faits", nothingMissed: "Rien raté ✓", partial: "incomplet – mesuré depuis {time}", partialTip: "mesuré en partie, pas un record", doneAct: "Acte {n} terminé", doneCampaign: "Campagne terminée", faster: "{m} plus rapide que ton record", slower: "{m} plus lent que ton record", newBest: "Nouveau record !", share: "Partager", shared: "Image enregistrée et copiée", savedOnly: "Image enregistrée (dans Images\\\\loyd.gg)", shareFail: "Impossible d'enregistrer l'image", inAct: "en {act}", best: "record", min: "min", cardLevel: "Niveau", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Nom allemand pas encore vérifié en jeu", countOf: "{done} sur {total} faits", actBoss: "Boss d'acte", qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Le chrono démarre dès que tu joues.",
         noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", resetAgain: "Appuie encore pour remettre à zéro",
         start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro",
         noSteps: "Pas encore d'étapes pour cette zone.", next: "Ensuite :", tips: "Attention à",
@@ -303,6 +305,7 @@ function draw() {
   $("who").hidden = !run.character;
   $("grip").title = t.move;
   $("gear").title = t.settings;
+  $("feat").title = t.featTitle;
   if (overlay) drawNow(t);
   const timer = $("timer");
   timer.textContent = run.startedAt ? fmt(elapsed) : t.ready;
@@ -523,6 +526,7 @@ document.addEventListener("click", async (e) => {
   else if (b.id === "missClose") await call("/poe2/dismiss");
   else if (b.id === "search") await call("/poe2/glossaryToggle");
   else if (b.id === "gear") await call("/poe2/settings");
+  else if (b.id === "feat") await call("/poe2/features");
   else if (b.dataset.fold) {
     // Fold or open a boss, kept (an optional one starts folded).
     const f = JSON.parse(localStorage.getItem("loyd.poe2.bossFolded") || "{}");

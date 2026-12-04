@@ -321,6 +321,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             let mut last_meter: Option<bool> = None;
             let mut intro_asked: Vec<&'static str> = Vec::new();
             let mut intro_again: Option<String> = None;
+            let mut open_features_seen: Option<String> = None;
             loop {
                 if last_settings.elapsed() >= Duration::from_secs(2) {
                     last_settings = Instant::now();
@@ -335,6 +336,12 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                         crate::loyd::guide::open_intro(game);
                     }
                     intro_again = Some(again);
+                    // ✨ in the AION meter: "Was kann die App?" while playing.
+                    let feat = setting_in(&dir, "loyd.openFeatures");
+                    if open_features_seen.is_some() && open_features_seen != Some(feat.clone()) {
+                        crate::loyd::guide::open_features(AION2);
+                    }
+                    open_features_seen = Some(feat);
                 }
                 let hidden = NOW.lock().hidden.clone();
                 let seen: Vec<(&'static str, bool, bool)> = GAMES

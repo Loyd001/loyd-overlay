@@ -1357,6 +1357,22 @@ const FEATURES_LABEL: &str = "loyd-features";
 /// with a title bar to move and size it; its place and size are kept.
 fn features_window(app: &tauri::AppHandle, port: u16, dir: &Path, game: &str) {
     use tauri::Manager;
+    if game == "#drag" || game == "#close" {
+        if let Some(w) = app.get_webview_window(FEATURES_LABEL) {
+            if game == "#close" {
+                let _ = w.hide();
+            } else {
+                let keep = dir.join("features-window.json");
+                std::thread::spawn(move || {
+                    drag_follow(&w, None);
+                    if let (Ok(p), Ok(s)) = (w.outer_position(), w.inner_size()) {
+                        let _ = crate::atomic_file::write(&keep, format!("[{},{},{},{}]", p.x, p.y, s.width, s.height).as_bytes());
+                    }
+                });
+            }
+        }
+        return;
+    }
     let Ok(url) = format!("http://127.0.0.1:{port}/panel?mode=features&g={game}").parse::<tauri::Url>() else { return };
     if let Some(w) = app.get_webview_window(FEATURES_LABEL) {
         let _ = w.navigate(url);
@@ -1371,7 +1387,8 @@ fn features_window(app: &tauri::AppHandle, port: u16, dir: &Path, game: &str) {
         crate::platform::ProcessGroup::Plugins,
     )
     .title("loyd.gg Overlay – Was kann die App?")
-    .theme(Some(tauri::Theme::Dark))
+    .decorations(false)
+    .shadow(true)
     .inner_size(1000.0, 720.0)
     .min_inner_size(560.0, 420.0)
     .resizable(true)

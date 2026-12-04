@@ -87,7 +87,8 @@ pub fn closed(app: &tauri::AppHandle) {
     }
     state.settings.set(EXPLAINED_KEY, "true");
     let (title, text) = close_note(&lang(app));
-    std::thread::spawn(move || message(title, text));
+    // In our own dark window (TEST-11: a white Windows box).
+    crate::loyd::guide::show_note(title.to_string(), text.to_string());
 }
 
 #[cfg(windows)]

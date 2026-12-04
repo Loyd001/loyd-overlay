@@ -120,7 +120,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             .unwrap_or_else(|| serde_json::json!({ "lang": lang, "cards": [], "features": [] }));
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.to_string().as_bytes())
         }
-        "/panel/done" | "/panel/close" | "/panel/drag" | "/panel/size" | "/update/install" => {
+        "/panel/done" | "/panel/close" | "/panel/drag" | "/panel/size" | "/panel/intro" | "/panel/fdrag" | "/panel/fclose" | "/update/install" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -134,6 +134,18 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     crate::loyd::guide::close_panel();
                 }
                 "/panel/close" => crate::loyd::guide::close_panel(),
+                // From the overview: the introduction again (of its tab's game).
+                "/panel/intro" => {
+                    let g = param("g").unwrap_or_else(|| "poe2".into());
+                    crate::loyd::guide::with(|x| x.reset_intro());
+                    crate::loyd::guide::open_intro(if g == "aion2" { "aion2" } else { "poe2" });
+                }
+                // The overview's own header: move, close.
+                "/panel/fdrag" | "/panel/fclose" => {
+                    if let Some(open) = crate::loyd::guide::FEATURES_WINDOW.get() {
+                        open(if path == "/panel/fdrag" { "#drag" } else { "#close" });
+                    }
+                }
                 "/panel/drag" => {
                     if let Some(open) = crate::loyd::guide::PANEL.get() {
                         open(Some("drag"));
@@ -180,7 +192,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -229,6 +241,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     }
                     ops.push(op);
                 }
+                // ✨ on the card: "Was kann die App?" while playing.
+                "/poe2/features" => crate::loyd::guide::open_features("poe2"),
                 // The card's height, as its content needs (CSS px).
                 "/poe2/size" => ops.push(super::WindowOp::CardHeight(param("h").and_then(|h| h.parse().ok()).unwrap_or(520.0))),
                 "/poe2/drag" => ops.push(super::WindowOp::Drag),

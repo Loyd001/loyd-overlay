@@ -89,6 +89,8 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `public/src/js/tauriBridge.js` (Npcap) | 2026-12-04 | `npcap-missing`/`npcap-installed` an `window.loydNpcap` | Hinweis im Meter statt `confirm` |
 | `index.html` (Skript) | 2026-12-04 | `loydNpcap.js` eingebunden | Npcap-Hinweis |
 
+| `src/loyd/theme.css` (Logs senden) | 2026-12-04 | „Logs an Entwickler senden“ ausgeblendet | schickt Paketprotokolle an A2Tools (fremde Namen), weiße Windows-Rückfrage |
+
 ## Bewusst nicht geändert
 
 - Paket- und Crate-Namen (`a2tools-dps-meter`, `a2tools_dps_meter_lib`): sonst Konflikte bei jedem

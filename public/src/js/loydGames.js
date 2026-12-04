@@ -124,6 +124,9 @@
       waiting: ["loyd.update.waiting", "Update {v} found – installs once no game runs."],
       installing: ["loyd.update.installing", "Update {v} is being installed…"],
       offline: ["loyd.update.offline", "Update server not reachable, trying again later."],
+      ready: ["loyd.update.alreadyReady", "Update {v} is already ready – installs after you play, or install it now."],
+      busy: ["loyd.update.busy", "Already looking for updates…"],
+      noAnswer: ["loyd.update.noAnswer", "No answer from the update check – try again later."],
     };
     const k = keys[kind];
     return k ? t(k[0], k[1]).replace("{v}", version) : "";
@@ -143,10 +146,24 @@
     const status = document.createElement("div");
     status.className = "loydUpdateStatus";
     status.style.cssText = "display:block;margin:4px 0 10px;font-size:12.5px;color:var(--accent,#5ee7ff);min-height:16px;";
-    let shown = null, waiting = false;
-    const show = (value) => { shown = value; status.textContent = statusText(value); };
+    let shown = null, waiting = false, askedAt = 0;
+    const show = (value) => { shown = value; status.textContent = statusText(value); install.hidden = !/^(waiting|ready):/.test(String(value || "")); };
+    // "Jetzt installieren" when one waits (the overlay restarts, a game runs on).
+    const install = document.createElement("button");
+    install.type = "button";
+    install.className = "settingsAction";
+    install.style.marginLeft = "8px";
+    install.hidden = true;
+    install.dataset.i18n = "loyd.update.installNow";
+    install.textContent = t("loyd.update.installNow", "Install now");
+    install.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.updateInstallNow", String(Date.now())));
+    row.append(install);
     btn.addEventListener("click", () => {
+      // One waiting or a search running: say so at once, no new search.
+      if (/^(waiting|ready):/.test(String(shown || ""))) { show("ready:" + String(shown).split(":")[1]); return; }
+      if (waiting) { show("busy"); return; }
       waiting = true;
+      askedAt = Date.now();
       show("checking");
       window.javaBridge?.setSetting?.("loyd.updateStatus", "");
       window.javaBridge?.setSetting?.("loyd.updateCheckNow", String(Date.now()));
@@ -154,6 +171,7 @@
     setInterval(() => {
       const v = window.javaBridge?.getSetting?.("loyd.updateStatus") || "";
       if (v && v !== shown) { waiting = false; show(v); }
+      else if (waiting && Date.now() - askedAt > 45000) { waiting = false; show("noAnswer"); }
       else if (!v && !waiting && shown !== null) show(null);
       // Texts loaded or the language changed meanwhile: in the right language.
       else if (shown !== null && status.textContent !== statusText(shown)) show(shown);

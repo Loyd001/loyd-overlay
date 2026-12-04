@@ -51,7 +51,9 @@ button.b:hover { filter: brightness(1.15); }
 .feat .f i { font-style: normal; font-size: 22px; grid-row: span 2; }
 .feat .f b { font-size: 14px; } .feat .f span { color: var(--mute); font-size: 12.5px; }
 /* "Was kann die App?" in its own window (title bar of Windows): tabs, tiles. */
-body.features header { display: none; }
+body.features header { cursor: move; }
+#again { display: none; cursor: pointer; margin-right: 6px; border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font: 600 12.5px Inter, sans-serif; color: var(--ink); background: rgba(26, 31, 74, .9); }
+body.features #again { display: inline-block; }
 body.features main { padding: 18px 26px 10px; }
 body.features footer { display: none; }
 .tabs { display: flex; gap: 8px; margin: 4px 0 16px; }
@@ -71,24 +73,24 @@ body.features footer { display: none; }
 </style>
 </head>
 <body>
-<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="x" type="button">✕</button></header>
+<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="again" type="button"></button><button id="x" type="button">✕</button></header>
 <main id="main"></main>
 <footer id="foot"></footer>
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const T = {
-  de: { next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
-  en: { next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
-  fr: { next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
+  de: { again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
+  en: { again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
+  fr: { again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
 };
 const q = new URLSearchParams(location.search);
 const mode = q.get("mode") || "note", game = q.get("g") || "poe2";
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
-const done = () => mode === "features" ? (location.href = "/start") : call(mode === "intro" ? `/panel/done?g=${game}` : "/panel/close");
+const done = () => call(mode === "features" ? "/panel/fclose" : mode === "intro" ? `/panel/done?g=${game}` : "/panel/close");
 $("x").addEventListener("click", done);
-$("head").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button") && mode !== "features") { e.preventDefault(); call("/panel/drag"); } });
+$("head").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button")) { e.preventDefault(); call(mode === "features" ? "/panel/fdrag" : "/panel/drag"); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") done(); });
 
 async function load() {
@@ -109,6 +111,8 @@ async function load() {
     document.body.classList.add("features");
     document.body.style.overflow = "auto";
     let tab = game === "aion2" ? "aion2" : "poe2";
+    $("again").textContent = t.again;
+    $("again").onclick = () => call(`/panel/intro?g=${tab}`);
     const tile = (f) => `<div class="tile"><div class="ic">${esc(f.icon)}</div><h4>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p></div>`;
     const show = () => {
       const mine = s.features.filter((f) => f.game === tab || f.game === "all");
