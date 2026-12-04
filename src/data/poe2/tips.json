@@ -1,0 +1,13 @@
+{
+  "_comment": "loyd.gg Overlay, PoE2 card: \"Wusstest du schon?\" tips. Shown now and then at the bottom of the card, only in town, each at most 3 times, never for a function already used (feature = its id in features.json). Add a line here, no code needed.",
+  "tips": [
+    { "id": "itemKey", "feature": "itemCheck",
+      "text": { "de": "Tipp: Maus auf ein Item, Seitentaste 4 drücken – wir erklären es dir.", "en": "Tip: point at an item and press mouse button 4 – we explain it to you.", "fr": "Astuce : vise un objet et appuie sur le bouton 4 de la souris – on te l’explique." } },
+    { "id": "share", "feature": "share",
+      "text": { "de": "Tipp: Teile deinen Fortschritt – Knopf „Teilen“, fertig für TikTok.", "en": "Tip: share your progress – the \"Share\" button, ready for TikTok.", "fr": "Astuce : partage ta progression – bouton « Partager », prêt pour TikTok." } },
+    { "id": "glossary", "feature": "glossary",
+      "text": { "de": "Tipp: Unbekanntes Wort? 🔍 oben auf der Karte.", "en": "Tip: unknown word? 🔍 at the top of the card.", "fr": "Astuce : un mot inconnu ? 🔍 en haut de la carte." } },
+    { "id": "features", "feature": "features",
+      "text": { "de": "Tipp: Alles, was die App kann – Startseite → „Was kann die App?“", "en": "Tip: everything the app can do – start page → \"What can the app do?\"", "fr": "Astuce : tout ce que sait faire l’appli – page d’accueil → « Que sait faire l’appli ? »" } }
+  ]
+}

@@ -36,7 +36,8 @@
       "takenPoe": "PoE2 probably uses this key",
       "takenSteam": "Steam uses this key (screenshot/overlay)",
       "single": "Note: the game no longer gets this key while the overlay runs",
-      "glossary": "Term search"
+      "glossary": "Term search",
+      "itemCheck": "Item check (explain the item under the mouse)"
     },
     "meter": {
       "groupDps": "Group DPS",
@@ -56,7 +57,9 @@
       "resetDone": "Reset",
       "openAreas": "Open collected areas",
       "callouts": "Path of Exile 2: dodge notes (when a boss announces an attack)",
-      "itemCheck": "Path of Exile 2: item check (Ctrl+C over an item: what it does and whether it is worth keeping)"
+      "itemCheck": "Path of Exile 2: item check (Ctrl+C over an item: what it does and whether it is worth keeping)",
+      "tips": "Path of Exile 2: tips at the bottom of the card (only in town)",
+      "introAgain": "Show the introduction again"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"
@@ -69,7 +72,10 @@
       "found": "Update {v} found – downloading…",
       "waiting": "Update {v} found – installs once no game runs.",
       "installing": "Update {v} is being installed…",
-      "checking": "Checking for updates…"
+      "checking": "Checking for updates…",
+      "ready": "Update {v} ready – installs after you play.",
+      "installNow": "Install now",
+      "installSure": "Overlay restarts (game keeps running) – click again"
     },
     "npcap": {
       "title": "For the AION meter you need Npcap once (free).",

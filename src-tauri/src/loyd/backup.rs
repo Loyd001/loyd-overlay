@@ -36,7 +36,8 @@ const MANIFEST: &str = "sicherung.json";
 const FORMAT: &str = "loyd-sicherung";
 
 /// The player's own files in the app's folder.
-pub const OWN: [&str; 16] = [
+pub const OWN: [&str; 17] = [
+    "loyd-guide.json",
     "settings.json",
     "character_sheets.json",
     "personal_bests.json",
@@ -242,10 +243,7 @@ pub fn at_start(app_dir: &Path) {
         .unwrap_or_else(|| "de".into());
     let (title, text) = restored_note(&lang, &r);
     crate::loyd::diag::line(&format!("backup: restored {:?} (everything: {})", r.files, r.everything));
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(3));
-        crate::loyd::tray::message(&title, &text);
-    });
+    crate::loyd::guide::show_note(title, text);
 }
 
 /// A copy now (`why`), into Dokumente\loyd.gg\Sicherung; logged.

@@ -40,7 +40,8 @@
       "takenPoe": "Diese Taste nutzt PoE2 wahrscheinlich schon",
       "takenSteam": "Steam nutzt diese Taste (Screenshot/Overlay)",
       "single": "Hinweis: Diese Taste kommt dann im Spiel nicht mehr an, solange das Overlay läuft",
-      "glossary": "Begriffe-Suche"
+      "glossary": "Begriffe-Suche",
+      "itemCheck": "Item-Check (Item unter der Maus erklären)"
     },
     "meter": {
       "groupDps": "DPS Gruppe",
@@ -60,7 +61,9 @@
       "resetDone": "Zurückgesetzt",
       "openAreas": "Gesammelte Gebiete öffnen",
       "callouts": "Path of Exile 2: Ausweich-Hinweise (wenn ein Boss einen Angriff ankündigt)",
-      "itemCheck": "Path of Exile 2: Item-Check (Strg+C über einem Item: was es kann und ob es sich lohnt)"
+      "itemCheck": "Path of Exile 2: Item-Check (Strg+C über einem Item: was es kann und ob es sich lohnt)",
+      "tips": "Path of Exile 2: Tipps unten auf der Karte (nur in der Stadt)",
+      "introAgain": "Einführung erneut zeigen"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"
@@ -73,7 +76,10 @@
       "found": "Update {v} gefunden – wird geladen …",
       "waiting": "Update {v} gefunden – wird installiert, sobald kein Spiel läuft.",
       "installing": "Update {v} wird installiert …",
-      "checking": "Suche nach Updates …"
+      "checking": "Suche nach Updates …",
+      "ready": "Update {v} bereit – wird nach dem Spielen installiert.",
+      "installNow": "Jetzt installieren",
+      "installSure": "Overlay startet neu (Spiel läuft weiter) – nochmal klicken"
     },
     "npcap": {
       "title": "Für das AION-Meter brauchst du einmalig Npcap (kostenlos).",

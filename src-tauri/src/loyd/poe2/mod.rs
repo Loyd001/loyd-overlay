@@ -163,6 +163,11 @@ impl Poe2 {
         let count = self.progress.count(self.run.character.as_deref().unwrap_or(""), &self.route);
         json!({
             "lang": language(&self.dir),
+            // A tip now and then (only in town), NEU on buttons, an update
+            // waiting to be installed (guide.rs, update.rs).
+            "tip": self.tip_now(now),
+            "marks": crate::loyd::guide::with(|g| g.marks()).unwrap_or_default(),
+            "updateReady": crate::loyd::update::ready(),
             "run": self.run,
             "elapsed": self.run.elapsed(now),
             "running": self.run.running(),
@@ -224,7 +229,17 @@ impl Poe2 {
         let Some(item) = items::parse(text) else { return false };
         self.item = Some(items::card_json(&item, &self.item_stats, &language(&self.dir)));
         self.item_seq += 1;
+        crate::loyd::guide::with(|g| g.used("itemCheck"));
         true
+    }
+
+    /// "Wusstest du schon?": a tip for the card, only in town, if on.
+    fn tip_now(&self, now: i64) -> Option<String> {
+        if setting(&self.dir, crate::loyd::guide::TIPS_KEY).as_deref() == Some("false") {
+            return None;
+        }
+        let in_town = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).is_some_and(|a| a.town);
+        crate::loyd::guide::with(|g| g.tip(&language(&self.dir), in_town, now)).flatten()
     }
 
     /// For the item window.
@@ -693,6 +708,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         create_window(&app, port, &dir, scale);
         create_callout_window(&app, port);
         create_item_window(&app, port);
+        let panel_app = app.clone();
+        let _ = crate::loyd::guide::PANEL.set(Box::new(move |p| panel(&panel_app, port, p)));
     }
     #[cfg(windows)]
     {
@@ -1245,7 +1262,7 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
             }
             s.run.reset();
         }
-        keys::Action::Window => return false,
+        keys::Action::Window | keys::Action::ItemCheck => return false,
         keys::Action::Glossary => {
             s.glossary_open = !s.glossary_open;
             return true;
@@ -1257,6 +1274,10 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
 
 /// What a key does.
 fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
+    if action == keys::Action::ItemCheck {
+        send_copy();
+        return;
+    }
     if action == keys::Action::Glossary {
         act(state, action);
         // Open: the overlay takes the typing. Closed: back to the game.
@@ -1278,9 +1299,104 @@ fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
     show_window(app, show);
 }
 
+
+/// The item window closes after this long without the pointer on it.
+pub const ITEM_IDLE_MS: i64 = 8_000;
+
+fn inside_rect(c: (i32, i32), r: (i32, i32, i32, i32)) -> bool {
+    c.0 >= r.0 && c.1 >= r.1 && c.0 < r.2 && c.1 < r.3
+}
+
+/// The pointer went well away from where it was (220 px), and not towards
+/// the window (going there to read it keeps it open).
+pub fn moved_away(from: (i32, i32), to: (i32, i32), r: (i32, i32, i32, i32)) -> bool {
+    let d = |a: (i32, i32), b: (i32, i32)| (((a.0 - b.0).pow(2) + (a.1 - b.1).pow(2)) as f64).sqrt();
+    let to_rect = |c: (i32, i32)| d(c, (c.0.clamp(r.0, r.2), c.1.clamp(r.1, r.3)));
+    d(from, to) > 220.0 && to_rect(to) >= to_rect(from) - 40.0
+}
+
+/// The item check's key: Ctrl+C to PoE2 (the game copies the item under the
+/// mouse, its own function). Only with PoE2 in front; one press, one copy.
+#[cfg(windows)]
+fn send_copy() {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_CONTROL};
+    if !crate::loyd::games::poe2_in_front() {
+        return;
+    }
+    let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, time: 0, dwExtraInfo: 0 } },
+    };
+    let c = VIRTUAL_KEY(0x43);
+    let inputs = [key(VK_CONTROL, false), key(c, false), key(c, true), key(VK_CONTROL, true)];
+    unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+}
+
+#[cfg(not(windows))]
+fn send_copy() {}
+
+const PANEL_LABEL: &str = "loyd-panel";
+
+/// Our dark window (guide.rs): opened on a path of the server, moved, or
+/// hidden (None).
+fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
+    use tauri::Manager;
+    let w = app.get_webview_window(PANEL_LABEL);
+    match path {
+        None => {
+            if let Some(w) = w {
+                let _ = w.hide();
+            }
+            if game_running() {
+                focus_game();
+            }
+        }
+        Some("drag") => {
+            if let Some(w) = w {
+                std::thread::spawn(move || drag_follow(&w, None));
+            }
+        }
+        Some(p) => {
+            let Ok(url) = format!("http://127.0.0.1:{port}{p}").parse::<tauri::Url>() else { return };
+            if let Some(w) = w {
+                let _ = w.navigate(url);
+                let _ = w.show();
+                return;
+            }
+            let built = crate::platform::window::share_process(
+                tauri::WebviewWindowBuilder::new(app, PANEL_LABEL, tauri::WebviewUrl::External(url)),
+                crate::platform::ProcessGroup::Plugins,
+            )
+            .title("loyd.gg Overlay")
+            .inner_size(560.0, 480.0)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .center()
+            .focused(!game_running())
+            .build();
+            if let Err(e) = built {
+                crate::loyd::diag::line(&format!("panel window: not created: {e}"));
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The item window: reading it keeps it, going elsewhere closes it.
+    #[test]
+    fn the_item_window_goes_when_the_pointer_goes() {
+        let window = (100, 100, 440, 500);
+        let item = (1500, 600);
+        assert!(!moved_away(item, (1560, 640), window), "a small move: stays");
+        assert!(!moved_away(item, (700, 400), window), "towards the window: stays");
+        assert!(moved_away(item, (1900, 900), window), "well away: closes");
+        assert!(inside_rect((200, 200), window) && !inside_rect((50, 200), window));
+    }
 
     /// Esc or a click never leaves the keyboard with the overlay: the game
     /// would seem to hang.
@@ -1443,6 +1559,13 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
     let down = |k: u16| unsafe { GetAsyncKeyState(k as i32) } as u16 & 0x8000 != 0;
     let mut last_seq = unsafe { GetClipboardSequenceNumber() };
     let (mut esc_was, mut click_was) = (false, false);
+    // Where the pointer was when the window came, and when it last touched it.
+    let mut anchor: Option<(i32, i32)> = None;
+    let mut touched = 0i64;
+    let cursor = || {
+        let mut c = POINT::default();
+        unsafe { GetCursorPos(&mut c) }.ok().map(|_| (c.x, c.y))
+    };
     loop {
         std::thread::sleep(Duration::from_millis(120));
         let Some(w) = app.get_webview_window(ITEM_LABEL) else { continue };
@@ -1466,6 +1589,8 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                         }
                         let _ = w.show();
                         focus_game();
+                        anchor = cursor();
+                        touched = crate::clock::now_ms();
                     }
                 }
             }
@@ -1478,6 +1603,21 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                 let inside = unsafe { GetCursorPos(&mut c) }.is_ok()
                     && matches!((w.outer_position(), w.outer_size()), (Ok(p), Ok(sz)) if c.x >= p.x && c.y >= p.y && c.x < p.x + sz.width as i32 && c.y < p.y + sz.height as i32);
                 close |= !inside;
+            }
+            // By itself: the pointer moved well away (not towards the window),
+            // or ITEM_IDLE_MS without touching it. On the window: stays.
+            if let (Some(c), Ok(p), Ok(sz)) = (cursor(), w.outer_position(), w.outer_size()) {
+                let rect = (p.x, p.y, p.x + sz.width as i32, p.y + sz.height as i32);
+                let now = crate::clock::now_ms();
+                if inside_rect(c, rect) {
+                    touched = now;
+                    anchor = None;
+                } else {
+                    close |= now - touched > ITEM_IDLE_MS;
+                    if let Some(a) = anchor {
+                        close |= moved_away(a, c, rect);
+                    }
+                }
             }
             if close {
                 let _ = w.hide();

@@ -24,5 +24,10 @@
     "de": "Neu: Item-Check für Path of Exile 2 – im Spiel ein Item mit Strg+C kopieren, und das Overlay erklärt jede Eigenschaft in einfachen Worten und sagt, ob sich Behalten lohnt. Für das AION-Meter zeigt das Overlay jetzt selbst, wie du Npcap installierst, und startet danach ohne Neustart.",
     "en": "New: item check for Path of Exile 2 – copy an item in the game with Ctrl+C and the overlay explains every property in plain words and tells you whether it is worth keeping. For the AION meter, the overlay now shows how to install Npcap and starts without a restart afterwards.",
     "fr": "Nouveau : vérification d’objet pour Path of Exile 2 – copie un objet en jeu avec Ctrl+C, l’overlay explique chaque propriété simplement et te dit s’il vaut la peine d’être gardé. Pour le compteur AION, l’overlay montre maintenant comment installer Npcap et démarre ensuite sans redémarrage."
+  },
+  "2.1.18": {
+    "de": "Item-Check jetzt mit der Maus-Seitentaste 4 – das Fenster schließt sich von selbst. Neu: eine kurze Einführung beim ersten Spielstart, die Seite „Was kann die App?“, Tipps auf der PoE2-Karte und ein Hinweis, wenn ein Update bereit ist („Jetzt installieren“). „Was ist neu?“ kommt jetzt im loyd.gg-Look.",
+    "en": "Item check now with mouse button 4 – the window closes by itself. New: a short introduction the first time you play, the page \"What can the app do?\", tips on the PoE2 card and a note when an update is ready (\"Install now\"). \"What's new?\" now comes in the loyd.gg look.",
+    "fr": "Vérification d’objet maintenant avec le bouton 4 de la souris – la fenêtre se ferme toute seule. Nouveau : une courte introduction au premier lancement, la page « Que sait faire l’appli ? », des astuces sur la carte PoE2 et un avis quand une mise à jour est prête (« Installer maintenant »). « Quoi de neuf ? » arrive désormais au style loyd.gg."
   }
 }

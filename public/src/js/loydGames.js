@@ -43,6 +43,7 @@
     ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"],
     ["loyd.poe2.callouts", true, "loyd.games.callouts", "Path of Exile 2: dodge notes (when a boss announces an attack)"],
     ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Path of Exile 2: item check (Ctrl+C over an item: what it does and whether it is worth keeping)"],
+    ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (never while a game runs)"],
   ];
   const buildOptions = () => {
@@ -98,7 +99,15 @@
     areas.dataset.i18n = "loyd.games.openAreas";
     areas.textContent = t("loyd.games.openAreas", "Open collected areas");
     areas.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.openAreas", String(Date.now())));
-    row.append(btn, areas);
+    // "Einführung erneut zeigen": the introduction of the game shown (guide.rs).
+    const intro = document.createElement("button");
+    intro.type = "button";
+    intro.className = "settingsAction";
+    intro.style.marginLeft = "8px";
+    intro.dataset.i18n = "loyd.games.introAgain";
+    intro.textContent = t("loyd.games.introAgain", "Show the introduction again");
+    intro.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.introAgain", String(Date.now())));
+    row.append(btn, areas, intro);
     box.append(row);
   };
   // "Jetzt nach Updates suchen" and what the check came to, shown at once

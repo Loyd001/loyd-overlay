@@ -21,6 +21,7 @@ const PAGE: &str = include_str!("page.html");
 /// The "Jetzt ausweichen" notes' window (callouts.rs).
 const CALLOUT: &str = include_str!("callout.html");
 const ITEM: &str = include_str!("item.html");
+const PANEL: &str = include_str!("../panel.html");
 /// The start page without a game (`crate::loyd::games`).
 const START: &str = include_str!("../start.html");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
@@ -81,6 +82,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         return match super::share::save_png(&body, &name) {
             Ok(path) => {
                 crate::loyd::diag::line(&format!("poe2 share: picture saved ({})", path.display()));
+                crate::loyd::guide::with(|g| g.used("share"));
                 respond(&mut stream, "200 OK", "text/plain; charset=utf-8", path.display().to_string().as_bytes())
             }
             Err(e) => respond(&mut stream, "500 Internal Server Error", "text/plain; charset=utf-8", e.as_bytes()),
@@ -93,6 +95,53 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         "/poe2" | "/poe2/" => {
             let page = PAGE.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/panel" => {
+            let page = PANEL.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/panel/state" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            let lang = super::language(state.lock().dir_path());
+            let g = param("g").unwrap_or_default();
+            let json = match param("mode").as_deref() {
+                Some("intro") => crate::loyd::guide::with(|x| x.intro_json(&g, &lang)),
+                Some("features") => crate::loyd::guide::with(|x| {
+                    x.used("features");
+                    x.features_json(&lang)
+                }),
+                _ => {
+                    let mut n = crate::loyd::guide::note_json();
+                    n["lang"] = serde_json::json!(lang);
+                    Some(n)
+                }
+            }
+            .unwrap_or_else(|| serde_json::json!({ "lang": lang, "cards": [], "features": [] }));
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.to_string().as_bytes())
+        }
+        "/panel/done" | "/panel/close" | "/panel/drag" | "/update/install" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            match path {
+                "/panel/done" => {
+                    if let Some(g) = param("g") {
+                        crate::loyd::guide::with(|x| x.set_intro_seen(&g));
+                    }
+                    crate::loyd::guide::close_panel();
+                }
+                "/panel/close" => crate::loyd::guide::close_panel(),
+                "/panel/drag" => {
+                    if let Some(open) = crate::loyd::guide::PANEL.get() {
+                        open(Some("drag"));
+                    }
+                }
+                _ => crate::loyd::update::install_now(),
+            }
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/poe2/item" => {
             let page = ITEM.replace("__LOYD_TOKEN__", token());
@@ -150,7 +199,10 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     }
                 }
                 "/poe2/dismiss" => s.dismiss_warning(),
-                "/poe2/glossaryToggle" => s.glossary_open = !s.glossary_open,
+                "/poe2/glossaryToggle" => {
+                    s.glossary_open = !s.glossary_open;
+                    crate::loyd::guide::with(|g| g.used("glossary"));
+                }
                 // The gear: the app's Settings (same as the start page's).
                 "/poe2/settings" => crate::loyd::games::start_page_op("settings"),
                 "/poe2/catchup" => {
@@ -193,7 +245,11 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         }
         "/start/state" => {
             let lang = super::language(&state.lock().dir_path());
-            let json = crate::loyd::games::state_json(&lang).to_string();
+            let mut v = crate::loyd::games::state_json(&lang);
+            v["marks"] = serde_json::json!(crate::loyd::guide::with(|g| g.marks()).unwrap_or_default());
+            v["updateReady"] = serde_json::json!(crate::loyd::update::ready());
+            v["gameRunning"] = serde_json::json!(crate::loyd::games::any_running());
+            let json = v.to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         "/start/drag" | "/start/close" | "/start/settings" => {

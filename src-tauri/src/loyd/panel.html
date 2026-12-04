@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay — our dark window (guide.rs): ?mode=intro&g=poe2|aion2
+  (the first-time introduction, card by card), ?mode=note ("Was ist neu?",
+  "Daten wiederhergestellt"), ?mode=features ("Was kann die App?", in the
+  start page's window, with a way back).
+
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loyd.gg Overlay</title>
+<style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
+:root { --ink: #eef1ff; --mute: #8d96c4; --accent: #5ee7ff; --violet: #6f5ae0; --gold: #f0c869; --line: rgba(150, 170, 255, .22); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: radial-gradient(120% 90% at 0% 0%, rgba(111, 90, 224, .3), transparent 60%), #080b1d; color: var(--ink);
+  font: 14px/1.45 Inter, "Segoe UI", system-ui, sans-serif; border: 1px solid var(--line); display: flex; flex-direction: column; user-select: none; overflow: hidden; }
+header { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 8px 0 18px; flex: none; }
+header img { width: 28px; height: 28px; border-radius: 7px; }
+header h1 { flex: 1; font: 700 21px "Cormorant Garamond", serif; }
+header h1 b { color: var(--accent); }
+#x { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); font: 18px/1 "Segoe UI", sans-serif; }
+#x:hover { background: rgba(255, 61, 110, .85); color: #fff; }
+main { flex: 1; padding: 6px 26px 10px; overflow: auto; }
+.card { text-align: center; padding-top: 6px; }
+.pic { width: 108px; height: 108px; margin: 4px auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 54px;
+  background: radial-gradient(circle at 30% 25%, rgba(94, 231, 255, .35), rgba(111, 90, 224, .45) 60%, rgba(26, 31, 74, .9));
+  box-shadow: 0 0 0 1px rgba(94, 231, 255, .45), 0 10px 30px rgba(111, 90, 224, .45); }
+.card h2 { font: 700 26px/1.15 "Cormorant Garamond", serif; margin-bottom: 8px; }
+.card p { color: #c9cff5; font-size: 15px; max-width: 430px; margin: 0 auto; }
+.soon { text-align: left; max-width: 440px; margin: 6px auto 0; display: grid; gap: 8px; }
+.soon div { display: grid; grid-template-columns: 30px 1fr; gap: 2px 10px; }
+.soon i { font-style: normal; font-size: 22px; grid-row: span 2; }
+.soon b { font-size: 14px; } .soon span { color: var(--mute); font-size: 12.5px; }
+footer { display: flex; align-items: center; gap: 10px; padding: 12px 18px 16px; flex: none; }
+.dots { flex: 1; display: flex; gap: 6px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(150, 170, 255, .25); }
+.dots i.on { background: var(--accent); }
+button.b { cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; font: 700 14px Inter, "Segoe UI", sans-serif; color: var(--ink); background: rgba(26, 31, 74, .9); }
+button.p { border: 0; background: linear-gradient(90deg, #6f5ae0, #5546c4); }
+button.b:hover { filter: brightness(1.15); }
+.note { white-space: pre-wrap; color: #c9cff5; font-size: 14.5px; }
+.note h2 { color: var(--ink); font: 700 24px "Cormorant Garamond", serif; margin-bottom: 10px; white-space: normal; }
+.feat h3 { font: 700 19px "Cormorant Garamond", serif; color: var(--accent); margin: 12px 0 6px; }
+.feat .f { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid rgba(150, 170, 255, .1); }
+.feat .f i { font-style: normal; font-size: 22px; grid-row: span 2; }
+.feat .f b { font-size: 14px; } .feat .f span { color: var(--mute); font-size: 12.5px; }
+.badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font: 800 10.5px/1.6 Inter, sans-serif; letter-spacing: .04em; vertical-align: 2px; }
+.badge.neu { background: var(--accent); color: #080b1d; } .badge.bald { background: rgba(240, 200, 105, .2); color: var(--gold); border: 1px solid rgba(240, 200, 105, .5); }
+</style>
+</head>
+<body>
+<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="x" type="button">✕</button></header>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script>
+const TOKEN = "__LOYD_TOKEN__";
+const T = {
+  de: { next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
+  en: { next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
+  fr: { next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
+};
+const q = new URLSearchParams(location.search);
+const mode = q.get("mode") || "note", game = q.get("g") || "poe2";
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+const done = () => mode === "features" ? (location.href = "/start") : call(mode === "intro" ? `/panel/done?g=${game}` : "/panel/close");
+$("x").addEventListener("click", done);
+$("head").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button") && mode !== "features") { e.preventDefault(); call("/panel/drag"); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") done(); });
+
+async function load() {
+  const s = await (await fetch(`/panel/state?mode=${mode}&g=${game}`, { cache: "no-store" })).json();
+  const t = T[s.lang] || T.de;
+  document.documentElement.lang = s.lang || "de";
+  if (mode === "note") {
+    if (!s.title) return;
+    $("main").innerHTML = `<div class="note"><h2>${esc(s.title)}</h2>${esc(s.text)}</div>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("ok").addEventListener("click", done);
+  } else if (mode === "features") {
+    $("x").textContent = "←"; $("x").title = t.back;
+    const groups = ["poe2", "aion2", "all"].map((g) => {
+      const fs = s.features.filter((f) => f.game === g);
+      return fs.length ? `<h3>${esc(t[g])}</h3>` + fs.map((f) => `<div class="f"><i>${esc(f.icon)}</i><b>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</b><span>${esc(f.text)}</span></div>`).join("") : "";
+    }).join("");
+    $("main").innerHTML = `<div class="feat"><div class="card" style="text-align:left"><h2>${esc(t.featTitle)}</h2></div>${groups}</div>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b" id="back">${esc(t.back)}</button>`;
+    $("back").addEventListener("click", done);
+  } else {
+    let i = 0;
+    const cards = s.cards;
+    const show = () => {
+      const c = cards[i], last = i === cards.length - 1;
+      $("main").innerHTML = c.soon
+        ? `<div class="card"><div class="pic">${esc(c.icon)}</div><h2>${esc(t.soonTitle)}</h2><div class="soon">` +
+          c.soon.map((x) => `<div><i>${esc(x.icon)}</i><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`).join("") + `</div></div>`
+        : `<div class="card"><div class="pic">${esc(c.icon)}</div><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div>`;
+      $("foot").innerHTML = `<span class="dots">${cards.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>` +
+        (last ? "" : `<button class="b" id="skip">${esc(t.skip)}</button>`) +
+        `<button class="b p" id="next">${esc(last ? t.go : t.next)}</button>`;
+      $("next").addEventListener("click", () => { if (last) done(); else { i++; show(); } });
+      if (!last) $("skip").addEventListener("click", done);
+    };
+    show();
+  }
+}
+load();
+</script>
+</body>
+</html>

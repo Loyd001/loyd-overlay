@@ -1,0 +1,357 @@
+//! Showing what the app can do: the first-time introduction per game, the
+//! page "Was kann die App?", NEU after an update until a function is used,
+//! "Wusstest du schon?" tips on the PoE2 card, and our own dark note window
+//! ("Was ist neu?", "Deine Daten wurden wiederhergestellt").
+//!
+//! The functions: `src/data/features.json`; the tips:
+//! `src/data/poe2/tips.json` (a line there, no code). What the player has
+//! seen and used: `loyd-guide.json` in the app's folder (backed up).
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use parking_lot::Mutex;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+pub const FEATURES: &str = include_str!("../../../src/data/features.json");
+pub const TIPS: &str = include_str!("../../../src/data/poe2/tips.json");
+pub const FILE: &str = "loyd-guide.json";
+/// Settings → "Einführung erneut zeigen": a new value each press.
+pub const INTRO_AGAIN_KEY: &str = "loyd.introAgain";
+/// Settings → tips on the PoE2 card (on unless "false").
+pub const TIPS_KEY: &str = "loyd.poe2.tips";
+/// The version before the guide existed (players updating from it see
+/// what came after as NEU).
+const BEFORE_GUIDE: &str = "2.1.17";
+/// A tip: this long on the card, then a pause; at most this often each.
+const TIP_SHOWN_MS: i64 = 25_000;
+const TIP_PAUSE_MS: i64 = 8 * 60_000;
+const TIP_MAX: u32 = 3;
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(default)]
+pub struct Feature {
+    pub id: String,
+    pub game: String,
+    pub icon: String,
+    pub status: String,
+    pub since: String,
+    pub intro: bool,
+    pub mark: Option<String>,
+    pub title: BTreeMap<String, String>,
+    pub text: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(default)]
+pub struct Tip {
+    pub id: String,
+    pub feature: String,
+    pub text: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Saved {
+    pub intro_seen: Vec<String>,
+    pub used: Vec<String>,
+    pub tips_shown: BTreeMap<String, u32>,
+    pub version_before: String,
+    pub version_now: String,
+}
+
+#[derive(Debug, Default)]
+pub struct Guide {
+    pub features: Vec<Feature>,
+    pub tips: Vec<Tip>,
+    pub saved: Saved,
+    path: Option<PathBuf>,
+    tip_now: Option<(String, i64)>,
+    tip_next: i64,
+}
+
+fn tr(m: &BTreeMap<String, String>, lang: &str) -> String {
+    m.get(lang).or_else(|| m.get("de")).cloned().unwrap_or_default()
+}
+
+/// "2.1.18" > "2.1.17" (numbers, not text).
+pub fn newer(a: &str, b: &str) -> bool {
+    let n = |v: &str| v.split('.').map(|x| x.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
+    !a.is_empty() && n(a) > n(b)
+}
+
+impl Guide {
+    /// The lists and what was seen (`dir`: the app's folder; None in tests
+    /// that keep nothing). `version`: this app's.
+    pub fn new(dir: Option<&Path>, version: &str) -> Self {
+        let features = serde_json::from_str::<Value>(FEATURES)
+            .ok()
+            .and_then(|v| serde_json::from_value(v["features"].clone()).ok())
+            .unwrap_or_default();
+        let tips = serde_json::from_str::<Value>(TIPS).ok().and_then(|v| serde_json::from_value(v["tips"].clone()).ok()).unwrap_or_default();
+        let path = dir.map(|d| d.join(FILE));
+        let file: Option<Saved> = path.as_ref().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok());
+        let mut saved = file.clone().unwrap_or_default();
+        if file.is_none() {
+            // A player updating from before the guide: what came after is NEU;
+            // a new install: nothing is.
+            let existing = dir.is_some_and(|d| d.join("settings.json").exists());
+            saved.version_now = if existing { BEFORE_GUIDE.into() } else { version.into() };
+            saved.version_before = saved.version_now.clone();
+        }
+        if saved.version_now != version {
+            saved.version_before = std::mem::replace(&mut saved.version_now, version.into());
+        }
+        let g = Guide { features, tips, saved, path, tip_now: None, tip_next: 0 };
+        g.save();
+        g
+    }
+
+    fn save(&self) {
+        if let Some(p) = &self.path {
+            let _ = crate::atomic_file::write(p, serde_json::to_string_pretty(&self.saved).unwrap_or_default().as_bytes());
+        }
+    }
+
+    pub fn is_new(&self, f: &Feature) -> bool {
+        f.status == "ok" && newer(&f.since, &self.saved.version_before) && !self.saved.used.contains(&f.id)
+    }
+
+    /// A function was used: no more NEU, no more tips about it.
+    pub fn used(&mut self, id: &str) {
+        if !self.saved.used.iter().any(|u| u == id) {
+            self.saved.used.push(id.into());
+            self.save();
+        }
+    }
+
+    pub fn intro_seen(&self, game: &str) -> bool {
+        self.saved.intro_seen.iter().any(|g| g == game)
+    }
+
+    pub fn set_intro_seen(&mut self, game: &str) {
+        if !self.intro_seen(game) {
+            self.saved.intro_seen.push(game.into());
+            self.save();
+        }
+    }
+
+    pub fn reset_intro(&mut self) {
+        self.saved.intro_seen.clear();
+        self.save();
+    }
+
+    /// The buttons to mark NEU ("share", "search", "features").
+    pub fn marks(&self) -> Vec<String> {
+        self.features.iter().filter(|f| self.is_new(f)).filter_map(|f| f.mark.clone()).collect()
+    }
+
+    /// "Was kann die App?": every function, NEU / BALD.
+    pub fn features_json(&self, lang: &str) -> Value {
+        let item = |f: &Feature| {
+            json!({
+                "id": f.id, "game": f.game, "icon": f.icon,
+                "title": tr(&f.title, lang), "text": tr(&f.text, lang),
+                "badge": if f.status == "bald" { Some("bald") } else if self.is_new(f) { Some("neu") } else { None },
+            })
+        };
+        json!({ "lang": lang, "features": self.features.iter().map(item).collect::<Vec<_>>() })
+    }
+
+    /// The introduction's cards for `game`; for PoE2 the last one says what
+    /// is coming ("Bald in der App").
+    pub fn intro_json(&self, game: &str, lang: &str) -> Value {
+        let mut cards: Vec<Value> = self
+            .features
+            .iter()
+            .filter(|f| f.intro && f.game == game && f.status == "ok")
+            .map(|f| json!({ "icon": f.icon, "title": tr(&f.title, lang), "text": tr(&f.text, lang) }))
+            .collect();
+        let soon: Vec<Value> = self
+            .features
+            .iter()
+            .filter(|f| f.status == "bald" && (f.game == game || f.game == "all"))
+            .map(|f| json!({ "icon": f.icon, "title": tr(&f.title, lang), "text": tr(&f.text, lang) }))
+            .collect();
+        if !soon.is_empty() {
+            cards.push(json!({ "icon": "🚀", "soon": soon }));
+        }
+        json!({ "lang": lang, "game": game, "cards": cards })
+    }
+
+    /// The tip to show now on the PoE2 card, if any: only in town, a while
+    /// on, then a long pause; each at most `TIP_MAX` times, never about a
+    /// function already used.
+    pub fn tip(&mut self, lang: &str, in_town: bool, now: i64) -> Option<String> {
+        if let Some((id, until)) = self.tip_now.clone() {
+            if now < until && in_town {
+                return self.tips.iter().find(|t| t.id == id).map(|t| tr(&t.text, lang));
+            }
+            self.tip_now = None;
+            self.tip_next = now + TIP_PAUSE_MS;
+        }
+        if !in_town || now < self.tip_next {
+            return None;
+        }
+        let tip = self
+            .tips
+            .iter()
+            .filter(|t| !self.saved.used.contains(&t.feature) && self.saved.tips_shown.get(&t.id).copied().unwrap_or(0) < TIP_MAX)
+            .min_by_key(|t| self.saved.tips_shown.get(&t.id).copied().unwrap_or(0))?
+            .clone();
+        *self.saved.tips_shown.entry(tip.id.clone()).or_default() += 1;
+        self.save();
+        self.tip_now = Some((tip.id.clone(), now + TIP_SHOWN_MS));
+        Some(tr(&tip.text, lang))
+    }
+}
+
+static GUIDE: OnceLock<Mutex<Guide>> = OnceLock::new();
+
+/// At the start (the app's folder and version).
+pub fn init(dir: &Path, version: &str) {
+    let _ = GUIDE.set(Mutex::new(Guide::new(Some(dir), version)));
+}
+
+/// The guide, when started (tests: an empty one).
+pub fn with<T>(f: impl FnOnce(&mut Guide) -> T) -> Option<T> {
+    GUIDE.get().map(|g| f(&mut g.lock()))
+}
+
+// ---- the dark window: introduction and notes -------------------------
+
+/// Opens our panel window on a path of the local server ("/panel?…"), or
+/// closes it (None). Set by the PoE2 module's start (window code stays out
+/// of the tests).
+pub static PANEL: OnceLock<Box<dyn Fn(Option<&str>) + Send + Sync>> = OnceLock::new();
+
+static NOTE: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+/// The note showing, for the panel.
+pub fn note_json() -> Value {
+    match &*NOTE.lock() {
+        Some((title, text)) => json!({ "title": title, "text": text }),
+        None => json!({ "title": null }),
+    }
+}
+
+/// A note in our own dark window ("Alles klar" closes it). Waits for the
+/// window to be possible (at the start the server is not up yet).
+pub fn show_note(title: String, text: String) {
+    std::thread::spawn(move || {
+        for _ in 0..60 {
+            if let Some(open) = PANEL.get() {
+                std::thread::sleep(std::time::Duration::from_millis(800));
+                *NOTE.lock() = Some((title, text));
+                open(Some("/panel?mode=note"));
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+        crate::loyd::tray::message(&title, &text);
+    });
+}
+
+pub fn close_panel() {
+    *NOTE.lock() = None;
+    if let Some(open) = PANEL.get() {
+        open(None);
+    }
+}
+
+/// The introduction for `game` ("poe2" or "aion2").
+pub fn open_intro(game: &str) {
+    if let Some(open) = PANEL.get() {
+        crate::loyd::diag::line(&format!("guide: introduction for {game}"));
+        open(Some(&format!("/panel?mode=intro&g={game}")));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn neu_after_an_update_until_used() {
+        let dir = std::env::temp_dir().join(format!("loyd-guide-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // A new install: nothing is NEU.
+        let g = Guide::new(Some(&dir), "2.1.18");
+        assert!(g.marks().is_empty());
+        std::fs::remove_file(dir.join(FILE)).unwrap();
+        // Updated from 2.1.17 (settings there, no guide file yet).
+        std::fs::write(dir.join("settings.json"), "{}").unwrap();
+        let mut g = Guide::new(Some(&dir), "2.1.18");
+        assert_eq!(g.marks(), vec!["features".to_string()], "the start page's button is NEU");
+        let list = g.features_json("de");
+        let badge = |id: &str| list["features"].as_array().unwrap().iter().find(|f| f["id"] == id).unwrap()["badge"].clone();
+        assert_eq!(badge("itemKey"), "neu");
+        assert_eq!(badge("share"), Value::Null, "older");
+        assert_eq!(badge("buildGuide"), "bald");
+        g.used("features");
+        assert!(g.marks().is_empty());
+        // Next start, same version: still not NEU; a later version: its own NEU.
+        let g2 = Guide::new(Some(&dir), "2.1.18");
+        assert!(g2.marks().is_empty() && g2.saved.version_before == "2.1.17");
+        let g3 = Guide::new(Some(&dir), "2.1.19");
+        assert_eq!(g3.saved.version_before, "2.1.18");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn the_introduction_shows_everything_and_what_is_coming() {
+        let g = Guide::new(None, "2.1.18");
+        let poe = g.intro_json("poe2", "de");
+        let cards = poe["cards"].as_array().unwrap();
+        assert!(cards.len() >= 7, "what now, bosses, item check, best times, share, search, soon");
+        let last = cards.last().unwrap();
+        assert!(last["soon"].as_array().unwrap().iter().any(|s| s["title"] == "Build-Begleiter"));
+        let aion = g.intro_json("aion2", "en");
+        assert!(aion["cards"].as_array().unwrap().iter().any(|c| c["title"] == "F9 shows and hides it"));
+        for f in &g.features {
+            for l in ["de", "en", "fr"] {
+                assert!(f.title.get(l).is_some_and(|t| !t.is_empty()) && f.text.get(l).is_some_and(|t| !t.is_empty()), "{} {l}", f.id);
+            }
+        }
+        for t in &g.tips {
+            assert!(g.features.iter().any(|f| f.id == t.feature), "tip {} names a function", t.id);
+            for l in ["de", "en", "fr"] {
+                assert!(t.text.get(l).is_some_and(|x| !x.is_empty()), "tip {} {l}", t.id);
+            }
+        }
+    }
+
+    #[test]
+    fn tips_only_in_town_now_and_then_and_never_for_used_ones() {
+        let mut g = Guide::new(None, "2.1.18");
+        assert_eq!(g.tip("de", false, 0), None, "not outside town");
+        let first = g.tip("de", true, 1_000).expect("a tip in town");
+        assert_eq!(g.tip("de", true, 5_000).as_deref(), Some(first.as_str()), "stays a while");
+        assert_eq!(g.tip("de", true, 1_000 + TIP_SHOWN_MS + 1), None, "then gone");
+        assert_eq!(g.tip("de", true, 1_000 + TIP_SHOWN_MS + 60_000), None, "a long pause");
+        for t in g.tips.clone() {
+            g.used(&t.feature);
+        }
+        assert_eq!(g.tip("de", true, 10 * TIP_PAUSE_MS), None, "every function used: no tips");
+        let mut h = Guide::new(None, "2.1.18");
+        let mut now = 0;
+        let mut shown = 0;
+        while h.tip("de", true, now).is_some() || now < 100 * TIP_PAUSE_MS {
+            if h.tip_now.as_ref().is_some_and(|(_, u)| *u == now + TIP_SHOWN_MS) {
+                shown += 1;
+            }
+            now += TIP_PAUSE_MS / 2;
+            if now > 200 * TIP_PAUSE_MS {
+                break;
+            }
+        }
+        assert!(shown <= h.tips.len() * TIP_MAX as usize, "each tip at most {TIP_MAX} times");
+        assert!(newer("2.1.18", "2.1.17") && !newer("2.1.9", "2.1.17") && newer("2.1.17", ""));
+    }
+}

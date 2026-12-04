@@ -37,7 +37,8 @@
       "takenPoe": "PoE2 utilise probablement cette touche",
       "takenSteam": "Steam utilise cette touche (capture/overlay)",
       "single": "Remarque : le jeu ne reçoit plus cette touche tant que l’overlay tourne",
-      "glossary": "Recherche de termes"
+      "glossary": "Recherche de termes",
+      "itemCheck": "Vérification d’objet (expliquer l’objet sous la souris)"
     },
     "meter": {
       "groupDps": "DPS groupe",
@@ -57,7 +58,9 @@
       "resetDone": "Réinitialisé",
       "openAreas": "Ouvrir les zones collectées",
       "callouts": "Path of Exile 2 : alertes d’esquive (quand un boss annonce une attaque)",
-      "itemCheck": "Path of Exile 2 : vérification d’objet (Ctrl+C sur un objet : ce qu’il fait et s’il vaut le coup)"
+      "itemCheck": "Path of Exile 2 : vérification d’objet (Ctrl+C sur un objet : ce qu’il fait et s’il vaut le coup)",
+      "tips": "Path of Exile 2 : astuces en bas de la carte (seulement en ville)",
+      "introAgain": "Revoir l’introduction"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"
@@ -70,7 +73,10 @@
       "found": "Mise à jour {v} trouvée – téléchargement…",
       "waiting": "Mise à jour {v} trouvée – installée dès qu’aucun jeu ne tourne.",
       "installing": "Installation de la mise à jour {v}…",
-      "checking": "Recherche de mises à jour…"
+      "checking": "Recherche de mises à jour…",
+      "ready": "Mise à jour {v} prête – installée après la partie.",
+      "installNow": "Installer maintenant",
+      "installSure": "L’overlay redémarre (le jeu continue) – clique encore"
     },
     "npcap": {
       "title": "Pour le compteur AION, il te faut Npcap une seule fois (gratuit).",

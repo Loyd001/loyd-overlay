@@ -26,7 +26,10 @@ const SOURCES: [(&str, &str); 6] = [
 ];
 
 /// `loyd.…` strings that are settings or stored values, not texts.
-const SETTINGS_KEYS: [&str; 12] = [
+const SETTINGS_KEYS: [&str; 15] = [
+    "loyd.poe2.tips",
+    "loyd.introAgain",
+    "loyd.updateInstallNow",
     "loyd.poe2.itemCheck",
     "loyd.attempts",
     "loyd.poe2.callouts",
@@ -135,7 +138,7 @@ fn every_text_in_three_languages() {
 
 #[test]
 fn the_pages_say_everything_in_three_languages() {
-    for (name, page) in [("PoE2 card", include_str!("poe2/page.html")), ("start page", include_str!("start.html")), ("item check", include_str!("poe2/item.html"))] {
+    for (name, page) in [("PoE2 card", include_str!("poe2/page.html")), ("start page", include_str!("start.html")), ("item check", include_str!("poe2/item.html")), ("panel", include_str!("panel.html"))] {
         let de = page_keys(page, "de");
         assert!(de.len() > 3, "{name}: German texts found");
         for lang in ["en", "fr"] {

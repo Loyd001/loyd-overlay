@@ -58,3 +58,36 @@
     },
   };
 })();
+
+// An update downloaded and waiting while AION runs (loyd/update.rs:
+// loyd.updateStatus "waiting:<v>"): a note with "Jetzt installieren"; a
+// second click installs (the overlay restarts, the game runs on).
+(function loydUpdateReady() {
+  const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback;
+  let box = null, armed = false;
+  setInterval(() => {
+    const v = String(window.javaBridge?.getSetting?.("loyd.updateStatus") || "");
+    const meter = document.querySelector(".meter");
+    if (!meter) return;
+    if (!v.startsWith("waiting:")) { if (box) box.hidden = true; armed = false; return; }
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "loydUpdateReady";
+      box.style.cssText = "margin:6px 10px;padding:6px 9px;border-radius:8px;border:1px solid #5ee7ff;background:rgba(26,31,74,.92);color:#eef1ff;font-size:12px;display:flex;gap:8px;align-items:center;";
+      const text = document.createElement("span");
+      text.style.flex = "1";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.style.cssText = "border:0;border-radius:6px;padding:3px 9px;font-weight:700;cursor:pointer;background:#5ee7ff;color:#080b1d;";
+      btn.addEventListener("click", () => {
+        if (!armed) { armed = true; return; }
+        window.javaBridge?.setSetting?.("loyd.updateInstallNow", String(Date.now()));
+      });
+      box.append(text, btn);
+      meter.prepend(box);
+    }
+    box.hidden = false;
+    box.firstChild.textContent = t("loyd.update.ready", "Update {v} ready – installs after you play.").replace("{v}", v.slice(8));
+    box.lastChild.textContent = armed ? t("loyd.update.installSure", "Overlay restarts (game keeps running) – click again") : t("loyd.update.installNow", "Install now");
+  }, 1000);
+})();

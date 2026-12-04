@@ -29,6 +29,23 @@ pub const STATUS_KEY: &str = "loyd.updateStatus";
 pub const PENDING_KEY: &str = "loyd.updatePending";
 
 pub const CHECK_EVERY: Duration = Duration::from_secs(4 * 3600);
+/// "Jetzt installieren" in the AION meter: a new value each press.
+pub const INSTALL_NOW_KEY: &str = "loyd.updateInstallNow";
+
+/// The update downloaded and waiting (a game runs): its version, for the
+/// note "Update bereit" on the start page, the PoE2 card and the meter.
+static READY: parking_lot::Mutex<Option<String>> = parking_lot::Mutex::new(None);
+static INSTALL_NOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn ready() -> Option<String> {
+    READY.lock().clone()
+}
+
+/// "Jetzt installieren": install the waiting update now (the overlay
+/// restarts; a running game is not touched).
+pub fn install_now() {
+    INSTALL_NOW.store(true, std::sync::atomic::Ordering::SeqCst);
+}
 
 /// The release notes in `lang`: `notes` is a text, or JSON with de/en/fr.
 pub fn notes_in(notes: &str, lang: &str) -> String {
@@ -71,7 +88,7 @@ pub fn start(app: tauri::AppHandle) {
             let lang = state.settings.get("dpsMeter.language").unwrap_or_else(|| "de".into());
             let (title, text) = installed_note(version, v.get("notes").and_then(|x| x.as_str()).unwrap_or(""), &lang);
             crate::loyd::diag::line(&format!("update: {version} installed"));
-            std::thread::spawn(move || crate::loyd::tray::message(&title, &text));
+            crate::loyd::guide::show_note(title, text);
         }
         state.settings.set(PENDING_KEY, "");
     }
@@ -152,7 +169,13 @@ async fn check_and_install(app: &tauri::AppHandle) {
     };
     // Never while a game runs: wait for none (checked every few seconds).
     let mut told = false;
-    while !may_install(crate::loyd::games::any_running()) {
+    let meter_asked = setting(app, INSTALL_NOW_KEY);
+    INSTALL_NOW.store(false, std::sync::atomic::Ordering::SeqCst);
+    while !may_install(crate::loyd::games::any_running())
+        && !INSTALL_NOW.swap(false, std::sync::atomic::Ordering::SeqCst)
+        && setting(app, INSTALL_NOW_KEY) == meter_asked
+    {
+        *READY.lock() = Some(version.clone());
         if !told {
             crate::loyd::diag::line(&format!("update: {version} waits until no game runs"));
             status(app, &format!("waiting:{version}"));
@@ -160,6 +183,7 @@ async fn check_and_install(app: &tauri::AppHandle) {
         }
         tokio::time::sleep(Duration::from_secs(5)).await;
     }
+    *READY.lock() = None;
     status(app, &format!("installing:{version}"));
     if let Some(state) = app.try_state::<crate::app::AppState>() {
         let pending = serde_json::json!({ "version": version, "notes": update.body.clone().unwrap_or_default() });

@@ -145,6 +145,15 @@ pub fn hidden(id: &str) -> bool {
     NOW.lock().hidden.iter().any(|h| h == id)
 }
 
+/// A setting's value as text ("" when not set).
+fn setting_in(dir: &Path, key: &str) -> String {
+    std::fs::read_to_string(dir.join("settings.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v.get(key).and_then(|x| x.as_str()).map(str::to_string))
+        .unwrap_or_default()
+}
+
 fn hidden_in(dir: &Path) -> Vec<String> {
     let settings: serde_json::Value = std::fs::read_to_string(dir.join("settings.json"))
         .ok()
@@ -303,10 +312,22 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             let mut last_settings = Instant::now() - Duration::from_secs(60);
             let mut shown_start = None;
             let mut last_meter: Option<bool> = None;
+            let mut intro_asked: Vec<&'static str> = Vec::new();
+            let mut intro_again: Option<String> = None;
             loop {
                 if last_settings.elapsed() >= Duration::from_secs(2) {
                     last_settings = Instant::now();
                     NOW.lock().hidden = hidden_in(&dir);
+                    // Settings → "Einführung erneut zeigen" (a new value each press).
+                    let again = setting_in(&dir, crate::loyd::guide::INTRO_AGAIN_KEY);
+                    if intro_again.is_some() && intro_again != Some(again.clone()) {
+                        crate::loyd::guide::with(|g| g.reset_intro());
+                        intro_asked.clear();
+                        let game = NOW.lock().active.unwrap_or(POE2);
+                        intro_asked.push(game);
+                        crate::loyd::guide::open_intro(game);
+                    }
+                    intro_again = Some(again);
                 }
                 let hidden = NOW.lock().hidden.clone();
                 let seen: Vec<(&'static str, bool, bool)> = GAMES
@@ -316,6 +337,13 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                         (g.id, running, running && (g.in_front)())
                     })
                     .collect();
+                // A game seen for the first time with the app: its introduction.
+                for (id, running, _) in &seen {
+                    if *running && !intro_asked.contains(id) && crate::loyd::guide::with(|g| !g.intro_seen(id)).unwrap_or(false) {
+                        intro_asked.push(id);
+                        crate::loyd::guide::open_intro(id);
+                    }
+                }
                 // The tile follows the window: closed another way, not open.
                 let manual = { let n = NOW.lock(); n.manual.map(|m| (m, n.manual_at)) };
                 if let Some((m, at)) = manual {
@@ -522,8 +550,9 @@ mod tests {
         for (file, text) in [("games.rs", include_str!("games.rs")), ("poe2/mod.rs", include_str!("poe2/mod.rs"))] {
             let text = text.split("#[cfg(test)]\nmod tests").next().unwrap_or("");
             let builders = text.matches("WebviewWindowBuilder::new(").count();
-            let shared = text.matches("share_process(
-        tauri::WebviewWindowBuilder::new(").count();
+            // Any indentation: share_process( right before the builder.
+            let squeezed: String = text.split_whitespace().collect();
+            let shared = squeezed.matches("share_process(tauri::WebviewWindowBuilder::new(").count();
             assert!(builders > 0 && builders == shared, "{file}: {builders} windows, {shared} with the flags");
         }
     }

@@ -28,10 +28,13 @@ pub enum Action {
     Reset,
     Window,
     Glossary,
+    /// Item-Check: sends Ctrl+C to PoE2 (the game copies the item under the
+    /// mouse); one press, one copy, only with PoE2 in front.
+    ItemCheck,
 }
 
 impl Action {
-    pub const ALL: [Action; 5] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary];
+    pub const ALL: [Action; 6] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck];
 
     /// The settings key.
     pub fn key(self) -> &'static str {
@@ -41,6 +44,7 @@ impl Action {
             Action::Reset => "loyd.poe2.key.reset",
             Action::Window => "loyd.poe2.key.window",
             Action::Glossary => "loyd.poe2.key.glossary",
+            Action::ItemCheck => "loyd.poe2.key.itemCheck",
         }
     }
 
@@ -48,6 +52,7 @@ impl Action {
     pub fn default_label(self) -> &'static str {
         match self {
             Action::Window => "F7",
+            Action::ItemCheck => "Mouse4",
             _ => "",
         }
     }
@@ -80,7 +85,7 @@ pub fn labels(settings_dir: &Path) -> Vec<(Action, String)> {
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
-    Action::ALL
+    let mut out: Vec<(Action, String)> = Action::ALL
         .iter()
         .map(|&a| {
             let set = settings.get(a.key()).and_then(|v| v.as_str()).map(str::trim);
@@ -90,7 +95,16 @@ pub fn labels(settings_dir: &Path) -> Vec<(Action, String)> {
             };
             (a, label.to_string())
         })
-        .collect()
+        .collect();
+    // The item check's default (Mouse4) gives way when the player put
+    // another action on that key.
+    let taken: Vec<String> = out.iter().filter(|(a, _)| *a != Action::ItemCheck).map(|(_, l)| l.to_ascii_lowercase()).collect();
+    for (a, l) in out.iter_mut() {
+        if *a == Action::ItemCheck && !l.is_empty() && taken.contains(&l.to_ascii_lowercase()) {
+            l.clear();
+        }
+    }
+    out
 }
 
 /// The keys to hold right now: all of them while PoE2 runs, none otherwise,
@@ -177,6 +191,9 @@ mod tests {
         assert_eq!(l[3].1, "", "window key cleared by the player stays cleared");
         std::fs::write(dir.join("settings.json"), "{}").unwrap();
         assert_eq!(labels(&dir)[3].1, "F7");
+        assert_eq!(labels(&dir)[5].1, "Mouse4", "item check: mouse button 4 by default");
+        std::fs::write(dir.join("settings.json"), r#"{"loyd.poe2.key.split":"Mouse4"}"#).unwrap();
+        assert_eq!(labels(&dir)[5].1, "", "Mouse4 taken by the player: the default gives way");
         std::fs::remove_dir_all(&dir).ok();
     }
 }

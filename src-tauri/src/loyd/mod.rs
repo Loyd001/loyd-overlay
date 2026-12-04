@@ -13,6 +13,7 @@ pub mod aion_keys;
 pub mod backup;
 pub mod diag;
 pub mod games;
+pub mod guide;
 #[cfg(test)]
 mod i18n_check;
 pub mod identity;
@@ -33,6 +34,7 @@ use crate::i18n::lookup::NpcLookup;
 pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStorage>, npcs: Arc<NpcLookup>) {
     diag::init(&app_data_dir);
     backup::start(app_data_dir.clone());
+    guide::init(&app_data_dir, &app.package_info().version.to_string());
     let dir = app_data_dir.clone();
     std::thread::Builder::new()
         .name("loyd".into())
