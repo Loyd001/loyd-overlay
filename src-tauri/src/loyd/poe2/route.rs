@@ -115,6 +115,8 @@ pub struct Step {
     pub text: Text,
     pub reward: Option<Reward>,
     pub optional: bool,
+    /// A boss step (the step type `boss`).
+    pub boss: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -148,22 +150,30 @@ impl Route {
             let n = act.get(&f.act).and_then(Value::as_u64).unwrap_or(0) as u32;
             for a in act.get(&f.areas).and_then(Value::as_array).into_iter().flatten() {
                 let Some(id) = a.get(&f.area_id).and_then(Value::as_str) else { continue };
-                let steps = a
+                let steps: Vec<Step> = a
                     .get(&f.steps)
                     .and_then(Value::as_array)
                     .into_iter()
                     .flatten()
                     .filter_map(|s| {
+                        let text = Text::from(s.get(&f.text));
+                        // Optional: the field, or (as loyd.gg's route says it) in the text.
+                        let optional = s.get(&f.optional).and_then(Value::as_bool).unwrap_or(false)
+                            || ["de", "en", "fr"].iter().any(|l| text.get(l).is_some_and(|t| {
+                                let t = t.to_lowercase();
+                                t.contains("(optional)") || t.contains("(facultatif)")
+                            }));
                         Some(Step {
                             id: s.get(&f.step_id)?.as_str()?.to_string(),
-                            text: Text::from(s.get(&f.text)),
+                            text,
                             reward: s.get(&f.reward).filter(|r| r.is_object()).map(|r| Reward {
                                 id: String::new(),
                                 kind: r.get(&f.reward_kind).and_then(Value::as_str).unwrap_or("none").to_string(),
                                 permanent: r.get(&f.permanent).and_then(Value::as_bool).unwrap_or(false),
                                 text: Text::from(r.get(&f.reward_text)),
                             }),
-                            optional: s.get(&f.optional).and_then(Value::as_bool).unwrap_or(false),
+                            optional,
+                            boss: s.get(&f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str()),
                         })
                     })
                     .collect();
@@ -181,8 +191,9 @@ impl Route {
                         })
                     })
                     .collect();
-                let boss_step = a.get(&f.steps).and_then(Value::as_array).into_iter().flatten()
-                    .any(|s| s.get(&f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str()));
+                // A boss area: one with a boss the route says must be beaten,
+                // not an optional one.
+                let boss_step = steps.iter().any(|s: &Step| s.boss && !s.optional);
                 // An id is sure unless the route says otherwise.
                 let id_sure = a.get(&f.id_sure).and_then(Value::as_bool).unwrap_or(true);
                 areas.push(Area {
@@ -363,6 +374,7 @@ mod tests {
         let r = Route::from_json(json, &fields()).unwrap();
         assert_eq!(r.areas[0].act, 1);
         assert!(r.areas[0].boss, "a boss step makes a boss area");
+        assert!(!r.areas[1].boss, "no boss step, no boss area");
         assert_eq!(r.find(Some("G1_1"), None).unwrap().id, "G1_1");
         assert!(r.find(Some("x1_clearfell"), None).is_none(), "a placeholder id is not matched");
         let a = r.find(Some("G1_2"), Some("clearfell")).unwrap();
@@ -370,6 +382,21 @@ mod tests {
         assert!(a.rewards[0].permanent && a.rewards[0].kind == "resist");
         let mut p = Progress::default();
         assert_eq!(p.catch_up("T", &r, "x1_clearfell"), 1);
+    }
+
+    /// 44 of 60 areas were boss areas: the route names a boss in nearly every
+    /// area, optional ones marked only in the text. Those no longer count.
+    #[test]
+    fn an_optional_boss_makes_no_boss_area() {
+        let json = r#"{ "version": 1, "acts": [ { "nr": 1, "areas": [
+          { "id": "a", "steps": [ { "id": "a1", "type": "boss", "text": { "de": "The Devourer besiegen (optional)", "en": "Defeat The Devourer (optional)" } } ] },
+          { "id": "b", "steps": [ { "id": "b1", "type": "boss", "text": { "fr": "Vaincre X (facultatif)" } },
+                                  { "id": "b2", "type": "boss", "text": { "en": "Defeat Count Geonor" } } ] },
+          { "id": "c", "steps": [ { "id": "c1", "type": "boss", "optional": true, "text": "Boss" } ] } ] } ] }"#;
+        let r = Route::from_json(json, &fields()).unwrap();
+        assert!(!r.area("a").unwrap().boss && r.area("a").unwrap().steps[0].optional);
+        assert!(r.area("b").unwrap().boss, "one required boss is enough");
+        assert!(!r.area("c").unwrap().boss);
     }
 
     #[test]

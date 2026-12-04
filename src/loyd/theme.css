@@ -264,7 +264,7 @@ html.settingsWindow[data-theme="loyd"][data-settings-theme="meter"] {
 }
 /* As wide as the 16px figures under them (their widths are in ch). */
 .meter .loydColHeads .loydCol { font-size: 16px; text-align: right; line-height: 1; }
-.meter .loydColHeads .loydCol small { font-size: 9.5px; }
+.meter .loydColHeads .loydCol small { font-size: 9.5px; white-space: nowrap; }
 .meter .loydColHeads .loydColShare { min-width: 34px; text-align: right; }
 .meter .loydColHeads .loydColNow, .list .item .dps .loydNow { min-width: 42px; text-align: right; }
 .list .item .dps .loydNow {

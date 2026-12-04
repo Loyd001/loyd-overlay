@@ -510,6 +510,10 @@
               <section class="settingsSection isActive" id="settingsSection-connection" role="tabpanel" aria-labelledby="settingsTab-connection" data-section="connection">
                 <h2 class="settingsSectionTitle" data-i18n="settings.connection">Connection</h2>
                 <div class="settingsGroupBody">
+                  <!-- loyd-overlay: which games the overlay shows (loydGames.js) -->
+                  <div class="settingsLabel" data-i18n="loyd.games.title">Games</div>
+                  <div class="settingsHint" data-i18n="loyd.games.hint">The overlay finds the running game by itself. Turn off a game you don't play.</div>
+                  <div class="loydGames"></div>
                   <div class="settingsRow settingsRowInput settingsRowWide">
                     <label
                       class="settingsLabel"
@@ -1164,7 +1168,7 @@
                       <div class="settingsLabel" data-i18n="settings.keybind.toggle">Show/Hide window</div>
                     </div>
                     <button class="keybindBtn toggleKeybindBtn" type="button" data-keybind="toggle">
-                      <span class="keybindText">Ctrl+Alt+Up</span>
+                      <span class="keybindText">F9</span>
                     </button>
                   </div>
                   <!-- loyd-overlay: the PoE2 module's keys (loydPoe2Keys.js) -->
@@ -1969,6 +1973,7 @@
     <!-- loyd-overlay: the loyd.gg and About links -->
     <script src="/src/js/loydLinks.js"></script>
     <script src="/src/js/loydPoe2Keys.js"></script>
+    <script src="/src/js/loydGames.js"></script>
     <script src="/src/js/loydMeter.js"></script>
     <script src="/src/js/pluginIcons.js"></script>
     <script src="/src/js/pluginSettings.js"></script>

@@ -26,7 +26,8 @@ pub fn start(app: tauri::AppHandle, restart: fn(&tauri::AppHandle)) {
     std::thread::Builder::new()
         .name("loyd-aion-keys".into())
         .spawn(move || loop {
-            let open = crate::platform::window_detector::find_aion2_window();
+            let open = crate::platform::window_detector::find_aion2_window()
+                && !crate::loyd::games::hidden(crate::loyd::games::AION2);
             if GAME_OPEN.swap(open, Ordering::Relaxed) != open {
                 tracing::info!("loyd: AION 2 {}, meter keys {}", if open { "running" } else { "closed" }, if open { "held" } else { "freed" });
                 restart(&app);

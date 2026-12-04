@@ -47,7 +47,14 @@
       "attempt": "Versuch",
       "now": "Jetzt",
       "nowTip": "DPS der letzten 8 Sekunden",
-      "player": "Spieler"
+      "player": "Spieler",
+      "ownDps": "Dein DPS",
+      "damage": "Schaden"
+    },
+    "games": {
+      "title": "Spiele",
+      "hint": "Das Overlay erkennt das laufende Spiel selbst. Schalte ein Spiel aus, das du nicht spielst.",
+      "tip": "Aus: keine Kachel auf der Startseite, das Overlay erscheint für dieses Spiel nie."
     }
   },
   "target": {

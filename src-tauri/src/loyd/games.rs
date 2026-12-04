@@ -1,0 +1,337 @@
+//! Which game's overlay to show, without asking: the overlay looks every
+//! half second which game runs. AION 2 runs → the DPS meter; Path of Exile 2
+//! runs → the "Was jetzt?" card. Both run → the one in front. None runs → a
+//! small start page with one tile per game; a tile opens that game's view by
+//! hand (to set it up before playing). A game can be hidden in Settings
+//! (`loyd.games.<id>.hidden`): no tile, never shown.
+//!
+//! Another game later: an entry in `GAMES` (how to find it, its tile's
+//! texts) and its view asking `visible(id)`.
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use parking_lot::Mutex;
+
+pub const AION2: &str = "aion2";
+pub const POE2: &str = "poe2";
+
+/// A game the overlay knows.
+pub struct Game {
+    pub id: &'static str,
+    pub name: &'static str,
+    /// Running (its window exists).
+    pub running: fn() -> bool,
+    /// Its window in front.
+    pub in_front: fn() -> bool,
+    /// The tile's line: de, en, fr.
+    pub line: [&'static str; 3],
+}
+
+pub const GAMES: &[Game] = &[
+    Game {
+        id: AION2,
+        name: "AION 2",
+        running: aion2_running,
+        in_front: aion2_in_front,
+        line: [
+            "DPS-Meter: Schaden, DPS und Tode deiner Gruppe, Trainingspuppe, Kämpfe vergleichen.",
+            "DPS meter: your group's damage, DPS and deaths, training dummy, compare fights.",
+            "Compteur de DPS : dégâts, DPS et morts de ton groupe, mannequin, comparer les combats.",
+        ],
+    },
+    Game {
+        id: POE2,
+        name: "Path of Exile 2",
+        running: poe2_running,
+        in_front: poe2_in_front,
+        line: [
+            "Kampagnen-Begleiter: „Was jetzt?“, Boss-Tipps, Akt-Zeiten und Tode.",
+            "Campaign companion: “What now?”, boss tips, act times and deaths.",
+            "Compagnon de campagne : « Et maintenant ? », conseils de boss, temps des actes et morts.",
+        ],
+    },
+];
+
+#[derive(Debug, Default)]
+struct Now {
+    running: Vec<&'static str>,
+    active: Option<&'static str>,
+    /// Opened by hand from the start page.
+    manual: Option<&'static str>,
+    hidden: Vec<String>,
+    /// The start page closed by the player: not again until a game ran.
+    dismissed: bool,
+}
+
+static NOW: Mutex<Now> = Mutex::new(Now { running: Vec::new(), active: None, manual: None, hidden: Vec::new(), dismissed: false });
+
+/// The game to show: of those running and not hidden, the one in front;
+/// none in front (the overlay itself, a browser): the one shown before, if
+/// it still runs; else the first.
+pub fn choose(
+    games: &[(&'static str, bool, bool)],
+    hidden: &[String],
+    before: Option<&'static str>,
+) -> Option<&'static str> {
+    let candidates: Vec<(&'static str, bool)> = games
+        .iter()
+        .filter(|(id, running, _)| *running && !hidden.iter().any(|h| h == id))
+        .map(|(id, _, front)| (*id, *front))
+        .collect();
+    if let Some((id, _)) = candidates.iter().find(|(_, front)| *front) {
+        return Some(id);
+    }
+    if let Some(b) = before.filter(|b| candidates.iter().any(|(id, _)| id == b)) {
+        return Some(b);
+    }
+    candidates.first().map(|(id, _)| *id)
+}
+
+/// The start page: while no game runs, unless closed by the player or every
+/// game is hidden. A view opened from it leaves it open: its tile closes
+/// that view again.
+pub fn start_shown(active: Option<&str>, dismissed: bool, any_game: bool) -> bool {
+    active.is_none() && !dismissed && any_game
+}
+
+/// This game's view is wanted now (automatic, or opened by hand).
+pub fn visible(id: &str) -> bool {
+    let n = NOW.lock();
+    n.active == Some(id) || n.manual == Some(id)
+}
+
+/// Opened by hand from the start page.
+pub fn manual(id: &str) -> bool {
+    NOW.lock().manual == Some(id)
+}
+
+/// Hidden in Settings.
+pub fn hidden(id: &str) -> bool {
+    NOW.lock().hidden.iter().any(|h| h == id)
+}
+
+fn hidden_in(dir: &Path) -> Vec<String> {
+    let settings: serde_json::Value = std::fs::read_to_string(dir.join("settings.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    GAMES
+        .iter()
+        .filter(|g| settings.get(format!("loyd.games.{}.hidden", g.id)).and_then(|v| v.as_str()) == Some("true"))
+        .map(|g| g.id.to_string())
+        .collect()
+}
+
+/// For the start page: its tiles, in the app's language.
+pub fn state_json(lang: &str) -> serde_json::Value {
+    let n = NOW.lock();
+    let i = match lang {
+        "en" => 1,
+        "fr" => 2,
+        _ => 0,
+    };
+    serde_json::json!({
+        "lang": lang,
+        "active": n.active,
+        "manual": n.manual,
+        "games": GAMES.iter().filter(|g| !n.hidden.iter().any(|h| h == g.id)).map(|g| serde_json::json!({
+            "id": g.id,
+            "name": g.name,
+            "line": g.line[i],
+            "running": n.running.contains(&g.id),
+            "open": n.manual == Some(g.id),
+        })).collect::<Vec<_>>(),
+    })
+}
+
+/// A tile clicked: open that game's view by hand, or close it again.
+pub fn open(id: &str) {
+    let Some(game) = GAMES.iter().find(|g| g.id == id) else { return };
+    let opened = {
+        let mut n = NOW.lock();
+        n.manual = if n.manual == Some(game.id) { None } else { Some(game.id) };
+        n.manual.is_some()
+    };
+    tracing::info!("loyd games: {} {} by hand", game.name, if opened { "opened" } else { "closed" });
+    if opened && game.id == AION2 {
+        if let Some(show) = SHOW_METER.get() {
+            show();
+        }
+    }
+}
+
+const START_LABEL: &str = "loyd-start";
+
+/// Brings up the meter (set in `start`; window code stays out of the tests,
+/// which reach `open` through the server).
+static SHOW_METER: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
+
+/// Follow the games, every half second; the start page on `port`.
+pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
+    let meter_app = app.clone();
+    let _ = SHOW_METER.set(Box::new(move || {
+        // The meter out of sight: brought up now (A2Tools' toggle), not at
+        // its next check.
+        use tauri::Manager;
+        let shown = meter_app
+            .get_webview_window("main")
+            .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+        if !shown {
+            crate::app::toggle_meter(&meter_app);
+        }
+    }));
+    if let Some(port) = port {
+        create_start_window(&app, port);
+    }
+    std::thread::Builder::new()
+        .name("loyd-games".into())
+        .spawn(move || {
+            let mut last_settings = Instant::now() - Duration::from_secs(60);
+            let mut shown_start = None;
+            loop {
+                if last_settings.elapsed() >= Duration::from_secs(2) {
+                    last_settings = Instant::now();
+                    NOW.lock().hidden = hidden_in(&dir);
+                }
+                let hidden = NOW.lock().hidden.clone();
+                let seen: Vec<(&'static str, bool, bool)> = GAMES
+                    .iter()
+                    .map(|g| {
+                        let running = !hidden.iter().any(|h| h == g.id) && (g.running)();
+                        (g.id, running, running && (g.in_front)())
+                    })
+                    .collect();
+                let show_start = {
+                    let mut n = NOW.lock();
+                    let active = choose(&seen, &n.hidden, n.active);
+                    if active != n.active {
+                        tracing::info!("loyd games: showing {:?}", active);
+                    }
+                    n.active = active;
+                    n.running = seen.iter().filter(|(_, r, _)| *r).map(|(id, _, _)| *id).collect();
+                    if active.is_some() {
+                        // A game runs: it decides; the start page may come again after.
+                        n.manual = None;
+                        n.dismissed = false;
+                    }
+                    start_shown(n.active, n.dismissed, n.hidden.len() < GAMES.len())
+                };
+                if shown_start != Some(show_start) {
+                    shown_start = Some(show_start);
+                    show_start_window(&app, show_start);
+                }
+                std::thread::sleep(Duration::from_millis(500));
+            }
+        })
+        .ok();
+}
+
+fn create_start_window(app: &tauri::AppHandle, port: u16) {
+    let Ok(url) = format!("http://127.0.0.1:{port}/start").parse() else { return };
+    let built = tauri::WebviewWindowBuilder::new(app, START_LABEL, tauri::WebviewUrl::External(url))
+        .title("loyd.gg Overlay")
+        .inner_size(560.0, 330.0)
+        .resizable(false)
+        .center()
+        .visible(false)
+        .build();
+    match built {
+        Ok(w) => {
+            let win = w.clone();
+            w.on_window_event(move |e| {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                    // Closed: hidden until a game ran, the app keeps running.
+                    api.prevent_close();
+                    let _ = win.hide();
+                    NOW.lock().dismissed = true;
+                }
+            });
+        }
+        Err(e) => tracing::warn!("loyd games: start page not created: {e}"),
+    }
+}
+
+fn show_start_window(app: &tauri::AppHandle, show: bool) {
+    use tauri::Manager;
+    let Some(w) = app.get_webview_window(START_LABEL) else { return };
+    if show {
+        let _ = w.show();
+    } else {
+        let _ = w.hide();
+    }
+}
+
+fn aion2_running() -> bool {
+    crate::platform::window_detector::find_aion2_window()
+}
+
+fn aion2_in_front() -> bool {
+    crate::platform::window_detector::is_aion2_foreground()
+}
+
+fn poe2_running() -> bool {
+    crate::loyd::poe2::game_running()
+}
+
+#[cfg(windows)]
+fn poe2_in_front() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow};
+    use windows::core::w;
+    let front = unsafe { GetForegroundWindow() };
+    unsafe { FindWindowW(None, w!("Path of Exile 2")) }.is_ok_and(|h| !h.0.is_null() && h == front)
+}
+
+#[cfg(not(windows))]
+fn poe2_in_front() -> bool {
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_running_game_shows_by_itself() {
+        let none: Vec<String> = Vec::new();
+        assert_eq!(choose(&[(AION2, true, false), (POE2, false, false)], &none, None), Some(AION2));
+        assert_eq!(choose(&[(AION2, false, false), (POE2, true, false)], &none, None), Some(POE2));
+        assert_eq!(choose(&[(AION2, false, false), (POE2, false, false)], &none, Some(AION2)), None, "closed: nothing");
+    }
+
+    #[test]
+    fn both_running_the_one_in_front_wins() {
+        let none: Vec<String> = Vec::new();
+        assert_eq!(choose(&[(AION2, true, false), (POE2, true, true)], &none, Some(AION2)), Some(POE2));
+        assert_eq!(choose(&[(AION2, true, true), (POE2, true, false)], &none, Some(POE2)), Some(AION2));
+        // The overlay or a browser in front: the one shown before stays.
+        assert_eq!(choose(&[(AION2, true, false), (POE2, true, false)], &none, Some(POE2)), Some(POE2));
+    }
+
+    #[test]
+    fn a_hidden_game_never_shows() {
+        let hidden = vec![AION2.to_string()];
+        assert_eq!(choose(&[(AION2, true, true), (POE2, false, false)], &hidden, None), None);
+        assert_eq!(choose(&[(AION2, true, true), (POE2, true, false)], &hidden, None), Some(POE2));
+    }
+
+    #[test]
+    fn the_start_page_only_without_a_game() {
+        assert!(start_shown(None, false, true));
+        assert!(!start_shown(Some(POE2), false, true), "a game runs");
+        assert!(!start_shown(None, true, true), "closed by the player");
+        assert!(!start_shown(None, false, false), "every game hidden");
+    }
+
+    #[test]
+    fn every_game_has_a_tile_in_three_languages() {
+        for g in GAMES {
+            assert!(g.line.iter().all(|l| !l.is_empty()), "{}", g.id);
+        }
+        let ids: Vec<_> = GAMES.iter().map(|g| g.id).collect();
+        assert_eq!(ids, [AION2, POE2]);
+    }
+}

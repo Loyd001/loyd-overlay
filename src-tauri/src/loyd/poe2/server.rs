@@ -18,6 +18,8 @@ use super::Poe2;
 pub const PORT: u16 = 18732;
 
 const PAGE: &str = include_str!("page.html");
+/// The start page without a game (`crate::loyd::games`).
+const START: &str = include_str!("../start.html");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
 const FONT: &[u8] = include_bytes!("../../../../src/loyd/fonts/CormorantGaramond-var-latin.woff2");
 
@@ -67,6 +69,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
             let done = super::keys::Action::from_name(&p["/poe2/do/".len()..]).is_some_and(|a| super::act(state, a));
+            give_focus(state, p);
             let body: &[u8] = if done { b"{\"done\":true}" } else { b"{\"done\":false}" };
             respond(&mut stream, "200 OK", "application/json", body)
         }
@@ -117,6 +120,29 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
                 _ => {}
             }
+            drop(s);
+            give_focus(state, path);
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
+        "/start" => {
+            let page = START.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/start/state" => {
+            let lang = super::language(&state.lock().dir_path());
+            let json = crate::loyd::games::state_json(&lang).to_string();
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
+        "/start/open" => {
+            // A tile: that game's view by hand. With the page's token.
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            if let Some(g) = param("g") {
+                crate::loyd::games::open(&g);
+            }
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/poe2/glossary" => {
@@ -156,6 +182,14 @@ mod tests {
         let st = get(port, "/poe2/state");
         assert!(st.contains("\"deaths\":3"), "{st}");
         assert!(get(port, "/elsewhere").starts_with("HTTP/1.1 404"));
+    }
+}
+
+/// The keyboard after a click: the search box, else the game (`focus_after`).
+fn give_focus(state: &Mutex<super::Poe2>, path: &str) {
+    let s = state.lock();
+    if let (Some(op), Some(to)) = (s.window_op.as_ref(), super::focus_after(path, s.glossary_open)) {
+        op(to);
     }
 }
 

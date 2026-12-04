@@ -357,6 +357,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         let scale = state.lock().scale;
         create_window(&app, port, &dir, scale);
     }
+    // Which game's view shows, and the start page (same server).
+    crate::loyd::games::start(app.clone(), dir.clone(), port);
     // Keys: none until PoE2 runs (`follow`).
     {
         let (app, state) = (app.clone(), state.clone());
@@ -369,9 +371,13 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
 }
 
 /// What the page can ask of its window.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WindowOp {
     Drag,
     Focus,
+    /// Keyboard back to the game: after the search box closes or a button
+    /// was clicked, so the game never seems to hang.
+    GameFocus,
     Scale(f64),
 }
 
@@ -386,6 +392,10 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
             let _ = w.show();
             let _ = w.set_ignore_cursor_events(false);
             let _ = w.set_focus();
+        }
+        WindowOp::GameFocus => {
+            let _ = w.set_ignore_cursor_events(true);
+            focus_game();
         }
         WindowOp::Scale(scale) => {
             let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale));
@@ -509,35 +519,68 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
         }
         // Every half second: the game started or closed holds or frees the keys.
         let running = game_running();
-        let want = keys::wanted(running, &key_labels);
+        let want = keys::wanted(running && !crate::loyd::games::hidden(crate::loyd::games::POE2), &key_labels);
         if want != held {
             tracing::info!("loyd poe2: keys now {want:?} (game running: {running})");
             hotkeys(&app, state.clone(), &want);
             held = want;
         }
-        if slow {
-            let (show, hidden) = {
-                let mut s = state.lock();
-                if s.game_running != running {
-                    s.game_running = running;
-                }
+        let (show, hidden) = {
+            let mut s = state.lock();
+            if s.game_running != running {
+                s.game_running = running;
+            }
+            if slow {
                 s.save();
-                (running && s.log_path.is_some(), s.window_hidden)
-            };
-            show_window(&app, show && !hidden);
+            }
+            (s.log_path.is_some(), s.window_hidden)
+        };
+        {
+            // Shown when PoE2 is the game to show (games.rs), or opened by hand
+            // from the start page (then also without a log, to set it up).
+            let by_hand = crate::loyd::games::manual(crate::loyd::games::POE2);
+            let auto = crate::loyd::games::visible(crate::loyd::games::POE2) && show && !hidden;
+            show_window(&app, by_hand || auto);
         }
     }
 }
 
+/// After an overlay click (`path`), where the keyboard goes: to the
+/// overlay while the search box is open, else back to the game. Not for the
+/// page's own reports (`/poe2/ui`) or a drag, which the player did not end yet.
+pub fn focus_after(path: &str, search_open: bool) -> Option<WindowOp> {
+    match path {
+        "/poe2/ui" | "/poe2/drag" => None,
+        _ if search_open => Some(WindowOp::Focus),
+        _ => Some(WindowOp::GameFocus),
+    }
+}
+
+/// Give the keyboard back to PoE2. Windows allows it: the overlay, clicked
+/// last, is the foreground window.
 #[cfg(windows)]
-fn game_running() -> bool {
+fn focus_game() {
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow};
+    use windows::core::w;
+    if let Ok(h) = unsafe { FindWindowW(None, w!("Path of Exile 2")) } {
+        if !h.0.is_null() {
+            let _ = unsafe { SetForegroundWindow(h) };
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn focus_game() {}
+
+#[cfg(windows)]
+pub fn game_running() -> bool {
     use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
     use windows::core::w;
     unsafe { FindWindowW(None, w!("Path of Exile 2")) }.is_ok_and(|h| !h.0.is_null())
 }
 
 #[cfg(not(windows))]
-fn game_running() -> bool {
+pub fn game_running() -> bool {
     false
 }
 
@@ -613,15 +656,16 @@ fn hotkeys(app: &tauri::AppHandle, state: Arc<Mutex<Poe2>>, labels: &[(keys::Act
             tracing::warn!("loyd poe2: key {name} is taken by another program");
         }
     });
-    static MOUSE_MAP: parking_lot::Mutex<Vec<(u16, keys::Action)>> = parking_lot::Mutex::new(Vec::new());
-    *MOUSE_MAP.lock() = mouse.clone();
-    let (app, state) = (app.clone(), state.clone());
-    keys::mouse::watch(mouse.iter().map(|(b, _)| *b).collect(), move |button| {
-        let action = MOUSE_MAP.lock().iter().find(|(b, _)| *b == button).map(|(_, a)| *a);
-        if let Some(a) = action {
-            press(&app, &state, a);
-        }
-    });
+    crate::loyd::mouse::set(
+        "poe2",
+        mouse
+            .into_iter()
+            .map(|(b, a)| {
+                let (app, state) = (app.clone(), state.clone());
+                (b, Box::new(move || press(&app, &state, a)) as Box<dyn Fn() + Send>)
+            })
+            .collect(),
+    );
 }
 
 #[cfg(not(windows))]
@@ -657,9 +701,10 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
 fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
     if action == keys::Action::Glossary {
         act(state, action);
-        // Show the overlay and let it take the typing.
-        if let Some(op) = state.lock().window_op.as_ref() {
-            op(WindowOp::Focus);
+        // Open: the overlay takes the typing. Closed: back to the game.
+        let s = state.lock();
+        if let Some(op) = s.window_op.as_ref() {
+            op(if s.glossary_open { WindowOp::Focus } else { WindowOp::GameFocus });
         }
         return;
     }
@@ -673,4 +718,21 @@ fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
         s.game_running && s.log_path.is_some() && !s.window_hidden
     };
     show_window(app, show);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Esc or a click never leaves the keyboard with the overlay: the game
+    /// would seem to hang.
+    #[test]
+    fn the_keyboard_goes_back_to_the_game() {
+        assert_eq!(focus_after("/poe2/glossaryToggle", false), Some(WindowOp::GameFocus), "search closed (Esc, × or 🔍)");
+        assert_eq!(focus_after("/poe2/glossaryToggle", true), Some(WindowOp::Focus), "search opened: it takes the typing");
+        assert_eq!(focus_after("/poe2/do/split", false), Some(WindowOp::GameFocus));
+        assert_eq!(focus_after("/poe2/check", false), Some(WindowOp::GameFocus));
+        assert_eq!(focus_after("/poe2/ui", false), None, "the page reporting its buttons moves nothing");
+        assert_eq!(focus_after("/poe2/drag", false), None);
+    }
 }

@@ -1329,6 +1329,8 @@ fn set_hotkey_status(app: &tauri::AppHandle, update: impl FnOnce(&mut HashMap<St
 /// Start or stop the hotkeys to match the settings.
 fn apply_global_hotkeys(app: &tauri::AppHandle) {
     let Some(state) = app.try_state::<AppState>() else { return };
+    // loyd-overlay: mouse side buttons freed too; start_hotkeys sets them again.
+    crate::loyd::mouse::set("aion", Vec::new());
     let wanted = match state.settings.get(GLOBAL_HOTKEYS_KEY).as_deref() {
         Some("true") => true,
         Some("false") => false,
@@ -1384,6 +1386,10 @@ pub const HOTKEY_DEFAULTS: [(&str, &str); 5] = [
 fn hotkey_of(settings: &Settings, key: &str) -> (u32, u32) {
     let default = HOTKEY_DEFAULTS.iter().find(|(k, _)| *k == key).map(|(_, d)| *d).unwrap_or("");
     let label = settings.get(key).unwrap_or_else(|| default.to_string());
+    // loyd-overlay: a mouse side button (Mouse4/5) as VK_XBUTTON1/2 (loyd/mouse.rs).
+    if let Some(b) = crate::loyd::mouse::parse_label(&label) {
+        return (0, crate::loyd::mouse::vk_of(b));
+    }
     platform::hotkeys::parse_hotkey_label(&label)
         .or_else(|| platform::hotkeys::parse_hotkey_label(default))
         .unwrap_or((0, 0))
@@ -1506,6 +1512,18 @@ fn start_hotkeys(app: &tauri::AppHandle, settings: &Settings) {
         });
     }
 
+    // loyd-overlay: mouse side buttons go to the watching mouse hook, not to RegisterHotKey.
+    let (mouse, bindings): (Vec<_>, Vec<_>) =
+        bindings.into_iter().partition(|b| crate::loyd::mouse::button_of(b.mods, b.vk).is_some());
+    set_hotkey_status(app, |s| {
+        for b in &mouse {
+            s.insert(b.name.clone(), "ok".to_string());
+        }
+    });
+    crate::loyd::mouse::set(
+        "aion",
+        mouse.into_iter().filter_map(|b| Some((crate::loyd::mouse::button_of(b.mods, b.vk)?, b.on_fire))).collect(),
+    );
     hotkeys.manager.start(
         bindings,
         move |key, state, assigned| {
@@ -4946,7 +4964,10 @@ pub fn run() {
                             }
                             let closed = on("dpsMeter.hideWhenGameClosed") && !game_open;
                             let solo = on("dpsMeter.hideWhenSolo") && state.data_storage.get_party_members().len() < 2;
-                            closed_or_solo = closed || solo;
+                            // loyd-overlay: shown only while AION 2 is the game to show
+                            // or opened from the start page (loyd/games.rs).
+                            let other_game = !crate::loyd::games::visible(crate::loyd::games::AION2);
+                            closed_or_solo = closed || solo || other_game;
                         }
                         let now_ms = crate::clock::now_ms();
                         let secs = hide_out_of_combat_secs(&state.settings);

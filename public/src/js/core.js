@@ -5647,6 +5647,20 @@ class DpsApp {
       this.refreshKeybindLabels();
     }, true);
 
+    // loyd-overlay: a mouse side button records as Mouse4/Mouse5 (VK_XBUTTON1/2),
+    // through the key handler above; the back/forward it would do is stopped.
+    const sideButton = (event) => {
+      if (!activeRecording || (event.button !== 3 && event.button !== 4)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.type !== "mousedown") return;
+      const key = new KeyboardEvent("keydown", { bubbles: true, cancelable: true });
+      Object.defineProperty(key, "keyCode", { value: event.button === 3 ? 0x05 : 0x06 });
+      document.dispatchEvent(key);
+    };
+    document.addEventListener("mousedown", sideButton, true);
+    document.addEventListener("mouseup", sideButton, true);
+
     document.addEventListener("click", (event) => {
       if (!activeRecording) return;
       if (event.target?.closest?.(".keybindBtn")) return;

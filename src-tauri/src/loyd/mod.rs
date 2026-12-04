@@ -11,7 +11,9 @@
 
 pub mod aion_keys;
 pub mod diag;
+pub mod games;
 pub mod identity;
+pub mod mouse;
 pub mod poe2;
 
 use std::path::PathBuf;

@@ -90,7 +90,7 @@
     const battleMs = Number(app._lastBattleTimeMs) || 0;
     const fmt = (n) => (app.formatDpsThousands ? app.formatDpsThousands(n) : String(Math.round(n)));
     els.summary.querySelector(".loydTotalDps").innerHTML =
-      `${fmt(totalDps)}<small>${t("loyd.meter.groupDps", "DPS Gruppe")}</small>`;
+      `${fmt(totalDps)}<small>${shown.length > 1 ? t("loyd.meter.groupDps", "DPS Gruppe") : t("loyd.meter.ownDps", "Dein DPS")}</small>`;
     const tick = document.querySelector(".battleTime .tick")?.textContent || "";
     els.summary.querySelector(".loydTime").textContent = tick;
     const deathEl = els.summary.querySelector(".loydDeaths");
@@ -104,6 +104,8 @@
     // Column heads, as wide as the columns under them.
     const metrics = [app.displayMode || "dps", ...(app.extraMetrics || [])];
     const label = (m) => {
+      // Written out: the short "SCH" was not understood (TEST-2d).
+      if (m === "totalDamage") return t("loyd.meter.damage", "Schaden");
       const l = app.metricLabels?.(m);
       return l ? t(l[0], l[1]) : m;
     };

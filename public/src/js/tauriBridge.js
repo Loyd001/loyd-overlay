@@ -883,6 +883,7 @@
       if (vk >= 0x60 && vk <= 0x69) return `Num${vk - 0x60}`;
       // No "+" in a name: it separates the keys.
       const vkNames = {
+        0x05: "Mouse4", 0x06: "Mouse5", // loyd-overlay: mouse side buttons (loyd/mouse.rs)
         0x08: "Backspace", 0x09: "Tab", 0x0D: "Enter", 0x13: "Pause", 0x1B: "Esc",
         0x20: "Space", 0x21: "PageUp", 0x22: "PageDown", 0x23: "End",
         0x24: "Home", 0x25: "Left", 0x26: "Up", 0x27: "Right", 0x28: "Down",

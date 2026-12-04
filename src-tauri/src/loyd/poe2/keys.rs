@@ -7,7 +7,7 @@
 //!
 //! Settings → Keybinds sets any key for any action (stored as
 //! `loyd.poe2.key.<action>`, "" for none): a single key, a combination, or a
-//! mouse side button ("Mouse4", "Mouse5"; `mouse`). Settings only warns about a
+//! mouse side button ("Mouse4", "Mouse5"; `crate::loyd::mouse`). Settings only warns about a
 //! key the game or another program may use. A key taken this way reaches no
 //! other program (Windows' RegisterHotKey), so keys are held only while
 //! PoE2 runs (`wanted`) and let go as it closes; a mouse button always
@@ -68,8 +68,7 @@ pub enum Key {
 pub fn parse(label: &str) -> Option<Key> {
     match label.trim().to_ascii_lowercase().as_str() {
         "" => None,
-        "mouse4" | "xbutton1" => Some(Key::Mouse(1)),
-        "mouse5" | "xbutton2" => Some(Key::Mouse(2)),
+        l if crate::loyd::mouse::parse_label(l).is_some() => crate::loyd::mouse::parse_label(l).map(Key::Mouse),
         _ => crate::platform::hotkeys::parse_hotkey_label(label).map(|(mods, vk)| Key::Keyboard { mods, vk }),
     }
 }
@@ -129,54 +128,6 @@ impl ResetGuard {
     /// Waiting for the second press (the page says so).
     pub fn armed(&self, now: i64) -> bool {
         self.armed_at.is_some_and(|at| now - at <= RESET_CONFIRM_MS)
-    }
-}
-
-/// Mouse side buttons, from a low-level mouse hook on a thread of its own.
-/// The button still reaches the game (the hook only watches).
-#[cfg(windows)]
-pub mod mouse {
-    use std::sync::OnceLock;
-
-    use parking_lot::Mutex;
-
-    type Handler = Box<dyn Fn(u16) + Send + Sync>;
-    static HANDLER: OnceLock<Handler> = OnceLock::new();
-    static WATCHED: Mutex<Vec<u16>> = Mutex::new(Vec::new());
-
-    /// Watch `buttons` (1 = Mouse4, 2 = Mouse5); `on_press` runs for them.
-    pub fn watch(buttons: Vec<u16>, on_press: impl Fn(u16) + Send + Sync + 'static) {
-        *WATCHED.lock() = buttons;
-        if HANDLER.set(Box::new(on_press)).is_ok() {
-            std::thread::Builder::new().name("loyd-mouse".into()).spawn(run).ok();
-        }
-    }
-
-    fn run() {
-        use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
-        use windows::Win32::UI::WindowsAndMessaging::*;
-        unsafe extern "system" fn proc_(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-            if code >= 0 && wparam.0 as u32 == WM_XBUTTONDOWN {
-                let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
-                let button = (info.mouseData >> 16) as u16;
-                if WATCHED.lock().contains(&button) {
-                    if let Some(h) = HANDLER.get() {
-                        // Out of the hook at once: Windows drops slow hooks.
-                        let b = button;
-                        std::thread::spawn(move || h(b));
-                    }
-                }
-            }
-            unsafe { CallNextHookEx(None, code, wparam, lparam) }
-        }
-        unsafe {
-            if SetWindowsHookExW(WH_MOUSE_LL, Some(proc_), None, 0).is_err() {
-                tracing::warn!("loyd poe2: mouse hook not set");
-                return;
-            }
-            let mut msg = MSG::default();
-            while GetMessageW(&mut msg, None, 0, 0).as_bool() {}
-        }
     }
 }
 

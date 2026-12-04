@@ -44,7 +44,14 @@
       "attempt": "Essai",
       "now": "Actuel",
       "nowTip": "DPS des 8 dernières secondes",
-      "player": "Joueur"
+      "player": "Joueur",
+      "ownDps": "Ton DPS",
+      "damage": "Dégâts"
+    },
+    "games": {
+      "title": "Jeux",
+      "hint": "L’overlay détecte tout seul le jeu lancé. Désactive un jeu auquel tu ne joues pas.",
+      "tip": "Désactivé : pas de tuile sur la page d’accueil, l’overlay ne s’affiche jamais pour ce jeu."
     }
   },
   "target": {
