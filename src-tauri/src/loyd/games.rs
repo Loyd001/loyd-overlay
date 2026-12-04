@@ -183,12 +183,77 @@ pub fn open(id: &str) {
 
 const START_LABEL: &str = "loyd-start";
 
+/// "Position zurücksetzen": the start page in the middle, the meter at the
+/// top left (where it starts the first time).
+pub fn reset_places(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window(START_LABEL) {
+        let _ = w.center();
+    }
+    if let Some(dir) = crate::loyd::poe2::app_dir() {
+        let _ = std::fs::remove_file(dir.join("start-window.json"));
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_position(tauri::PhysicalPosition::new(200, 150));
+    }
+}
+
+/// "Öffnen" (the icon next to the clock): the view of the game shown now,
+/// else the start page.
+pub fn open_from_tray(app: &tauri::AppHandle) {
+    let active = NOW.lock().active;
+    match active {
+        Some(AION2) => {
+            if let Some(show) = SHOW_METER.get() {
+                show();
+            }
+        }
+        Some(POE2) => crate::loyd::poe2::show_card(),
+        _ => {
+            NOW.lock().dismissed = false;
+            show_start_window(app, true);
+        }
+    }
+}
+
+/// The start page's own header: drag it, close it (set in `start`, window
+/// code out of the tests).
+static START_OPS: std::sync::OnceLock<Box<dyn Fn(&str) + Send + Sync>> = std::sync::OnceLock::new();
+
+/// From the start page's header: "drag" or "close".
+pub fn start_page_op(op: &str) {
+    if let Some(f) = START_OPS.get() {
+        f(op);
+    }
+}
+
 /// Brings up the meter (set in `start`; window code stays out of the tests,
 /// which reach `open` through the server).
 static SHOW_METER: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
 
 /// Follow the games, every half second; the start page on `port`.
 pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
+    // Started by Windows at sign-in: no window until a game starts or the
+    // player opens one from the icon.
+    if crate::loyd::tray::started_by_windows() {
+        NOW.lock().dismissed = true;
+    }
+    let ops_app = app.clone();
+    let _ = START_OPS.set(Box::new(move |op| {
+        use tauri::Manager;
+        let Some(w) = ops_app.get_webview_window(START_LABEL) else { return };
+        match op {
+            "drag" => {
+                std::thread::spawn(move || crate::loyd::poe2::drag_follow(&w, Some("start-window.json")));
+            }
+            "close" => {
+                NOW.lock().dismissed = true;
+                let _ = w.hide();
+                crate::loyd::tray::closed(&ops_app);
+            }
+            _ => {}
+        }
+    }));
     let meter_app = app.clone();
     let _ = SHOW_METER.set(Box::new(move || {
         // The meter out of sight: brought up now (A2Tools' toggle), not at
@@ -202,7 +267,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
         }
     }));
     if let Some(port) = port {
-        create_start_window(&app, port);
+        create_start_window(&app, port, &dir);
     }
     std::thread::Builder::new()
         .name("loyd-games".into())
@@ -237,16 +302,14 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                 // again as it loads (TEST-3 A, a cold start): kept hidden here.
                 if !meter {
                     hide_meter(&app);
-                } else if last_meter == Some(false) {
-                    // AION 2 now: up again, whatever A2Tools' rule last did.
+                } else if last_meter != Some(true) {
+                    // AION 2 now (or at the start): up, whatever A2Tools' rule last
+                    // did; the meter starts hidden (tauri.conf.json).
                     if let Some(show) = SHOW_METER.get() {
                         show();
                     }
                 }
                 last_meter = Some(meter);
-                if show_start && shown_start == Some(true) {
-                    keep_start_up(&app);
-                }
                 if shown_start != Some(show_start) {
                     crate::loyd::diag::line(&format!("games: start page {}", if show_start { "shown" } else { "hidden" }));
                     shown_start = Some(show_start);
@@ -261,13 +324,15 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
 fn hide_meter(app: &tauri::AppHandle) {
     use tauri::Manager;
     let Some(w) = app.get_webview_window("main") else { return };
-    if w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(true) {
+    // Hidden for real (no taskbar entry), not minimised (TEST-3: it hung in
+    // the taskbar and came up for a moment when clicked).
+    if w.is_visible().unwrap_or(false) {
         crate::loyd::diag::line("games: meter hidden (AION 2 not the game to show)");
-        crate::platform::window::minimize_off_top(&w);
+        crate::platform::window::hide_in_place(&w);
     }
 }
 
-fn create_start_window(app: &tauri::AppHandle, port: u16) {
+fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
     let Ok(url) = format!("http://127.0.0.1:{port}/start").parse() else { return };
     crate::loyd::diag::line("start page: building");
     // With the flags every window has, or WebView2 refuses it (TEST-3: no
@@ -276,8 +341,10 @@ fn create_start_window(app: &tauri::AppHandle, port: u16) {
         tauri::WebviewWindowBuilder::new(app, START_LABEL, tauri::WebviewUrl::External(url)),
         crate::platform::ProcessGroup::Plugins,
     )
+        // Our own dark header (start.html), no white Windows title bar.
+        .decorations(false)
         .title("loyd.gg Overlay – Start")
-        .inner_size(560.0, 330.0)
+        .inner_size(560.0, 340.0)
         .resizable(false)
         .maximizable(false)
         .center()
@@ -286,29 +353,33 @@ fn create_start_window(app: &tauri::AppHandle, port: u16) {
     match built {
         Ok(w) => {
             crate::loyd::diag::line("start page: built");
+            // Where it was moved to, when that is on a screen now.
+            let kept: Option<(i32, i32)> = std::fs::read_to_string(dir.join("start-window.json")).ok().and_then(|t| serde_json::from_str(&t).ok());
+            if let Some(k) = kept {
+                let screens: Vec<(i32, i32, i32, i32)> = w
+                    .available_monitors()
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32))
+                    .collect();
+                if crate::loyd::poe2::place_on_screen(Some(k), &screens) == k {
+                    let _ = w.set_position(tauri::PhysicalPosition::new(k.0, k.1));
+                }
+            }
             let win = w.clone();
             w.on_window_event(move |e| {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = e {
-                    // Closed: hidden until a game ran, the app keeps running.
+                    // Closed: hidden until a game ran or it is opened from the
+                    // icon next to the clock; the app keeps running.
                     api.prevent_close();
-                    let _ = win.hide();
                     NOW.lock().dismissed = true;
+                    let _ = win.hide();
+                    use tauri::Manager;
+                    crate::loyd::tray::closed(win.app_handle());
                 }
             });
         }
         Err(e) => crate::loyd::diag::line(&format!("start page: not created: {e}")),
-    }
-}
-
-/// Minimised by something else meanwhile (TEST-3: gone after a few
-/// seconds): up again, without taking the focus.
-fn keep_start_up(app: &tauri::AppHandle) {
-    use tauri::Manager;
-    let Some(w) = app.get_webview_window(START_LABEL) else { return };
-    if w.is_minimized().unwrap_or(false) || !w.is_visible().unwrap_or(true) {
-        crate::loyd::diag::line("games: start page was minimised, shown again");
-        let _ = w.unminimize();
-        let _ = w.show();
     }
 }
 

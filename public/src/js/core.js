@@ -3538,7 +3538,8 @@ class DpsApp {
       const box = this.runAsAdminCheckbox;
       box.closest(".runAsAdminRow")?.removeAttribute("hidden");
       // loyd-overlay: on unless turned off (platform/win32/admin.rs wants_admin).
-      box.checked = this.safeGetSetting("dpsMeter.runAsAdmin") !== "false";
+      // loyd-overlay: off unless turned on (only the frame rate needs it).
+      box.checked = this.safeGetSetting("dpsMeter.runAsAdmin") === "true";
       box.addEventListener("change", async () => {
         const on = box.checked;
         box.disabled = true;

@@ -76,14 +76,17 @@ pub fn wait_for_exit(pid: u32, timeout: std::time::Duration) {
 /// (`dpsMeter.runAsAdmin`, for the game's frame rate), read from the settings
 /// file before anything starts.
 ///
-/// loyd-overlay: on unless the player turned it off ("false"), so the meter
-/// starts as administrator from the Start menu and from the installer's
-/// "Launch" box too (one UAC prompt), as it was tested (TEST-1, TEST-2).
+/// loyd-overlay: off unless the player turned it on (2026-12-04, was on by
+/// default): no Windows prompt at the start for anyone who does not want
+/// the frame rate.
 pub fn wants_admin(identifier: &str) -> bool {
-    let Some(dir) = std::env::var_os("APPDATA") else { return true };
+    let Some(dir) = std::env::var_os("APPDATA") else { return false };
     let path = std::path::Path::new(&dir).join(identifier).join("settings.json");
     std::fs::read_to_string(path)
         .ok()
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .is_none_or(|v| v.get("dpsMeter.runAsAdmin").and_then(|x| x.as_str()) != Some("false"))
+        // loyd-overlay: off unless turned on. Only the game's frame rate needs it;
+        // the meter (Npcap) and Path of Exile 2 do not, and the Windows prompt
+        // at every start stops many players.
+        .is_some_and(|v| v.get("dpsMeter.runAsAdmin").and_then(|x| x.as_str()) == Some("true"))
 }

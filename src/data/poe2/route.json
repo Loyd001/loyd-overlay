@@ -609,7 +609,8 @@
         "de": "Count Geonor besiegen",
         "en": "Defeat Count Geonor",
         "fr": "Vaincre Count Geonor"
-       }
+       },
+       "aktBoss": true
       }
      ],
      "rewards": [
@@ -1043,10 +1044,11 @@
        "id": "x2_deshar-s1",
        "type": "quest",
        "text": {
-        "de": "Quest Tradition’s Toll erledigen (optional)",
-        "en": "Complete the quest Tradition’s Toll (optional)",
-        "fr": "Terminer la quête Tradition’s Toll (facultatif)"
-       }
+        "de": "Quest Tradition’s Toll erledigen",
+        "en": "Complete the quest Tradition’s Toll",
+        "fr": "Terminer la quête Tradition’s Toll"
+       },
+       "optional": true
       }
      ],
      "rewards": [
@@ -1121,10 +1123,11 @@
        "id": "x2_spires_deshar-s2",
        "type": "talk",
        "text": {
-        "de": "Sisters of Garukhan aufsuchen (optional)",
-        "en": "Visit the Sisters of Garukhan (optional)",
-        "fr": "Rendre visite aux Sisters of Garukhan (facultatif)"
-       }
+        "de": "Sisters of Garukhan aufsuchen",
+        "en": "Visit the Sisters of Garukhan",
+        "fr": "Rendre visite aux Sisters of Garukhan"
+       },
+       "optional": true
       }
      ],
      "rewards": [
@@ -1167,7 +1170,8 @@
         "de": "Jamanra, the Abomination besiegen",
         "en": "Defeat Jamanra, the Abomination",
         "fr": "Vaincre Jamanra, the Abomination"
-       }
+       },
+       "aktBoss": true
       }
      ],
      "rewards": [],
@@ -1665,10 +1669,11 @@
        "id": "x3_aggorat-s1",
        "type": "quest",
        "text": {
-        "de": "Opferstätte in Aggorat (optional)",
-        "en": "Sacrificial site in Aggorat (optional)",
-        "fr": "Lieu de sacrifice à Aggorat (facultatif)"
-       }
+        "de": "Opferstätte in Aggorat",
+        "en": "Sacrificial site in Aggorat",
+        "fr": "Lieu de sacrifice à Aggorat"
+       },
+       "optional": true
       }
      ],
      "rewards": [
@@ -1712,7 +1717,8 @@
         "de": "Doryani, Royal Thaumaturge besiegen",
         "en": "Defeat Doryani, Royal Thaumaturge",
         "fr": "Vaincre Doryani, Royal Thaumaturge"
-       }
+       },
+       "aktBoss": true
       }
      ],
      "rewards": [],
@@ -2256,7 +2262,9 @@
         "de": "Tavakai, the Chieftain besiegen",
         "en": "Defeat Tavakai, the Chieftain",
         "fr": "Vaincre Tavakai, the Chieftain"
-       }
+       },
+       "pruefen": true,
+       "aktBoss": true
       }
      ],
      "rewards": [],

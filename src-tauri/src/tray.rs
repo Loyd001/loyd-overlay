@@ -32,6 +32,8 @@ pub fn spawn(app: &tauri::AppHandle) {
             .menu(&menu)
             .show_menu_on_left_click(false)
             .on_menu_event(|app, event| match event.id().as_ref() {
+                // loyd-overlay: our entries (open, start with Windows), loyd/tray.rs.
+                id if crate::loyd::tray::event(app, id) => {}
                 "toggle" => crate::app::toggle_meter(app),
                 "lock" => crate::app::toggle_overlay_lock(app),
                 "settings" => {
@@ -47,7 +49,8 @@ pub fn spawn(app: &tauri::AppHandle) {
             })
             .on_tray_icon_event(|tray, event| {
                 if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                    crate::app::toggle_meter(tray.app_handle());
+                    // loyd-overlay: a click opens (the game's view, else the start page).
+                    crate::loyd::tray::open(tray.app_handle());
                 }
             })
             .build(app)
@@ -65,6 +68,10 @@ pub fn relabel(app: &tauri::AppHandle) {
 }
 
 fn menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    // loyd-overlay: our menu (open, start with Windows, Settings, quit).
+    if !cfg!(test) {
+        return crate::loyd::tray::menu(app);
+    }
     let text = labels(app);
     Menu::with_items(
         app,

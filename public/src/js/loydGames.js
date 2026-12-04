@@ -68,7 +68,28 @@
       box.append(row);
     }
   };
-  const buildAll = () => { build(); buildOptions(); };
+  // "Fensterpositionen zurücksetzen": the PoE2 card, the start page and the
+  // meter go back to where they start (loyd/poe2/mod.rs, RESET_KEY).
+  const buildReset = () => {
+    const box = document.querySelector(".loydGames");
+    if (!box || box.dataset.resetBuilt) return;
+    box.dataset.resetBuilt = "1";
+    const row = document.createElement("div");
+    row.className = "settingsRow";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "settingsAction";
+    btn.dataset.i18n = "loyd.games.resetPositions";
+    btn.textContent = t("loyd.games.resetPositions", "Reset window positions");
+    btn.addEventListener("click", () => {
+      window.javaBridge?.setSetting?.("loyd.resetPositions", String(Date.now()));
+      btn.textContent = t("loyd.games.resetDone", "Reset");
+      setTimeout(() => { btn.textContent = t("loyd.games.resetPositions", "Reset window positions"); }, 2500);
+    });
+    row.append(btn);
+    box.append(row);
+  };
+  const buildAll = () => { build(); buildOptions(); buildReset(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildAll);
   else buildAll();
 })();

@@ -86,6 +86,12 @@ pub struct Poe2 {
 impl Poe2 {
     #[cfg(test)]
     pub fn for_test() -> Self {
+        // Tests never write into the player's folder: a folder of their own.
+        fn test_dir() -> PathBuf {
+            let d = std::env::temp_dir().join(format!("loyd-poe2-test-{}", std::process::id()));
+            let _ = std::fs::create_dir_all(&d);
+            d
+        }
         Self {
             run: Run::default(),
             best: Best::default(),
@@ -99,7 +105,7 @@ impl Poe2 {
             route: route::Route::default(),
             glossary: glossary::Glossary::default(),
             route_source: "built-in",
-            fields: route::Fields::load(&std::env::temp_dir()),
+            fields: route::Fields::load(&test_dir()),
             progress: route::Progress::default(),
             scale: 1.0,
             last_route_area: None,
@@ -108,7 +114,7 @@ impl Poe2 {
             splits_seen: 0,
             act_done: None,
             window_op: None,
-            dir: std::env::temp_dir(),
+            dir: test_dir(),
             dirty: false,
         }
     }
@@ -276,6 +282,7 @@ impl Poe2 {
         if let Ok(text) = serde_json::to_string_pretty(&self.run) {
             let _ = crate::atomic_file::write(&self.file("poe2-run.json"), text.as_bytes());
         }
+        self.best.version = run::BEST_VERSION;
         if let Ok(text) = serde_json::to_string_pretty(&self.best) {
             let _ = crate::atomic_file::write(&self.file("poe2-best.json"), text.as_bytes());
         }
@@ -359,6 +366,46 @@ pub fn own_name(events: &[parser::Event]) -> Option<String> {
     counts.into_iter().max_by_key(|(n, c)| (*c, std::cmp::Reverse(*n))).map(|(n, _)| n.to_string())
 }
 
+/// The run kept. One from the old clock (no play time in it yet): its acts
+/// so far were not measured as play time, so none of them can be a best time.
+fn load_run(dir: &Path) -> run::Run {
+    let text = std::fs::read_to_string(dir.join("poe2-run.json")).unwrap_or_default();
+    let mut r: run::Run = serde_json::from_str(&text).unwrap_or_default();
+    if migrate_run(&mut r, &text) {
+        crate::loyd::diag::line(&format!("poe2 run from the old clock: acts before {} not counted for best times", r.measured_from));
+    }
+    r
+}
+
+/// A run saved by the old clock (no `activeMs`) still going: measured
+/// from the next act on. True when changed.
+pub fn migrate_run(r: &mut run::Run, text: &str) -> bool {
+    let old = r.started_at.is_some() && !text.contains("\"activeMs\"");
+    if old {
+        r.measured_from = r.act + 1;
+        r.last_at = None;
+    }
+    old
+}
+
+/// The best times kept; ones from before `BEST_VERSION` (the old clock, and
+/// the impossible "0:04" from it) dropped once, with the times per character.
+fn load_best(dir: &Path) -> run::Best {
+    let best: run::Best = read_json(&dir.join("poe2-best.json"));
+    if best.version >= run::BEST_VERSION {
+        return best;
+    }
+    if dir.join("poe2-best.json").exists() {
+        crate::loyd::diag::line("poe2 best times from the old clock dropped (once)");
+        let _ = std::fs::remove_file(dir.join("poe2-times.json"));
+    }
+    let fresh = run::Best { version: run::BEST_VERSION, ..Default::default() };
+    if let Ok(text) = serde_json::to_string_pretty(&fresh) {
+        let _ = crate::atomic_file::write(&dir.join("poe2-best.json"), text.as_bytes());
+    }
+    fresh
+}
+
 /// How long the note "Akt 2 geschafft" stays on the card.
 const ACT_DONE_SHOWN_MS: i64 = 12_000;
 
@@ -407,8 +454,8 @@ fn override_path(dir: &Path) -> Option<PathBuf> {
 /// the overlay window (shown while the game runs).
 pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     let state = Arc::new(Mutex::new(Poe2 {
-        run: read_json(&dir.join("poe2-run.json")),
-        best: read_json(&dir.join("poe2-best.json")),
+        run: load_run(&dir),
+        best: load_best(&dir),
         patterns: load_patterns(&dir),
         log_path: None,
         game_running: false,
@@ -434,6 +481,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         dir: dir.clone(),
         dirty: false,
     }));
+    let _ = DIR.set(dir.clone());
+    let _ = STATE.set(state.clone());
     {
         // Acts done before this start: told about already.
         let mut s = state.lock();
@@ -503,7 +552,11 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
     let Some(w) = app.get_webview_window(WINDOW_LABEL) else { return };
     match op {
         WindowOp::Drag => {
-            let _ = w.start_dragging();
+            // Our own drag: the window follows the pointer while the left
+            // button is held (Tauri's start_dragging did nothing from here,
+            // TEST-3), then the place is kept.
+            let w = w.clone();
+            std::thread::spawn(move || drag_follow(&w, Some("poe2-window.json")));
         }
         WindowOp::Focus => {
             let _ = w.show();
@@ -572,6 +625,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut patterns_stamp = None;
     let mut key_labels = keys::labels(&dir);
     let mut held: Vec<(keys::Action, String)> = Vec::new();
+    let mut reset_seen: Option<Option<String>> = None;
     loop {
         std::thread::sleep(Duration::from_millis(500));
         let slow = last_slow.elapsed() >= Duration::from_secs(2);
@@ -636,6 +690,19 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             }
             // Hotkeys changed in Settings: taken below.
             key_labels = keys::labels(&dir);
+            // "Position zurücksetzen" in Settings: a new value each press.
+            let reset = setting(&dir, RESET_KEY);
+            if reset_seen.is_none() {
+                reset_seen = Some(reset.clone());
+            } else if reset_seen.as_ref() != Some(&reset) {
+                reset_seen = Some(reset);
+                crate::loyd::diag::line("windows: places reset");
+                state.lock().scale = 1.0;
+                let _ = std::fs::remove_file(dir.join("poe2-window.json"));
+                let _ = std::fs::remove_file(dir.join("poe2-scale.json"));
+                reset_place(&app);
+                crate::loyd::games::reset_places(&app);
+            }
         }
         // Every half second: the game started or closed holds or frees the keys.
         let running = game_running();
@@ -666,6 +733,67 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let auto = crate::loyd::games::visible(crate::loyd::games::POE2) && show && !hidden;
             show_window(&app, by_hand || auto);
         }
+    }
+}
+
+/// Move `w` with the pointer while the left button is held; keep the place
+/// in `keep` (the app's folder) after.
+#[cfg(windows)]
+pub fn drag_follow(w: &tauri::WebviewWindow, keep: Option<&str>) {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let held = || unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } as u16 & 0x8000 != 0;
+    let cursor = || {
+        let mut p = POINT::default();
+        unsafe { GetCursorPos(&mut p) }.ok().map(|_| (p.x, p.y))
+    };
+    let (Some(start), Ok(from)) = (cursor(), w.outer_position()) else { return };
+    let mut last = (from.x, from.y);
+    while held() {
+        if let Some(c) = cursor() {
+            let to = (from.x + c.0 - start.0, from.y + c.1 - start.1);
+            if to != last {
+                let _ = w.set_position(tauri::PhysicalPosition::new(to.0, to.1));
+                last = to;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    if let (Some(dir), Some(file)) = (DIR.get(), keep) {
+        let _ = crate::atomic_file::write(&dir.join(file), format!("[{},{}]", last.0, last.1).as_bytes());
+    }
+}
+
+#[cfg(not(windows))]
+pub fn drag_follow(_w: &tauri::WebviewWindow, _keep: Option<&str>) {}
+
+/// The app's folder, for what the window keeps (place).
+static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+/// The module's state, for the icon next to the clock ("Öffnen").
+static STATE: std::sync::OnceLock<Arc<Mutex<Poe2>>> = std::sync::OnceLock::new();
+
+/// The app's folder (set at the start).
+pub fn app_dir() -> Option<&'static PathBuf> {
+    DIR.get()
+}
+
+/// "Öffnen" while PoE2 is the game shown: the card back (F7 may have hidden it).
+pub fn show_card() {
+    if let Some(s) = STATE.get() {
+        s.lock().window_hidden = false;
+    }
+}
+
+/// Where the card starts when nothing is kept, or "Position zurücksetzen".
+pub const HOME: (i32, i32) = (40, 160);
+
+/// A kept place only when it lies on a screen now (a monitor removed, a
+/// changed resolution: the card would be out of reach).
+pub fn place_on_screen(place: Option<(i32, i32)>, screens: &[(i32, i32, i32, i32)]) -> (i32, i32) {
+    match place {
+        Some((x, y)) if screens.iter().any(|&(sx, sy, w, h)| x + 40 >= sx && x + 40 < sx + w && y + 10 >= sy && y + 10 < sy + h) => (x, y),
+        _ => HOME,
     }
 }
 
@@ -735,12 +863,28 @@ fn create_window(app: &tauri::AppHandle, port: u16, dir: &Path, scale: f64) {
     match built {
         Ok(w) => {
             crate::loyd::diag::line("poe2 window: built");
-            let (x, y) = place.unwrap_or((40, 160));
+            let screens: Vec<(i32, i32, i32, i32)> = w
+                .available_monitors()
+                .unwrap_or_default()
+                .iter()
+                .map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32))
+                .collect();
+            let (x, y) = place_on_screen(place, &screens);
             let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
             let _ = w.set_ignore_cursor_events(true);
         }
         Err(e) => crate::loyd::diag::line(&format!("poe2 window: not created: {e}")),
     }
+}
+
+/// Settings → "Position zurücksetzen": its value changes with each press.
+pub const RESET_KEY: &str = "loyd.resetPositions";
+
+fn reset_place(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let Some(w) = app.get_webview_window(WINDOW_LABEL) else { return };
+    let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0, WINDOW_SIZE.1));
+    let _ = w.set_position(tauri::PhysicalPosition::new(HOME.0, HOME.1));
 }
 
 fn show_window(app: &tauri::AppHandle, show: bool) {
@@ -858,6 +1002,35 @@ mod tests {
 
     /// Esc or a click never leaves the keyboard with the overlay: the game
     /// would seem to hang.
+    /// A run from the old clock counts no act it already began.
+    #[test]
+    fn an_old_run_is_measured_from_the_next_act() {
+        let mut r = run::Run { act: 1, started_at: Some(1), ..Default::default() };
+        assert!(migrate_run(&mut r, r#"{"act":1,"startedAt":1}"#));
+        assert_eq!(r.measured_from, 2);
+        let mut n = run::Run { act: 1, started_at: Some(1), ..Default::default() };
+        assert!(!migrate_run(&mut n, r#"{"act":1,"startedAt":1,"activeMs":5}"#));
+        assert_eq!(n.measured_from, 0);
+    }
+
+    /// Tests keep out of the player's data (TEST-4 c).
+    #[test]
+    fn tests_write_only_into_a_test_folder() {
+        let p = Poe2::for_test();
+        let d = p.dir_path().to_string_lossy().to_lowercase();
+        assert!(d.contains("loyd-poe2-test-") && !d.contains("gg.loyd.overlay"));
+    }
+
+    /// A kept place off every screen (a monitor gone): back home.
+    #[test]
+    fn the_card_stays_reachable() {
+        let screens = [(0, 0, 2560, 1440)];
+        assert_eq!(place_on_screen(Some((900, 300)), &screens), (900, 300), "kept");
+        assert_eq!(place_on_screen(Some((3000, 300)), &screens), HOME, "on a monitor no longer there");
+        assert_eq!(place_on_screen(None, &screens), HOME);
+        assert_eq!(place_on_screen(Some((-1500, 200)), &[(0, 0, 2560, 1440), (-1920, 0, 1920, 1080)]), (-1500, 200), "left monitor");
+    }
+
     #[test]
     fn the_keyboard_goes_back_to_the_game() {
         assert_eq!(focus_after("/poe2/glossaryToggle", false), Some(WindowOp::GameFocus), "search closed (Esc, × or 🔍)");

@@ -14,6 +14,7 @@ pub mod diag;
 pub mod games;
 pub mod identity;
 pub mod mouse;
+pub mod tray;
 pub mod poe2;
 
 use std::path::PathBuf;

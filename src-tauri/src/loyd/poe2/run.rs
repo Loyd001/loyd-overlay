@@ -28,6 +28,14 @@ pub const CRUEL: u32 = 10;
 /// Longer than this without a log line: away, the time stands.
 pub const AFK_MS: i64 = 10 * 60_000;
 
+/// No act of the campaign is done faster than this: a shorter time is a
+/// measuring error, never a best time (TEST-4: "Bestzeit 0:04").
+pub const MIN_ACT_MS: i64 = 5 * 60_000;
+
+/// The best times' format; older ones (measured with the old clock) are
+/// dropped once.
+pub const BEST_VERSION: u32 = 2;
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Split {
@@ -63,6 +71,9 @@ pub struct Run {
     /// Per act, the play time into the act at which each area was first
     /// entered: "at this point" for the best time.
     pub act_areas: BTreeMap<u32, BTreeMap<String, i64>>,
+    /// The first act measured whole with this clock (a run carried over from
+    /// the old clock, or begun mid-act: the acts before do not count).
+    pub measured_from: u32,
     /// A new character's first area was just generated: the next level up
     /// of another name is the new character, not a party member.
     #[serde(skip)]
@@ -108,6 +119,12 @@ impl Run {
     /// Play time in the current act so far.
     pub fn act_elapsed(&self, now: i64) -> i64 {
         self.elapsed(now) - self.splits.last().map_or(0, |s| s.at)
+    }
+
+    /// The finished acts whose time can be a best time: measured whole, from
+    /// a real act change or "Akt fertig", and not impossibly short.
+    pub fn valid_act_times(&self) -> Vec<(u32, i64)> {
+        self.act_times().into_iter().filter(|&(act, ms)| act >= self.measured_from && ms >= MIN_ACT_MS).collect()
     }
 
     /// Each finished act's own time (not the run's time at its end).
@@ -168,6 +185,7 @@ impl Run {
         self.active_ms = 0;
         self.last_at = None;
         self.act_areas.clear();
+        self.measured_from = 0;
     }
 
     /// One event from the log. `live` is false while the overlay catches up
@@ -255,6 +273,7 @@ impl Run {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Best {
+    pub version: u32,
     pub splits: BTreeMap<u32, i64>,
     pub acts: BTreeMap<u32, ActBest>,
     pub campaign: Option<i64>,
@@ -286,17 +305,15 @@ impl Best {
     /// Keep a run's times where they beat the best so far.
     pub fn note(&mut self, run: &Run) -> bool {
         let mut changed = false;
-        for s in &run.splits {
+        let whole = run.measured_from <= 1 && run.valid_act_times().len() == run.splits.len();
+        for s in run.splits.iter().filter(|_| whole) {
             let best = self.splits.entry(s.act).or_insert(i64::MAX);
             if s.at < *best {
                 *best = s.at;
                 changed = true;
             }
         }
-        for (act, ms) in run.act_times() {
-            if ms <= 0 {
-                continue;
-            }
+        for (act, ms) in run.valid_act_times() {
             let better = self.acts.get(&act).is_none_or(|b| ms < b.ms);
             if better {
                 self.acts.insert(act, ActBest {
@@ -312,7 +329,7 @@ impl Best {
 
     /// The act `act` was just done in `run` (before `note` took it).
     pub fn done(&self, run: &Run, act: u32, last_act: u32) -> Option<ActDone> {
-        let ms = run.act_times().into_iter().find(|(a, _)| *a == act)?.1;
+        let ms = run.valid_act_times().into_iter().find(|(a, _)| *a == act)?.1;
         let best_before = self.acts.get(&act).map(|b| b.ms);
         let campaign_ms = (act == last_act).then(|| run.splits.iter().find(|s| s.act == act).map(|s| s.at)).flatten();
         Some(ActDone {
@@ -519,6 +536,24 @@ mod tests {
         best.note(&b);
         assert_eq!(best.acts[&1].character.as_deref(), Some("Zweite"), "fastest over all characters");
         assert_eq!(best.done(&b, 1, 1).unwrap().campaign_ms, Some(22 * 60_000), "the last act: the campaign's time");
+    }
+
+    /// TEST-4: "Bestzeit 0:04". Impossible times, acts not measured whole
+    /// and old best times never count.
+    #[test]
+    fn no_impossible_best_times() {
+        let mut best = Best::default();
+        let mut r = Run::default();
+        r.character = Some("Loydd".into());
+        r.splits = vec![Split { act: 1, at: 4_166 }];
+        assert!(!best.note(&r) && best.acts.is_empty(), "4 s for act 1: never a best time");
+        assert!(best.done(&r, 1, 6).is_none());
+        r.splits = vec![Split { act: 1, at: 20 * 60_000 }, Split { act: 2, at: 50 * 60_000 }];
+        r.measured_from = 2;
+        best.note(&r);
+        assert!(!best.acts.contains_key(&1), "act 1 not measured whole (carried over from the old clock)");
+        assert_eq!(best.acts[&2].ms, 30 * 60_000);
+        assert!(best.splits.is_empty(), "a run's times at the act ends only from a whole run");
     }
 
     #[test]

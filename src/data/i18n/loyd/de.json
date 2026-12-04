@@ -4,7 +4,7 @@
   },
   "settings": {
     "runAsAdminTitle": "loyd.gg Overlay – Als Administrator ausführen",
-    "connection": "Netzwerk",
+    "connection": "Spiele & Verbindung",
     "meterSettings": "Meter",
     "damageNumbers": {
       "title": "Schadenszahlen"
@@ -55,7 +55,9 @@
       "title": "Spiele",
       "hint": "Das Overlay erkennt das laufende Spiel selbst. Schalte ein Spiel aus, das du nicht spielst.",
       "tip": "Aus: keine Kachel auf der Startseite, das Overlay erscheint für dieses Spiel nie.",
-      "bestTimes": "Path of Exile 2: Bestzeiten pro Akt (Hinweis am Akt-Ende, Vergleich auf der Karte)"
+      "bestTimes": "Path of Exile 2: Bestzeiten pro Akt (Hinweis am Akt-Ende, Vergleich auf der Karte)",
+      "resetPositions": "Fensterpositionen zurücksetzen",
+      "resetDone": "Zurückgesetzt"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"

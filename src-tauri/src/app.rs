@@ -4325,7 +4325,10 @@ pub fn run() {
                 && let tauri::WindowEvent::CloseRequested { api, .. } = event
             {
                 api.prevent_close();
-                quit_app(window.app_handle().clone());
+                // loyd-overlay: closing hides the meter; the overlay runs on next to
+                // the clock and shows it again when AION 2 starts (loyd/tray.rs).
+                set_meter_wanted(window.app_handle(), false);
+                crate::loyd::tray::closed(window.app_handle());
             }
         })
         .setup(|app| {

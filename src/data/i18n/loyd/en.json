@@ -4,7 +4,7 @@
   },
   "settings": {
     "runAsAdminTitle": "loyd.gg Overlay – Run as administrator",
-    "connection": "Network"
+    "connection": "Games & Connection"
   },
   "support": {
     "button": "Support"
@@ -51,7 +51,9 @@
       "title": "Games",
       "hint": "The overlay finds the running game by itself. Turn off a game you don't play.",
       "tip": "Off: no tile on the start page, the overlay never shows for this game.",
-      "bestTimes": "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"
+      "bestTimes": "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)",
+      "resetPositions": "Reset window positions",
+      "resetDone": "Reset"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"

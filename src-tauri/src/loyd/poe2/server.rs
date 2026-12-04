@@ -168,6 +168,15 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             let json = crate::loyd::games::state_json(&lang).to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
+        "/start/drag" | "/start/close" => {
+            // The start page's own header. With the page's token.
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            if !query.split('&').any(|kv| kv == format!("t={}", token())) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            crate::loyd::games::start_page_op(&path["/start/".len()..]);
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
         "/start/open" => {
             // A tile: that game's view by hand. With the page's token.
             let query = target.split_once('?').map_or("", |(_, q)| q);
