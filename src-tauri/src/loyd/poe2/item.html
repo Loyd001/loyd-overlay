@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay — Item-Check (items.rs): the item copied with Ctrl+C in
+  PoE2, each property in plain words, a simple rating. Beside the card;
+  ⠿ moves it, × / Esc / a click in the game closes it; the keyboard goes
+  back to the game at once.
+
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loyd.gg Overlay — Item-Check</title>
+<style>
+@font-face { font-family: "Cormorant Garamond"; src: url("/poe2/font.woff2") format("woff2"); font-weight: 700; }
+:root { --ink: #eef1ff; --mute: #8d96c4; --accent: #5ee7ff; --gold: #f0c869; --line: rgba(150, 170, 255, .22); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; color: var(--ink); font: 13px/1.35 Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+.box { margin: 4px; padding: 9px 12px 10px; border-radius: 12px; border: 1px solid var(--line);
+  background: radial-gradient(220px 100px at 95% -30%, rgba(111, 90, 224, .5), transparent 70%), rgba(8, 11, 29, .94);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
+.top { display: flex; align-items: center; gap: 6px; color: var(--mute); font-size: 11px; }
+.top .t { flex: 1; letter-spacing: .04em; text-transform: uppercase; }
+.top button { border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11px Inter, sans-serif; padding: 1px 6px; cursor: pointer; }
+#grip { cursor: move; }
+.name { font: 700 19px/1.15 "Cormorant Garamond", Georgia, serif; margin-top: 4px; }
+.name.magic { color: #8ea8ff; } .name.rare { color: #f5e17a; } .name.unique { color: #e0975a; } .name.currency, .name.gem { color: #c9cff5; }
+.sub { color: var(--mute); font-size: 12px; }
+ul { list-style: none; margin: 8px 0 0; padding: 0; }
+li { padding: 4px 0 4px 8px; border-left: 2px solid transparent; }
+li.w3 { border-left-color: var(--accent); }
+li .l { font-weight: 600; }
+li .x { color: var(--mute); font-size: 12px; }
+.verdict { margin-top: 9px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); }
+.verdict b { font-size: 14px; }
+.verdict.keep b { color: #6ff0a0; } .verdict.sell b { color: var(--gold); } .verdict.trash b { color: #b7bdd9; } .verdict.identify b { color: var(--accent); }
+.hint { margin-top: 6px; color: var(--mute); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="box" id="box" hidden>
+  <div class="top"><span class="t" id="title"></span><button id="grip" type="button">⠿</button><button id="close" type="button">×</button></div>
+  <div class="name" id="name"></div>
+  <div class="sub" id="sub"></div>
+  <ul id="mods"></ul>
+  <div class="verdict" id="verdict"></div>
+  <div class="hint" id="hint"></div>
+</div>
+<script>
+const TOKEN = "__LOYD_TOKEN__";
+const T = {
+  de: { title: "Item-Check", level: "Gegenstandsstufe", corrupted: "verderbt", unknown: "Noch keine Erklärung für diese Eigenschaft.", none: "Keine Eigenschaften zum Erklären.", simple: "Einfache Einschätzung, ohne deinen Build.", close: "Esc oder Klick ins Spiel schließt.", keep: "Behalten", sell: "Verkaufen", trash: "Weg damit", identify: "Erst identifizieren", unidentified: "Noch nicht identifiziert – mit einer Schriftrolle der Weisheit siehst du, was es kann.", currency: "Währung brauchst du zum Verbessern und Handeln.", gem: "Gemmen: behalten, wenn du die Fertigkeit nutzt oder bald nutzen willst.", unique: "Einzigartiges Item – kann wertvoll sein, Preis auf dem Handelsmarkt prüfen.", other: "Kein Ausrüstungsteil.", normal: "Ohne besondere Eigenschaften.", manyGood: "Mehrere wertvolle Eigenschaften: {list}. Anziehen, wenn es besser ist als dein jetziges Teil.", someGood: "Etwas Wertvolles dabei: {list}. Für dich eher nicht – beim Händler verkaufen.", littleGood: "Kaum etwas, das zählt.", nothingValuable: "–",
+    k: { life: "Leben", lifePct: "Leben", es: "Energieschild", fireRes: "Feuerwiderstand", coldRes: "Kältewiderstand", lightningRes: "Blitzwiderstand", allRes: "alle Widerstände", moveSpeed: "Bewegungstempo", spirit: "Wille", addedDamage: "Schaden", physPct: "Schaden", skillLevels: "Fertigkeitsstufen" } },
+  en: { title: "Item check", level: "Item level", corrupted: "corrupted", unknown: "No explanation for this property yet.", none: "No properties to explain.", simple: "Simple rating, without your build.", close: "Esc or a click in the game closes it.", keep: "Keep", sell: "Sell", trash: "Throw away", identify: "Identify first", unidentified: "Not identified yet – a Scroll of Wisdom shows what it does.", currency: "You need currency to improve items and to trade.", gem: "Gems: keep if you use the skill or want to soon.", unique: "Unique item – can be valuable, check the price on the trade market.", other: "Not a piece of gear.", normal: "No special properties.", manyGood: "Several valuable properties: {list}. Wear it if it beats your current item.", someGood: "Something valuable: {list}. Probably not for you – sell it to a vendor.", littleGood: "Hardly anything that counts.", nothingValuable: "–",
+    k: { life: "life", lifePct: "life", es: "energy shield", fireRes: "fire resistance", coldRes: "cold resistance", lightningRes: "lightning resistance", allRes: "all resistances", moveSpeed: "movement speed", spirit: "spirit", addedDamage: "damage", physPct: "damage", skillLevels: "skill levels" } },
+  fr: { title: "Vérification d’objet", level: "Niveau de l’objet", corrupted: "corrompu", unknown: "Pas encore d’explication pour cette propriété.", none: "Aucune propriété à expliquer.", simple: "Estimation simple, sans ton build.", close: "Échap ou un clic dans le jeu ferme la fenêtre.", keep: "À garder", sell: "À vendre", trash: "À jeter", identify: "D’abord identifier", unidentified: "Pas encore identifié – un Parchemin de sagesse montre ce qu’il fait.", currency: "Les objets monétaires servent à améliorer et à échanger.", gem: "Gemmes : à garder si tu utilises la compétence ou comptes l’utiliser.", unique: "Objet unique – peut valoir cher, vérifie le prix sur le marché.", other: "Pas une pièce d’équipement.", normal: "Aucune propriété particulière.", manyGood: "Plusieurs propriétés précieuses : {list}. À porter s’il est meilleur que ta pièce actuelle.", someGood: "Quelque chose de précieux : {list}. Sans doute pas pour toi – à vendre au marchand.", littleGood: "Presque rien d’utile.", nothingValuable: "–",
+    k: { life: "vie", lifePct: "vie", es: "bouclier d’énergie", fireRes: "résistance au feu", coldRes: "résistance au froid", lightningRes: "résistance à la foudre", allRes: "toutes les résistances", moveSpeed: "vitesse de déplacement", spirit: "esprit", addedDamage: "dégâts", physPct: "dégâts", skillLevels: "niveaux de compétences" } },
+};
+const $ = (id) => document.getElementById(id);
+const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+let seq = -1, lastH = 0;
+function render(s) {
+  const t = T[s.lang] || T.de, it = s.item;
+  $("box").hidden = !it;
+  if (!it) return;
+  $("title").textContent = t.title;
+  $("name").textContent = it.name; $("name").className = `name ${it.rarity}`;
+  $("sub").textContent = [it.base, it.level ? `${t.level} ${it.level}` : "", it.corrupted ? t.corrupted : ""].filter(Boolean).join(" · ");
+  const ul = $("mods"); ul.innerHTML = "";
+  for (const m of it.mods) {
+    const li = document.createElement("li");
+    if (m.w === 3) li.className = "w3";
+    const l = document.createElement("div"); l.className = "l"; l.textContent = m.line;
+    const x = document.createElement("div"); x.className = "x"; x.textContent = m.explain || t.unknown;
+    li.append(l, x); ul.append(li);
+  }
+  if (!it.mods.length && ["rare", "magic", "normal"].includes(it.rarity)) {
+    const li = document.createElement("li"); li.className = "x"; li.textContent = t.none; ul.append(li);
+  }
+  const names = [...new Set((it.valuable || []).map((k) => t.k[k] || k))].join(", ");
+  const v = $("verdict"); v.className = `verdict ${it.verdict}`; v.innerHTML = "";
+  const b = document.createElement("b"); b.textContent = t[it.verdict];
+  const why = document.createElement("div"); why.textContent = (t[it.why] || "").replace("{list}", names || t.nothingValuable);
+  v.append(b, why);
+  $("hint").textContent = `${t.simple} ${t.close}`;
+}
+async function poll() {
+  let s = null;
+  try { s = await (await fetch("/poe2/item/state", { cache: "no-store" })).json(); } catch {}
+  if (!s) return;
+  if (s.seq !== seq) { seq = s.seq; render(s); }
+  // The whole box and its shadow (the last line was cut off, TEST-9 check).
+  const h = Math.ceil($("box").getBoundingClientRect().bottom) + 14;
+  if (s.item && h !== lastH) { lastH = h; call(`/poe2/item/size?h=${h}`); }
+}
+$("close").addEventListener("click", () => call("/poe2/item/close"));
+$("grip").addEventListener("mousedown", () => call("/poe2/item/drag"));
+setInterval(poll, 200);
+poll();
+</script>
+</body>
+</html>

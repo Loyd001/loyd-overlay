@@ -367,7 +367,10 @@
     window._dpsApp?._onOverlayLockChanged?.(!!event?.payload);
   });
 
+  // loyd-overlay: the help in the meter (loydNpcap.js), repeated while missing.
+  listen("npcap-installed", () => window.loydNpcap?.installed?.());
   listen("npcap-missing", () => {
+    if (window.loydNpcap) return window.loydNpcap.missing();
     const msg = "Npcap is required for packet capture but is not installed.\n\nWould you like to download it now?";
     if (confirm(msg)) {
       shellOpen("https://npcap.com/#download");

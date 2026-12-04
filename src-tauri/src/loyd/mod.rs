@@ -17,6 +17,7 @@ pub mod games;
 mod i18n_check;
 pub mod identity;
 pub mod mouse;
+pub mod npcap;
 pub mod tray;
 pub mod update;
 pub mod poe2;

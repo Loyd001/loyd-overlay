@@ -23,6 +23,7 @@ pub mod areas;
 pub mod bosses;
 pub mod callouts;
 pub mod glossary;
+pub mod items;
 pub mod keys;
 pub mod parser;
 pub mod route;
@@ -91,6 +92,11 @@ pub struct Poe2 {
     /// Window moves the page asks for (drag, resize); set by `start`, so
     /// the window code stays out of what does not need it (tests).
     pub window_op: Option<Box<dyn Fn(WindowOp) + Send + Sync>>,
+    /// Item-Check: the property list, the item shown (card JSON) and a count
+    /// that changes with each new item (the window renders on a change).
+    pub item_stats: items::Stats,
+    pub item: Option<serde_json::Value>,
+    pub item_seq: u64,
     dir: PathBuf,
     dirty: bool,
 }
@@ -119,6 +125,9 @@ impl Poe2 {
             bosses: bosses::Bosses::default(),
             callouts: callouts::Callouts::default(),
             callout: None,
+            item_stats: items::Stats::default(),
+            item: None,
+            item_seq: 0,
             route_source: "built-in",
             fields: route::Fields::load(&test_dir()),
             progress: route::Progress::default(),
@@ -202,6 +211,25 @@ impl Poe2 {
         if let Some((text, ms)) = self.callouts.check(who, what, &language(&self.dir)) {
             self.callout = Some((text, now + ms));
         }
+    }
+
+    /// Item-Check on (Settings → Spiele & Verbindung)?
+    pub fn item_check_on(&self) -> bool {
+        setting(&self.dir, items::KEY).as_deref() != Some("false")
+    }
+
+    /// A text copied while PoE2 is in front: an item? Then it is shown.
+    /// Anything else is not looked at further, nothing is kept.
+    pub fn note_clipboard(&mut self, text: &str) -> bool {
+        let Some(item) = items::parse(text) else { return false };
+        self.item = Some(items::card_json(&item, &self.item_stats, &language(&self.dir)));
+        self.item_seq += 1;
+        true
+    }
+
+    /// For the item window.
+    pub fn item_json(&self) -> serde_json::Value {
+        json!({ "seq": self.item_seq, "lang": language(&self.dir), "item": self.item })
     }
 
     /// The note showing now, for the callout window.
@@ -589,6 +617,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         bosses: bosses::Bosses::load(&dir, &bosses::Fields::load(&dir)),
         callouts: callouts::Callouts::load(&dir),
         callout: None,
+        item_stats: items::Stats::load(&dir),
+        item: None,
+        item_seq: 0,
         route_source: "built-in",
         fields: route::Fields::load(&dir),
         progress: read_json(&dir.join("poe2-progress.json")),
@@ -661,6 +692,12 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         let scale = state.lock().scale;
         create_window(&app, port, &dir, scale);
         create_callout_window(&app, port);
+        create_item_window(&app, port);
+    }
+    #[cfg(windows)]
+    {
+        let (app, state) = (app.clone(), state.clone());
+        std::thread::Builder::new().name("loyd-poe2-items".into()).spawn(move || item_watch(app, state)).ok();
     }
     // Which game's view shows, and the start page (same server).
     crate::loyd::games::start(app.clone(), dir.clone(), port);
@@ -684,6 +721,11 @@ pub enum WindowOp {
     /// was clicked, so the game never seems to hang.
     GameFocus,
     Scale(f64),
+    /// The item window: moved with the pointer, closed, or sized to its
+    /// content (CSS px high).
+    ItemDrag,
+    ItemClose,
+    ItemHeight(f64),
 }
 
 fn window_op(app: &tauri::AppHandle, op: WindowOp) {
@@ -709,6 +751,7 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::Scale(scale) => {
             let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale));
         }
+        WindowOp::ItemDrag | WindowOp::ItemClose | WindowOp::ItemHeight(_) => item_op(app, op),
     }
 }
 
@@ -978,7 +1021,7 @@ pub fn place_on_screen(place: Option<(i32, i32)>, screens: &[(i32, i32, i32, i32
 /// page's own reports (`/poe2/ui`) or a drag, which the player did not end yet.
 pub fn focus_after(path: &str, search_open: bool) -> Option<WindowOp> {
     match path {
-        "/poe2/ui" | "/poe2/drag" => None,
+        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" => None,
         _ if search_open => Some(WindowOp::Focus),
         _ => Some(WindowOp::GameFocus),
     }
@@ -1333,5 +1376,154 @@ mod tests {
         assert_eq!(focus_after("/poe2/check", false), Some(WindowOp::GameFocus));
         assert_eq!(focus_after("/poe2/ui", false), None, "the page reporting its buttons moves nothing");
         assert_eq!(focus_after("/poe2/drag", false), None);
+    }
+}
+
+const ITEM_LABEL: &str = "loyd-poe2-item";
+const ITEM_WIDTH: f64 = 340.0;
+
+/// The item window: beside the card, takes clicks (its own buttons), hidden
+/// until an item is copied.
+fn create_item_window(app: &tauri::AppHandle, port: u16) {
+    let Ok(url) = format!("http://127.0.0.1:{port}/poe2/item").parse() else { return };
+    let built = crate::platform::window::share_process(
+        tauri::WebviewWindowBuilder::new(app, ITEM_LABEL, tauri::WebviewUrl::External(url)),
+        crate::platform::ProcessGroup::Plugins,
+    )
+    .title("loyd.gg Overlay — Item-Check")
+    .inner_size(ITEM_WIDTH, 300.0)
+    .decorations(false)
+    .transparent(true)
+    .shadow(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .resizable(false)
+    .focused(false)
+    .visible(false)
+    .build();
+    if let Err(e) = built {
+        crate::loyd::diag::line(&format!("item window: not created: {e}"));
+    }
+}
+
+fn item_op(app: &tauri::AppHandle, op: WindowOp) {
+    use tauri::Manager;
+    let Some(w) = app.get_webview_window(ITEM_LABEL) else { return };
+    match op {
+        WindowOp::ItemDrag => {
+            let w = w.clone();
+            std::thread::spawn(move || {
+                drag_follow(&w, None);
+                focus_game();
+            });
+        }
+        WindowOp::ItemClose => {
+            let _ = w.hide();
+            if let Some(s) = STATE.get() {
+                s.lock().item = None;
+            }
+        }
+        WindowOp::ItemHeight(h) => {
+            let _ = w.set_size(tauri::LogicalSize::new(ITEM_WIDTH, h.clamp(80.0, 900.0)));
+        }
+        _ => {}
+    }
+}
+
+/// Item-Check: while PoE2 is in front, a change of the clipboard to an item
+/// text shows the item window beside the card. Esc or a click outside it
+/// closes it. Only the clipboard is read (and only then); no key is caught.
+#[cfg(windows)]
+fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
+    use tauri::Manager;
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON};
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let down = |k: u16| unsafe { GetAsyncKeyState(k as i32) } as u16 & 0x8000 != 0;
+    let mut last_seq = unsafe { GetClipboardSequenceNumber() };
+    let (mut esc_was, mut click_was) = (false, false);
+    loop {
+        std::thread::sleep(Duration::from_millis(120));
+        let Some(w) = app.get_webview_window(ITEM_LABEL) else { continue };
+        let visible = w.is_visible().unwrap_or(false);
+        let on = state.lock().item_check_on();
+        let seq = unsafe { GetClipboardSequenceNumber() };
+        if seq != last_seq {
+            last_seq = seq;
+            if on && crate::loyd::games::poe2_in_front() {
+                if let Some(text) = clipboard_text() {
+                    if state.lock().note_clipboard(&text) {
+                        // Beside the card, on its right.
+                        if let Some(card) = app.get_webview_window(WINDOW_LABEL) {
+                            if let (Ok(p), Ok(sz)) = (card.outer_position(), card.outer_size()) {
+                                // On its left when the screen ends on its right.
+                                let mine = w.outer_size().map(|s| s.width as i32).unwrap_or(ITEM_WIDTH as i32);
+                                let right_end = card.current_monitor().ok().flatten().map(|m| m.position().x + m.size().width as i32).unwrap_or(i32::MAX);
+                                let x = if p.x + sz.width as i32 + 6 + mine <= right_end { p.x + sz.width as i32 + 6 } else { p.x - mine - 6 };
+                                let _ = w.set_position(tauri::PhysicalPosition::new(x, p.y));
+                            }
+                        }
+                        let _ = w.show();
+                        focus_game();
+                    }
+                }
+            }
+        }
+        let (esc, click) = (down(VK_ESCAPE.0), down(VK_LBUTTON.0));
+        if visible {
+            let mut close = (esc && !esc_was) || !on || !game_running();
+            if click && !click_was {
+                let mut c = POINT::default();
+                let inside = unsafe { GetCursorPos(&mut c) }.is_ok()
+                    && matches!((w.outer_position(), w.outer_size()), (Ok(p), Ok(sz)) if c.x >= p.x && c.y >= p.y && c.x < p.x + sz.width as i32 && c.y < p.y + sz.height as i32);
+                close |= !inside;
+            }
+            if close {
+                let _ = w.hide();
+                state.lock().item = None;
+            }
+        }
+        (esc_was, click_was) = (esc, click);
+    }
+}
+
+/// The clipboard text (Unicode), if it holds one.
+#[cfg(windows)]
+fn clipboard_text() -> Option<String> {
+    use windows::Win32::Foundation::HGLOBAL;
+    use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard};
+    use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    const CF_UNICODETEXT: u32 = 13;
+    unsafe {
+        IsClipboardFormatAvailable(CF_UNICODETEXT).ok()?;
+        let mut open = false;
+        for _ in 0..5 {
+            if OpenClipboard(None).is_ok() {
+                open = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        if !open {
+            return None;
+        }
+        let text = (|| {
+            let h = GetClipboardData(CF_UNICODETEXT).ok()?;
+            let g = HGLOBAL(h.0);
+            let p = GlobalLock(g) as *const u16;
+            if p.is_null() {
+                return None;
+            }
+            let mut len = 0;
+            while len < 20_000 && *p.add(len) != 0 {
+                len += 1;
+            }
+            let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
+            let _ = GlobalUnlock(g);
+            Some(s)
+        })();
+        let _ = CloseClipboard();
+        text
     }
 }

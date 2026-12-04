@@ -121,8 +121,14 @@ pub fn offer(app: tauri::AppHandle, capturer: PcapCapturer) {
         offer_download(app, capturer);
         return;
     }
+    // loyd-overlay: the private build waits for Npcap and starts capturing
+    // once the player has installed it (loyd/npcap.rs; help in the meter).
     #[cfg(not(feature = "online"))]
-    drop(capturer);
+    {
+        crate::loyd::npcap::wait_for(app, capturer);
+        return;
+    }
+    #[allow(unreachable_code)]
     tauri::async_runtime::spawn(async move {
         // Small delay so the page is listening.
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;

@@ -20,6 +20,7 @@ pub const PORT: u16 = 18732;
 const PAGE: &str = include_str!("page.html");
 /// The "Jetzt ausweichen" notes' window (callouts.rs).
 const CALLOUT: &str = include_str!("callout.html");
+const ITEM: &str = include_str!("item.html");
 /// The start page without a game (`crate::loyd::games`).
 const START: &str = include_str!("../start.html");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
@@ -93,6 +94,14 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             let page = PAGE.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
         }
+        "/poe2/item" => {
+            let page = ITEM.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/poe2/item/state" => {
+            let json = state.lock().item_json().to_string();
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
         "/poe2/callout" => respond(&mut stream, "200 OK", "text/html; charset=utf-8", CALLOUT.as_bytes()),
         "/poe2/callout/state" => {
             let json = state.lock().callout_json(crate::clock::now_ms()).to_string();
@@ -116,7 +125,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/catchup" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -147,6 +156,16 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 "/poe2/catchup" => {
                     let n = s.catch_up();
                     crate::loyd::diag::line(&format!("poe2 catch-up: {n} steps ticked"));
+                }
+                "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" => {
+                    let op = match path {
+                        "/poe2/item/close" => super::WindowOp::ItemClose,
+                        "/poe2/item/drag" => super::WindowOp::ItemDrag,
+                        _ => super::WindowOp::ItemHeight(param("h").and_then(|h| h.parse().ok()).unwrap_or(200.0)),
+                    };
+                    if let Some(f) = s.window_op.as_ref() {
+                        f(op);
+                    }
                 }
                 "/poe2/drag" => {
                     if let Some(op) = s.window_op.as_ref() {

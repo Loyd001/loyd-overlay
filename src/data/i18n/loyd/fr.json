@@ -56,7 +56,8 @@
       "resetPositions": "Réinitialiser la position des fenêtres",
       "resetDone": "Réinitialisé",
       "openAreas": "Ouvrir les zones collectées",
-      "callouts": "Path of Exile 2 : alertes d’esquive (quand un boss annonce une attaque)"
+      "callouts": "Path of Exile 2 : alertes d’esquive (quand un boss annonce une attaque)",
+      "itemCheck": "Path of Exile 2 : vérification d’objet (Ctrl+C sur un objet : ce qu’il fait et s’il vaut le coup)"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"
@@ -70,6 +71,14 @@
       "waiting": "Mise à jour {v} trouvée – installée dès qu’aucun jeu ne tourne.",
       "installing": "Installation de la mise à jour {v}…",
       "checking": "Recherche de mises à jour…"
+    },
+    "npcap": {
+      "title": "Pour le compteur AION, il te faut Npcap une seule fois (gratuit).",
+      "download": "Télécharger Npcap",
+      "step1": "Ouvre l’installeur téléchargé et clique sur « I Agree ».",
+      "step2": "Coche « Install Npcap in WinPcap API-compatible Mode », laisse le reste tel quel, clique sur « Install ».",
+      "step3": "Clique sur « Finish ». Le compteur détecte Npcap tout seul, sans redémarrage.",
+      "found": "Npcap trouvé – le compteur fonctionne."
     }
   },
   "target": {

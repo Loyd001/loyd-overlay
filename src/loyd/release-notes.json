@@ -19,5 +19,10 @@
     "de": "Automatische Sicherung deiner Overlay-Daten in Dokumente\\loyd.gg\\Sicherung: Gehen sie verloren, holt das Overlay sie beim nächsten Start von selbst zurück. Das Teilen-Bild zeigt deinen Fortschritt im Akt statt unvollständiger Zeiten. Name und Klasse auf der PoE2-Karte wieder lesbar.",
     "en": "Automatic backup of your overlay data in Documents\\loyd.gg\\Sicherung: if it is lost, the overlay brings it back at the next start. The share picture shows how far you are in the act instead of incomplete times. Name and class on the PoE2 card are readable again.",
     "fr": "Sauvegarde automatique de tes données dans Documents\\loyd.gg\\Sicherung : si elles sont perdues, l’overlay les restaure au prochain démarrage. L’image à partager montre ta progression dans l’acte au lieu de temps incomplets. Nom et classe à nouveau lisibles sur la carte PoE2."
+  },
+  "2.1.17": {
+    "de": "Neu: Item-Check für Path of Exile 2 – im Spiel ein Item mit Strg+C kopieren, und das Overlay erklärt jede Eigenschaft in einfachen Worten und sagt, ob sich Behalten lohnt. Für das AION-Meter zeigt das Overlay jetzt selbst, wie du Npcap installierst, und startet danach ohne Neustart.",
+    "en": "New: item check for Path of Exile 2 – copy an item in the game with Ctrl+C and the overlay explains every property in plain words and tells you whether it is worth keeping. For the AION meter, the overlay now shows how to install Npcap and starts without a restart afterwards.",
+    "fr": "Nouveau : vérification d’objet pour Path of Exile 2 – copie un objet en jeu avec Ctrl+C, l’overlay explique chaque propriété simplement et te dit s’il vaut la peine d’être gardé. Pour le compteur AION, l’overlay montre maintenant comment installer Npcap et démarre ensuite sans redémarrage."
   }
 }

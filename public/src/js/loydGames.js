@@ -42,6 +42,7 @@
   const POE2_OPTIONS = [
     ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"],
     ["loyd.poe2.callouts", true, "loyd.games.callouts", "Path of Exile 2: dodge notes (when a boss announces an attack)"],
+    ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Path of Exile 2: item check (Ctrl+C over an item: what it does and whether it is worth keeping)"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (never while a game runs)"],
   ];
   const buildOptions = () => {

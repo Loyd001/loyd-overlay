@@ -55,7 +55,8 @@
       "resetPositions": "Reset window positions",
       "resetDone": "Reset",
       "openAreas": "Open collected areas",
-      "callouts": "Path of Exile 2: dodge notes (when a boss announces an attack)"
+      "callouts": "Path of Exile 2: dodge notes (when a boss announces an attack)",
+      "itemCheck": "Path of Exile 2: item check (Ctrl+C over an item: what it does and whether it is worth keeping)"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"
@@ -69,6 +70,14 @@
       "waiting": "Update {v} found – installs once no game runs.",
       "installing": "Update {v} is being installed…",
       "checking": "Checking for updates…"
+    },
+    "npcap": {
+      "title": "For the AION meter you need Npcap once (free).",
+      "download": "Download Npcap",
+      "step1": "Open the downloaded installer and click \"I Agree\".",
+      "step2": "Tick \"Install Npcap in WinPcap API-compatible Mode\", leave the rest as it is, click \"Install\".",
+      "step3": "Click \"Finish\". The meter notices Npcap by itself, no restart needed.",
+      "found": "Npcap found – the meter is running."
     }
   },
   "target": {

@@ -1,0 +1,887 @@
+{
+ "_comment": "loyd.gg Overlay, Item-Check (PoE2): which item properties are explained, and how much they count for the simple rating (w 0..3). texts: the official property texts of GGG's trade site (www/de/fr.pathofexile.com, api/trade2/data/stats), # for numbers. explain: our own words. A copy in %APPDATA%\\gg.loyd.overlay\\poe2-item-stats.json replaces this file.",
+ "skillLevels": {
+  "w": 3,
+  "contains": {
+   "en": [
+    "to level of all"
+   ],
+   "de": [
+    "zur stufe aller"
+   ],
+   "fr": [
+    "au niveau de toutes"
+   ]
+  },
+  "explain": {
+   "de": "Mehr Stufen für diese Fertigkeiten – sie werden stärker, ohne neue Gemmen.",
+   "en": "More levels for these skills – they get stronger without new gems.",
+   "fr": "Plus de niveaux pour ces compétences – plus fortes sans nouvelles gemmes."
+  }
+ },
+ "entries": [
+  {
+   "key": "life",
+   "w": 3,
+   "texts": {
+    "en": [
+     "# to maximum Life"
+    ],
+    "de": [
+     "# zu maximalem Leben"
+    ],
+    "fr": [
+     "# de Vie maximale"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Leben – du hältst mehr Schaden aus. Auf fast jedem Teil gut.",
+    "en": "More life – you survive more damage. Good on almost every item.",
+    "fr": "Plus de vie – tu encaisses plus de dégâts. Bon sur presque tout."
+   }
+  },
+  {
+   "key": "lifePct",
+   "w": 3,
+   "texts": {
+    "en": [
+     "#% increased maximum Life"
+    ],
+    "de": [
+     "#% erhöhtes maximales Leben"
+    ],
+    "fr": [
+     "#% d'Augmentation de la Vie maximale"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Leben in Prozent – sehr stark.",
+    "en": "More life in percent – very strong.",
+    "fr": "Plus de vie en pourcentage – très fort."
+   }
+  },
+  {
+   "key": "mana",
+   "w": 2,
+   "texts": {
+    "en": [
+     "# to maximum Mana"
+    ],
+    "de": [
+     "# zu maximalem Mana"
+    ],
+    "fr": [
+     "# de Mana maximal"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Mana für deine Fertigkeiten.",
+    "en": "More mana for your skills.",
+    "fr": "Plus de mana pour tes compétences."
+   }
+  },
+  {
+   "key": "es",
+   "w": 2,
+   "texts": {
+    "en": [
+     "# to maximum Energy Shield"
+    ],
+    "de": [
+     "# zu maximalem Energieschild"
+    ],
+    "fr": [
+     "# de Bouclier d'énergie maximal"
+    ]
+   },
+   "explain": {
+    "de": "Energieschild: eine zweite Lebensleiste, die sich von selbst wieder auflädt.",
+    "en": "Energy shield: a second life bar that recharges by itself.",
+    "fr": "Bouclier d'énergie : une seconde barre de vie qui se recharge seule."
+   }
+  },
+  {
+   "key": "esPct",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Energy Shield"
+    ],
+    "de": [
+     "#% erhöhter Energieschild"
+    ],
+    "fr": [
+     "#% d'Augmentation du Bouclier d'énergie"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Energieschild auf diesem Teil.",
+    "en": "More energy shield on this item.",
+    "fr": "Plus de bouclier d'énergie sur cet objet."
+   }
+  },
+  {
+   "key": "armour",
+   "w": 2,
+   "texts": {
+    "en": [
+     "# to Armour"
+    ],
+    "de": [
+     "# zu Rüstung"
+    ],
+    "fr": [
+     "# à l'Armure"
+    ]
+   },
+   "explain": {
+    "de": "Rüstung: weniger Schaden durch Treffer, vor allem physische.",
+    "en": "Armour: less damage from hits, mostly physical.",
+    "fr": "Armure : moins de dégâts des coups, surtout physiques."
+   }
+  },
+  {
+   "key": "armourPct",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Armour"
+    ],
+    "de": [
+     "#% erhöhte Rüstung"
+    ],
+    "fr": [
+     "#% d'Augmentation de l'Armure"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Rüstung auf diesem Teil.",
+    "en": "More armour on this item.",
+    "fr": "Plus d'armure sur cet objet."
+   }
+  },
+  {
+   "key": "evasion",
+   "w": 2,
+   "texts": {
+    "en": [
+     "# to Evasion Rating"
+    ],
+    "de": [
+     "# zu Ausweichwert"
+    ],
+    "fr": [
+     "# au Score d'Évasion"
+    ]
+   },
+   "explain": {
+    "de": "Ausweichwert: Chance, Angriffen ganz auszuweichen.",
+    "en": "Evasion: a chance to avoid attacks completely.",
+    "fr": "Évasion : chance d'éviter complètement les attaques."
+   }
+  },
+  {
+   "key": "evasionPct",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Evasion Rating"
+    ],
+    "de": [
+     "#% erhöhter Ausweichwert"
+    ],
+    "fr": [
+     "#% d'Augmentation du Score d'Évasion"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Ausweichwert auf diesem Teil.",
+    "en": "More evasion on this item.",
+    "fr": "Plus d'évasion sur cet objet."
+   }
+  },
+  {
+   "key": "fireRes",
+   "w": 3,
+   "texts": {
+    "en": [
+     "#% to Fire Resistance"
+    ],
+    "de": [
+     "#% zu Feuerwiderstand"
+    ],
+    "fr": [
+     "#% à la Résistance au feu"
+    ]
+   },
+   "explain": {
+    "de": "Schützt vor Feuerschaden. Ziel: 75 % (das Maximum).",
+    "en": "Protects against fire damage. Aim for 75 % (the maximum).",
+    "fr": "Protège des dégâts de feu. Objectif : 75 % (le maximum)."
+   }
+  },
+  {
+   "key": "coldRes",
+   "w": 3,
+   "texts": {
+    "en": [
+     "#% to Cold Resistance"
+    ],
+    "de": [
+     "#% zu Kältewiderstand"
+    ],
+    "fr": [
+     "#% à la Résistance au froid"
+    ]
+   },
+   "explain": {
+    "de": "Schützt vor Kälteschaden. Ziel: 75 % (das Maximum).",
+    "en": "Protects against cold damage. Aim for 75 % (the maximum).",
+    "fr": "Protège des dégâts de froid. Objectif : 75 % (le maximum)."
+   }
+  },
+  {
+   "key": "lightningRes",
+   "w": 3,
+   "texts": {
+    "en": [
+     "#% to Lightning Resistance"
+    ],
+    "de": [
+     "#% zu Blitzwiderstand"
+    ],
+    "fr": [
+     "#% à la Résistance à la foudre"
+    ]
+   },
+   "explain": {
+    "de": "Schützt vor Blitzschaden. Ziel: 75 % (das Maximum).",
+    "en": "Protects against lightning damage. Aim for 75 % (the maximum).",
+    "fr": "Protège des dégâts de foudre. Objectif : 75 % (le maximum)."
+   }
+  },
+  {
+   "key": "allRes",
+   "w": 3,
+   "texts": {
+    "en": [
+     "#% to all Elemental Resistances"
+    ],
+    "de": [
+     "#% zu allen Elementarwiderständen"
+    ],
+    "fr": [
+     "#% à toutes les Résistances Élémentaires"
+    ]
+   },
+   "explain": {
+    "de": "Schützt gegen Feuer, Kälte und Blitz zugleich – sehr wertvoll. Ziel je 75 %.",
+    "en": "Protects against fire, cold and lightning at once – very valuable. Aim for 75 % each.",
+    "fr": "Protège du feu, du froid et de la foudre à la fois – très précieux. Objectif : 75 % chacune."
+   }
+  },
+  {
+   "key": "chaosRes",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% to Chaos Resistance"
+    ],
+    "de": [
+     "#% zu Chaoswiderstand"
+    ],
+    "fr": [
+     "#% à la Résistance au chaos"
+    ]
+   },
+   "explain": {
+    "de": "Schützt vor Chaosschaden (z. B. Gift). Wird später wichtig; Maximum 75 %.",
+    "en": "Protects against chaos damage (e.g. poison). Matters later; maximum 75 %.",
+    "fr": "Protège des dégâts de chaos (ex. poison). Important plus tard ; maximum 75 %."
+   }
+  },
+  {
+   "key": "str",
+   "w": 1,
+   "texts": {
+    "en": [
+     "# to Strength"
+    ],
+    "de": [
+     "# zu Stärke"
+    ],
+    "fr": [
+     "# de Force"
+    ]
+   },
+   "explain": {
+    "de": "Stärke: brauchst du, um schwere Rüstung, Waffen und Gemmen zu tragen.",
+    "en": "Strength: needed to use heavy armour, weapons and gems.",
+    "fr": "Force : nécessaire pour porter armures lourdes, armes et gemmes."
+   }
+  },
+  {
+   "key": "dex",
+   "w": 1,
+   "texts": {
+    "en": [
+     "# to Dexterity"
+    ],
+    "de": [
+     "# zu Geschick"
+    ],
+    "fr": [
+     "# de Dextérité"
+    ]
+   },
+   "explain": {
+    "de": "Geschick: brauchst du für leichte Rüstung, Bögen und Gemmen.",
+    "en": "Dexterity: needed for light armour, bows and gems.",
+    "fr": "Dextérité : nécessaire pour armures légères, arcs et gemmes."
+   }
+  },
+  {
+   "key": "int",
+   "w": 1,
+   "texts": {
+    "en": [
+     "# to Intelligence"
+    ],
+    "de": [
+     "# zu Intelligenz"
+    ],
+    "fr": [
+     "# d'Intelligence"
+    ]
+   },
+   "explain": {
+    "de": "Intelligenz: brauchst du für Zauberer-Ausrüstung und Gemmen.",
+    "en": "Intelligence: needed for caster gear and gems.",
+    "fr": "Intelligence : nécessaire pour l'équipement de lanceur de sorts et les gemmes."
+   }
+  },
+  {
+   "key": "allAttr",
+   "w": 2,
+   "texts": {
+    "en": [
+     "# to all Attributes"
+    ],
+    "de": [
+     "# zu allen Attributen"
+    ],
+    "fr": [
+     "# à tous les Attributs",
+     "# à tous les Attributs"
+    ]
+   },
+   "explain": {
+    "de": "Alle Attribute: hilft bei allen Anforderungen.",
+    "en": "All attributes: helps with every requirement.",
+    "fr": "Tous les attributs : aide pour tous les prérequis."
+   }
+  },
+  {
+   "key": "moveSpeed",
+   "w": 3,
+   "texts": {
+    "en": [
+     "#% increased Movement Speed"
+    ],
+    "de": [
+     "#% erhöhte Bewegungsgeschwindigkeit"
+    ],
+    "fr": [
+     "#% d'Augmentation de la Vitesse de déplacement"
+    ]
+   },
+   "explain": {
+    "de": "Du läufst schneller – auf Stiefeln eine der wichtigsten Eigenschaften.",
+    "en": "You move faster – one of the most important stats on boots.",
+    "fr": "Tu cours plus vite – une des meilleures propriétés sur des bottes."
+   }
+  },
+  {
+   "key": "spirit",
+   "w": 3,
+   "texts": {
+    "en": [
+     "# to Spirit"
+    ],
+    "de": [
+     "# zu Wille"
+    ],
+    "fr": [
+     "# d'Esprit"
+    ]
+   },
+   "explain": {
+    "de": "Wille: brauchst du für dauerhafte Fertigkeiten wie Auren und Begleiter.",
+    "en": "Spirit: needed for permanent skills like auras and companions.",
+    "fr": "Esprit : nécessaire pour les compétences permanentes (auras, compagnons)."
+   }
+  },
+  {
+   "key": "attackSpeed",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Attack Speed"
+    ],
+    "de": [
+     "#% erhöhte Angriffsgeschwindigkeit"
+    ],
+    "fr": [
+     "#% d'Augmentation de la Vitesse d'Attaque"
+    ]
+   },
+   "explain": {
+    "de": "Du greifst schneller an.",
+    "en": "You attack faster.",
+    "fr": "Tu attaques plus vite."
+   }
+  },
+  {
+   "key": "castSpeed",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Cast Speed"
+    ],
+    "de": [
+     "#% erhöhte Zaubergeschwindigkeit"
+    ],
+    "fr": [
+     "#% d'Augmentation de la Vitesse d'incantation"
+    ]
+   },
+   "explain": {
+    "de": "Du zauberst schneller.",
+    "en": "You cast faster.",
+    "fr": "Tu lances tes sorts plus vite."
+   }
+  },
+  {
+   "key": "critChance",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Critical Hit Chance",
+     "#% increased Critical Hit Chance for Spells",
+     "#% to Critical Hit Chance"
+    ],
+    "de": [
+     "#% erhöhte kritische Trefferchance",
+     "#% erhöhte kritische Trefferchance von Zaubern",
+     "#% zu kritischer Trefferchance"
+    ],
+    "fr": [
+     "#% aux Chances de Touche critique",
+     "#% d'Augmentation des Chances de Touche critique",
+     "#% d'Augmentation des Chances de Touche critique pour les Sorts"
+    ]
+   },
+   "explain": {
+    "de": "Öfter kritische Treffer (die mehr Schaden machen).",
+    "en": "More critical hits (which deal more damage).",
+    "fr": "Plus de coups critiques (qui font plus de dégâts)."
+   }
+  },
+  {
+   "key": "critDamage",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Critical Damage Bonus"
+    ],
+    "de": [
+     "#% erhöhter Bonus für kritische Treffer"
+    ],
+    "fr": [
+     "#% d'Augmentation du Bonus de Dégâts Critiques"
+    ]
+   },
+   "explain": {
+    "de": "Kritische Treffer machen mehr Schaden.",
+    "en": "Critical hits deal more damage.",
+    "fr": "Les coups critiques font plus de dégâts."
+   }
+  },
+  {
+   "key": "addedDamage",
+   "w": 3,
+   "texts": {
+    "en": [
+     "Adds # to # Cold Damage",
+     "Adds # to # Fire Damage",
+     "Adds # to # Lightning Damage",
+     "Adds # to # Physical Damage"
+    ],
+    "de": [
+     "Fügt # bis # Blitzschaden hinzu",
+     "Fügt # bis # Feuerschaden hinzu",
+     "Fügt # bis # Kälteschaden hinzu",
+     "Fügt # bis # physischen Schaden hinzu"
+    ],
+    "fr": [
+     "Ajoute # à # Dégâts Physiques",
+     "Ajoute # à # Dégâts de Feu",
+     "Ajoute # à # Dégâts de Foudre",
+     "Ajoute # à # Dégâts de Froid"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Schaden bei jedem Treffer.",
+    "en": "More damage with every hit.",
+    "fr": "Plus de dégâts à chaque coup."
+   }
+  },
+  {
+   "key": "addedAttackDamage",
+   "w": 2,
+   "texts": {
+    "en": [
+     "Adds # to # Chaos Damage to Attacks",
+     "Adds # to # Cold damage to Attacks",
+     "Adds # to # Fire damage to Attacks",
+     "Adds # to # Lightning damage to Attacks",
+     "Adds # to # Physical Damage to Attacks"
+    ],
+    "de": [
+     "Fügt Angriffen # bis # Blitzschaden hinzu",
+     "Fügt Angriffen # bis # Chaosschaden hinzu",
+     "Fügt Angriffen # bis # Feuerschaden hinzu",
+     "Fügt Angriffen # bis # Kälteschaden hinzu",
+     "Fügt Angriffen # bis # physischen Schaden hinzu"
+    ],
+    "fr": [
+     "Ajoute # à # Dégâts Physiques aux Attaques",
+     "Ajoute # à # Dégâts de Chaos aux Attaques",
+     "Ajoute # à # Dégâts de Feu aux Attaques",
+     "Ajoute # à # Dégâts de Foudre aux Attaques",
+     "Ajoute # à # Dégâts de Froid aux Attaques"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Schaden für deine Angriffe.",
+    "en": "More damage for your attacks.",
+    "fr": "Plus de dégâts pour tes attaques."
+   }
+  },
+  {
+   "key": "physPct",
+   "w": 3,
+   "texts": {
+    "en": [
+     "#% increased Physical Damage"
+    ],
+    "de": [
+     "#% erhöhter physischer Schaden"
+    ],
+    "fr": [
+     "#% d'Augmentation des Dégâts Physiques"
+    ]
+   },
+   "explain": {
+    "de": "Deutlich mehr Schaden mit dieser Waffe.",
+    "en": "Much more damage with this weapon.",
+    "fr": "Bien plus de dégâts avec cette arme."
+   }
+  },
+  {
+   "key": "spellDamage",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Spell Damage"
+    ],
+    "de": [
+     "#% erhöhter Zauberschaden"
+    ],
+    "fr": [
+     "#% d'Augmentation des Dégâts des Sorts"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Schaden mit Zaubern.",
+    "en": "More spell damage.",
+    "fr": "Plus de dégâts des sorts."
+   }
+  },
+  {
+   "key": "elemDamage",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Cold Damage",
+     "#% increased Elemental Damage",
+     "#% increased Elemental Damage with Attacks",
+     "#% increased Fire Damage",
+     "#% increased Lightning Damage"
+    ],
+    "de": [
+     "#% erhöhter Blitzschaden",
+     "#% erhöhter Elementarschaden",
+     "#% erhöhter Elementarschaden mit Angriffsfertigkeiten",
+     "#% erhöhter Feuerschaden",
+     "#% erhöhter Kälteschaden"
+    ],
+    "fr": [
+     "#% d'Augmentation des Dégâts de Feu",
+     "#% d'Augmentation des Dégâts de Foudre",
+     "#% d'Augmentation des Dégâts de Froid",
+     "#% d'Augmentation des Dégâts Élémentaires avec les Attaques",
+     "#% d'Augmentation des Dégâts élémentaires"
+    ]
+   },
+   "explain": {
+    "de": "Mehr Elementarschaden (Feuer, Kälte, Blitz).",
+    "en": "More elemental damage (fire, cold, lightning).",
+    "fr": "Plus de dégâts élémentaires (feu, froid, foudre)."
+   }
+  },
+  {
+   "key": "rarity",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Rarity of Items found"
+    ],
+    "de": [
+     "#% erhöhte Seltenheit gefundener Gegenstände"
+    ],
+    "fr": [
+     "#% d'Augmentation de la Rareté des Objets cédés"
+    ]
+   },
+   "explain": {
+    "de": "Du findest öfter seltene Gegenstände.",
+    "en": "You find rarer items more often.",
+    "fr": "Tu trouves plus souvent des objets rares."
+   }
+  },
+  {
+   "key": "lifeRegen",
+   "w": 1,
+   "texts": {
+    "en": [
+     "# Life Regeneration per second"
+    ],
+    "de": [
+     "Regeneriert # Leben pro Sekunde"
+    ],
+    "fr": [
+     "# de Vie Régénérée par seconde"
+    ]
+   },
+   "explain": {
+    "de": "Leben füllt sich von selbst wieder auf.",
+    "en": "Life refills by itself.",
+    "fr": "La vie se régénère toute seule."
+   }
+  },
+  {
+   "key": "manaRegen",
+   "w": 1,
+   "texts": {
+    "en": [
+     "#% increased Mana Regeneration Rate"
+    ],
+    "de": [
+     "#% erhöhte Manaregenerations-Rate"
+    ],
+    "fr": [
+     "#% d'Augmentation de Taux de Régénération de Mana"
+    ]
+   },
+   "explain": {
+    "de": "Mana füllt sich schneller auf.",
+    "en": "Mana refills faster.",
+    "fr": "Le mana se régénère plus vite."
+   }
+  },
+  {
+   "key": "lifeLeech",
+   "w": 2,
+   "texts": {
+    "en": [
+     "Leech #% of Physical Attack Damage as Life"
+    ],
+    "de": [
+     "Raubt #% des physischen Angriffsschadens als Leben"
+    ],
+    "fr": [
+     "Draine #% des Dégâts Physiques d'Attaque sous forme de Vie"
+    ]
+   },
+   "explain": {
+    "de": "Ein Teil deines Angriffsschadens heilt dich.",
+    "en": "Part of your attack damage heals you.",
+    "fr": "Une partie de tes dégâts d'attaque te soigne."
+   }
+  },
+  {
+   "key": "manaLeech",
+   "w": 1,
+   "texts": {
+    "en": [
+     "Leech #% of Physical Attack Damage as Mana"
+    ],
+    "de": [
+     "#% des physischen Angriffsschadens werden als Mana geraubt"
+    ],
+    "fr": [
+     "Draine #% des Dégâts Physiques d'Attaque sous forme de Mana"
+    ]
+   },
+   "explain": {
+    "de": "Ein Teil deines Angriffsschadens füllt Mana auf.",
+    "en": "Part of your attack damage restores mana.",
+    "fr": "Une partie de tes dégâts d'attaque rend du mana."
+   }
+  },
+  {
+   "key": "onKill",
+   "w": 1,
+   "texts": {
+    "en": [
+     "Gain # Life per enemy killed",
+     "Gain # Mana per enemy killed"
+    ],
+    "de": [
+     "Erhaltet # Leben pro getötetem Gegner",
+     "Erhaltet # Mana pro getötetem Gegner"
+    ],
+    "fr": [
+     "Vous gagnez # de Mana par Ennemi Tué",
+     "Vous gagnez # de Vie par Ennemi Tué"
+    ]
+   },
+   "explain": {
+    "de": "Leben bzw. Mana für jeden besiegten Gegner.",
+    "en": "Life or mana for each enemy you kill.",
+    "fr": "Vie ou mana pour chaque ennemi tué."
+   }
+  },
+  {
+   "key": "accuracy",
+   "w": 1,
+   "texts": {
+    "en": [
+     "# to Accuracy Rating"
+    ],
+    "de": [
+     "# zu Treffgenauigkeit"
+    ],
+    "fr": [
+     "# au Score de Précision"
+    ]
+   },
+   "explain": {
+    "de": "Trefferwert: deine Angriffe treffen öfter.",
+    "en": "Accuracy: your attacks hit more often.",
+    "fr": "Précision : tes attaques touchent plus souvent."
+   }
+  },
+  {
+   "key": "stun",
+   "w": 1,
+   "texts": {
+    "en": [
+     "# to Stun Threshold"
+    ],
+    "de": [
+     "# zur Betäubungsschwelle"
+    ],
+    "fr": [
+     "# de Seuil d'Étourdissement"
+    ]
+   },
+   "explain": {
+    "de": "Du wirst seltener betäubt.",
+    "en": "You get stunned less often.",
+    "fr": "Tu es moins souvent étourdi."
+   }
+  },
+  {
+   "key": "block",
+   "w": 2,
+   "texts": {
+    "en": [
+     "#% increased Block chance"
+    ],
+    "de": [
+     "#% erhöhte Blockchance"
+    ],
+    "fr": [
+     "#% d'Augmentation des chances de Bloquer"
+    ]
+   },
+   "explain": {
+    "de": "Öfter Treffer mit dem Schild blocken.",
+    "en": "Block hits with your shield more often.",
+    "fr": "Bloque plus souvent avec ton bouclier."
+   }
+  },
+  {
+   "key": "projSpeed",
+   "w": 1,
+   "texts": {
+    "en": [
+     "#% increased Projectile Speed"
+    ],
+    "de": [
+     "#% erhöhte Projektilgeschwindigkeit"
+    ],
+    "fr": [
+     "#% d'Augmentation de la Vitesse des Projectiles"
+    ]
+   },
+   "explain": {
+    "de": "Geschosse fliegen schneller.",
+    "en": "Projectiles fly faster.",
+    "fr": "Les projectiles volent plus vite."
+   }
+  },
+  {
+   "key": "thorns",
+   "w": 1,
+   "texts": {
+    "en": [
+     "# to # Physical Thorns damage"
+    ],
+    "de": [
+     "# bis # physischer Dornenschaden"
+    ],
+    "fr": [
+     "Les Épines ont # à # Dégâts Physiques"
+    ]
+   },
+   "explain": {
+    "de": "Dornen: Wer dich trifft, nimmt Schaden.",
+    "en": "Thorns: whoever hits you takes damage.",
+    "fr": "Épines : qui te frappe subit des dégâts."
+   }
+  },
+  {
+   "key": "light",
+   "w": 0,
+   "texts": {
+    "en": [
+     "#% increased Light Radius"
+    ],
+    "de": [
+     "#% vergrößerter Lichtradius"
+    ],
+    "fr": [
+     "#% d'Augmentation du Rayonnement lumineux"
+    ]
+   },
+   "explain": {
+    "de": "Größerer Lichtkreis – fast wertlos.",
+    "en": "Bigger light radius – nearly worthless.",
+    "fr": "Plus grand rayon de lumière – presque inutile."
+   }
+  }
+ ]
+}

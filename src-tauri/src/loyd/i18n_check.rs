@@ -16,7 +16,8 @@ const DE: &str = include_str!("../../../src/data/i18n/loyd/de.json");
 const EN: &str = include_str!("../../../src/data/i18n/loyd/en.json");
 const FR: &str = include_str!("../../../src/data/i18n/loyd/fr.json");
 
-const SOURCES: [(&str, &str); 5] = [
+const SOURCES: [(&str, &str); 6] = [
+    ("loydNpcap.js", include_str!("../../../public/src/js/loydNpcap.js")),
     ("loydGames.js", include_str!("../../../public/src/js/loydGames.js")),
     ("loydPoe2Keys.js", include_str!("../../../public/src/js/loydPoe2Keys.js")),
     ("loydMeter.js", include_str!("../../../public/src/js/loydMeter.js")),
@@ -25,7 +26,8 @@ const SOURCES: [(&str, &str); 5] = [
 ];
 
 /// `loyd.…` strings that are settings or stored values, not texts.
-const SETTINGS_KEYS: [&str; 11] = [
+const SETTINGS_KEYS: [&str; 12] = [
+    "loyd.poe2.itemCheck",
     "loyd.attempts",
     "loyd.poe2.callouts",
     "loyd.poe2.openAreas",
@@ -133,7 +135,7 @@ fn every_text_in_three_languages() {
 
 #[test]
 fn the_pages_say_everything_in_three_languages() {
-    for (name, page) in [("PoE2 card", include_str!("poe2/page.html")), ("start page", include_str!("start.html"))] {
+    for (name, page) in [("PoE2 card", include_str!("poe2/page.html")), ("start page", include_str!("start.html")), ("item check", include_str!("poe2/item.html"))] {
         let de = page_keys(page, "de");
         assert!(de.len() > 3, "{name}: German texts found");
         for lang in ["en", "fr"] {

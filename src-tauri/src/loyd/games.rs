@@ -451,7 +451,7 @@ fn poe2_running() -> bool {
 }
 
 #[cfg(windows)]
-fn poe2_in_front() -> bool {
+pub fn poe2_in_front() -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow};
     use windows::core::w;
     let front = unsafe { GetForegroundWindow() };

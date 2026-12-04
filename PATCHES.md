@@ -38,6 +38,8 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/src/loyd/poe2/bosses.rs`, `src/data/poe2/bosses.json`, `bosses-fields.json` | Boss-Kasten: Schaden, was hilft, 3 Ausweich-Tipps, „Ganzer Guide“ (nur loyd.gg-Seiten), aus loyd.gg-`bosses.json` (Kopie, eingebaut, Feldnamen anpassbar). 3 Tests |
 | `src-tauri/src/loyd/poe2/callouts.rs`, `callout.html`, `src/data/poe2/callouts.json` | „Jetzt ausweichen“: Boss-Sätze aus der Client.txt → kurze große Einblendung (eigenes durchklickbares Fenster); Liste als Datei (aktiv/Kandidaten), später von loyd.gg. Nur Vergleich, nichts gespeichert. 4 Tests + Replay |
 | `src-tauri/src/loyd/backup.rs` | Automatische Sicherung der eigenen Daten nach `Dokumente\loyd.gg\Sicherung` (Start, täglich, vor Updates; 5 Stände; ohne Geheimnisse, ohne Kampfverlauf); beim Start zurückholen, wenn alles fehlt oder eine Datei kaputt ist, mit kurzer Meldung. 6 Tests |
+| `src-tauri/src/loyd/poe2/items.rs`, `item.html`, `src/data/poe2/item-stats.json` | Item-Check (PoE2): Strg+C im Spiel → Zwischenablage lesen (nur wenn PoE2 vorn ist und der Text ein Item ist), Eigenschaften erklärt (offizielle Texte der GGG-Handelsseite DE/EN/FR + eigene Erklärungen), einfache Einschätzung; eigenes Fenster neben der Karte, Esc/×/Klick ins Spiel schließt. 5 Tests |
+| `src-tauri/src/loyd/npcap.rs`, `public/src/js/loydNpcap.js` | Npcap fehlt: Hinweis im AION-Meter (Download-Knopf npcap.com, 3 Schritte), alle 3 s neu prüfen, Aufzeichnung startet ohne Neustart |
 | `src-tauri/nsis/{German,English,French}.nsh` | Kopien der Tauri-NSIS-Texte; nur `deleteAppData` klarer beschriftet |
 | `src/loyd/release.mjs` | Veröffentlichen auf GitHub (`Loyd001/loyd-overlay`): Probelauf ohne `--wirklich`; prüft vorher, dass keine Mitschnitte, Schlüssel, Logs im Repository oder in der Geschichte sind |
 | `src-tauri/src/loyd/games.rs`, `src-tauri/src/loyd/start.html` | Spielerkennung alle 0,5 s: AION 2 läuft → Meter, PoE2 läuft → Karte, beide → das im Vordergrund; kein Spiel → Startseite mit Kacheln (Klick öffnet die Ansicht von Hand); Spiel in den Einstellungen ausblendbar (`loyd.games.<id>.hidden`). Neues Spiel = Eintrag in `GAMES`. Fenster mit denselben WebView2-Schaltern wie der Meter (`share_process`), sonst baut WebView2 sie nicht; hält den Meter verdeckt, solange AION 2 nicht dran ist. 7 Tests |
@@ -80,6 +82,11 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `public/src/js/i18n.js` | 2026-12-04 | Sprachen de/en/fr; Startsprache = Windows-Sprache; loyd-Texte (`i18n/loyd/<lang>.json`) über die A2Tools-Texte legen | F12; eigene Texte ohne A2Tools-Dateien zu ändern |
 | `public/src/js/battleTime.js` | 2026-12-04 | Nach 3 s ohne Treffer zeigt die Uhr die echte Kampfzeit statt der weitergetickten | TEST-2: 1:04 statt 1:01. **PR-Kandidat** (vor dem Release, F-Entscheidung 2026-12-04) |
 | `public/src/js/skillIcons.js` | 2026-12-04 | Skill-Symbole nur vom Spiele-CDN, nicht mehr zuerst von a2tools.app | nichts an a2tools.app senden |
+
+| `src-tauri/src/npcap_setup.rs` | 2026-12-04 | Ohne `online`: statt Meldung beim Start `loyd::npcap::wait_for` (wartet auf Npcap, startet dann ohne Neustart) | Npcap-Hinweis im Meter statt englischer Abfrage |
+| `src-tauri/src/app.rs` (Npcap) | 2026-12-04 | `npcap_available` über `loyd::npcap::available()` | eigener Einhängepunkt |
+| `public/src/js/tauriBridge.js` (Npcap) | 2026-12-04 | `npcap-missing`/`npcap-installed` an `window.loydNpcap` | Hinweis im Meter statt `confirm` |
+| `index.html` (Skript) | 2026-12-04 | `loydNpcap.js` eingebunden | Npcap-Hinweis |
 
 ## Bewusst nicht geändert
 

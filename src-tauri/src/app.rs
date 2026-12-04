@@ -4738,7 +4738,8 @@ pub fn run() {
             }
 
             // Check if Npcap is available before starting capture
-            let npcap_available = platform::pcap::library_available();
+            // loyd-overlay: through loyd::npcap (a test switch for PCs with Npcap).
+            let npcap_available = crate::loyd::npcap::available();
             if !npcap_available {
                 tracing::error!("Npcap is not installed — packet capture disabled");
             }
