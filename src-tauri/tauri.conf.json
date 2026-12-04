@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "A2Tools DPS Meter",
+  "productName": "loyd.gg Overlay",
+  "mainBinaryName": "loyd-overlay",
   "version": "2.1.11",
-  "identifier": "com.a2tools.dps-meter",
+  "identifier": "gg.loyd.overlay",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +14,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "A2Tools DPS Meter", "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --process-per-site",
+        "title": "loyd.gg Overlay", "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --process-per-site",
         "width": 400,
         "height": 300,
         "decorations": false,
@@ -53,6 +54,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "loyd.gg",
     "targets": ["msi"],
     "resources": [
       "../src/data"

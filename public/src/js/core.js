@@ -31,7 +31,8 @@ const SETTING_CHOICES = {
   // "meter" keeps the meter theme's accent.
   settingsTheme: { allowed: ["meter", "midnight", "graphite", "violet", "forest", "crimson", "ocean", "sapphire", "indigo", "rose", "sunset", "amber", "copper", "lime", "ice", "slate", "onyx"], fallback: "meter" },
   // The meter's font (styles.css, data-font): "meter" is its own (#98).
-  font: { allowed: ["meter", "system", "inter", "exo2", "oxanium", "jetbrains", "atkinson", "lexend", "andika"], fallback: "meter" },
+  // loyd-overlay: Inter by default, as on loyd.gg.
+  font: { allowed: ["meter", "system", "inter", "exo2", "oxanium", "jetbrains", "atkinson", "lexend", "andika"], fallback: "inter" },
   barTexture: { allowed: ["none", "flames", "crystal", "glacier", "feathers", "wing", "storm", "nebula", "galaxy", "aura"], fallback: "none" },
 };
 // Themes whose bars differ from one another show those colours in the theme
@@ -213,8 +214,10 @@ class DpsApp {
     this.extraMetrics = [];
     this.showBossStagger = false;
     this.betaUi = true;
-    this.theme = "aion2";
+    // loyd-overlay: the loyd.gg theme (public/loyd/theme.css) first and default.
+    this.theme = "loyd";
     this.availableThemes = [
+      "loyd",
       "aion2",
       "aion2-classes",
       "aion2-classes-vivid",
@@ -4472,7 +4475,7 @@ class DpsApp {
       { value: "ru", label: "Русский" },
       { value: "zh-Hant", label: "繁體中文" },
       { value: "zh-Hans", label: "简体中文" },
-    ];
+    ].filter((o) => ["de", "en", "fr"].includes(o.value)); // loyd-overlay: DE/EN/FR (i18n.js)
 
     const themeOptions = [
       { value: "aion2", label: this.i18n?.t("settings.theme.options.aion2", "AION2") },
@@ -4499,6 +4502,8 @@ class DpsApp {
     ];
 
     themeOptions.sort((a, b) => a.label.localeCompare(b.label));
+    // loyd-overlay: the loyd.gg theme at the top of the list.
+    themeOptions.unshift({ value: "loyd", label: "loyd.gg" });
     // The vivid class colours straight after the regular ones, whatever the sort.
     const vividAt = themeOptions.findIndex((o) => o.value === "aion2-classes-vivid");
     if (vividAt >= 0) {

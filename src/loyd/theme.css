@@ -1,0 +1,78 @@
+/*
+ * loyd.gg Overlay — theme "loyd" (loyd.gg colours on the A2Tools meter).
+ *
+ * Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu
+ * (https://github.com/taengu/A2Tools-DPS-Meter).
+ * Copyright (C) 2026 loyd.gg
+ *
+ * This program is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation, either version 3 of the License, or (at your option) any later
+ * version. See LICENSE.
+ *
+ * Loaded after src/styles.css (index.html; here in src/ because public/ is
+ * git-ignored as generated). Only sets the theme's variables, so
+ * upstream changes to the meter's layout need no change here.
+ *
+ * loyd.gg palette (loyd.gg/css, 2026-12-04):
+ *   bg #080b1d  deep #05060f  card2 #1a1f4a  ink #eef1ff  mute #8d96c4
+ *   accent #5ee7ff  cyan #a8f4ff  crimson #ff3d6e  violet #6f5ae0  award #f0c869
+ */
+
+:root[data-theme="loyd"] {
+  /* Bars: other players violet, you in the loyd.gg accent. */
+  --row-fill: #6f5ae0;
+  --isUser-fill: #5ee7ff;
+  --dmg-fill-bg: rgba(94, 231, 255, 0.8);
+  --meter-fill-opacity: 0.82;
+
+  --warning-fill: #f0c869;
+  --error-fill: #ff3d6e;
+
+  /* Text */
+  --text-color: #eef1ff;
+  --dps: #eef1ff;
+  --dps-text: #eef1ff;
+  --title: rgba(238, 241, 255, 0.98);
+
+  /* Glass panels as on loyd.gg */
+  --panel-bg: rgba(8, 11, 29, 0.9);
+  --panel-field-bg: rgba(16, 20, 52, 0.62);
+  --panel-border: rgba(150, 170, 255, 0.28);
+
+  /* Fight state dots */
+  --indicator-combat: #5ee7ff;
+  --indicator-end: #6f5ae0;
+  --indicator-wait: #f0c869;
+  --indicator-idle: #8d96c4;
+
+  /* Metric colours, kept apart from one another */
+  --metric-dps: #5ee7ff;
+  --metric-totalDamage: #a8f4ff;
+  --metric-damageReceived: #ff3d6e;
+  --metric-hps: #7ee2a8;
+  --metric-totalHeal: #c3f27a;
+  --metric-stagger: #f0c869;
+
+  --text-shadow:
+          0 0 1px rgba(0, 0, 0, 0.95),
+          0 1px 2px rgba(0, 0, 0, 0.9),
+          0 2px 6px rgba(5, 6, 15, 0.8);
+
+  --dps-shadow:
+          0 0 1px rgba(0, 0, 0, 0.95),
+          0 1px 2px rgba(0, 0, 0, 0.85),
+          0 0 10px rgba(94, 231, 255, 0.28);
+
+  --player-name-shadow:
+          -1px  0   0 rgba(5, 6, 15, 0.95),
+          1px  0   0 rgba(5, 6, 15, 0.95),
+          0   -1px 0 rgba(5, 6, 15, 0.95),
+          0    1px 0 rgba(5, 6, 15, 0.95),
+          -1px -1px 0 rgba(5, 6, 15, 0.8),
+          1px -1px 0 rgba(5, 6, 15, 0.8),
+          -1px 1px 0 rgba(5, 6, 15, 0.8),
+          1px  1px 0 rgba(5, 6, 15, 0.8),
+          0    0  2px rgba(0, 0, 0, 0.75),
+          0    0  10px rgba(111, 90, 224, 0.35);
+}

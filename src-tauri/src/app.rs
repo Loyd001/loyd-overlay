@@ -2849,7 +2849,7 @@ fn open_details_on_monitor_inner(
         tauri::WebviewUrl::App("index.html".into()),
     ), platform::ProcessGroup::Meter)
     .initialization_script("window.__A2_VIEW__ = 'details';")
-    .title("A2Tools DPS Meter — Details")
+    .title("loyd.gg Overlay —Details")
     .decorations(false)
     .transparent(false)
     // Intentional: the point of this window is to stay readable on a second
@@ -3297,7 +3297,7 @@ fn build_settings_window(app: &tauri::AppHandle) -> Result<(), String> {
     // Injected before any page script. WebviewUrl::App is a path, so a ?query
     // gets percent-encoded — this is the one channel that is reliable.
     .initialization_script(SETTINGS_WINDOW_SCRIPT)
-    .title("A2Tools DPS Meter — Settings")
+    .title("loyd.gg Overlay —Settings")
     .decorations(false)
     .transparent(false)
     // Matches Details: the overlay itself is always-on-top, so a settings window
@@ -3558,7 +3558,7 @@ fn open_fight_window(app: &tauri::AppHandle, label: &str) -> Result<(), String> 
         tauri::WebviewUrl::App("index.html".into()),
     ), platform::ProcessGroup::Meter)
     .initialization_script("window.__A2_VIEW__ = 'details';")
-    .title("A2Tools DPS Meter — Fight")
+    .title("loyd.gg Overlay —Fight")
     .decorations(false)
     .transparent(false)
     .always_on_top(true)
@@ -3585,7 +3585,7 @@ fn open_history_window_inner(app: &tauri::AppHandle) -> Result<(), String> {
         tauri::WebviewUrl::App("index.html".into()),
     ), platform::ProcessGroup::Meter)
     .initialization_script("window.__A2_VIEW__ = 'history';")
-    .title("A2Tools DPS Meter — Battle History")
+    .title("loyd.gg Overlay —Battle History")
     .decorations(false)
     .transparent(false)
     .always_on_top(true)
@@ -3626,7 +3626,7 @@ fn open_details_windowed(app: &tauri::AppHandle) -> Result<(), String> {
         tauri::WebviewUrl::App("index.html".into()),
     ), platform::ProcessGroup::Meter)
     .initialization_script("window.__A2_VIEW__ = 'details';")
-    .title("A2Tools DPS Meter — Details")
+    .title("loyd.gg Overlay —Details")
     .decorations(false)
     .transparent(false)
     .always_on_top(true)
@@ -4104,7 +4104,8 @@ fn decode_replay_hex(hex: &str) -> Option<Vec<u8>> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 /// The identifier the settings live under (tauri.conf.json), for reading
 /// `dpsMeter.runAsAdmin` before Tauri starts.
-const IDENTIFIER: &str = "com.a2tools.dps-meter";
+// loyd-overlay: must match "identifier" in tauri.conf.json.
+const IDENTIFIER: &str = "gg.loyd.overlay";
 /// The argument a meter restarting itself as administrator passes: its own
 /// process id, to wait for (it holds the one-meter lock until it has closed).
 const AFTER_ARG: &str = "--after";

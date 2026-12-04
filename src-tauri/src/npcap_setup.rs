@@ -47,7 +47,7 @@ fn texts(data_dir: Option<&Path>, lang: &str) -> Texts {
             .unwrap_or_else(|| fallback.to_string())
     };
     Texts {
-        title: "A2Tools DPS Meter".into(),
+        title: "loyd.gg Overlay".into(), // loyd-overlay: product name
         ask: text(
             "ask",
             "A2Tools DPS Meter needs Npcap to read the game's network traffic, and Npcap is missing or not working.\n\n\

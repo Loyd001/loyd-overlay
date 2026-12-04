@@ -1,3 +1,13 @@
+# loyd.gg Overlay
+
+> **Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu**
+> und Mitwirkenden, Lizenz GPL-3.0-or-later. Der DPS-Meter, der Paketmitschnitt und der
+> Parser stammen aus A2Tools. loyd.gg Overlay ergänzt ein loyd.gg-Design und Funktionen
+> von [loyd.gg](https://loyd.gg). Alle Änderungen an A2Tools-Dateien: [PATCHES.md](PATCHES.md).
+> Nicht von NCSOFT und nicht von A2Tools herausgegeben oder unterstützt.
+>
+> Die Original-Beschreibung von A2Tools folgt unverändert.
+
 # A2Tools DPS Meter
 
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)

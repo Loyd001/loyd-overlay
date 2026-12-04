@@ -1,9 +1,10 @@
 const createI18n = ({
   defaultLanguage = "en",
   storageKey = "dpsMeter.language",
-  supportedLanguages = [
-    "en", "de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hant", "zh-Hans",
-  ],
+  // loyd-overlay: German, English and French, as loyd.gg. Another language is
+  // its files in src/data/i18n/*/<lang>.json plus its code here and in
+  // core.js languageOptions.
+  supportedLanguages = ["de", "en", "fr"],
 } = {}) => {
   let currentLanguage = defaultLanguage;
   let loadedLanguage = null;
@@ -338,7 +339,12 @@ const createI18n = ({
     // The backend preference wins over stale localStorage on a newly opened window.
     if (window.A2_VIEW === "settings") await window.a2SettingsReady;
     const stored = safeGetStorage(storageKey);
-    await setLanguage(stored || defaultLanguage, { persist: false });
+    // loyd-overlay: with nothing chosen yet, start in Windows' language when
+    // it is one we have.
+    const system = String(navigator.language || "").slice(0, 2).toLowerCase();
+    const initial = supportedLanguages.includes(stored) ? stored
+      : supportedLanguages.includes(system) ? system : defaultLanguage;
+    await setLanguage(initial, { persist: false });
   };
 
   const onChange = (listener) => {

@@ -28,7 +28,7 @@ pub fn spawn(app: &tauri::AppHandle) {
     let built = menu(app).and_then(|menu| {
         TrayIconBuilder::with_id(ID)
             .icon(icon)
-            .tooltip("A2Tools DPS Meter")
+            .tooltip("loyd.gg Overlay") // loyd-overlay: product name
             .menu(&menu)
             .show_menu_on_left_click(false)
             .on_menu_event(|app, event| match event.id().as_ref() {
