@@ -120,7 +120,12 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     v
                 }),
                 Some("recap") => Some(serde_json::json!({ "lang": lang, "recap": state.lock().last_recap() })),
+                Some("searches") => Some(state.lock().searches_json()),
                 // The loot filter: installed where, or why not; the steps in the game.
+                Some("fullscreen") => {
+                    let (title, text) = super::fullscreen_text(&lang);
+                    Some(serde_json::json!({ "lang": lang, "title": title, "text": text }))
+                }
                 Some("filter") => {
                     let s = state.lock();
                     let tier = super::filter::Tier::from(super::setting(s.dir_path(), super::filter::TIER_KEY).as_deref()).key();
@@ -267,7 +272,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -364,6 +369,12 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                         }
                     }
                 },
+                // "Ordner auswählen": Windows' folder picker; the Client.txt in it
+                // is kept (poe2-settings.json) and read at once.
+                "/poe2/pickLog" => {
+                    let dir = s.dir_path().to_path_buf();
+                    std::thread::spawn(move || super::pick_log(&dir));
+                }
                 // "Bitte aktualisieren" (loyd.gg's minVersion): look for the update now.
                 "/poe2/updatecheck" => super::set_setting(crate::loyd::update::CHECK_NOW_KEY, &crate::clock::now_ms().to_string()),
                 // "🐞 Fehler melden": loyd.gg's form with where you are (no name).
@@ -371,8 +382,25 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     let url = s.report_url(env!("CARGO_PKG_VERSION"));
                     std::thread::spawn(move || super::open_report(&url));
                 }
+                // The endgame plan: a step ticked, the plan hidden, or its page
+                // on loyd.gg (only the plan's own link, loyd.gg only).
+                // "Beispiel zeigen" (Was kann die App?).
+                "/poe2/example" => s.example(&param("what").unwrap_or_default(), crate::clock::now_ms()),
+                // Such-Texte: our window with the copy buttons.
+                "/poe2/searches" => {
+                    if let Some(open) = crate::loyd::guide::PANEL.get() {
+                        open(Some("/panel?mode=searches"));
+                    }
+                    crate::loyd::guide::with(|g| g.used("searches"));
+                }
+                "/poe2/endgame" => s.endgame_do(&param("do").unwrap_or_default(), &param("id").unwrap_or_default()),
+                "/poe2/endgame/open" => {
+                    if let Some(u) = s.x.endgame.url.clone() {
+                        super::open_in_browser(&u);
+                    }
+                }
                 // "📌 Das trage ich" (the item shown is the one worn).
-                "/poe2/item/wear" => s.wear_item(),
+                "/poe2/item/wear" => s.wear_item(param("n").and_then(|n| n.parse().ok()).unwrap_or(1)),
                 // The price's trade page (GGG's official trade site only).
                 "/poe2/item/trade" => {
                     if let Some(url) = s.x.item_price.as_ref().and_then(|p| p["url"].as_str()).filter(|u| super::price::trade_url_ok(u)) {

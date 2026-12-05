@@ -39,6 +39,14 @@ pub struct Fields {
     pub act_boss: String,
     pub dmg_names: String,
     pub resist_names: String,
+    /// Endgame bosses (2.1.31): the game's area ids where the boss is
+    /// ("gebiete"; LOYDGG-WUENSCHE.md). The campaign's go by route step.
+    #[serde(default = "d_areas")]
+    pub areas: String,
+}
+
+fn d_areas() -> String {
+    "gebiete".into()
 }
 
 impl Fields {
@@ -61,6 +69,8 @@ pub struct Boss {
     pub attacks: Vec<(Text, Text)>,
     pub optional: bool,
     pub act_boss: bool,
+    /// The game's area ids where it is fought (endgame).
+    pub areas: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -97,6 +107,7 @@ impl Bosses {
                         .collect(),
                     optional: b.get(&f.optional).and_then(Value::as_bool).unwrap_or(false),
                     act_boss: b.get(&f.act_boss).and_then(Value::as_bool).unwrap_or(false),
+                    areas: b.get(&f.areas).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect(),
                 })
             })
             .collect();
@@ -115,6 +126,13 @@ impl Bosses {
 
     pub fn get(&self, id: &str) -> Option<&Boss> {
         self.bosses.iter().find(|b| b.id == id)
+    }
+
+    /// The boss box for an area the route does not have (endgame): the
+    /// bosses whose `gebiete` name it (case as the game writes it, or not).
+    pub fn for_area(&self, area_id: &str, lang: &str) -> Vec<Value> {
+        let ids: Vec<&str> = self.bosses.iter().filter(|b| b.areas.iter().any(|a| a.eq_ignore_ascii_case(area_id))).map(|b| b.id.as_str()).collect();
+        self.card_json(&ids, lang)
     }
 
     /// The boss box for the card, in `lang`: the bosses of these step ids.
@@ -170,6 +188,19 @@ mod tests {
 
     fn fields() -> Fields {
         serde_json::from_str(BUILT_IN_FIELDS).unwrap()
+    }
+
+    /// 2.1.31: an endgame boss by the game's area ids (`gebiete`).
+    #[test]
+    fn endgame_bosses_by_area() {
+        let json = r#"{ "bosses": [ { "id": "arbiter", "name": { "de": "Schiedsrichter", "en": "Arbiter" }, "dmg": [], "attacks": [ { "what": {}, "avoid": { "de": "Raus aus dem Kreis." } } ], "gebiete": ["MapUberBoss_Arbiter"] } ] }"#;
+        let b = Bosses::parse(json, &fields(), SITES[0]).unwrap();
+        let found = b.for_area("mapuberboss_arbiter", "de");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0]["name"], "Schiedsrichter");
+        assert!(b.for_area("MapBluff", "de").is_empty());
+        // The built-in file (no endgame bosses yet) still reads.
+        assert!(Bosses::parse(BUILT_IN, &fields(), SITES[1]).is_some());
     }
 
     #[test]

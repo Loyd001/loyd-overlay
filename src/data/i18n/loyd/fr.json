@@ -60,6 +60,7 @@
       "openAreas": "Ouvrir les zones collectées",
       "callouts": "Path of Exile 2 : alertes d’esquive (quand un boss annonce une attaque)",
       "itemCheck": "Path of Exile 2 : vérification d’objet (bouton latéral de la souris ou Ctrl+C sur un objet : ce qu’il fait et s’il vaut le coup)",
+      "craft": "Path of Exile 2 : conseils de craft dans la vérification d’objet (quel orbe fait quoi à l’objet)",
       "tips": "Path of Exile 2 : astuces en bas de la carte (seulement en ville)",
       "introAgain": "Revoir l’introduction",
       "build": "Path of Exile 2 : compagnon de build (prochain point passif et gemmes à chaque niveau)",
@@ -90,7 +91,9 @@
       "filterTier": "Filtre de butin : sévérité",
       "filterGentle": "Doux – ne rien masquer",
       "filterNormal": "Normal – le bric-à-brac inutile part",
-      "filterStrict": "Strict – seulement le précieux et ce qui va"
+      "filterStrict": "Strict – seulement le précieux et ce qui va",
+      "logFile": "Journal PoE2 : {p}",
+      "logNone": "Journal PoE2 : pas encore trouvé (lance PoE2 une fois)"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"

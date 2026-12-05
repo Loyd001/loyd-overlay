@@ -43,6 +43,7 @@
     ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Path of Exile 2: best times per act (note at the end of an act, comparison on the card)"],
     ["loyd.poe2.callouts", true, "loyd.games.callouts", "Path of Exile 2: dodge notes (when a boss announces an attack)"],
     ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)"],
+    ["loyd.poe2.craft", true, "loyd.games.craft", "Path of Exile 2: crafting tips in the item check (which orb does what to the item)"],
     ["loyd.poe2.build", true, "loyd.games.build", "Path of Exile 2: build companion (next passive point and gems at every level up)"],
     ["loyd.poe2.price", true, "loyd.games.price", "Path of Exile 2: price check (with the item check, a price from GGG's official trade site)"],
     ["loyd.poe2.missWarn", true, "loyd.games.missWarn", "Path of Exile 2: “Miss nothing” at the end of an act (★ rewards left behind)"],
@@ -334,7 +335,14 @@
     btn.className = "settingsAction";
     btn.dataset.i18n = "loyd.games.dataCheck";
     btn.textContent = t("loyd.games.dataCheck", "Check data now");
+    // Which Client.txt the app reads (2.1.31).
+    const logLine = document.createElement("p");
+    logLine.className = "settingsHint";
+    logLine.style.wordBreak = "break-all";
+    about.append(logLine);
     const show = () => {
+      const lf = window.javaBridge?.getSetting?.("loyd.poe2.logFile") || "";
+      logLine.textContent = lf ? t("loyd.games.logFile", "PoE2 log: {p}").replace("{p}", lf) : t("loyd.games.logNone", "PoE2 log: not found yet (start PoE2 once)");
       const v = window.javaBridge?.getSetting?.("loyd.poe2.dataStand") || "";
       line.textContent = v ? t("loyd.games.dataStand", "Data: {s}").replace("{s}", v) : t("loyd.games.dataNone", "Data: built in (not checked yet)");
     };

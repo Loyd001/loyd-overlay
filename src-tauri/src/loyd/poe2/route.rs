@@ -82,6 +82,10 @@ pub struct Fields {
     /// How "x of y" counts (`Counting`).
     #[serde(default)]
     pub counting: Counting,
+    /// A short way tip for the area ("Folge dem Fluss nach Norden"), per
+    /// language (2.1.31; LOYDGG-WUENSCHE.md). Missing: no line.
+    #[serde(default = "d_way")]
+    pub way: String,
 }
 
 /// What "x of y" on the card counts; the loyd.gg page counts the same way.
@@ -102,6 +106,7 @@ impl Default for Counting {
 }
 
 fn d_town() -> String { "town".into() }
+fn d_way() -> String { "weg".into() }
 fn d_earlier() -> String { "frueher".into() }
 fn d_act_boss() -> String { "aktBoss".into() }
 fn d_client_names() -> String { "clientNames".into() }
@@ -209,6 +214,8 @@ pub struct Area {
     /// `next` naming an area (its id) or an act (its number).
     pub next_area: Option<String>,
     pub next_act: Option<u32>,
+    /// The way tip (`weg`), if loyd.gg has one.
+    pub way: Text,
 }
 
 /// The route, areas in campaign order.
@@ -314,6 +321,7 @@ impl Route {
                     steps,
                     next: if next_obj.is_some() { Text::default() } else { Text::from(next) },
                     boss_tips: pick(a, &f.boss_tips).and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
+                    way: Text::from(pick(a, &f.way)),
                 });
             }
         }
@@ -528,6 +536,15 @@ mod tests {
 
     fn fields() -> Fields {
         serde_json::from_str(BUILT_IN_FIELDS).unwrap()
+    }
+
+    /// 2.1.31: a way tip per area (`weg`), when loyd.gg writes one.
+    #[test]
+    fn way_tips_read_when_there() {
+        let text = SAMPLE.replace(r#""level": 1,"#, r#""level": 1, "weg": { "de": "Dem Fluss nach Norden folgen", "en": "Follow the river north" },"#);
+        let r = Route::from_json(&text, &fields()).unwrap();
+        assert_eq!(r.area("G1_1").unwrap().way.get("en"), Some("Follow the river north"));
+        assert_eq!(r.area("G1_2").unwrap().way.get("de"), None, "no tip: no line");
     }
 
     #[test]

@@ -38,6 +38,11 @@ pub mod tail;
 pub mod trade;
 pub mod filter;
 pub mod data;
+pub mod waystone;
+pub mod maps;
+pub mod endgame;
+pub mod craft;
+pub mod searches;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -157,11 +162,38 @@ pub struct Extra {
     pub filter_result: Option<serde_json::Value>,
     /// 2.1.30: log lines not read but looking like they should be, by kind.
     pub unknown_lines: std::collections::BTreeMap<&'static str, u32>,
+    /// 2.1.31: the log not found ("missing") or not written while PoE2 runs
+    /// ("stale"); a folder was picked (look again now).
+    pub log_help: Option<&'static str>,
+    pub log_repick: bool,
+    /// PoE2 in exclusive full screen (the card cannot show over it).
+    pub fullscreen: bool,
+    /// The last waystone checked (when, its check): the map tracker notes
+    /// its modifiers when a map starts soon after.
+    pub waystone_last: Option<(i64, serde_json::Value)>,
+    /// Karten-Tracker and the endgame plan (2.1.31).
+    pub maps: maps::Tracker,
+    pub endgame: endgame::Plan,
+    pub endgame_done: std::collections::BTreeMap<String, endgame::Mine>,
+    /// "Beispiel zeigen" (Was kann die App?): the card shows made-up maps
+    /// and the plan until then (nothing is kept).
+    pub example_until: i64,
 }
+
+/// "Beispiel zeigen": a made-up item for the item window, taken by its
+/// watcher (no price asked, stays open without the game).
+pub static EXAMPLE_ITEM: Mutex<Option<String>> = Mutex::new(None);
 
 impl Extra {
     fn load(dir: &Path) -> Self {
-        Extra { told: read_json(&dir.join(TOLD)), worn: read_json(&dir.join(WORN)), ..Default::default() }
+        Extra {
+            told: read_json(&dir.join(TOLD)),
+            worn: read_json(&dir.join(WORN)),
+            maps: maps::Tracker::load(dir),
+            endgame: endgame::Plan::load(dir),
+            endgame_done: endgame::load_done(dir),
+            ..Default::default()
+        }
     }
 }
 
@@ -319,6 +351,12 @@ impl Poe2 {
             // 2.1.27: Loyd live (a line on top; "Rennen läuft!" with the race on).
             "live": crate::loyd::live::status(&self.dir, now),
             "raceOn": self.on(hints::RACE_KEY) && !crate::loyd::remote::off("rennen"),
+            // "Ich finde die Log-Datei von PoE2 nicht" (2.1.31), full screen.
+            "logHelp": self.x.log_help,
+            // Endgame (2.1.31): the map now, today, the last ones; the plan.
+            "maps": if now < self.x.example_until { self.maps_example(now) } else { self.x.maps.json(self.run.character.as_deref().unwrap_or(""), maps::day_start(now), now) },
+            "endgame": if now < self.x.example_until { self.endgame_example() } else { self.endgame_json() },
+            "fullscreen": self.x.fullscreen,
             // loyd.gg's emergency switch: a note, "Bitte aktualisieren" (remote.rs).
             "remote": crate::loyd::remote::json(&language(&self.dir), env!("CARGO_PKG_VERSION"), now),
             // "🧹 Loot-Filter noch nicht ausgewählt ▸" until "Erledigt ✓" (or × for good).
@@ -362,6 +400,10 @@ impl Poe2 {
         self.x.item_price = None;
         self.item_seq += 1;
         crate::loyd::guide::with(|g| g.used("itemCheck"));
+        if let Some(w) = self.item.as_ref().and_then(|c| c.get("waystone")).filter(|w| w["tablet"] != true) {
+            self.x.waystone_last = Some((crate::clock::now_ms(), w.clone()));
+            crate::loyd::guide::with(|g| g.used("waystone"));
+        }
         true
     }
 
@@ -379,24 +421,46 @@ impl Poe2 {
             card["build"] = json!(b.asc.get(&lang).or_else(|| b.asc.get("en")));
             card["fit"] = items::fit(item, &self.item_stats, &values.want, &values.not).unwrap_or_default();
         }
+        // Crafting-Coach (2.1.31): what the basic currency does with it.
+        if self.on(craft::KEY) {
+            card["craft"] = craft::advice(item).unwrap_or_default();
+        }
+        // Wegstein-Check (2.1.31): its modifiers rated for the build.
+        if waystone::is_waystone(item) {
+            card["waystone"] = waystone::check(item, &values.want);
+        }
         if item.wearable() {
-            let worn = self.x.worn.get(&who).and_then(|m| m.get(&item.slot())).and_then(|t| items::parse(t));
-            let same = worn.as_ref().is_some_and(|w| w.text.trim() == item.text.trim());
+            // One place, or two (rings; a hand in two weapon sets): compared
+            // with each, and which one it should replace (2.1.31).
+            let twice = item.twice();
+            let mine = self.x.worn.get(&who);
+            let places: Vec<u8> = if twice.is_some() { vec![1, 2] } else { vec![1] };
+            let worn: Vec<Option<items::Item>> = places.iter().map(|n| mine.and_then(|m| m.get(&item.slot_key(*n))).and_then(|t| items::parse(t))).collect();
+            let same: Option<u8> = worn.iter().zip(&places).find(|(w, _)| w.as_ref().is_some_and(|w| w.text.trim() == item.text.trim())).map(|(_, n)| *n);
+            let cmps: Vec<Option<serde_json::Value>> = worn.iter().map(|w| w.as_ref().filter(|_| same.is_none()).map(|w| items::compare(item, w, &self.item_stats, &values.want, &values.not))).collect();
+            // The one the new piece beats most (or an empty place).
+            let free = worn.iter().zip(&places).find(|(w, _)| w.is_none()).map(|(_, n)| *n);
+            let best = free.or_else(|| cmps.iter().zip(&places).filter_map(|(c, n)| c.as_ref().map(|c| (c["score"].as_f64().unwrap_or(0.0), *n))).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, n)| n));
+            let best_cmp = best.and_then(|n| cmps.get(places.iter().position(|p| *p == n).unwrap_or(0)).cloned().flatten());
             card["worn"] = json!({
                 "slot": item.class,
-                "has": worn.is_some(),
-                "same": same,
-                "compare": worn.filter(|_| !same).map(|w| items::compare(item, &w, &self.item_stats, &values.want, &values.not)),
+                "twice": twice.map(|t| match t { items::Twice::Ring => "ring", items::Twice::Set => "set" }),
+                "has": worn.iter().any(Option::is_some),
+                "places": worn.iter().map(Option::is_some).collect::<Vec<_>>(),
+                "same": same.is_some(),
+                "sameAt": same,
+                "best": best,
+                "compare": best_cmp,
             });
         }
         Some(card)
     }
 
     /// "📌 Das trage ich": the item shown is the one worn in its place now.
-    pub fn wear_item(&mut self) {
+    pub fn wear_item(&mut self, place: u8) {
         let Some(item) = self.x.item_item.as_ref().filter(|i| i.wearable()) else { return };
         let who = self.run.character.clone().unwrap_or_default();
-        self.x.worn.entry(who).or_default().insert(item.slot(), item.text.clone());
+        self.x.worn.entry(who).or_default().insert(item.slot_key(place), item.text.clone());
         let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
         self.item = self.item_card();
         self.item_seq += 1;
@@ -695,7 +759,14 @@ impl Poe2 {
         let Some(id) = self.run.area_id.as_deref() else { return serde_json::Value::Null };
         let who = self.run.character.as_deref().unwrap_or("");
         let Some(a) = self.route.find(Some(id), self.run.area_name.as_deref()) else {
-            return json!({ "id": id, "name": self.run.area_name, "known": false, "level": self.run.area_level });
+            // Not in the route: a map (endgame) shows its name and, when
+            // bosses.json names the area (`gebiete`), the boss box.
+            let boss_box = self.bosses.for_area(id, &lang);
+            let map = maps::is_map(id);
+            let name = self.run.area_name.clone().or_else(|| map.then(|| maps::pretty(id)));
+            // A hideout: no "new area" note (2.1.31).
+            let hideout = id.to_ascii_lowercase().contains("hideout");
+            return json!({ "id": id, "name": name, "known": false, "map": map, "hideout": hideout, "level": self.run.area_level, "boss": !boss_box.is_empty(), "bossBox": boss_box, "bossDeaths": self.x.boss_deaths.as_ref().filter(|(b, _)| b == id).map_or(0, |(_, n)| *n) });
         };
         let steps: Vec<_> = a.steps.iter().map(|s| json!({
             "id": s.id,
@@ -727,6 +798,8 @@ impl Poe2 {
                 "text": r.text.get(&lang), "done": self.progress.done(who, &r.id),
             })).collect::<Vec<_>>(),
             "routeId": a.id,
+            // A short way tip (route `weg`, 2.1.31), when loyd.gg has one.
+            "way": a.way.get(&lang),
             // Died here (a boss area): the boss box opens with its tips.
             "bossDeaths": self.x.boss_deaths.as_ref().filter(|(id, _)| id == &a.id).map_or(0, |(_, n)| *n),
             // The boss box: the bosses of this area's steps (bosses.json).
@@ -988,6 +1061,62 @@ fn load_best(dir: &Path) -> run::Best {
 
 /// How long the note "Akt 2 geschafft" stays on the card.
 const ACT_DONE_SHOWN_MS: i64 = 12_000;
+
+/// "Ordner auswählen": the player picks PoE2's folder (or its logs folder);
+/// its Client.txt is kept as the one to read.
+pub fn pick_log(dir: &Path) {
+    use tauri::Manager;
+    let Some(app) = APP.get() else { return };
+    let Some(state) = STATE.get() else { return };
+    let Some(owner) = app.get_webview_window(WINDOW_LABEL) else { return };
+    let start = tail::find(None).and_then(|p| p.parent().map(|d| d.display().to_string()));
+    let Some(picked) = crate::platform::screenshot::pick_folder(&owner, start.as_deref()) else { return };
+    match tail::from_picked(Path::new(&picked)) {
+        Some(file) => {
+            let mut v: serde_json::Value = read_json::<Option<serde_json::Value>>(&dir.join("poe2-settings.json")).unwrap_or_else(|| json!({}));
+            v["clientTxt"] = json!(file.display().to_string());
+            let _ = crate::atomic_file::write(&dir.join("poe2-settings.json"), serde_json::to_string_pretty(&v).unwrap_or_default().as_bytes());
+            crate::loyd::diag::line("poe2 log: a folder was picked");
+            let mut s = state.lock();
+            s.x.log_repick = true;
+            s.x.log_help = None;
+        }
+        None => {
+            let lang = language(dir);
+            let text = match lang.as_str() {
+                "en" => "📁 No Client.txt in that folder – pick the “Path of Exile 2” folder or its “logs” folder.",
+                "fr" => "📁 Pas de Client.txt dans ce dossier – choisis le dossier « Path of Exile 2 » ou son dossier « logs ».",
+                _ => "📁 In dem Ordner ist keine Client.txt – wähle den Ordner „Path of Exile 2“ oder seinen Ordner „logs“.",
+            };
+            state.lock().push_note(text.to_string(), "info", 8_000, crate::clock::now_ms());
+        }
+    }
+}
+
+/// A game in exclusive full screen in front (Windows' own answer).
+#[cfg(windows)]
+fn exclusive_fullscreen() -> bool {
+    use windows::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState};
+    unsafe { SHQueryUserNotificationState() }.is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN)
+}
+
+#[cfg(not(windows))]
+fn exclusive_fullscreen() -> bool {
+    false
+}
+
+/// The note: title and how to change it.
+pub fn fullscreen_text(lang: &str) -> (String, String) {
+    let (t, x) = match lang {
+        "en" => ("PoE2 is in full screen", "The card only shows when PoE2 runs in a window or windowed full screen: Esc → Options → Graphics → Display mode → “Windowed Fullscreen”."),
+        "fr" => ("PoE2 est en plein écran", "La carte n’apparaît que si PoE2 tourne en fenêtre ou en plein écran fenêtré : Échap → Options → Graphismes → Mode d’affichage → « Plein écran fenêtré »."),
+        _ => ("PoE2 läuft im Vollbild", "Die Karte ist nur sichtbar, wenn PoE2 im Fenster oder randlosen Vollbild läuft: Esc → Optionen → Grafik → Anzeigemodus → „Vollbild im Fenster“."),
+    };
+    (t.to_string(), x.to_string())
+}
+
+/// Settings → Über: the Client.txt being read.
+pub const LOG_SHOWN_KEY: &str = "loyd.poe2.logFile";
 
 /// A setting from the app's settings.json.
 pub(crate) fn setting(dir: &Path, key: &str) -> Option<String> {
@@ -1288,6 +1417,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     // 2.1.28: the loot filter by itself, once a session with PoE2 running.
     let mut filter_auto = false;
     let mut unknown_at = Instant::now();
+    let mut game_since: Option<(Instant, std::time::SystemTime)> = None;
+    let mut fs_told = false;
     // loyd.gg's data again every 30 minutes while PoE2 runs, or on the button.
     let mut data_at = crate::clock::now_ms();
     let mut data_seen: Option<Option<String>> = None;
@@ -1299,7 +1430,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     loop {
         std::thread::sleep(Duration::from_millis(250));
         let slow = last_slow.elapsed() >= Duration::from_secs(2);
-        if tail.is_none() && last_search.elapsed() >= Duration::from_secs(30) {
+        // A folder picked by the player (Ordner auswählen): look again now.
+        if std::mem::take(&mut state.lock().x.log_repick) {
+            tail = None;
+            last_search = Instant::now() - Duration::from_secs(60);
+        }
+        if tail.is_none() && last_search.elapsed() >= Duration::from_secs(if game_running() { 10 } else { 30 }) {
             last_search = Instant::now();
             if let Some(path) = tail::find(override_path(&dir).as_deref()) {
                 if let Ok(t) = tail::Tail::at_end(path.clone()) {
@@ -1320,7 +1456,23 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     for e in &events {
                         s.run.apply(&patterns, e, now, false);
                     }
+                    // Maps run while the app was closed (the log's own times;
+                    // what the tracker already has is skipped).
+                    let newest = s.x.maps.newest();
+                    let mut maps_changed = false;
+                    for l in &history {
+                        if let (Some(e), Some(at)) = (parser::parse_line(&patterns, l), parser::line_time(l)) {
+                            if at > newest {
+                                maps_changed |= s.map_event(&e, at);
+                            }
+                        }
+                    }
+                    if maps_changed {
+                        s.save_maps();
+                    }
                     s.note_area(false);
+                    // Settings → Über shows which file is read.
+                    set_setting(LOG_SHOWN_KEY, &path.display().to_string());
                     s.log_path = Some(path);
                     s.changed();
                     tail = Some(t);
@@ -1361,6 +1513,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                                     s.note_level(*level, class, now);
                                 }
                             }
+                            if s.map_event(&e, at) {
+                                s.save_maps();
+                            }
+                            if matches!(e, parser::Event::Area { .. } | parser::Event::LevelUp { .. }) {
+                                s.race_milestones(now);
+                            }
                             match &e {
                                 parser::Event::Death { name } if s.run.character.as_deref() == Some(name.as_str()) => s.note_death(),
                                 parser::Event::Area { .. } => s.note_new_area(now),
@@ -1386,6 +1544,13 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
         }
         if slow {
             last_slow = Instant::now();
+            // A map left for 20 minutes is over (Karten-Tracker).
+            {
+                let mut s = state.lock();
+                if s.x.maps.tick(crate::clock::now_ms()) {
+                    s.save_maps();
+                }
+            }
             // The patterns file, changed by hand: read again.
             let stamp = std::fs::metadata(dir.join("poe2-patterns.json")).and_then(|m| m.modified()).ok();
             if stamp != patterns_stamp {
@@ -1433,6 +1598,40 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
             }
             filter_seen = Some(fi);
+            // The log: not found while PoE2 runs (20 s), or not written since the
+            // game started (10 min): the card says so, with "Ordner auswählen".
+            let running = game_running();
+            if running && game_since.is_none() {
+                game_since = Some((Instant::now(), std::time::SystemTime::now()));
+            } else if !running {
+                game_since = None;
+            }
+            let help = match (game_since, tail.as_ref()) {
+                (Some((at, _)), None) if at.elapsed() >= Duration::from_secs(20) => Some("missing"),
+                (Some((at, started)), Some(t)) if at.elapsed() >= Duration::from_secs(600) => {
+                    let written = std::fs::metadata(&t.path).and_then(|m| m.modified()).ok();
+                    written.is_some_and(|w| w < started).then_some("stale")
+                }
+                _ => None,
+            };
+            if state.lock().x.log_help != help {
+                if let Some(h) = help {
+                    crate::loyd::diag::line(&format!("poe2 log: {h}"));
+                }
+                state.lock().x.log_help = help;
+            }
+            // Exclusive full screen: the card cannot be seen over the game. Said
+            // once a session, in our window (seen as soon as the player leaves the game).
+            let fs = running && crate::loyd::games::poe2_in_front() && exclusive_fullscreen();
+            if fs && !fs_told {
+                fs_told = true;
+                crate::loyd::diag::line("poe2: exclusive full screen");
+                // No message box: it would pull the game out of full screen.
+                if let Some(open) = crate::loyd::guide::PANEL.get() {
+                    open(Some("/panel?mode=fullscreen"));
+                }
+            }
+            state.lock().x.fullscreen = fs;
             // Every 10 minutes: what the patterns did not read (kinds and counts only).
             if unknown_at.elapsed() >= Duration::from_secs(600) {
                 unknown_at = Instant::now();
@@ -1552,7 +1751,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             if slow {
                 s.save();
             }
-            (s.log_path.is_some(), s.window_hidden)
+            // Shown with the log, or to say it is missing (2.1.31).
+            (s.log_path.is_some() || s.x.log_help.is_some(), s.window_hidden)
         };
         {
             // Shown when PoE2 is the game to show (games.rs), or opened by hand
@@ -1720,7 +1920,7 @@ pub fn place_on_screen(place: Option<(i32, i32)>, screens: &[(i32, i32, i32, i32
 pub fn focus_after(path: &str, search_open: bool) -> Option<WindowOp> {
     match path {
         // A page opened in the browser, or our own window: they keep it.
-        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/item/trade" | "/poe2/cardpanel" | "/poe2/build/open" => None,
+        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/item/trade" | "/poe2/cardpanel" | "/poe2/build/open" | "/poe2/endgame/open" => None,
         _ if search_open => Some(WindowOp::Focus),
         _ => Some(WindowOp::GameFocus),
     }
@@ -2105,6 +2305,8 @@ impl Poe2 {
             // Levels an hour, from 20 minutes of play and a level gained.
             "perHour": (played >= 20 * 60_000 && to > from).then(|| ((to - from) as f64 * 3_600_000.0 / played as f64 * 10.0).round() / 10.0),
             "beatLoyd": s.beat_loyd,
+            // Endgame (2.1.31): the maps of this session.
+            "maps": Some(self.x.maps.summary(self.run.character.as_deref().unwrap_or(""), s.started, now)).filter(|m| m["count"].as_u64().unwrap_or(0) > 0),
             "bestFind": s.best_find.as_ref().map(|b| json!({ "name": b["name"], "amount": b["amount"], "currency": b["currency"] })),
         }))
     }
@@ -2115,6 +2317,7 @@ impl Poe2 {
             || r["points"].as_u64().unwrap_or(0) > 0
             || !r["acts"].as_array().is_none_or(|a| a.is_empty())
             || r["asc"].as_bool().unwrap_or(false)
+            || r["maps"]["count"].as_u64().unwrap_or(0) > 0
     }
 
     /// The game closed: the recap kept (the last 20), the session over.
@@ -2211,27 +2414,69 @@ impl Poe2 {
             // The league as set, else the current one (launch day: the new one).
             let league = price::league_now(&self.dir, setting(&self.dir, price::LEAGUE_KEY));
             let body = hints::race_post(done.act, done.ms, total, &league, self.run.class.as_deref().unwrap_or(""), now);
-            let ua = price::user_agent(env!("CARGO_PKG_VERSION"));
-            std::thread::Builder::new()
-                .name("loyd-poe2-race".into())
-                .spawn(move || {
-                    for attempt in 0..3 {
-                        match hints::send_time(&body, &key, &ua) {
-                            Ok(code) => {
-                                crate::loyd::diag::line(&format!("poe2 race: act time sent (HTTP {code})"));
-                                if code < 500 {
-                                    return;
-                                }
-                            }
-                            Err(e) => crate::loyd::diag::line(&format!("poe2 race: act time not sent ({e})")),
-                        }
-                        std::thread::sleep(Duration::from_secs(20 * (attempt + 1)));
-                    }
-                })
-                .ok();
+            spawn_send(body, key);
         }
     }
 
+    /// Race milestones (2.1.31): level 90, the first map, the first endgame
+    /// boss; each once per character, only from Loyd's app (streamer mode
+    /// with a key), live only (not from the log read at the start).
+    pub fn race_milestones(&mut self, now: i64) {
+        let streamer = setting(&self.dir, hints::STREAMER_MODE_KEY).as_deref() == Some("true") && !crate::loyd::remote::off("rennen");
+        let Some(key) = setting(&self.dir, hints::STREAMER_KEY).filter(|k| streamer && !k.trim().is_empty()) else { return };
+        let Some(who) = self.run.character.clone() else { return };
+        let mine: Vec<&maps::Map> = self.x.maps.maps.iter().filter(|m| m.who == who).collect();
+        let reached = [
+            ("stufe90", self.run.level >= 90),
+            ("ersteKarte", !mine.is_empty()),
+            ("ersterBoss", mine.iter().any(|m| !self.bosses.for_area(&m.id, "en").is_empty())),
+        ];
+        let league = price::league_now(&self.dir, setting(&self.dir, price::LEAGUE_KEY));
+        let mut sent = false;
+        for (what, yes) in reached {
+            let id = format!("race:{what}");
+            if !yes || self.x.told.get(&who).is_some_and(|t| t.contains(&id)) {
+                continue;
+            }
+            self.x.told.entry(who.clone()).or_default().insert(id);
+            let body = hints::milestone_post(what, self.run.elapsed(now), self.run.level, &league, self.run.class.as_deref().unwrap_or(""), now);
+            spawn_send(body, key.clone());
+            sent = true;
+        }
+        if sent {
+            let _ = crate::atomic_file::write(&self.file(TOLD), serde_json::to_string(&self.x.told).unwrap_or_default().as_bytes());
+        }
+    }
+}
+
+/// Send one race time or milestone to loyd.gg, three tries (the key only in
+/// the header, never logged).
+fn spawn_send(body: serde_json::Value, key: String) {
+    if cfg!(test) {
+        return;
+    }
+    let ua = price::user_agent(env!("CARGO_PKG_VERSION"));
+    let what = if body.get("meilenstein").is_some() { "milestone" } else { "act time" };
+    std::thread::Builder::new()
+        .name("loyd-poe2-race".into())
+        .spawn(move || {
+            for attempt in 0..3 {
+                match hints::send_time(&body, &key, &ua) {
+                    Ok(code) => {
+                        crate::loyd::diag::line(&format!("poe2 race: {what} sent (HTTP {code})"));
+                        if code < 500 {
+                            return;
+                        }
+                    }
+                    Err(e) => crate::loyd::diag::line(&format!("poe2 race: {what} not sent ({e})")),
+                }
+                std::thread::sleep(Duration::from_secs(20 * (attempt + 1)));
+            }
+        })
+        .ok();
+}
+
+impl Poe2 {
     /// The card's "Nichts vergessen" box: one gone (×) or all.
     pub fn missed_do(&mut self, what: &str, id: &str) {
         match what {
@@ -2243,12 +2488,117 @@ impl Poe2 {
     /// The player died: in a boss area, the boss box opens with its tips.
     pub fn note_death(&mut self) {
         let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref());
-        let Some(a) = here.filter(|a| a.boss) else { return };
-        let id = a.id.clone();
+        // An endgame boss area (bosses.json `gebiete`) counts too (2.1.31).
+        let endgame_boss = self.run.area_id.clone().filter(|id| here.is_none() && !self.bosses.for_area(id, "en").is_empty());
+        let Some(id) = here.filter(|a| a.boss).map(|a| a.id.clone()).or(endgame_boss) else { return };
         match self.x.boss_deaths.as_mut() {
             Some((at, n)) if *at == id => *n += 1,
             _ => self.x.boss_deaths = Some((id, 1)),
         }
+    }
+
+    /// Karten-Tracker: an area entered, its name, the player's death (at the
+    /// log's time). True: the maps changed (to save).
+    pub fn map_event(&mut self, e: &parser::Event, at: i64) -> bool {
+        let who = self.run.character.clone().unwrap_or_default();
+        match e {
+            parser::Event::Area { id, level } => self.x.maps.enter(id, *level, &who, at, self.x.waystone_last.as_ref()),
+            parser::Event::AreaName(n) => self.x.maps.name(n),
+            parser::Event::Death { name } if *name == who => self.x.maps.death(),
+            _ => false,
+        }
+    }
+
+    pub fn save_maps(&self) {
+        if !cfg!(test) {
+            self.x.maps.save(&self.dir);
+        }
+    }
+
+    /// "Kampagne geschafft! Deine nächsten Ziele": once the campaign's last
+    /// act is done or a map was run; Null before, when hidden or all done.
+    fn endgame_json(&self) -> serde_json::Value {
+        let Some(who) = self.run.character.as_deref() else { return serde_json::Value::Null };
+        let last_act = self.route.areas.iter().map(|a| a.act).max().unwrap_or(0);
+        let campaign = last_act > 0 && self.run.splits.iter().any(|s| s.act == last_act);
+        let mine: Vec<&maps::Map> = self.x.maps.maps.iter().filter(|m| m.who == who).collect();
+        if !campaign && mine.is_empty() {
+            return serde_json::Value::Null;
+        }
+        let seen = endgame::Seen {
+            maps: mine.len(),
+            maps_done: mine.iter().filter(|m| m.done).count(),
+            top_area_level: mine.iter().map(|m| m.level).max().unwrap_or(0),
+            char_level: self.run.level,
+            boss: mine.iter().any(|m| !self.bosses.for_area(&m.id, "en").is_empty()),
+        };
+        endgame::json(&self.x.endgame, self.x.endgame_done.get(who), &seen, &language(&self.dir))
+    }
+
+    /// "Beispiel zeigen" from Was kann die App? (2.1.31): waystone and
+    /// crafting in the item window, maps and the plan on the card for two
+    /// minutes, the search texts' window.
+    pub fn example(&mut self, what: &str, now: i64) {
+        let lang = language(&self.dir);
+        match what {
+            "waystone" => *EXAMPLE_ITEM.lock() = Some(waystone::example(&lang)),
+            "craft" => *EXAMPLE_ITEM.lock() = Some(craft::example(&lang).to_string()),
+            "maps" => self.x.example_until = now + 120_000,
+            "searches" => {
+                if let Some(open) = crate::loyd::guide::PANEL.get() {
+                    open(Some("/panel?mode=searches"));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn maps_example(&self, now: i64) -> serde_json::Value {
+        let lang = language(&self.dir);
+        let name = |de: &str, en: &str, fr: &str| match lang.as_str() {
+            "en" => en.to_string(),
+            "fr" => fr.to_string(),
+            _ => de.to_string(),
+        };
+        let running = 3 * 60_000 + (now - (self.x.example_until - 120_000)).max(0);
+        json!({
+            "example": true,
+            "now": { "name": name("Beispielkarte", "Example map", "Carte d’exemple"), "level": 72, "ms": running, "deaths": 0, "inside": true, "verdict": "careful" },
+            "today": { "count": 12, "avgMs": 270_000, "deaths": 2 },
+            "history": [
+                { "name": name("Sumpf", "Swamp", "Marais"), "level": 71, "ms": 252_000, "deaths": 0, "verdict": "safe" },
+                { "name": name("Klippe", "Bluff", "Falaise"), "level": 71, "ms": 318_000, "deaths": 2, "verdict": "danger" },
+                { "name": name("Wald", "Forest", "Forêt"), "level": 70, "ms": 240_000, "deaths": 0, "verdict": null },
+            ],
+        })
+    }
+
+    fn endgame_example(&self) -> serde_json::Value {
+        let seen = endgame::Seen { maps: 12, maps_done: 11, top_area_level: 72, char_level: 80, boss: false };
+        endgame::json(&self.x.endgame, None, &seen, &language(&self.dir))
+    }
+
+    /// The plan: a step ticked or unticked by hand, or the plan hidden (×).
+    pub fn endgame_do(&mut self, what: &str, id: &str) {
+        let who = self.run.character.clone().unwrap_or_default();
+        if who.is_empty() {
+            return;
+        }
+        let known = self.x.endgame.steps.iter().any(|s| s.id == id);
+        let mine = self.x.endgame_done.entry(who).or_default();
+        match what {
+            "tick" if known => {
+                if !mine.done.remove(id) {
+                    mine.done.insert(id.to_string());
+                }
+            }
+            "hide" => mine.hidden = true,
+            _ => return,
+        }
+        if !cfg!(test) {
+            endgame::save_done(&self.dir, &self.x.endgame_done);
+        }
+        crate::loyd::guide::with(|g| g.used("endgamePlan"));
     }
 
     /// A new area: the death count of the last one gone; the level warning.
@@ -2266,6 +2616,13 @@ impl Poe2 {
         if let Some(text) = self.x.level_warn.check(self.run.level, area_level, town, now, &lang) {
             self.push_note(format!("ℹ️ {text}"), "info", 5_000, now);
         }
+    }
+
+    /// Such-Texte: the build's vendor text and the fixed ones, in the game's
+    /// language (else the app's).
+    pub fn searches_json(&self) -> serde_json::Value {
+        let game = self.x.game_lang.clone().unwrap_or_else(|| language(&self.dir));
+        json!({ "lang": language(&self.dir), "game": game, "items": searches::list(Some(self.vendor_text()), &game) })
     }
 
     /// The vendor search for the build now, in the game's language (else
@@ -2709,7 +3066,7 @@ Gegenstandsstufe: 25
 +10% zu Kältewiderstand
 ";
         p.note_clipboard(worn);
-        p.wear_item();
+        p.wear_item(1);
         let new = "Gegenstandsstufe: 30
 --------
 +52 zu maximalem Energieschild
@@ -2787,7 +3144,7 @@ Item Level: 25
         let card = p.item.clone().unwrap();
         assert_eq!(card["fit"]["verdict"], "good", "{card}");
         assert_eq!((card["hasBuild"].as_bool(), card["worn"]["has"].as_bool()), (Some(true), Some(false)));
-        p.wear_item();
+        p.wear_item(1);
         assert!(p.item.as_ref().unwrap()["worn"]["same"].as_bool().unwrap(), "the one worn");
         let better = helmet.replace("+30 to maximum Energy Shield", "+60 to maximum Energy Shield").replace("Storm Crown", "Doom Crown");
         assert!(p.note_clipboard(&better));
@@ -2910,6 +3267,91 @@ Item Level: 25
         assert_eq!(focus_after("/poe2/ui", false), None, "the page reporting its buttons moves nothing");
         assert_eq!(focus_after("/poe2/drag", false), None);
     }
+
+    /// 2.1.31: two rings (and two weapon sets): compared with both, the one to
+    /// replace suggested; a free place first.
+    #[test]
+    fn two_rings_and_two_weapon_sets() {
+        let mut p = Poe2::for_test();
+        p.run.character = Some("Ich".into());
+        let ring = |life: u32| format!("Item Class: Rings
+Rarity: Rare
+X
+Iron Ring
+--------
+Item Level: 50
+--------
++{life} to maximum Life
+");
+        assert!(p.note_clipboard(&ring(20)));
+        let w = &p.item.as_ref().unwrap()["worn"];
+        assert_eq!((w["twice"].as_str(), w["best"].as_u64(), w["has"].as_bool()), (Some("ring"), Some(1), Some(false)));
+        p.wear_item(1);
+        assert!(p.note_clipboard(&ring(30)));
+        assert_eq!(p.item.as_ref().unwrap()["worn"]["best"], 2, "the right hand is still free");
+        p.wear_item(2);
+        assert!(p.note_clipboard(&ring(60)));
+        let w = &p.item.as_ref().unwrap()["worn"];
+        assert_eq!((w["places"][0].as_bool(), w["places"][1].as_bool(), w["best"].as_u64()), (Some(true), Some(true), Some(1)), "replace the weaker one (left, +20): {w}");
+        // The one worn on the right: known as that.
+        assert!(p.note_clipboard(&ring(30)));
+        assert_eq!((p.item.as_ref().unwrap()["worn"]["same"].as_bool(), p.item.as_ref().unwrap()["worn"]["sameAt"].as_u64()), (Some(true), Some(2)));
+        // A weapon (attacks per second): two weapon sets.
+        assert!(p.note_clipboard("Item Class: Bows
+Rarity: Rare
+X
+Shortbow
+--------
+Physical Damage: 5-10
+Attacks per Second: 1.20
+--------
+Item Level: 10
+--------
++10 to Dexterity
+"));
+        assert_eq!(p.item.as_ref().unwrap()["worn"]["twice"], "set");
+        // Boots: one place.
+        assert!(p.note_clipboard("Item Class: Boots
+Rarity: Rare
+X
+Laced Boots
+--------
+Item Level: 10
+--------
++10 to maximum Life
+"));
+        assert!(p.item.as_ref().unwrap()["worn"]["twice"].is_null());
+    }
+
+    /// 2.1.31: a waystone checked, then its map run: the card's map line
+    /// knows the verdict; the endgame plan ticks the first map by itself.
+    #[test]
+    fn waystone_map_and_endgame_plan() {
+        let mut p = Poe2::for_test();
+        p.x.endgame = endgame::Plan::parse(endgame::BUILT_IN).unwrap();
+        p.run.character = Some("Ich".into());
+        assert!(p.endgame_json().is_null(), "mid-campaign: no plan yet");
+        assert!(p.note_clipboard("Item Class: Waystones\nRarity: Magic\nWaystone (Tier 9)\n--------\nItem Level: 74\n--------\nPlayers have 40% less Recovery Rate of Life and Energy Shield\n"));
+        assert_eq!(p.item.as_ref().unwrap()["waystone"]["verdict"], "danger");
+        let now = crate::clock::now_ms();
+        assert!(p.map_event(&parser::Event::Area { id: "MapBluff".into(), level: 72 }, now));
+        assert!(p.map_event(&parser::Event::Death { name: "Ich".into() }, now + 1000));
+        assert!(!p.map_event(&parser::Event::Death { name: "Jemand".into() }, now + 2000), "another player's death");
+        let s = p.state_json(now + 60_000);
+        assert_eq!((s["maps"]["now"]["verdict"].as_str(), s["maps"]["now"]["deaths"].as_u64()), (Some("danger"), Some(1)), "{}", s["maps"]);
+        let plan = &s["endgame"];
+        let first = plan["steps"].as_array().unwrap().iter().find(|x| x["id"] == "firstMap").unwrap();
+        assert_eq!(first["done"], true);
+        p.endgame_do("tick", "res");
+        assert_eq!(p.endgame_json()["done"], 3, "first map, area level 70+, resistances by hand");
+        p.endgame_do("tick", "unknown");
+        p.endgame_do("hide", "");
+        assert!(p.endgame_json().is_null());
+        // The area line: a map the route does not have shows its name.
+        p.run.area_id = Some("MapSwampTower".into());
+        let a = p.area_json();
+        assert_eq!((a["map"].as_bool(), a["name"].as_str()), (Some(true), Some("Swamp Tower")));
+    }
 }
 
 const ITEM_LABEL: &str = "loyd-poe2-item";
@@ -2983,11 +3425,39 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
         let mut c = POINT::default();
         unsafe { GetCursorPos(&mut c) }.ok().map(|_| (c.x, c.y))
     };
+    // A made-up item from "Beispiel zeigen": open without the game.
+    let mut example = false;
     loop {
         std::thread::sleep(Duration::from_millis(120));
         let Some(w) = app.get_webview_window(ITEM_LABEL) else { continue };
         let visible = w.is_visible().unwrap_or(false);
         let on = state.lock().item_check_on();
+        if !visible {
+            example = false;
+        }
+        let shown = EXAMPLE_ITEM.lock().take();
+        if let Some(text) = shown.filter(|_| on) {
+            // The example is no waystone of yours: the map tracker keeps the last real one.
+            let noted = {
+                let mut s = state.lock();
+                let before = s.x.waystone_last.clone();
+                let ok = s.note_clipboard(&text);
+                s.x.waystone_last = before;
+                ok
+            };
+            if noted {
+                if let Some(card) = app.get_webview_window(WINDOW_LABEL) {
+                    if let (Ok(p), Ok(sz)) = (card.outer_position(), card.outer_size()) {
+                        let _ = w.set_position(tauri::PhysicalPosition::new(p.x + sz.width as i32 + 6, p.y));
+                    }
+                }
+                let _ = w.show();
+                example = true;
+                anchor = None;
+                touched = crate::clock::now_ms();
+                continue;
+            }
+        }
         let seq = unsafe { GetClipboardSequenceNumber() };
         if seq != last_seq {
             last_seq = seq;
@@ -3015,7 +3485,7 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
         }
         let (esc, click) = (down(VK_ESCAPE.0), down(VK_LBUTTON.0));
         if visible {
-            let mut close = (esc && !esc_was) || !on || !game_running();
+            let mut close = (esc && !esc_was) || !on || (!game_running() && !example);
             if click && !click_was {
                 let mut c = POINT::default();
                 let inside = unsafe { GetCursorPos(&mut c) }.is_ok()

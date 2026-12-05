@@ -1,0 +1,15 @@
+{
+  "_comment": "loyd.gg Overlay, PoE2: 'Kampagne geschafft! Deine nächsten Ziele' (built in; loyd.gg's /data/poe2/endgame.json replaces it). auto: ticked by the app from Client.txt – map (first map), maps:N (N maps done), areaLevel:N (a map of area level N), charLevel:N, boss (an endgame boss area). Without auto: the player ticks it.",
+  "format": "loyd-endgame",
+  "version": 1,
+  "url": "https://loyd.gg/poe2",
+  "steps": [
+    { "id": "firstMap", "auto": "map", "text": { "de": "Erste Karte laufen (Wegstein einsetzen)", "en": "Run your first map (use a waystone)", "fr": "Faire ta première carte (avec une pierre de passage)" } },
+    { "id": "res", "text": { "de": "Widerstände auffüllen – Ziel 75 %", "en": "Fill up your resistances – aim for 75%", "fr": "Remonter tes résistances – objectif 75 %" } },
+    { "id": "filter", "text": { "de": "Loot-Filter strenger stellen (Einstellungen → „Loot-Filter: wie streng“)", "en": "Make the loot filter stricter (Settings → “Loot filter: how strict”)", "fr": "Rendre le filtre à butin plus strict (Paramètres → filtre à butin)" } },
+    { "id": "maps10", "auto": "maps:10", "text": { "de": "10 Karten geschafft", "en": "10 maps done", "fr": "10 cartes terminées" } },
+    { "id": "level70", "auto": "areaLevel:70", "text": { "de": "Karte mit Gebietsstufe 70+", "en": "A map of area level 70+", "fr": "Une carte de niveau de zone 70+" } },
+    { "id": "boss", "auto": "boss", "text": { "de": "Ersten Endgame-Boss angehen", "en": "Take on your first endgame boss", "fr": "Affronter ton premier boss de fin de jeu" } },
+    { "id": "char90", "auto": "charLevel:90", "text": { "de": "Charakterstufe 90", "en": "Character level 90", "fr": "Personnage niveau 90" } }
+  ]
+}

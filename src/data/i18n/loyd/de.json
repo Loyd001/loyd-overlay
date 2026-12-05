@@ -63,6 +63,7 @@
       "openAreas": "Gesammelte Gebiete öffnen",
       "callouts": "Path of Exile 2: Ausweich-Hinweise (wenn ein Boss einen Angriff ankündigt)",
       "itemCheck": "Path of Exile 2: Item-Check (Maus-Seitentaste oder Strg+C über einem Item: was es kann und ob es sich lohnt)",
+      "craft": "Path of Exile 2: Crafting-Tipps im Item-Check (welche Sphäre was mit dem Item macht)",
       "tips": "Path of Exile 2: Tipps unten auf der Karte (nur in der Stadt)",
       "introAgain": "Einführung erneut zeigen",
       "build": "Path of Exile 2: Build-Begleiter (bei jedem Stufenaufstieg: nächster Passivpunkt und Gemmen)",
@@ -93,7 +94,9 @@
       "filterTier": "Loot-Filter: wie streng",
       "filterGentle": "Sanft – nichts ausblenden",
       "filterNormal": "Normal – unpassender Kram weg",
-      "filterStrict": "Streng – nur Wertvolles und was passt"
+      "filterStrict": "Streng – nur Wertvolles und was passt",
+      "logFile": "PoE2-Log: {p}",
+      "logNone": "PoE2-Log: noch nicht gefunden (PoE2 einmal starten)"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"

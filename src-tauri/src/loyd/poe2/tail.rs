@@ -19,6 +19,18 @@ pub fn find(override_path: Option<&Path>) -> Option<PathBuf> {
         return Some(p.to_path_buf());
     }
     let mut dirs: Vec<PathBuf> = Vec::new();
+    // The running game's own folder (its program's path, from Windows), then
+    // Epic's install list, then Steam and the usual folders (2.1.31).
+    if let Some(game) = crate::loyd::games::poe2_exe_dir() {
+        if let Some(parent) = game.parent() {
+            dirs.push(parent.to_path_buf());
+        }
+        let p = game.join("logs").join("Client.txt");
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    dirs.extend(epic_dirs());
     for steam in steam_roots() {
         dirs.push(steam.join("steamapps").join("common"));
         for lib in steam_libraries(&steam) {
@@ -52,6 +64,30 @@ pub fn find(override_path: Option<&Path>) -> Option<PathBuf> {
     found.sort_by(|a, b| b.0.cmp(&a.0));
     found.dedup_by(|a, b| a.1 == b.1);
     found.into_iter().next().map(|(_, p)| p)
+}
+
+/// Epic Games: its manifests name where each game is installed.
+fn epic_dirs() -> Vec<PathBuf> {
+    let root = std::env::var_os("ProgramData").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
+    let dir = root.join("Epic").join("EpicGamesLauncher").join("Data").join("Manifests");
+    let Ok(rd) = std::fs::read_dir(&dir) else { return Vec::new() };
+    rd.flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "item"))
+        .filter_map(|e| std::fs::read_to_string(e.path()).ok())
+        .filter_map(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .filter(|v| v.get("DisplayName").and_then(|d| d.as_str()).is_some_and(|d| d.to_lowercase().contains("path of exile 2")))
+        .filter_map(|v| v.get("InstallLocation").and_then(|d| d.as_str()).map(PathBuf::from))
+        // The manifest names the game's own folder; `find` adds "Path of Exile 2/logs".
+        .filter_map(|p| p.parent().map(|x| x.to_path_buf()))
+        .collect()
+}
+
+/// A folder the player picked: the game's folder, its logs folder, or the
+/// file itself; Client.txt when it is there.
+pub fn from_picked(picked: &Path) -> Option<PathBuf> {
+    [picked.to_path_buf(), picked.join("Client.txt"), picked.join("logs").join("Client.txt"), picked.join(GAME_DIR).join("logs").join("Client.txt")]
+        .into_iter()
+        .find(|p| p.is_file() && p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("Client.txt")))
 }
 
 fn steam_roots() -> Vec<PathBuf> {
@@ -146,6 +182,22 @@ impl Tail {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    /// 2.1.31: "Ordner auswählen": the game folder, its logs folder or the file.
+    #[test]
+    fn a_picked_folder_finds_client_txt() {
+        let dir = std::env::temp_dir().join(format!("loyd-pick-{}", std::process::id()));
+        let logs = dir.join("Path of Exile 2").join("logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        std::fs::write(logs.join("Client.txt"), "x").unwrap();
+        let want = Some(logs.join("Client.txt"));
+        assert_eq!(from_picked(&dir), want, "the folder above the game");
+        assert_eq!(from_picked(&dir.join("Path of Exile 2")), want, "the game folder");
+        assert_eq!(from_picked(&logs), want, "the logs folder");
+        assert_eq!(from_picked(&logs.join("Client.txt")), want, "the file");
+        assert_eq!(from_picked(&std::env::temp_dir().join("loyd-nothing-here")), None);
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn follows_whole_lines_from_the_end() {

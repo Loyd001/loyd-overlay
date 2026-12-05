@@ -119,6 +119,12 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .pv { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; height: 430px; background: repeating-linear-gradient(45deg, #1a2238 0 12px, #141b2e 12px 24px); position: relative; }
 .pv iframe { border: 0; width: 330px; height: 560px; transform: scale(.75); transform-origin: 0 0; pointer-events: none; position: absolute; left: 4px; top: 4px; }
 .pvh { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px 2px; }
+/* Such-Texte (2.1.31): one row per text, a copy button. */
+.srch { display: grid; gap: 6px; margin-top: 6px; }
+.srch .r { display: flex; gap: 8px; align-items: center; }
+.srch .r div { flex: 1; min-width: 0; }
+.srch b { display: block; font-size: 14px; color: var(--ink); }
+.srch code { display: block; font: 12.5px Consolas, monospace; color: #e9dcae; overflow-wrap: anywhere; }
 .note ul { list-style: none; margin-top: 4px; } .note li { padding: 5px 0; font-size: 15px; color: var(--ink); }
 .recap h2 { font: 700 26px "Cormorant Garamond", serif; margin-bottom: 10px; }
 .recap .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -244,6 +250,27 @@ async function load() {
     // As tall as the picture wants at 330 px wide, within the screen; the
     // picture scales into what there is (never a scroll bar).
     $("prev").onload = () => call(`/panel/size?h=${Math.min(Math.floor(screen.availHeight * 0.9), Math.ceil($("head").offsetHeight + 330 * 16 / 9 + 40 + $("foot").offsetHeight))}`);
+  } else if (mode === "searches") {
+    // Such-Texte: one click copies; in the game Ctrl+F, then Ctrl+V (2.1.31).
+    const ST = {
+      de: { title: "🔎 Such-Texte", how: "Klick kopiert. Im Spiel (Truhe oder Händler): Strg+F, dann Strg+V.", copy: "📋 Kopieren", copied: "✓ Kopiert", build: "Für deinen Build (Händler)", move: "Bewegungstempo (Stiefel)", lifeRes: "Leben oder Widerstände", es: "Energieschild", res: "Widerstände", spirit: "Wille", rarity: "Seltenheit gefundener Gegenstände", wayDanger: "Wegsteine mit gefährlichen Mods" },
+      en: { title: "🔎 Search texts", how: "A click copies. In the game (stash or vendor): Ctrl+F, then Ctrl+V.", copy: "📋 Copy", copied: "✓ Copied", build: "For your build (vendor)", move: "Movement speed (boots)", lifeRes: "Life or resistances", es: "Energy shield", res: "Resistances", spirit: "Spirit", rarity: "Item rarity", wayDanger: "Waystones with dangerous mods" },
+      fr: { title: "🔎 Textes de recherche", how: "Un clic copie. En jeu (coffre ou marchand) : Ctrl+F, puis Ctrl+V.", copy: "📋 Copier", copied: "✓ Copié", build: "Pour ton build (marchand)", move: "Vitesse de déplacement (bottes)", lifeRes: "Vie ou résistances", es: "Bouclier d’énergie", res: "Résistances", spirit: "Esprit", rarity: "Rareté des objets", wayDanger: "Pierres de passage dangereuses" },
+    };
+    const x = ST[s.lang] || ST.de;
+    $("main").innerHTML = `<div class="note"><h2>${esc(x.title)}</h2>${esc(x.how)}<div class="srch">${(s.items || []).map((it, i) => `<div class="r"><div><b>${esc(x[it.id] || it.id)}</b><code>${esc(it.text)}</code></div><button class="b" data-copy="${i}">${esc(x.copy)}</button></div>`).join("")}</div></div>`;
+    for (const b of document.querySelectorAll("[data-copy]")) b.onclick = async () => {
+      try { await navigator.clipboard.writeText(s.items[+b.dataset.copy].text); b.textContent = x.copied; setTimeout(() => (b.textContent = x.copy), 2500); } catch {}
+    };
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("ok").onclick = done;
+    requestAnimationFrame(fit);
+  } else if (mode === "fullscreen") {
+    // PoE2 in exclusive full screen: how to switch (2.1.31).
+    $("main").innerHTML = `<div class="note"><h2>🖥️ ${esc(s.title)}</h2>${esc(s.text)}</div>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("ok").onclick = done;
+    requestAnimationFrame(fit);
   } else if (mode === "filter") {
     // "Dein Loot-Filter ist bereit!": the step (Sanft/Normal/Streng), sounds,
     // before/after for that step, the three steps in the game, done or later.
@@ -303,14 +330,27 @@ async function load() {
     // The window as tall as the text (TEST-10, TEST-17: half of it was empty).
     requestAnimationFrame(fit);
   } else if (mode === "features") {
+    const EXAMPLES = { waystoneCheck: "waystone", craftCoach: "craft", mapTracker: "maps", endgamePlan: "maps", searchTexts: "searches" };
+    const EXT = { de: "▶ Beispiel zeigen", en: "▶ Show an example", fr: "▶ Voir un exemple" };
+    const EXD = {
+      de: { waystone: "✓ Im Item-Fenster", craft: "✓ Im Item-Fenster", maps: "✓ 2 Min. auf der Karte (zurück ins Spiel)", searches: "✓ Geöffnet" },
+      en: { waystone: "✓ In the item window", craft: "✓ In the item window", maps: "✓ 2 min on the card (back to the game)", searches: "✓ Opened" },
+      fr: { waystone: "✓ Dans la fenêtre d’objet", craft: "✓ Dans la fenêtre d’objet", maps: "✓ 2 min sur la carte (retour au jeu)", searches: "✓ Ouvert" },
+    };
     document.body.classList.add("features");
     document.body.style.overflow = "auto";
     let tab = game === "aion2" ? "aion2" : "poe2";
     $("again").textContent = t.again;
     $("again").onclick = () => call(`/panel/intro?g=${tab}`);
     const tile = (f) => `<div class="tile"><div class="ic">${esc(f.icon)}</div><h4>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p>` +
-      (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1">${esc((FT[s.lang] || FT.de).install)}</button>` : "") + `</div>`;
-    document.addEventListener("click", (e) => { if (e.target.closest("[data-filter]")) call("/poe2/filter?show=1"); });
+      (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1">${esc((FT[s.lang] || FT.de).install)}</button>` : "") +
+      (EXAMPLES[f.id] ? `<button class="b fbtn" data-example="${EXAMPLES[f.id]}">${esc(EXT[s.lang] || EXT.de)}</button>` : "") + `</div>`;
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-filter]")) call("/poe2/filter?show=1");
+      // "Beispiel zeigen" (2.1.31): made-up texts, nothing kept.
+      const ex = e.target.closest("[data-example]");
+      if (ex) { call(`/poe2/example?what=${ex.dataset.example}`); ex.textContent = (EXD[s.lang] || EXD.de)[ex.dataset.example] || ex.textContent; }
+    });
     const show = () => {
       const mine = s.features.filter((f) => f.game === tab || f.game === "all");
       const now = mine.filter((f) => f.badge !== "bald"), soon = mine.filter((f) => f.badge === "bald");

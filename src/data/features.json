@@ -25,9 +25,9 @@
         "fr": "Ce que fait l’appli"
       },
       "introText": {
-        "de": "Sie läuft neben PoE2 mit: sagt dir in jedem Gebiet, was zu tun ist, warnt vor verpassten Belohnungen und gibt Boss-Tipps.",
-        "en": "It runs next to PoE2: tells you what to do in every area, warns before you miss a reward and gives boss tips.",
-        "fr": "Elle tourne à côté de PoE2 : te dit quoi faire dans chaque zone, prévient avant une récompense ratée et donne des conseils de boss."
+        "de": "Sie läuft neben PoE2 mit: sagt dir in jedem Gebiet, was zu tun ist, und gibt Boss-Tipps. Wichtig: PoE2 im Fenster oder „Vollbild im Fenster“ spielen, sonst ist die Karte unsichtbar.",
+        "en": "It runs next to PoE2: tells you what to do in every area and gives boss tips. Important: play PoE2 in a window or “Windowed Fullscreen”, else the card stays invisible.",
+        "fr": "Elle tourne à côté de PoE2 : te dit quoi faire dans chaque zone et donne des conseils de boss. Important : joue PoE2 en fenêtre ou « Plein écran fenêtré », sinon la carte reste invisible."
       }
     },
     {
@@ -660,6 +660,96 @@
       }
     },
     {
+      "id": "waystoneCheck",
+      "game": "poe2",
+      "icon": "🌀",
+      "status": "ok",
+      "since": "2.1.31",
+      "intro": false,
+      "title": {
+        "de": "Wegstein-Check",
+        "en": "Waystone check",
+        "fr": "Vérif. de pierre de passage"
+      },
+      "text": {
+        "de": "Strg+C oder Seitentaste über einem Wegstein: jede Eigenschaft in einfachen Worten, bewertet für deinen Build – ⚠️ gefährlich oder ✅ sicher – und was er bringt.",
+        "en": "Ctrl+C or the side button over a waystone: every modifier in plain words, rated for your build – ⚠️ dangerous or ✅ safe – and what it gives.",
+        "fr": "Ctrl+C ou bouton latéral sur une pierre de passage : chaque modificateur en mots simples, noté pour ton build – ⚠️ dangereux ou ✅ sans danger – et ce qu’elle rapporte."
+      }
+    },
+    {
+      "id": "mapTracker",
+      "game": "poe2",
+      "icon": "🗺️",
+      "status": "ok",
+      "since": "2.1.31",
+      "intro": false,
+      "title": {
+        "de": "Karten-Tracker",
+        "en": "Map tracker",
+        "fr": "Suivi des cartes"
+      },
+      "text": {
+        "de": "Jede Karte aus der Log-Datei: Zeit, Tode, Wegstein. Auf der Karte: „Karte läuft 3:12 · Tode 0“ und „Heute: 12 Karten · Ø 4:30“. Klick zeigt die letzten Karten, der Recap teilt sie.",
+        "en": "Every map from the log file: time, deaths, waystone. On the card: “Map running 3:12 · deaths 0” and “Today: 12 maps · avg 4:30”. A click shows the last maps, the recap shares them.",
+        "fr": "Chaque carte depuis le journal : temps, morts, pierre de passage. Sur la carte : « Carte en cours 3:12 · morts 0 » et « Aujourd’hui : 12 cartes · moy. 4:30 ». Un clic montre les dernières, le bilan les partage."
+      }
+    },
+    {
+      "id": "endgamePlan",
+      "game": "poe2",
+      "icon": "🎉",
+      "status": "ok",
+      "since": "2.1.31",
+      "intro": false,
+      "title": {
+        "de": "Deine nächsten Ziele",
+        "en": "Your next goals",
+        "fr": "Tes prochains objectifs"
+      },
+      "text": {
+        "de": "Kampagne geschafft? Dann zeigt die Karte einen kurzen Endgame-Plan. Was die Log-Datei sieht, hakt sich von selbst ab.",
+        "en": "Campaign done? The card shows a short endgame plan. What the log file sees ticks itself.",
+        "fr": "Campagne terminée ? La carte affiche un petit plan de fin de jeu. Ce que le journal voit se coche tout seul."
+      }
+    },
+    {
+      "id": "craftCoach",
+      "game": "poe2",
+      "icon": "🔧",
+      "status": "ok",
+      "since": "2.1.31",
+      "intro": false,
+      "title": {
+        "de": "Crafting-Tipps",
+        "en": "Crafting tips",
+        "fr": "Conseils de craft"
+      },
+      "text": {
+        "de": "Im Item-Check: welche Sphäre was mit dem Item macht – mit den offiziellen Namen. Abschaltbar in den Einstellungen.",
+        "en": "In the item check: which orb does what to the item – with the official names. Can be switched off in the settings.",
+        "fr": "Dans la vérification d’objet : quel orbe fait quoi à l’objet – avec les noms officiels. Désactivable dans les paramètres."
+      }
+    },
+    {
+      "id": "searchTexts",
+      "game": "poe2",
+      "icon": "🔎",
+      "status": "ok",
+      "since": "2.1.31",
+      "intro": false,
+      "title": {
+        "de": "Such-Texte",
+        "en": "Search texts",
+        "fr": "Textes de recherche"
+      },
+      "text": {
+        "de": "Fertige Texte für die Suche in Truhe und beim Händler, in deiner Spielsprache. Klick kopiert – im Spiel Strg+F, dann Strg+V.",
+        "en": "Ready texts for the stash and vendor search, in your game language. A click copies – in the game Ctrl+F, then Ctrl+V.",
+        "fr": "Des textes prêts pour la recherche au coffre et chez le marchand, dans la langue du jeu. Un clic copie – en jeu Ctrl+F, puis Ctrl+V."
+      }
+    },
+    {
       "id": "discord",
       "game": "all",
       "icon": "🎮",
@@ -675,6 +765,24 @@
         "de": "Zeig deinen Freunden Spiel, Akt, Klasse und Stufe – direkt in deinem Discord-Profil.",
         "en": "Show your friends game, act, class and level – right in your Discord profile.",
         "fr": "Montre à tes amis jeu, acte, classe et niveau – directement dans ton profil Discord."
+      }
+    },
+    {
+      "id": "antivirus",
+      "game": "all",
+      "icon": "🛡️",
+      "status": "ok",
+      "since": "2.1.31",
+      "intro": false,
+      "title": {
+        "de": "🛡️ Virenscanner meldet die App?",
+        "en": "🛡️ Antivirus flags the app?",
+        "fr": "🛡️ L’antivirus signale l’appli ?"
+      },
+      "text": {
+        "de": "Neue Programme ohne teure Signatur werden manchmal fälschlich gemeldet. Die App liest nur die Log-Datei von PoE2 und ändert nichts am Spiel. Lade sie nur von loyd.gg bzw. unserer GitHub-Seite und erlaube sie dann im Virenscanner.",
+        "en": "New programs without a costly signature sometimes get flagged by mistake. The app only reads PoE2's log file and changes nothing in the game. Only download it from loyd.gg or our GitHub page, then allow it in your antivirus.",
+        "fr": "Les nouveaux programmes sans signature coûteuse sont parfois signalés à tort. L’appli lit seulement le journal de PoE2 et ne change rien au jeu. Télécharge-la uniquement sur loyd.gg ou notre page GitHub, puis autorise-la dans l’antivirus."
       }
     }
   ]

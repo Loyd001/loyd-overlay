@@ -59,6 +59,7 @@
       "openAreas": "Open collected areas",
       "callouts": "Path of Exile 2: dodge notes (when a boss announces an attack)",
       "itemCheck": "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)",
+      "craft": "Path of Exile 2: crafting tips in the item check (which orb does what to the item)",
       "tips": "Path of Exile 2: tips at the bottom of the card (only in town)",
       "introAgain": "Show the introduction again",
       "build": "Path of Exile 2: build companion (next passive point and gems at every level up)",
@@ -89,7 +90,9 @@
       "filterTier": "Loot filter: how strict",
       "filterGentle": "Gentle – hide nothing",
       "filterNormal": "Normal – junk that doesn't fit goes",
-      "filterStrict": "Strict – only valuables and what fits"
+      "filterStrict": "Strict – only valuables and what fits",
+      "logFile": "PoE2 log: {p}",
+      "logNone": "PoE2 log: not found yet (start PoE2 once)"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"

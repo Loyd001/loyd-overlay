@@ -227,17 +227,48 @@ pub struct Item {
     pub defence: Vec<(String, f64)>,
     /// The text as copied (kept for "Das trage ich").
     pub text: String,
+    /// Held in a hand (a weapon by its attacks per second, a shield by its
+    /// block, a quiver or focus by its class): two weapon sets (X).
+    pub hand: bool,
+}
+
+/// A place that comes twice (2.1.31): two rings, or a hand in two weapon sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Twice {
+    Ring,
+    Set,
 }
 
 impl Item {
     /// A piece of gear one wears (the comparison and the build check).
     pub fn wearable(&self) -> bool {
-        matches!(self.rarity, Rarity::Normal | Rarity::Magic | Rarity::Rare | Rarity::Unique) && !self.unidentified
+        // A waystone or tablet has a rarity too, but is not worn (2.1.31).
+        matches!(self.rarity, Rarity::Normal | Rarity::Magic | Rarity::Rare | Rarity::Unique) && !self.unidentified && !super::waystone::is_waystone(self)
     }
 
     /// Its place ("Stiefel"): the game's own item class, in its language.
     pub fn slot(&self) -> String {
         self.class.to_lowercase()
+    }
+
+    /// Rings (two) or a hand (two weapon sets); None: one place.
+    pub fn twice(&self) -> Option<Twice> {
+        let c = self.class.to_lowercase();
+        if c == "rings" || c == "ringe" || c.contains("anneau") || c == "ring" {
+            Some(Twice::Ring)
+        } else if self.hand || ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w)) {
+            Some(Twice::Set)
+        } else {
+            None
+        }
+    }
+
+    /// The key a worn piece is kept under: "ringe#2", "zauberstäbe#1".
+    pub fn slot_key(&self, n: u8) -> String {
+        match self.twice() {
+            Some(_) => format!("{}#{}", self.slot(), n.clamp(1, 2)),
+            None => self.slot(),
+        }
     }
 }
 
@@ -250,6 +281,7 @@ const REQUIRES: [&str; 6] = ["requires", "requirements", "erfordert", "anforderu
 const ARMOUR: [&str; 3] = ["armour", "rüstung", "armure"];
 const EVASION: [&str; 3] = ["evasion rating", "ausweichwert", "évasion"];
 const ES: [&str; 3] = ["energy shield", "energieschild", "bouclier d'énergie"];
+const HAND: [&str; 6] = ["attacks per second", "angriffe pro sekunde", "attaques par seconde", "block chance", "blockchance", "chances de blocage"];
 
 /// The attribute a word of the requirements names ("31 Dex", "Stä: 20").
 fn attribute(word: &str) -> Option<&'static str> {
@@ -305,6 +337,7 @@ pub fn parse(text: &str) -> Option<Item> {
     let mut after_level = None;
     let mut needs: Vec<String> = Vec::new();
     let mut defence: Vec<(String, f64)> = Vec::new();
+    let mut hand = false;
     for (i, sec) in sections.iter().enumerate().skip(1) {
         let req = sec.first().is_some_and(|l| {
             let low = l.to_lowercase();
@@ -321,6 +354,7 @@ pub fn parse(text: &str) -> Option<Item> {
         }
         for l in sec {
             if after_level.is_none() {
+                hand |= labelled(l, &HAND).is_some();
                 for (key, labels) in [("armour", &ARMOUR), ("evasion", &EVASION), ("es", &ES)] {
                     if let Some(v) = labelled(l, labels).and_then(first_number) {
                         defence.push((key.to_string(), v));
@@ -351,7 +385,7 @@ pub fn parse(text: &str) -> Option<Item> {
                 .collect()
         })
         .unwrap_or_default();
-    Some(Item { class, rarity, name, base, level, unidentified, corrupted, mods, lang, needs, defence, text: text.to_string() })
+    Some(Item { class, rarity, name, base, level, unidentified, corrupted, mods, lang, needs, defence, text: text.to_string(), hand })
 }
 
 /// What the window shows, in `lang` (the overlay's language): the item, each

@@ -506,6 +506,35 @@ fn poe2_running() -> bool {
     crate::loyd::poe2::game_running()
 }
 
+/// The running PoE2's own folder (its program's path, as Windows tells it;
+/// nothing is read from the game), to find its Client.txt.
+#[cfg(windows)]
+pub fn poe2_exe_dir() -> Option<std::path::PathBuf> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
+    use windows::core::{PWSTR, w};
+    unsafe {
+        let h = FindWindowW(None, w!("Path of Exile 2")).ok().filter(|h| !h.0.is_null())?;
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        if pid == 0 {
+            return None;
+        }
+        let proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(proc, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let _ = CloseHandle(proc);
+        ok.then(|| std::path::PathBuf::from(String::from_utf16_lossy(&buf[..len as usize]))).and_then(|p| p.parent().map(|d| d.to_path_buf()))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn poe2_exe_dir() -> Option<std::path::PathBuf> {
+    None
+}
+
 #[cfg(windows)]
 pub fn poe2_in_front() -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow};

@@ -221,6 +221,16 @@ pub fn race_post(act: u32, ms: i64, total: i64, league: &str, class: &str, at: i
     })
 }
 
+/// A race milestone (2.1.31; same address and key as the act times):
+/// "stufe90", "ersteKarte", "ersterBoss", with the run's time so far.
+pub fn milestone_post(what: &str, total: i64, level: u32, league: &str, class: &str, at: i64) -> Value {
+    json!({
+        "format": "loyd-poe2-zeit", "version": 1, "meilenstein": what, "gesamtMs": total, "stufe": level,
+        "liga": league, "klasse": class,
+        "zeit": chrono::DateTime::from_timestamp_millis(at).map(|t| t.to_rfc3339()).unwrap_or_default(),
+    })
+}
+
 /// Send one act time (Loyd's app only). The key goes in the header and
 /// nowhere else; errors are logged without it.
 #[cfg(feature = "loyd-net")]
@@ -247,6 +257,13 @@ pub fn send_time(_body: &Value, _key: &str, _ua: &str) -> Result<u16, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn milestone_has_the_race_format() {
+        let m = milestone_post("ersteKarte", 3_600_000, 65, "Standard", "Hexe", 0);
+        assert_eq!((m["format"].as_str(), m["meilenstein"].as_str(), m["stufe"].as_u64()), (Some("loyd-poe2-zeit"), Some("ersteKarte"), Some(65)));
+        assert!(m.get("akt").is_none());
+    }
 
     #[test]
     fn rewards_left_in_an_act_once() {

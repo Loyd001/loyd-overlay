@@ -23,7 +23,7 @@ use std::sync::Arc;
 use parking_lot::Mutex;
 use serde_json::{Value, json};
 
-use super::{Poe2, bosses, builds, callouts, glossary, route};
+use super::{Poe2, bosses, builds, callouts, endgame, glossary, route};
 
 /// Settings → Über → "Daten jetzt prüfen": its value changes with each press.
 pub const CHECK_KEY: &str = "loyd.poe2.dataCheck";
@@ -222,6 +222,17 @@ pub fn refresh(state: &Arc<Mutex<Poe2>>, dir: &Path) -> Value {
         }
         Ok(None) => {}
         Err(e) => errors.push(format!("callouts: {e}")),
+    }
+    // The endgame plan (2.1.31): loyd.gg's steps, else the ones built in.
+    match first(&endgame::URLS, &mut tags, |t| endgame::Plan::parse(t).is_some()) {
+        Ok(Some(text)) => {
+            if route::keep(dir, endgame::KEPT, &text).unwrap_or(false) {
+                state.lock().x.endgame = endgame::Plan::load(dir);
+                new.push("endgame");
+            }
+        }
+        Ok(None) => {}
+        Err(e) => errors.push(format!("endgame: {e}")),
     }
     let bf = bosses::Fields::load(dir);
     match bosses::download(dir, &bf) {

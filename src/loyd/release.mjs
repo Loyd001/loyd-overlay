@@ -20,6 +20,7 @@
 // Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -84,6 +85,8 @@ function release() {
   const notes = JSON.parse(readFileSync("src/loyd/release-notes.json", "utf8"))[version] || {};
   const body = [`**Was ist neu?** ${notes.de || ""}`, "", `**What's new?** ${notes.en || ""}`, "", `**Quoi de neuf ?** ${notes.fr || ""}`, "",
     "Installieren: `" + `loyd-overlay_${version}_x64-setup.exe` + "` herunterladen und starten (nur für dich, keine Windows-Abfrage). Npcap wird für AION 2 gebraucht und separat installiert.",
+    // 2.1.31: the setup's checksum (antivirus question: is it the real one?).
+    "", "SHA-256 (setup.exe): `" + createHash("sha256").update(readFileSync(files[0])).digest("hex") + "`",
     "", "Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu, GPL-3.0-or-later. Nicht von NCSOFT, GGG oder A2Tools herausgegeben."].join("\n");
   if (!tryRun("git", ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) step(`Tag ${tag}`, "git", ["tag", "-a", tag, "-m", `loyd.gg Overlay ${version}`]);
   step("Branch und Tag hochladen", "git", ["push", "origin", "loyd", `refs/tags/${tag}`]);
