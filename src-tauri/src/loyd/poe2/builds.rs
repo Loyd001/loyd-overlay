@@ -794,7 +794,9 @@ mod tests {
         assert!(bs.builds.len() >= 15);
         assert!(bs.builds.iter().all(|b| !b.nodes.is_empty() && !b.gems.is_empty() && b.url.is_some()), "every build has points, gems, a page");
         assert_eq!(bs.for_class("Hexe").iter().map(|b| b.cls.as_str()).collect::<BTreeSet<_>>(), BTreeSet::from(["witch"]));
-        assert_eq!(bs.for_class("Infernalistin").len(), 2, "after the trial the log names the Ascendancy");
+        // After the trial the log names the Ascendancy: its builds (loyd.gg adds more over time).
+        let inf = bs.for_class("Infernalistin");
+        assert!(inf.len() >= 2 && inf.len() < bs.builds.len() && inf.iter().all(|b| b.cls == "witch"), "after the trial the log names the Ascendancy");
         assert_eq!(bs.for_class("Sorcière")[0].cls, "witch");
         assert!(bs.for_class("Unbekannt").is_empty(), "a class the app does not know (1.0): none, \"Builds folgen\"");
         assert_eq!(bs.for_class("").len(), bs.builds.len(), "not known yet: all");
