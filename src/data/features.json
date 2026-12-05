@@ -753,18 +753,18 @@
       "id": "discord",
       "game": "all",
       "icon": "🎮",
-      "status": "bald",
-      "since": "2.1.26",
+      "status": "ok",
+      "since": "2.1.33",
       "intro": false,
       "title": {
-        "de": "🎮 Discord-Status",
-        "en": "🎮 Discord status",
-        "fr": "🎮 Statut Discord"
+        "de": "Discord-Status",
+        "en": "Discord status",
+        "fr": "Statut Discord"
       },
       "text": {
-        "de": "Zeig deinen Freunden Spiel, Akt, Klasse und Stufe – direkt in deinem Discord-Profil.",
-        "en": "Show your friends game, act, class and level – right in your Discord profile.",
-        "fr": "Montre à tes amis jeu, acte, classe et niveau – directement dans ton profil Discord."
+        "de": "Dein Discord-Profil zeigt „Path of Exile 2 · Akt 2 · Stufe 16“ mit der loyd.gg App – ohne Charakternamen. Einstellungen: immer, nur beim Spielen oder aus.",
+        "en": "Your Discord profile shows “Path of Exile 2 · Act 2 · Level 16” with the loyd.gg app – no character name. Settings: always, only while playing, or off.",
+        "fr": "Ton profil Discord affiche « Path of Exile 2 · Acte 2 · Niveau 16 » avec l’appli loyd.gg – sans nom de personnage. Paramètres : toujours, seulement en jeu, ou désactivé."
       }
     },
     {
@@ -834,9 +834,9 @@
         "fr": "Premier lancement en 20 secondes"
       },
       "text": {
-        "de": "Drei kurze Hinweise direkt auf der Karte: Was jetzt?, Item prüfen, ✨ Funktionen. Nochmal: oben „▶ Erster Start nochmal“.",
-        "en": "Three short hints right on the card: what now?, check an item, ✨ Features. Again: “▶ First start again” at the top.",
-        "fr": "Trois astuces directement sur la carte : et maintenant ?, vérifier un objet, ✨ Fonctions. À revoir : « ▶ Revoir le premier lancement » en haut."
+        "de": "Sechs kurze Hinweise direkt auf der Karte: Was jetzt?, Build-Begleiter, Boss-Tipps, Item prüfen, Zeiten & Rückblick, ✨ Funktionen. Nochmal: oben „▶ Erster Start nochmal“.",
+        "en": "Six short hints right on the card: what now?, build companion, boss tips, check an item, times & recap, ✨ Features. Again: “▶ First start again” at the top.",
+        "fr": "Six astuces directement sur la carte : et maintenant ?, compagnon de build, conseils boss, vérifier un objet, temps & bilan, ✨ Fonctions. À revoir : « ▶ Revoir le premier lancement » en haut."
       }
     },
     {

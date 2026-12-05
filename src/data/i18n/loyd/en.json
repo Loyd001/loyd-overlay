@@ -75,7 +75,7 @@
       "streamerKeyHint": "With a key, the app sends Loyd's act time to loyd.gg at the end of an act. The key stays on this PC only.",
       "trade": "Path of Exile 2: buy requests (a buyer's whisper as a small card with copy buttons)",
       "tradeSound": "Path of Exile 2: sound for a buy request",
-      "discord": "Discord status (game, act, level in your Discord profile) – coming soon",
+      "discord": "Discord status (game, act, level in your Discord profile)",
       "tradeTest": "Show an example buy request",
       "live": "Note when Loyd is live (card and start page)",
       "filterInstall": "🧹 Install the leveling filter",
@@ -94,7 +94,10 @@
       "logFile": "PoE2 log: {p}",
       "logNone": "PoE2 log: not found",
       "logPick": "📁 Pick the folder",
-      "gear": "🎒 My gear"
+      "gear": "🎒 My gear",
+      "discordAlways": "Always while the app is open",
+      "discordPlaying": "Only while playing PoE2 / Aion 2",
+      "discordOff": "Off"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"
@@ -138,7 +141,7 @@
         "cardLook": "Customize the card · size, parts, see-through",
         "craft": "Crafting tips · on/off in the item window",
         "dataCheck": "Data from loyd.gg · load again now",
-        "discord": "Discord status · game and act in your profile",
+        "discord": "Discord status · game, act and level in your profile, no name",
         "filterInstall": "Loot filter · writes only our own file",
         "filterSounds": "Filter sounds · on/off",
         "filterTier": "Filter step · how much is hidden",

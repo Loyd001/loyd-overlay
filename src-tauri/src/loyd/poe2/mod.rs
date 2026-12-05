@@ -1416,10 +1416,10 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
             let _ = w.set_ignore_cursor_events(false);
             let _ = w.set_focus();
         }
-        WindowOp::GameFocus => {
-            let _ = w.set_ignore_cursor_events(true);
-            focus_game();
-        }
+        // 2.1.33: nothing at once – the watcher gives the keyboard back once
+        // the mouse leaves our windows (`give_back`); making the card let
+        // clicks through here left it dead for the next click (TEST-24).
+        WindowOp::GameFocus => {}
         WindowOp::Scale(scale) => {
             let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale));
         }
@@ -1443,23 +1443,43 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
     }
 }
 
-/// Clicks pass through the overlay to the game, except on its buttons: while
-/// the pointer is over them the window takes clicks.
+/// 2.1.33: the card takes or lets through the mouse. A change, or once a
+/// second whatever happened in between (TEST-24: after each click the card
+/// was left letting clicks through while the mouse stayed on it).
+pub fn ignore_update(over: bool, taking: bool, since_apply_ms: u64) -> Option<bool> {
+    (over != taking || since_apply_ms >= 1_000).then_some(!over)
+}
+
+/// 2.1.33: the keyboard back to the game – only once the mouse has left our
+/// windows (card, item window, panel, overview) while one of them has it,
+/// and not while the term search waits for typing. Any number of clicks,
+/// drags and folds in a row stay with the overlay (TEST-24).
+pub fn give_back(front_is_ours: bool, mouse_on_ours: bool, typing: bool) -> bool {
+    front_is_ours && !mouse_on_ours && !typing
+}
+
+/// Clicks pass through the overlay to the game, except on the card: while
+/// the pointer is over it the window takes clicks (and the mouse wheel).
 #[cfg(windows)]
 fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
     use tauri::Manager;
     use windows::Win32::Foundation::POINT;
-    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow};
     let mut taking = false;
+    let mut applied = Instant::now();
     let mut last_place: Option<(i32, i32)> = None;
     loop {
         std::thread::sleep(Duration::from_millis(60));
         let Some(w) = app.get_webview_window(WINDOW_LABEL) else { continue };
-        let rects = state.lock().buttons.clone();
+        let (rects, typing) = {
+            let s = state.lock();
+            (s.buttons.clone(), s.glossary_open)
+        };
         let mut over = false;
+        let mut p = POINT::default();
+        let cursor = unsafe { GetCursorPos(&mut p) }.is_ok();
         if let (true, Ok(pos)) = (w.is_visible().unwrap_or(false), w.inner_position()) {
-            let mut p = POINT::default();
-            if unsafe { GetCursorPos(&mut p) }.is_ok() {
+            if cursor {
                 let (cx, cy) = (p.x - pos.x, p.y - pos.y);
                 over = rects.iter().any(|&(x, y, bw, bh)| cx >= x && cx < x + bw && cy >= y && cy < y + bh);
             }
@@ -1476,9 +1496,28 @@ fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                 }
             }
         }
-        if over != taking {
+        if let Some(ignore) = ignore_update(over, taking, applied.elapsed().as_millis() as u64) {
             taking = over;
-            let _ = w.set_ignore_cursor_events(!over);
+            applied = Instant::now();
+            let _ = w.set_ignore_cursor_events(ignore);
+        }
+        // The keyboard: back to the game once the mouse has left our windows.
+        let front = unsafe { GetForegroundWindow() };
+        let mut ours = false;
+        let mut on_ours = over;
+        for label in [WINDOW_LABEL, ITEM_LABEL, PANEL_LABEL, FEATURES_LABEL] {
+            let Some(x) = app.get_webview_window(label) else { continue };
+            if x.hwnd().is_ok_and(|h| h.0 == front.0) {
+                ours = true;
+            }
+            if label != WINDOW_LABEL && cursor && x.is_visible().unwrap_or(false) {
+                if let (Ok(pos), Ok(size)) = (x.outer_position(), x.outer_size()) {
+                    on_ours |= p.x >= pos.x && p.x < pos.x + size.width as i32 && p.y >= pos.y && p.y < pos.y + size.height as i32;
+                }
+            }
+        }
+        if give_back(ours, on_ours, typing) {
+            focus_game();
         }
     }
 }
@@ -1956,14 +1995,14 @@ pub fn open_in_browser(url: &str) {
 pub fn presence(lang: &str) -> Option<String> {
     let s = STATE.get()?.lock();
     let mut parts = vec!["Path of Exile 2".to_string()];
+    // 2.1.33: the game, the act (or "Endgame" after a first map), the level –
+    // no character name, no class.
     let act = if s.run.act > 10 { s.run.act - 10 } else { s.run.act };
-    if act > 0 {
-        parts.push(format!("{} {act}", match lang { "en" => "Act", "fr" => "Acte", _ => "Akt" }));
-    }
     let who = s.run.character.clone().unwrap_or_default();
-    let asc = s.picks.get(&who).and_then(|p| p.slug.as_deref()).and_then(|sl| s.builds.get(sl)).and_then(|b| b.asc.get(lang).map(str::to_string));
-    if let Some(c) = asc.or_else(|| s.run.class.clone()) {
-        parts.push(c);
+    if s.x.maps.any(&who) {
+        parts.push("Endgame".into());
+    } else if act > 0 {
+        parts.push(format!("{} {act}", match lang { "en" => "Act", "fr" => "Acte", _ => "Akt" }));
     }
     if s.run.level > 0 {
         parts.push(format!("{} {}", match lang { "en" => "Level", "fr" => "Niveau", _ => "Stufe" }, s.run.level));
@@ -3372,6 +3411,50 @@ Item Level: 25
         assert_eq!(focus_after("/poe2/check", false), Some(WindowOp::GameFocus));
         assert_eq!(focus_after("/poe2/ui", false), None, "the page reporting its buttons moves nothing");
         assert_eq!(focus_after("/poe2/drag", false), None);
+    }
+
+    /// 2.1.33 (TEST-24): with the mouse on the card, any number of clicks in a
+    /// row, a drag right after a click, folding again and again, −/+ several
+    /// times: the card keeps taking the mouse and keeps the keyboard; it goes
+    /// back to the game once the mouse leaves, never while the search waits.
+    #[test]
+    fn many_clicks_in_a_row_stay_with_the_card() {
+        // The mouse comes onto the card: it takes clicks.
+        let (mut taking, mut since) = (false, 0u64);
+        let mut tick = |over: bool, ms: u64, taking: &mut bool, since: &mut u64| -> Option<bool> {
+            *since += ms;
+            let r = ignore_update(over, *taking, *since);
+            if r.is_some() {
+                *taking = over;
+                *since = 0;
+            }
+            r
+        };
+        assert_eq!(tick(true, 60, &mut taking, &mut since), Some(false), "onto the card: take clicks");
+        // Clicks, a drag, folds, −/+ (each a GameFocus that now changes nothing):
+        // the card never starts letting clicks through while the mouse is on it.
+        for i in 0..40 {
+            let r = tick(true, 60, &mut taking, &mut since);
+            assert_ne!(r, Some(true), "click {i}: still taking clicks");
+            assert!(give_back(true, true, false) == false, "click {i}: the keyboard stays");
+        }
+        // Even if something made it let clicks through, within a second it takes them again.
+        let mut seen_reassert = false;
+        for _ in 0..20 {
+            seen_reassert |= tick(true, 60, &mut taking, &mut since) == Some(false);
+        }
+        assert!(seen_reassert, "taken again at least once a second");
+        // The mouse leaves: clicks pass to the game again, the keyboard goes back.
+        assert_eq!(tick(false, 60, &mut taking, &mut since), Some(true));
+        assert!(give_back(true, false, false));
+        // Clicked into the game (it is in front): nothing to do; search open: keep typing.
+        assert!(!give_back(false, false, false));
+        assert!(!give_back(true, false, true));
+        // On the item window or a panel (ours, mouse on it): stays too.
+        assert!(!give_back(true, true, false));
+        // A click no longer makes the card let clicks through at once.
+        assert_eq!(focus_after("/poe2/scale", false), Some(WindowOp::GameFocus));
+        assert_eq!(focus_after("/poe2/drag", false), None, "a drag keeps it");
     }
 
     /// 2.1.31: two rings (and two weapon sets): compared with both, the one to

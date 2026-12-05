@@ -79,7 +79,7 @@
       "streamerKeyHint": "Mit Schlüssel schickt die App am Akt-Ende Loyds Akt-Zeit an loyd.gg. Der Schlüssel bleibt nur auf diesem PC.",
       "trade": "Path of Exile 2: Kaufanfragen (Flüstern eines Käufers als kleine Karte mit Kopier-Knöpfen)",
       "tradeSound": "Path of Exile 2: Ton bei einer Kaufanfrage",
-      "discord": "Discord-Status (Spiel, Akt, Stufe in deinem Discord-Profil) – kommt bald",
+      "discord": "Discord-Status (Spiel, Akt, Stufe in deinem Discord-Profil)",
       "tradeTest": "Beispiel-Kaufanfrage zeigen",
       "live": "Hinweis, wenn Loyd live ist (Karte und Startseite)",
       "filterInstall": "🧹 Leveling-Filter installieren",
@@ -98,7 +98,10 @@
       "logFile": "PoE2-Log: {p}",
       "logNone": "PoE2-Log: nicht gefunden",
       "logPick": "📁 Ordner auswählen",
-      "gear": "🎒 Meine Ausrüstung"
+      "gear": "🎒 Meine Ausrüstung",
+      "discordAlways": "Immer, wenn die App offen ist",
+      "discordPlaying": "Nur beim Spielen von PoE2 / Aion 2",
+      "discordOff": "Aus"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"
@@ -142,7 +145,7 @@
         "cardLook": "Karte anpassen · Größe, Teile, Durchsicht",
         "craft": "Crafting-Tipps · im Item-Fenster an/aus",
         "dataCheck": "Daten von loyd.gg · jetzt neu laden",
-        "discord": "Discord-Status · Spiel und Akt im Profil",
+        "discord": "Discord-Status · Spiel, Akt und Stufe im Profil, kein Name",
         "filterInstall": "Loot-Filter · nur unsere eigene Datei schreiben",
         "filterSounds": "Filter-Töne · an/aus",
         "filterTier": "Filter-Stufe · wie viel ausgeblendet wird",

@@ -76,7 +76,7 @@
       "streamerKeyHint": "Avec une clé, l’appli envoie le temps d’acte de Loyd à loyd.gg en fin d’acte. La clé reste sur ce PC.",
       "trade": "Path of Exile 2 : demandes d’achat (le message d’un acheteur en petite carte avec boutons de copie)",
       "tradeSound": "Path of Exile 2 : son pour une demande d’achat",
-      "discord": "Statut Discord (jeu, acte, niveau dans ton profil Discord) – bientôt",
+      "discord": "Statut Discord (jeu, acte, niveau dans ton profil Discord)",
       "tradeTest": "Montrer un exemple de demande d’achat",
       "live": "Signaler quand Loyd est en live (carte et page d’accueil)",
       "filterInstall": "🧹 Installer le filtre de leveling",
@@ -95,7 +95,10 @@
       "logFile": "Journal PoE2 : {p}",
       "logNone": "Journal PoE2 : introuvable",
       "logPick": "📁 Choisir le dossier",
-      "gear": "🎒 Mon équipement"
+      "gear": "🎒 Mon équipement",
+      "discordAlways": "Toujours quand l’appli est ouverte",
+      "discordPlaying": "Seulement en jouant à PoE2 / Aion 2",
+      "discordOff": "Désactivé"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"
@@ -139,7 +142,7 @@
         "cardLook": "Personnaliser la carte · taille, parties, transparence",
         "craft": "Astuces craft · on/off dans la fenêtre d’objet",
         "dataCheck": "Données de loyd.gg · recharger maintenant",
-        "discord": "Statut Discord · jeu et acte dans ton profil",
+        "discord": "Statut Discord · jeu, acte et niveau dans ton profil, sans nom",
         "filterInstall": "Filtre à butin · écrit seulement notre fichier",
         "filterSounds": "Sons du filtre · on/off",
         "filterTier": "Niveau du filtre · ce qui est masqué",

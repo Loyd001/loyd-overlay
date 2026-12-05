@@ -56,7 +56,7 @@
     ["loyd.poe2.filterSounds", true, "loyd.games.filterSounds", "Path of Exile 2: loot filter sounds (own loyd.gg sounds)"],
     ["loyd.poe2.streamerMode", false, "loyd.games.streamerMode", "Streamer mode (only for Loyd: race times to loyd.gg)"],
     ["loyd.live", true, "loyd.games.live", "Note when Loyd is live on Twitch (card and start page)"],
-    ["loyd.discord", true, "loyd.games.discord", "Discord status (game, act, level in your Discord profile) – coming soon"],
+
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (a note on the card, one click to install – otherwise when you close the game)"],
     ["loyd.sound", true, "loyd.sound.on", "Sounds (level up, dodge notes, milestones, update ready)"],
   ];
@@ -281,6 +281,26 @@
     tierSel.addEventListener("change", () => window.javaBridge?.setSetting?.("loyd.poe2.filterTier", tierSel.value));
     tierRow.append(tierLabel, tierSel);
     box.append(tierRow);
+    // 2.1.33: Discord-Status – always while the app is open, only while
+    // playing, or off (loyd/discord.rs; the old on/off is read as always/off).
+    const dRow = document.createElement("label");
+    dRow.className = "settingsRow loydRow";
+    dRow.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;";
+    const dLabel = document.createElement("span");
+    dLabel.className = "settingsLabel";
+    dLabel.dataset.i18n = "loyd.games.discord";
+    dLabel.textContent = t("loyd.games.discord", "Discord status");
+    const dSel = document.createElement("select");
+    for (const [v, k, fb] of [["always", "loyd.games.discordAlways", "Always while the app is open"], ["playing", "loyd.games.discordPlaying", "Only while playing PoE2 / Aion 2"], ["off", "loyd.games.discordOff", "Off"]]) {
+      const o = document.createElement("option");
+      o.value = v; o.dataset.i18n = k; o.textContent = t(k, fb);
+      dSel.append(o);
+    }
+    const dNow = window.javaBridge?.getSetting?.("loyd.discord") || "";
+    dSel.value = dNow === "false" || dNow === "off" ? "off" : dNow === "playing" ? "playing" : "always";
+    dSel.addEventListener("change", () => window.javaBridge?.setSetting?.("loyd.discord", dSel.value));
+    dRow.append(dLabel, dSel);
+    box.append(dRow);
     const field = (key, labelKey, label, type, phKey, ph) => {
       const r = document.createElement("label");
       r.className = "settingsRow loydRow";

@@ -102,7 +102,8 @@ fn every_setting_of_ours_has_a_mini_info() {
         .map(|j| serde_json::from_str(j).unwrap())
         .collect();
     // Texts that are no control (a status, a hint, a choice inside a list).
-    const NOT: [&str; 28] = [
+    const NOT: [&str; 31] = [
+        "discordAlways", "discordPlaying", "discordOff",
         "dataChecking", "dataNone", "dataStand", "dataTitle", "filterGentle", "filterNormal", "filterStrict", "leaguePh", "logFile", "logNone", "resetDone", "streamerKeyHint", "tip",
         "clear", "none", "press", "single", "takenPoe", "takenSteam",
         "alreadyReady", "busy", "checking", "found", "installing", "latest", "noAnswer", "offline", "waiting",

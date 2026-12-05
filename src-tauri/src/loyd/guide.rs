@@ -375,7 +375,7 @@ mod tests {
         assert!(g.strip("poe2").is_null() && !g.coach_due());
         // Updated to a version with new functions: the strip, with their count.
         let mut g = Guide::new(Some(&dir), "2.1.32");
-        let n = g.features.iter().filter(|f| f.since == "2.1.32" && (f.game == "poe2" || f.game == "all") && f.list != Some(false) && f.status == "ok").count();
+        let n = g.features.iter().filter(|f| newer(&f.since, "2.1.31") && (f.game == "poe2" || f.game == "all") && f.list != Some(false) && f.status == "ok").count();
         assert!(n >= 3, "2.1.32 brings new functions");
         assert_eq!(g.strip("poe2")["n"].as_u64(), Some(n as u64));
         g.close_strip();

@@ -99,5 +99,10 @@
     "de": "💬 Mini-Infos: Maus kurz über Knopf oder Zahl – was es ist, wie es geht\n✨ „Funktionen“ wieder beschriftet, 📖 Lexikon und 🔎 Such-Texte klar getrennt\n⌨️ Tasten-Leiste unten auf der Karte, 🚀 Erster Start in 20 Sekunden\n🎒 Gemerkte Teile mit × entfernen, Übersicht „Meine Ausrüstung“\n👟 Stiefel mit Bewegungstempo: in der Kampagne „Anziehen!“\n🖱️ Mausrad über der ganzen Karte, breitere Scrollleiste",
     "en": "💬 Mini-infos: hover a button or number – what it is, how it works\n✨ “Features” has its word again, 📖 glossary and 🔎 search texts kept apart\n⌨️ Key bar at the card’s foot, 🚀 first start in 20 seconds\n🎒 Remove saved pieces with ×, overview “My gear”\n👟 Boots with movement speed: “Wear it!” in the campaign\n🖱️ Mouse wheel over the whole card, wider scroll bar",
     "fr": "💬 Mini-infos : survole un bouton ou un chiffre – ce que c’est, comment ça marche\n✨ « Fonctions » de nouveau écrit, 📖 lexique et 🔎 recherches bien séparés\n⌨️ Barre des touches en bas de la carte, 🚀 premier lancement en 20 secondes\n🎒 Retirer les pièces retenues avec ×, liste « Mon équipement »\n👟 Bottes avec vitesse de déplacement : « À équiper ! » en campagne\n🖱️ Molette sur toute la carte, barre de défilement plus large"
+  },
+  "2.1.33": {
+    "de": "🖱️ Karte wieder voll bedienbar: viele Klicks hintereinander, Klappen, −/+, Verschieben\n⌨️ Tasten-Leiste: „Strg+C oder Maus 4“\n🚀 Erster Start mit sechs Hinweisen\n🎮 Discord-Status: immer, nur beim Spielen oder aus",
+    "en": "🖱️ The card works fully again: many clicks in a row, folding, −/+, moving\n⌨️ Key bar: “Ctrl+C or Mouse 4”\n🚀 First start with six hints\n🎮 Discord status: always, only while playing, or off",
+    "fr": "🖱️ La carte réagit de nouveau : plusieurs clics d’affilée, replier, −/+, déplacer\n⌨️ Barre des touches : « Ctrl+C ou Souris 4 »\n🚀 Premier lancement avec six astuces\n🎮 Statut Discord : toujours, seulement en jeu, ou désactivé"
   }
 }
