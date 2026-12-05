@@ -1954,6 +1954,26 @@
     "de": "Für Nahkämpfer, die gerne große Gruppen zertrümmern",
     "en": "For melee fans who love smashing big packs",
     "fr": "Pour les amateurs de mêlée qui écrasent les groupes"
+   },
+   "werte": {
+    "wichtig": [
+     "armour",
+     "life",
+     "mana",
+     "str",
+     "attack",
+     "melee",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "es",
+     "evasion",
+     "int",
+     "dex",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -3621,6 +3641,25 @@
     "de": "Für Einsteiger: günstig, robust, Schild statt teurer Waffe",
     "en": "For beginners: cheap, sturdy, shield over pricey weapons",
     "fr": "Pour débutants : peu cher, solide, le bouclier fait tout"
+   },
+   "werte": {
+    "wichtig": [
+     "armour",
+     "life",
+     "str",
+     "attack",
+     "melee",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "es",
+     "evasion",
+     "int",
+     "dex",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -6067,6 +6106,25 @@
     "de": "Für Einsteiger: Blitze räumen, du bleibst auf Abstand",
     "en": "For beginners: lightning clears, you stay at range",
     "fr": "Pour débutants : la foudre nettoie, tu restes à distance"
+   },
+   "werte": {
+    "wichtig": [
+     "es",
+     "evasion",
+     "life",
+     "dex",
+     "attack",
+     "projectile",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "armour",
+     "int",
+     "str",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -7708,6 +7766,26 @@
     "de": "Für Erfahrene, die schnell laufen und mit Gift spielen",
     "en": "For experienced players who like speed and poison",
     "fr": "Pour joueurs expérimentés : vitesse et poison"
+   },
+   "werte": {
+    "wichtig": [
+     "es",
+     "evasion",
+     "life",
+     "mana",
+     "dex",
+     "attack",
+     "projectile",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "armour",
+     "int",
+     "str",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -9988,6 +10066,26 @@
     "de": "Für alle, die stark und schnell durch die Kampagne wollen",
     "en": "For anyone who wants a fast, strong campaign",
     "fr": "Pour tous ceux qui veulent une campagne rapide et forte"
+   },
+   "werte": {
+    "wichtig": [
+     "armour",
+     "evasion",
+     "life",
+     "dex",
+     "attack",
+     "projectile",
+     "melee",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "es",
+     "int",
+     "str",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -12150,6 +12248,27 @@
     "de": "Für flinke Spieler: am Anfang vorsichtig, später flüssig",
     "en": "For nimble players: careful early, smooth later",
     "fr": "Pour joueurs agiles : prudence au début, fluide ensuite"
+   },
+   "werte": {
+    "wichtig": [
+     "evasion",
+     "life",
+     "mana",
+     "dex",
+     "attack",
+     "projectile",
+     "crit",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "es",
+     "armour",
+     "int",
+     "str",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -14782,6 +14901,22 @@
     "de": "Für Einsteiger: Skelette kämpfen, du bleibst sicher hinten",
     "en": "For beginners: skeletons fight, you stay safe behind",
     "fr": "Pour débutants : les squelettes combattent, tu restes derrière"
+   },
+   "werte": {
+    "wichtig": [
+     "es",
+     "life",
+     "int",
+     "minion",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "armour",
+     "evasion",
+     "str",
+     "dex"
+    ]
    }
   },
   {
@@ -17343,6 +17478,26 @@
     "de": "Für Zauberer, die Gruppen mit Chaos verseuchen",
     "en": "For casters who spread chaos through packs",
     "fr": "Pour lanceurs de sorts qui propagent le chaos"
+   },
+   "werte": {
+    "wichtig": [
+     "es",
+     "life",
+     "int",
+     "spell",
+     "projectile",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "armour",
+     "evasion",
+     "str",
+     "dex",
+     "minion",
+     "attack",
+     "melee"
+    ]
    }
   },
   {
@@ -20389,6 +20544,28 @@
     "de": "Für Zauberer: Blitzketten aus sicherer Entfernung",
     "en": "For casters: chain lightning from a safe distance",
     "fr": "Pour lanceurs de sorts : chaînes d’éclairs à distance"
+   },
+   "werte": {
+    "wichtig": [
+     "es",
+     "life",
+     "mana",
+     "int",
+     "spell",
+     "projectile",
+     "crit",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "armour",
+     "evasion",
+     "str",
+     "dex",
+     "minion",
+     "attack",
+     "melee"
+    ]
    }
   },
   {
@@ -22371,6 +22548,28 @@
     "de": "Für Erfahrene mit Geduld: zum Ende stark gegen Bosse",
     "en": "For patient veterans: strong against bosses late",
     "fr": "Pour vétérans patients : fort contre les boss ensuite"
+   },
+   "werte": {
+    "wichtig": [
+     "es",
+     "life",
+     "mana",
+     "int",
+     "spell",
+     "projectile",
+     "crit",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "armour",
+     "evasion",
+     "str",
+     "dex",
+     "minion",
+     "attack",
+     "melee"
+    ]
    }
   },
   {
@@ -25226,6 +25425,25 @@
     "de": "Für Einsteiger: Granaten aus der Ferne, auch ohne Handel",
     "en": "For beginners: grenades from range, even without trading",
     "fr": "Pour débutants : grenades à distance, même sans échange"
+   },
+   "werte": {
+    "wichtig": [
+     "armour",
+     "evasion",
+     "life",
+     "str",
+     "dex",
+     "attack",
+     "projectile",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "es",
+     "int",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -26819,6 +27037,25 @@
     "de": "Für Einsteiger: eine Fertigkeit von Stufe 1 bis 100",
     "en": "For beginners: one skill from level 1 to 100",
     "fr": "Pour débutants : une compétence du niveau 1 à 100"
+   },
+   "werte": {
+    "wichtig": [
+     "evasion",
+     "life",
+     "str",
+     "dex",
+     "attack",
+     "projectile",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "es",
+     "armour",
+     "int",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -29516,6 +29753,26 @@
     "de": "Für Erfahrene: der eigentliche Build beginnt nach der Kampagne",
     "en": "For veterans: the real build starts after the campaign",
     "fr": "Pour vétérans : le vrai build commence après la campagne"
+   },
+   "werte": {
+    "wichtig": [
+     "es",
+     "evasion",
+     "life",
+     "int",
+     "dex",
+     "attack",
+     "melee",
+     "crit",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "armour",
+     "str",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -31530,6 +31787,26 @@
     "de": "Für Erfahrene, die schnelle Nahkampf-Kombos mögen",
     "en": "For veterans who enjoy fast melee combos",
     "fr": "Pour vétérans qui aiment les combos de mêlée rapides"
+   },
+   "werte": {
+    "wichtig": [
+     "es",
+     "evasion",
+     "life",
+     "int",
+     "dex",
+     "attack",
+     "melee",
+     "crit",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "armour",
+     "str",
+     "spell",
+     "minion"
+    ]
    }
   },
   {
@@ -33382,6 +33659,26 @@
     "de": "Für Erfahrene, die gern zwischen Formen wechseln",
     "en": "For veterans who like switching forms",
     "fr": "Pour vétérans qui aiment changer de forme"
+   },
+   "werte": {
+    "wichtig": [
+     "armour",
+     "life",
+     "mana",
+     "int",
+     "str",
+     "attack",
+     "melee",
+     "speed",
+     "res"
+    ],
+    "unwichtig": [
+     "es",
+     "evasion",
+     "dex",
+     "spell",
+     "minion"
+    ]
    }
   }
  ],
