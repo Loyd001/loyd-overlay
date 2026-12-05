@@ -60,7 +60,8 @@ use run::{Best, Run};
 const HISTORY_BYTES: u64 = 4 * 1024 * 1024;
 pub const WINDOW_LABEL: &str = "loyd-poe2";
 /// The overlay window's size at scale 1, logical pixels.
-const WINDOW_SIZE: (f64, f64) = (316.0, 520.0);
+/// 2.1.32: 10 px wider for the wide scroll bar (TEST-23), outside the card it lets clicks through.
+const WINDOW_SIZE: (f64, f64) = (326.0, 520.0);
 
 pub struct Poe2 {
     pub run: Run,
@@ -178,6 +179,11 @@ pub struct Extra {
     /// "Beispiel zeigen" (Was kann die App?): the card shows made-up maps
     /// and the plan until then (nothing is kept).
     pub example_until: i64,
+    /// 2.1.32: the time of the log's last line (any line).
+    pub log_last: i64,
+    /// 2.1.32: the item shown is a made-up example (nothing can be kept as worn).
+    pub item_example: bool,
+    pub next_is_example: bool,
 }
 
 /// "Beispiel zeigen": a made-up item for the item window, taken by its
@@ -203,7 +209,8 @@ pub const WORN: &str = "poe2-worn.json";
 /// The card's look (Settings → Karte anpassen): "compact", "normal", "all";
 /// each part on or off; how see-through (40–100 %).
 pub const CARD_MODE_KEY: &str = "loyd.poe2.cardMode";
-pub const CARD_PARTS: [&str; 6] = ["route", "boss", "build", "times", "buttons", "tips"];
+/// 2.1.32: "keys", the key bar at the card's foot ("F7 Karte · …").
+pub const CARD_PARTS: [&str; 7] = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
 pub const CARD_OPACITY_KEY: &str = "loyd.poe2.cardOpacity";
 /// Which parts are folded, per look ({"normal:build": true, …}); 2.1.27,
 /// before only in the page's own storage (lost when its origin changed).
@@ -306,7 +313,7 @@ impl Poe2 {
             .filter(|(_, at)| now - at < ACT_DONE_SHOWN_MS && self.best_times_on())
             .map(|(d, _)| json!(d));
         let count = self.progress.count(self.run.character.as_deref().unwrap_or(""), &self.route);
-        json!({
+        let mut v = json!({
             "lang": language(&self.dir),
             // A tip now and then (only in town), NEU on buttons, an update
             // waiting to be installed (guide.rs, update.rs).
@@ -364,7 +371,14 @@ impl Poe2 {
             // The one-time tip "Klick auf eine Zeile …" (2.1.28).
             "foldTip": self.on(FOLD_TIP_KEY),
             "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
-        })
+        });
+        // 2.1.32 (apart: json! has a limit): in the endgame (a first map
+        // done) no campaign parts; "Erster Start in 20 Sekunden" and
+        // "🆕 X neue Funktionen" (guide.rs).
+        v["endgameNow"] = json!(self.x.maps.any(self.run.character.as_deref().unwrap_or("")));
+        v["coach"] = json!(crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
+        v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
+        v
     }
 
     /// The current area as the route has it: name, steps (ticked or not),
@@ -393,6 +407,7 @@ impl Poe2 {
     /// Anything else is not looked at further, nothing is kept.
     pub fn note_clipboard(&mut self, text: &str) -> bool {
         let Some(item) = items::parse(text) else { return false };
+        self.x.item_example = std::mem::take(&mut self.x.next_is_example);
         self.x.item_item = Some(item);
         self.x.item_no += 1;
         self.x.price_tries = 0;
@@ -414,6 +429,11 @@ impl Poe2 {
         let lang = language(&self.dir);
         let mut card = items::card_json(item, &self.item_stats, &lang);
         let who = self.run.character.clone().unwrap_or_default();
+        card["example"] = json!(self.x.item_example);
+        // 2.1.32: in the campaign more movement speed on boots wins (TEST-23).
+        let move_first = !self.x.maps.any(&who);
+        card["campaign"] = json!(move_first);
+        card["boots"] = json!(item.is_boots());
         let chosen = self.picks.get(&who).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
         let values = chosen.map(|b| b.values.clone()).unwrap_or_default();
         card["hasBuild"] = json!(chosen.is_some());
@@ -437,7 +457,7 @@ impl Poe2 {
             let places: Vec<u8> = if twice.is_some() { vec![1, 2] } else { vec![1] };
             let worn: Vec<Option<items::Item>> = places.iter().map(|n| mine.and_then(|m| m.get(&item.slot_key(*n))).and_then(|t| items::parse(t))).collect();
             let same: Option<u8> = worn.iter().zip(&places).find(|(w, _)| w.as_ref().is_some_and(|w| w.text.trim() == item.text.trim())).map(|(_, n)| *n);
-            let cmps: Vec<Option<serde_json::Value>> = worn.iter().map(|w| w.as_ref().filter(|_| same.is_none()).map(|w| items::compare(item, w, &self.item_stats, &values.want, &values.not))).collect();
+            let cmps: Vec<Option<serde_json::Value>> = worn.iter().map(|w| w.as_ref().filter(|_| same.is_none()).map(|w| items::compare(item, w, &self.item_stats, &values.want, &values.not, move_first))).collect();
             // The one the new piece beats most (or an empty place).
             let free = worn.iter().zip(&places).find(|(w, _)| w.is_none()).map(|(_, n)| *n);
             let best = free.or_else(|| cmps.iter().zip(&places).filter_map(|(c, n)| c.as_ref().map(|c| (c["score"].as_f64().unwrap_or(0.0), *n))).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, n)| n));
@@ -447,6 +467,8 @@ impl Poe2 {
                 "twice": twice.map(|t| match t { items::Twice::Ring => "ring", items::Twice::Set => "set" }),
                 "has": worn.iter().any(Option::is_some),
                 "places": worn.iter().map(Option::is_some).collect::<Vec<_>>(),
+                // 2.1.32: what is kept in each place (its × removes it).
+                "names": worn.iter().map(|w| w.as_ref().map(|w| w.name.clone())).collect::<Vec<_>>(),
                 "same": same.is_some(),
                 "sameAt": same,
                 "best": best,
@@ -458,6 +480,10 @@ impl Poe2 {
 
     /// "📌 Das trage ich": the item shown is the one worn in its place now.
     pub fn wear_item(&mut self, place: u8) {
+        // An example ("Beispiel zeigen") is never kept as worn (TEST-23).
+        if self.x.item_example {
+            return;
+        }
         let Some(item) = self.x.item_item.as_ref().filter(|i| i.wearable()) else { return };
         let who = self.run.character.clone().unwrap_or_default();
         self.x.worn.entry(who).or_default().insert(item.slot_key(place), item.text.clone());
@@ -465,6 +491,61 @@ impl Poe2 {
         self.item = self.item_card();
         self.item_seq += 1;
         crate::loyd::guide::with(|g| g.used("wornItem"));
+    }
+
+    /// 2.1.32: × at a kept place in the item window: that place is free again.
+    pub fn unwear_item(&mut self, place: u8) {
+        let Some(key) = self.x.item_item.as_ref().filter(|i| i.wearable()).map(|i| i.slot_key(place)) else { return };
+        let who = self.run.character.clone().unwrap_or_default();
+        self.gear_drop(&who, &key);
+        self.item = self.item_card();
+        self.item_seq += 1;
+    }
+
+    /// "Meine Ausrüstung" (2.1.32): everything kept as worn, the character
+    /// playing now first; each place with the item's name.
+    pub fn gear_json(&self) -> serde_json::Value {
+        let now = self.run.character.clone().unwrap_or_default();
+        let mut who: Vec<&String> = self.x.worn.keys().collect();
+        who.sort_by_key(|w| (**w != now, (*w).clone()));
+        json!({
+            "lang": language(&self.dir),
+            "now": now,
+            "chars": who.iter().filter_map(|w| {
+                let m = self.x.worn.get(*w)?;
+                let list: Vec<serde_json::Value> = m.iter().map(|(k, text)| {
+                    let it = items::parse(text);
+                    let (slot, n) = k.split_once('#').map_or((k.as_str(), None), |(s, n)| (s, n.parse::<u8>().ok()));
+                    json!({
+                        "key": k,
+                        "class": it.as_ref().map_or(slot.to_string(), |i| i.class.clone()),
+                        "n": n,
+                        "ring": it.as_ref().is_some_and(|i| i.twice() == Some(items::Twice::Ring)),
+                        "name": it.as_ref().map(|i| i.name.clone()).unwrap_or_default(),
+                    })
+                }).collect();
+                (!list.is_empty()).then(|| json!({ "who": w, "items": list }))
+            }).collect::<Vec<_>>(),
+        })
+    }
+
+    /// One kept piece removed ("" for all of a character, `who` "*" for all).
+    pub fn gear_drop(&mut self, who: &str, key: &str) {
+        if who == "*" {
+            self.x.worn.clear();
+        } else if key.is_empty() {
+            self.x.worn.remove(who);
+        } else if let Some(m) = self.x.worn.get_mut(who) {
+            m.remove(key);
+            if m.is_empty() {
+                self.x.worn.remove(who);
+            }
+        }
+        let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
+        if self.x.item_item.is_some() {
+            self.item = self.item_card();
+            self.item_seq += 1;
+        }
     }
 
     /// "Wusstest du schon?": a tip for the card, only in town, if on.
@@ -799,7 +880,9 @@ impl Poe2 {
             })).collect::<Vec<_>>(),
             "routeId": a.id,
             // A short way tip (route `weg`, 2.1.31), when loyd.gg has one.
-            "way": a.way.get(&lang),
+            // 2.1.32: short on the card, the whole as its Mini-Info.
+            "way": a.way.get(&lang).map(route::short_way).filter(|w| !w.is_empty()),
+            "wayFull": a.way.get(&lang),
             // Died here (a boss area): the boss box opens with its tips.
             "bossDeaths": self.x.boss_deaths.as_ref().filter(|(id, _)| id == &a.id).map_or(0, |(_, n)| *n),
             // The boss box: the bosses of this area's steps (bosses.json).
@@ -1115,6 +1198,11 @@ pub fn fullscreen_text(lang: &str) -> (String, String) {
     (t.to_string(), x.to_string())
 }
 
+
+/// 2.1.32: Settings → Über: the folder picker, "Meine Ausrüstung" (a new value each press).
+pub const PICK_LOG_ASK_KEY: &str = "loyd.poe2.pickLogAsk";
+pub const GEAR_OPEN_KEY: &str = "loyd.poe2.gearOpen";
+
 /// Settings → Über: the Client.txt being read.
 pub const LOG_SHOWN_KEY: &str = "loyd.poe2.logFile";
 
@@ -1422,6 +1510,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     // loyd.gg's data again every 30 minutes while PoE2 runs, or on the button.
     let mut data_at = crate::clock::now_ms();
     let mut data_seen: Option<Option<String>> = None;
+    // 2.1.32: Settings → Über: "📁 Ordner auswählen", "🎒 Meine Ausrüstung" (a new value each press).
+    let mut settings_asks: [Option<Option<String>>; 2] = [None, None];
     let data_busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
     // Only while PoE2 is in front (or one of ours): when it last was.
     let mut only_front = true;
@@ -1444,6 +1534,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     let patterns = s.patterns.clone();
                     let now = crate::clock::now_ms();
                     let history = t.history(HISTORY_BYTES);
+                    // The log's last line (a map left open when the game closed ends there).
+                    s.x.log_last = history.iter().rev().find_map(|l| parser::line_time(l)).unwrap_or(0);
                     for l in &history {
                         if let Some(e) = parser::parse_line(&patterns, l) {
                             s.collect(&e, parser::line_time(l).unwrap_or(now));
@@ -1490,6 +1582,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         // The log's own time; any line (chat too) shows you play.
                         let at = parser::line_time(line).filter(|t| (*t - now).abs() < 60 * 60_000).unwrap_or(now);
                         s.run.touch(at);
+                        s.x.log_last = s.x.log_last.max(at);
                         // A boss line: a short note when it announces something.
                         if let Some((who, what)) = parser::message(line).and_then(callouts::speech) {
                             s.note_callout(who, what, now);
@@ -1547,7 +1640,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // A map left for 20 minutes is over (Karten-Tracker).
             {
                 let mut s = state.lock();
-                if s.x.maps.tick(crate::clock::now_ms()) {
+                let (last, running) = (s.x.log_last, s.game_running);
+                if s.x.maps.tick(crate::clock::now_ms(), last, running) {
                     s.save_maps();
                 }
             }
@@ -1653,6 +1747,18 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
             }
             filter_look = Some(look);
+            for (i, key) in [PICK_LOG_ASK_KEY, GEAR_OPEN_KEY].into_iter().enumerate() {
+                let v = setting(&dir, key);
+                if settings_asks[i].as_ref().is_some_and(|o| *o != v) {
+                    if i == 0 {
+                        let d = dir.clone();
+                        std::thread::spawn(move || pick_log(&d));
+                    } else if let Some(open) = crate::loyd::guide::PANEL.get() {
+                        open(Some("/panel?mode=gear"));
+                    }
+                }
+                settings_asks[i] = Some(v);
+            }
             let dc = setting(&dir, data::CHECK_KEY);
             let pressed = data_seen.as_ref().is_some_and(|o| *o != dc);
             data_seen = Some(dc);
@@ -1920,7 +2026,7 @@ pub fn place_on_screen(place: Option<(i32, i32)>, screens: &[(i32, i32, i32, i32
 pub fn focus_after(path: &str, search_open: bool) -> Option<WindowOp> {
     match path {
         // A page opened in the browser, or our own window: they keep it.
-        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/item/trade" | "/poe2/cardpanel" | "/poe2/build/open" | "/poe2/endgame/open" => None,
+        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/item/trade" | "/poe2/cardpanel" | "/poe2/build/open" | "/poe2/endgame/open" | "/poe2/gear" => None,
         _ if search_open => Some(WindowOp::Focus),
         _ => Some(WindowOp::GameFocus),
     }
@@ -3441,7 +3547,9 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
             let noted = {
                 let mut s = state.lock();
                 let before = s.x.waystone_last.clone();
+                s.x.next_is_example = true;
                 let ok = s.note_clipboard(&text);
+                s.x.next_is_example = false;
                 s.x.waystone_last = before;
                 ok
             };

@@ -1,0 +1,143 @@
+{
+ "format": "loyd-poe2-endgame",
+ "version": 1,
+ "stand": "0.5",
+ "hinweis": {
+  "de": "Eigene Schritte von loyd.gg, Stand 0.5 – zum Launch an 1.0 angepasst. Gegenstände mit offiziellen Namen.",
+  "en": "Our own steps, version 0.5 – updated for the 1.0 launch. Items with official names.",
+  "fr": "Nos propres étapes, version 0.5 – mises à jour pour la sortie de la 1.0. Objets avec leurs noms officiels."
+ },
+ "schritte": [
+  {
+   "id": "atlas",
+   "titel": {
+    "de": "Kampagne geschafft: willkommen im Atlas",
+    "en": "Campaign done: welcome to the Atlas",
+    "fr": "Campagne terminée : bienvenue dans l’Atlas"
+   },
+   "text": {
+    "de": "Nach der Kampagne geht es auf dem Atlas weiter. Dort wählst du Gebiete aus und öffnest sie mit einem Wegstein. Jedes abgeschlossene Gebiet macht neue Wege frei.",
+    "en": "After the campaign you continue on the Atlas. There you pick areas and open them with a Waystone. Every completed area unlocks new paths.",
+    "fr": "Après la campagne, tu continues sur l’Atlas. Tu y choisis des zones et les ouvres avec une Pierre de téléportation. Chaque zone terminée débloque de nouveaux chemins."
+   }
+  },
+  {
+   "id": "vorbereitung",
+   "titel": {
+    "de": "Bevor es losgeht: Widerstände und Leben",
+    "en": "Before you start: resistances and life",
+    "fr": "Avant de commencer : résistances et vie"
+   },
+   "text": {
+    "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 %, genug Leben (oder Energieschild) und gefüllte Fläschchen. Ohne das werden schon die ersten Gebiete hart.",
+    "en": "Fire, cold and lightning resistance at 75%, enough life (or energy shield) and full flasks. Without that, even the first areas get tough.",
+    "fr": "Résistances au feu, au froid et à la foudre à 75 %, assez de vie (ou de bouclier d’énergie) et des flacons pleins. Sans cela, même les premières zones deviennent difficiles."
+   }
+  },
+  {
+   "id": "wegsteine",
+   "titel": {
+    "de": "Wegsteine: Level 1 bis 16",
+    "en": "Waystones: tier 1 to 16",
+    "fr": "Pierres de téléportation : palier 1 à 16"
+   },
+   "text": {
+    "de": "Wegsteine gibt es von „Wegstein (Level 1)“ bis „Wegstein (Level 16)“. Je höher das Level, desto stärker die Monster und desto bessere Beute. Bleib auf einem Level, bis du sicher durchkommst, und geh dann eins höher. Halte immer ein paar Wegsteine in Reserve.",
+    "en": "Waystones go from “Waystone (Tier 1)” to “Waystone (Tier 16)”. The higher the tier, the stronger the monsters and the better the loot. Stay on a tier until you clear it safely, then go one higher. Always keep a few Waystones in reserve.",
+    "fr": "Les Pierres de téléportation vont de « Pierre de téléportation (Palier 1) » à « Pierre de téléportation (Palier 16) ». Plus le palier est élevé, plus les monstres sont forts et meilleur est le butin. Reste sur un palier jusqu’à le terminer sans risque, puis monte d’un cran. Garde toujours quelques Pierres en réserve."
+   }
+  },
+  {
+   "id": "modifikatoren",
+   "titel": {
+    "de": "Modifikatoren lesen",
+    "en": "Read the modifiers",
+    "fr": "Lire les modificateurs"
+   },
+   "text": {
+    "de": "Magische und seltene Wegsteine haben Modifikatoren, die das Gebiet schwerer machen. Lies sie vor dem Öffnen. Manche sind für deinen Build gefährlich – unsere Liste unten zeigt, welche.",
+    "en": "Magic and rare Waystones have modifiers that make the area harder. Read them before opening. Some are dangerous for your build – our list below shows which.",
+    "fr": "Les Pierres de téléportation magiques et rares ont des modificateurs qui rendent la zone plus difficile. Lis-les avant d’ouvrir. Certains sont dangereux pour ton build – notre liste ci-dessous indique lesquels."
+   }
+  },
+  {
+   "id": "atlasbaum",
+   "titel": {
+    "de": "Atlas-Fertigkeitenbaum",
+    "en": "Atlas Passive Tree",
+    "fr": "Arbre de l’Atlas"
+   },
+   "text": {
+    "de": "Für abgeschlossene Gebiete bekommst du Punkte für den Atlas-Fertigkeitenbaum. Nimm zuerst Knoten, die dir helfen, genug Wegsteine zu finden – dann geht dir der Nachschub nicht aus.",
+    "en": "Completed areas give you points for the Atlas Passive Tree. First take nodes that help you find enough Waystones – then you won’t run out.",
+    "fr": "Les zones terminées te donnent des points pour l’Arbre de l’Atlas. Prends d’abord des nœuds qui t’aident à trouver assez de Pierres de téléportation – tu n’en manqueras pas."
+   }
+  },
+  {
+   "id": "tuerme",
+   "titel": {
+    "de": "Türme und Tafeln",
+    "en": "Towers and Tablets",
+    "fr": "Tours et Tablettes"
+   },
+   "text": {
+    "de": "Türme sind besondere Gebiete im Atlas. Dort setzt du Tafeln ein, die die Gebiete in der Umgebung verstärken, zum Beispiel mit zusätzlichen Begegnungen.",
+    "en": "Towers are special areas on the Atlas. There you place Tablets that empower nearby areas, for example with extra encounters.",
+    "fr": "Les Tours sont des zones spéciales de l’Atlas. Tu y places des Tablettes qui renforcent les zones voisines, par exemple avec des rencontres supplémentaires."
+   }
+  },
+  {
+   "id": "pruefung-3",
+   "titel": {
+    "de": "3. Aszendenz-Prüfung",
+    "en": "3rd Ascendancy trial",
+    "fr": "3e épreuve d’Ascendance"
+   },
+   "text": {
+    "de": "Ab etwa Stufe 60: Prüfung der Sekhemas oder Prüfung des Chaos – Endgame, schwierigere Stufe der Prüfung. Bringt dir zwei weitere Aszendenzpunkte.",
+    "en": "From about level 60: Trial of the Sekhemas or Trial of Chaos – Endgame, harder tier of the trial. Gives you two more Ascendancy points.",
+    "fr": "Dès le niveau 60 environ : Épreuve des Sekhemas ou Épreuve de Chaos – Fin de jeu, palier plus difficile de l’épreuve. Te donne deux points d’Ascendance de plus."
+   },
+   "erkennung": {
+    "stufe": 60
+   }
+  },
+  {
+   "id": "pruefung-4",
+   "titel": {
+    "de": "4. Aszendenz-Prüfung",
+    "en": "4th Ascendancy trial",
+    "fr": "4e épreuve d’Ascendance"
+   },
+   "text": {
+    "de": "Ab etwa Stufe 75: Prüfung der Sekhemas oder Prüfung des Chaos – Endgame, höchste Stufe der Prüfung. Die letzten beiden Aszendenzpunkte.",
+    "en": "From about level 75: Trial of the Sekhemas or Trial of Chaos – Endgame, highest tier of the trial. The last two Ascendancy points.",
+    "fr": "Dès le niveau 75 environ : Épreuve des Sekhemas ou Épreuve de Chaos – Fin de jeu, palier le plus élevé de l’épreuve. Les deux derniers points d’Ascendance."
+   },
+   "erkennung": {
+    "stufe": 75
+   }
+  },
+  {
+   "id": "erste-bosse",
+   "titel": {
+    "de": "Erste Endgame-Bosse",
+    "en": "First endgame bosses",
+    "fr": "Premiers boss de fin de jeu"
+   },
+   "text": {
+    "de": "Mit „Riss-Stein“ (aus „Riss-Splitter“) und „Eine Audienz mit dem König“ erreichst du die ersten großen Bosse. Erst angehen, wenn deine Gebiete sicher laufen. Die schwersten Bosse brauchen besondere Fragmente – Details auf den Boss-Seiten.",
+    "en": "With “Breachstone” (from “Breach Splinter”) and “An Audience with the King” you reach the first big bosses. Only take them on once your areas run safely. The hardest bosses need special fragments – details on the boss pages.",
+    "fr": "Avec « Pierre de Brèche » (à partir de « Esquille de Brèche ») et « Une Audience avec le Roi », tu atteins les premiers grands boss. Affronte-les seulement quand tes zones se passent sans risque. Les boss les plus difficiles demandent des fragments spéciaux – détails sur les pages des boss."
+   }
+  }
+ ],
+ "bosse": [
+  "xesht-we-that-are-one",
+  "the-arbiter-of-ash",
+  "kulemak",
+  "zarokh-the-temporal",
+  "the-trialmaster"
+ ],
+ "wegsteinMods": "/data/poe2/wegstein-mods.json"
+}

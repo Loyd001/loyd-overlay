@@ -78,6 +78,10 @@ pub struct Saved {
     pub tips_shown: BTreeMap<String, u32>,
     pub version_before: String,
     pub version_now: String,
+    /// 2.1.32: "Erster Start in 20 Sekunden" on the card, until done or skipped.
+    pub coach: bool,
+    /// "🆕 X neue Funktionen – ansehen": closed for this version.
+    pub strip_closed: String,
 }
 
 #[derive(Debug, Default)]
@@ -158,6 +162,42 @@ impl Guide {
 
     pub fn reset_intro(&mut self) {
         self.saved.intro_seen.clear();
+        self.save();
+    }
+
+    /// 2.1.32: the three boxes on the card ("Erster Start in 20 Sekunden"),
+    /// at the first start with PoE2 or again from "Was kann die App?".
+    pub fn start_coach(&mut self) {
+        self.saved.coach = true;
+        self.save();
+    }
+
+    pub fn coach_due(&self) -> bool {
+        self.saved.coach
+    }
+
+    pub fn coach_done(&mut self) {
+        if self.saved.coach {
+            self.saved.coach = false;
+            self.save();
+        }
+    }
+
+    /// After an update: "🆕 X neue Funktionen – ansehen" once per version
+    /// (× or "ansehen" closes it), when this version brought some for `game`.
+    pub fn strip(&self, game: &str) -> Value {
+        if self.saved.version_before == self.saved.version_now || self.saved.strip_closed == self.saved.version_now {
+            return Value::Null;
+        }
+        let n = self.features.iter().filter(|f| (f.game == game || f.game == "all") && f.list != Some(false) && self.is_new(f)).count();
+        if n == 0 {
+            return Value::Null;
+        }
+        json!({ "n": n, "version": self.saved.version_now })
+    }
+
+    pub fn close_strip(&mut self) {
+        self.saved.strip_closed = self.saved.version_now.clone();
         self.save();
     }
 
@@ -321,6 +361,34 @@ mod tests {
         let g3 = Guide::new(Some(&dir), "2.1.19");
         assert_eq!(g3.saved.version_before, "2.1.18");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// 2.1.32: the strip after an update (once per version, only with new
+    /// functions) and the first-start boxes (until done, startable again).
+    #[test]
+    fn update_strip_once_and_first_start_boxes() {
+        let dir = std::env::temp_dir().join(format!("loyd-guide-strip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // A new install: no strip.
+        let g = Guide::new(Some(&dir), "2.1.31");
+        assert!(g.strip("poe2").is_null() && !g.coach_due());
+        // Updated to a version with new functions: the strip, with their count.
+        let mut g = Guide::new(Some(&dir), "2.1.32");
+        let n = g.features.iter().filter(|f| f.since == "2.1.32" && (f.game == "poe2" || f.game == "all") && f.list != Some(false) && f.status == "ok").count();
+        assert!(n >= 3, "2.1.32 brings new functions");
+        assert_eq!(g.strip("poe2")["n"].as_u64(), Some(n as u64));
+        g.close_strip();
+        assert!(g.strip("poe2").is_null());
+        // Closed stays closed (the next start of the same version).
+        assert!(Guide::new(Some(&dir), "2.1.32").strip("poe2").is_null());
+        // The boxes: due until done; started again from the overview.
+        let mut g = Guide::new(Some(&dir), "2.1.32");
+        g.start_coach();
+        assert!(Guide::new(Some(&dir), "2.1.32").coach_due(), "kept until done");
+        g.coach_done();
+        assert!(!Guide::new(Some(&dir), "2.1.32").coach_due());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

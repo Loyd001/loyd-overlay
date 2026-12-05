@@ -25,6 +25,8 @@ pub struct Step {
     pub id: String,
     pub text: Text,
     pub auto: Option<String>,
+    /// 2.1.32: loyd.gg's longer text, shown as the step's Mini-Info.
+    pub tip: Text,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -38,6 +40,9 @@ pub struct Plan {
 impl Plan {
     pub fn parse(text: &str) -> Option<Self> {
         let v: Value = serde_json::from_str(text).ok()?;
+        if v.get("format").and_then(Value::as_str) == Some("loyd-poe2-endgame") {
+            return Self::parse_loydgg(&v);
+        }
         if v.get("format").and_then(Value::as_str) != Some("loyd-endgame") {
             return None;
         }
@@ -48,7 +53,7 @@ impl Plan {
             .filter_map(|s| {
                 let id = s.get("id")?.as_str()?.chars().take(40).collect::<String>();
                 let text = Text::from(s.get("text"));
-                (!text.0.is_empty()).then(|| Step { id, text, auto: s.get("auto").and_then(Value::as_str).map(str::to_string) })
+                (!text.0.is_empty()).then(|| Step { id, text, auto: s.get("auto").and_then(Value::as_str).map(str::to_string), tip: Text::default() })
             })
             .take(12)
             .collect();
@@ -56,9 +61,51 @@ impl Plan {
         (!steps.is_empty()).then(|| Plan { version: v.get("version").and_then(Value::as_i64).unwrap_or(0), steps, url })
     }
 
+    /// 2.1.32: loyd.gg's own format ("loyd-poe2-endgame"): `schritte` with
+    /// `titel` (shown) and `text` (the Mini-Info); `erkennung` becomes a tick
+    /// by the log where it says one thing plainly, else the player ticks.
+    fn parse_loydgg(v: &Value) -> Option<Self> {
+        let steps: Vec<Step> = v
+            .get("schritte")?
+            .as_array()?
+            .iter()
+            .filter_map(|s| {
+                let id = s.get("id")?.as_str()?.chars().take(40).collect::<String>();
+                let text = Text::from(s.get("titel"));
+                (!id.is_empty() && !text.0.is_empty()).then(|| Step { id, text, auto: recognition(s.get("erkennung")), tip: Text::from(s.get("text")) })
+            })
+            .take(12)
+            .collect();
+        let url = v.get("url").and_then(Value::as_str).filter(|u| super::bosses::SITES.iter().any(|s| u.starts_with(&format!("{s}/")) || u == s)).map(str::to_string).or_else(|| Some(DEFAULT_URL.to_string()));
+        (!steps.is_empty()).then(|| Plan { version: v.get("version").and_then(Value::as_i64).unwrap_or(0), steps, url })
+    }
+
     /// loyd.gg's copy kept in the app's folder, else the one built in.
     pub fn load(dir: &Path) -> Self {
         std::fs::read_to_string(dir.join(KEPT)).ok().and_then(|t| Self::parse(&t)).or_else(|| Self::parse(BUILT_IN)).unwrap_or_default()
+    }
+}
+
+/// "Endgame-Einstieg auf loyd.gg" when loyd.gg's file names no page.
+pub const DEFAULT_URL: &str = "https://loyd.gg/poe2";
+
+/// loyd.gg's `erkennung` as one of our ticks: one plain rule only
+/// (`{"stufe": 60}` → character level 60); anything else or more than one
+/// rule: ticked by hand.
+fn recognition(v: Option<&Value>) -> Option<String> {
+    let m = v?.as_object()?;
+    if m.len() != 1 {
+        return None;
+    }
+    let (k, x) = m.iter().next()?;
+    let n = x.as_u64().filter(|n| *n > 0 && *n <= 100);
+    match (k.as_str(), n, x.as_bool()) {
+        ("stufe" | "charakterstufe" | "level", Some(n), _) => Some(format!("charLevel:{n}")),
+        ("gebietsstufe" | "areaLevel", Some(n), _) => Some(format!("areaLevel:{n}")),
+        ("karten" | "maps", Some(n), _) => Some(format!("maps:{n}")),
+        ("karte" | "map", _, Some(true)) => Some("map".into()),
+        ("boss", _, Some(true)) => Some("boss".into()),
+        _ => None,
     }
 }
 
@@ -113,7 +160,7 @@ pub fn json(plan: &Plan, mine: Option<&Mine>, seen: &Seen, lang: &str) -> Value 
         .map(|s| {
             let by_log = s.auto.as_deref().is_some_and(|a| auto_done(a, seen));
             let by_hand = mine.is_some_and(|m| m.done.contains(&s.id));
-            json!({ "id": s.id, "text": s.text.get(lang), "done": by_log || by_hand, "auto": s.auto.is_some() })
+            json!({ "id": s.id, "text": s.text.get(lang), "tip": s.tip.get(lang), "done": by_log || by_hand, "auto": s.auto.is_some() })
         })
         .collect();
     let done = steps.iter().filter(|s| s["done"] == true).count();
@@ -140,5 +187,31 @@ mod tests {
         assert!(Plan::parse(r#"{"steps":[{"id":"a","text":"x"}]}"#).is_none());
         let other = Plan::parse(r#"{"format":"loyd-endgame","url":"https://example.com/x","steps":[{"id":"a","text":{"de":"x"}}]}"#).unwrap();
         assert!(other.url.is_none());
+    }
+
+    /// 2.1.32: loyd.gg's own file (as served, 05.12.2026): titles shown, texts
+    /// as Mini-Info, "stufe" ticks by the character's level; ids kept.
+    #[test]
+    fn loydgg_format_read() {
+        let p = Plan::parse(include_str!("testdata/endgame-loydgg.json")).expect("loyd.gg's endgame.json");
+        assert_eq!(p.steps.len(), 9);
+        assert_eq!(p.steps[0].id, "atlas");
+        assert_eq!(p.url.as_deref(), Some(DEFAULT_URL));
+        assert!(p.steps.iter().all(|s| ["de", "en", "fr"].iter().all(|l| s.text.0.contains_key(*l) && s.tip.0.contains_key(*l))));
+        let trial = p.steps.iter().find(|s| s.id == "pruefung-3").unwrap();
+        assert_eq!(trial.auto.as_deref(), Some("charLevel:60"));
+        assert!(p.steps.iter().filter(|s| s.id != "pruefung-3" && s.id != "pruefung-4").all(|s| s.auto.is_none()));
+        let j = json(&p, None, &Seen { char_level: 61, ..Default::default() }, "fr");
+        let step = j["steps"].as_array().unwrap().iter().find(|s| s["id"] == "pruefung-3").unwrap();
+        assert!(step["done"].as_bool().unwrap() && step["tip"].as_str().unwrap().len() > 40);
+        // Unclear recognition: ticked by hand; more than 12 steps: the first 12.
+        assert_eq!(recognition(Some(&json!({"stufe": 60, "karten": 3}))), None);
+        assert_eq!(recognition(Some(&json!({"irgendwas": 1}))), None);
+        assert_eq!(recognition(Some(&json!({"karten": 10}))).as_deref(), Some("maps:10"));
+        let many: Vec<Value> = (0..20).map(|i| json!({"id": format!("s{i}"), "titel": {"de": "x"}})).collect();
+        let big = Plan::parse(&json!({"format": "loyd-poe2-endgame", "schritte": many}).to_string()).unwrap();
+        assert_eq!(big.steps.len(), 12);
+        // Something else entirely: nothing (the built-in plan is used).
+        assert!(Plan::parse(r#"{"format":"loyd-poe2-endgame","schritte":[]}"#).is_none());
     }
 }

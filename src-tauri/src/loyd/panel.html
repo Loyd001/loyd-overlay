@@ -135,21 +135,35 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .recap .msg { margin-top: 8px; color: var(--accent); font-size: 13px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font: 800 10.5px/1.6 Inter, sans-serif; letter-spacing: .04em; vertical-align: 2px; }
 .badge.neu { background: var(--accent); color: #080b1d; } .badge.bald { background: rgba(240, 200, 105, .2); color: var(--gold); border: 1px solid rgba(240, 200, 105, .5); }
+/* 2.1.32: "Meine Ausrüstung" – every kept piece with ×, "Alles leeren". */
+.gear h3 { font: 700 18px "Cormorant Garamond", serif; color: var(--accent); margin: 12px 0 4px; }
+.gear .g { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(150, 170, 255, .1); font-size: 13.5px; }
+.gear .g span { flex: 1; min-width: 0; } .gear .g small { display: block; color: var(--mute); font-size: 11.5px; }
+.gear .g button { padding: 3px 10px; }
+.gear .none { color: var(--mute); margin-top: 8px; }
+.tile.isnew { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 16px rgba(94, 231, 255, .35); }
 </style>
 </head>
 <body>
-<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="again" type="button"></button><button id="x" type="button">✕</button></header>
+<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="again" type="button" data-tip="pnAgain"></button><button id="x" type="button" data-tip="pnClose">✕</button></header>
 <main id="main"></main>
 <footer id="foot"></footer>
 <script src="/panel/recap.js"></script>
+<script src="/poe2/tips.js"></script>
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const CT = {
-  de: { title: "Karte anpassen", compact: "Kompakt", compactT: "Gebiet, nächster Schritt, Boss nur im Boss-Gebiet", normal: "Normal", normalT: "Das Wichtigste, Build und Zeiten als eine Zeile", all: "Alles", allT: "Alles offen, wie früher", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗", frontYes: "Ja, ausblenden", frontYesT: "Karte weg, sobald du aus dem Spiel wechselst", frontNo: "Nein, immer zeigen", frontNoT: "Karte bleibt auch über Discord & Co.", frontQ: "Karte beim Alt-Tab ausblenden?" },
-  en: { title: "Customize the card", compact: "Compact", compactT: "Area, next step, boss only in boss areas", normal: "Normal", normalT: "The essentials, build and times as one line", all: "Everything", allT: "Everything open, like before", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗", frontYes: "Yes, hide it", frontYesT: "The card goes as soon as you leave the game", frontNo: "No, always show", frontNoT: "The card stays over Discord & co.", frontQ: "Hide the card on Alt-Tab?" },
-  fr: { title: "Personnaliser la carte", compact: "Compacte", compactT: "Zone, prochaine étape, boss seulement dans sa zone", normal: "Normale", normalT: "L’essentiel, build et temps sur une ligne", all: "Tout", allT: "Tout ouvert, comme avant", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗", frontYes: "Oui, la masquer", frontYesT: "La carte part dès que tu quittes le jeu", frontNo: "Non, toujours afficher", frontNoT: "La carte reste au-dessus de Discord & co.", frontQ: "Masquer la carte avec Alt-Tab ?" },
+  de: { title: "Karte anpassen", compact: "Kompakt", compactT: "Gebiet, nächster Schritt, Boss nur im Boss-Gebiet", normal: "Normal", normalT: "Das Wichtigste, Build und Zeiten als eine Zeile", all: "Alles", allT: "Alles offen, wie früher", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", keys: "Tasten-Leiste unten (F7 Karte · Strg+C Item prüfen …)", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗", frontYes: "Ja, ausblenden", frontYesT: "Karte weg, sobald du aus dem Spiel wechselst", frontNo: "Nein, immer zeigen", frontNoT: "Karte bleibt auch über Discord & Co.", frontQ: "Karte beim Alt-Tab ausblenden?" },
+  en: { title: "Customize the card", compact: "Compact", compactT: "Area, next step, boss only in boss areas", normal: "Normal", normalT: "The essentials, build and times as one line", all: "Everything", allT: "Everything open, like before", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", keys: "Key bar at the bottom (F7 card · Ctrl+C check item …)", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗", frontYes: "Yes, hide it", frontYesT: "The card goes as soon as you leave the game", frontNo: "No, always show", frontNoT: "The card stays over Discord & co.", frontQ: "Hide the card on Alt-Tab?" },
+  fr: { title: "Personnaliser la carte", compact: "Compacte", compactT: "Zone, prochaine étape, boss seulement dans sa zone", normal: "Normale", normalT: "L’essentiel, build et temps sur une ligne", all: "Tout", allT: "Tout ouvert, comme avant", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", keys: "Barre des touches en bas (F7 carte · Ctrl+C vérifier un objet …)", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗", frontYes: "Oui, la masquer", frontYesT: "La carte part dès que tu quittes le jeu", frontNo: "Non, toujours afficher", frontNoT: "La carte reste au-dessus de Discord & co.", frontQ: "Masquer la carte avec Alt-Tab ?" },
 };
-const PARTS = ["route", "boss", "build", "times", "buttons", "tips"];
+const PARTS = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
+// 2.1.32: "Meine Ausrüstung", "Erster Start nochmal".
+const GT = {
+  de: { title: "🎒 Meine Ausrüstung", how: "Was du mit „📌 Das trage ich“ gemerkt hast. Jedes neue Item wird damit verglichen. Ausgezogen? Hier mit × entfernen.", none: "Noch nichts gemerkt – im Item-Fenster „📌 Das trage ich“ drücken.", clear: "Alles leeren", sure: "Wirklich alles leeren? Nochmal klicken", now: "spielst du gerade", ringL: "links", ringR: "rechts", set: "Waffen-Set {n}", coachAgain: "▶ Erster Start nochmal", coachDone: "✓ Hinweise auf der Karte" },
+  en: { title: "🎒 My gear", how: "What you saved with “📌 I wear this”. Every new item is compared with it. Took something off? Remove it here with ×.", none: "Nothing saved yet – press “📌 I wear this” in the item window.", clear: "Clear all", sure: "Really clear everything? Click again", now: "playing now", ringL: "left", ringR: "right", set: "Weapon set {n}", coachAgain: "▶ First start again", coachDone: "✓ Hints on the card" },
+  fr: { title: "🎒 Mon équipement", how: "Ce que tu as retenu avec « 📌 Je porte ça ». Chaque nouvel objet est comparé avec. Tu l’as retiré ? Enlève-le ici avec ×.", none: "Rien de retenu – appuie sur « 📌 Je porte ça » dans la fenêtre d’objet.", clear: "Tout vider", sure: "Vraiment tout vider ? Clique encore", now: "joué en ce moment", ringL: "gauche", ringR: "droite", set: "Set d’armes {n}", coachAgain: "▶ Revoir le premier lancement", coachDone: "✓ Astuces sur la carte" },
+};
 // The loot filter (filter.rs): install, then three steps in the game.
 const FT = {
   de: { ready: "🧹 Dein Loot-Filter ist bereit!", readyT: "Wichtiges leuchtet auf, nichts wird versteckt. Einmal im Spiel auswählen:", readyHide: "Wichtiges leuchtet auf, unpassender Kram verschwindet (Alt zeigt ihn trotzdem). Einmal im Spiel auswählen:", before: "ohne Filter", after: "mit loyd.gg-Filter", doneB: "Erledigt ✓", laterB: "Später erinnern", own: "Die App ändert keine Spieleinstellungen – nur ihre eigene Filter-Datei. Auswählen machst du im Spiel.", items: ["Göttliche Sphäre", "Ungeschliffene Fertigkeitsgemme", "Sturmkrone", "Großes Lebensfläschchen", "Rostiges Schwert"],
@@ -227,15 +241,16 @@ async function load() {
   const s = await (await fetch(`/panel/state?mode=${mode}&g=${game}`, { cache: "no-store" })).json();
   const t = T[s.lang] || T.de;
   document.documentElement.lang = s.lang || "de";
+  if (window.LoydTips) LoydTips.setLang(s.lang || "de");
   if (mode === "recap") {
     const r = s.recap;
-    if (!r) { $("main").innerHTML = `<div class="note">${esc(t.rNone)}</div>`; $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`; $("ok").onclick = done; return; }
+    if (!r) { $("main").innerHTML = `<div class="note">${esc(t.rNone)}</div>`; $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`; $("ok").onclick = done; return; }
     // The same picture as the one shared, as the preview (no empty space).
     const canvas = await window.LoydRecap.draw(r, s.lang, "story");
     document.body.classList.add("recapMode");
     $("main").innerHTML = `<div class="recap"><img class="prev" id="prev" alt=""><div class="msg" id="msg"></div></div>`;
     $("prev").src = canvas.toDataURL("image/png");
-    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="share">${esc(t.rShare)}</button><button class="b" id="shareD">${esc(t.rShareD)}</button><button class="b" id="ok">${esc(t.ok)}</button>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="share" data-tip="pnShare">${esc(t.rShare)}</button><button class="b" id="shareD" data-tip="pnShareD">${esc(t.rShareD)}</button><button class="b" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
     $("ok").onclick = done;
     const share = async (fmt) => {
       const c = fmt === "story" ? canvas : await window.LoydRecap.draw(r, s.lang, fmt);
@@ -258,17 +273,36 @@ async function load() {
       fr: { title: "🔎 Textes de recherche", how: "Un clic copie. En jeu (coffre ou marchand) : Ctrl+F, puis Ctrl+V.", copy: "📋 Copier", copied: "✓ Copié", build: "Pour ton build (marchand)", move: "Vitesse de déplacement (bottes)", lifeRes: "Vie ou résistances", es: "Bouclier d’énergie", res: "Résistances", spirit: "Esprit", rarity: "Rareté des objets", wayDanger: "Pierres de passage dangereuses" },
     };
     const x = ST[s.lang] || ST.de;
-    $("main").innerHTML = `<div class="note"><h2>${esc(x.title)}</h2>${esc(x.how)}<div class="srch">${(s.items || []).map((it, i) => `<div class="r"><div><b>${esc(x[it.id] || it.id)}</b><code>${esc(it.text)}</code></div><button class="b" data-copy="${i}">${esc(x.copy)}</button></div>`).join("")}</div></div>`;
+    $("main").innerHTML = `<div class="note"><h2>${esc(x.title)}</h2>${esc(x.how)}<div class="srch">${(s.items || []).map((it, i) => `<div class="r"><div><b>${esc(x[it.id] || it.id)}</b><code>${esc(it.text)}</code></div><button class="b" data-copy="${i}" data-tip="pnCopy">${esc(x.copy)}</button></div>`).join("")}</div></div>`;
     for (const b of document.querySelectorAll("[data-copy]")) b.onclick = async () => {
       try { await navigator.clipboard.writeText(s.items[+b.dataset.copy].text); b.textContent = x.copied; setTimeout(() => (b.textContent = x.copy), 2500); } catch {}
     };
-    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
     $("ok").onclick = done;
     requestAnimationFrame(fit);
+  } else if (mode === "gear") {
+    // "Meine Ausrüstung" (2.1.32): × per piece, "Alles leeren" (twice).
+    const x = GT[s.lang] || GT.de;
+    let sure = false;
+    const placeName = (it) => `${it.class}${it.n ? " · " + (it.ring ? (it.n === 1 ? x.ringL : x.ringR) : x.set.replace("{n}", it.n)) : ""}`;
+    const draw = (g) => {
+      const chars = g.chars || [];
+      $("main").innerHTML = `<div class="note gear"><h2>${esc(x.title)}</h2>${esc(x.how)}` +
+        (chars.length ? chars.map((c) => `<h3>${esc(c.who || "–")}${c.who === g.now ? ` <small style="font:500 12px Inter,sans-serif;color:var(--mute)">(${esc(x.now)})</small>` : ""}</h3>` +
+          c.items.map((it) => `<div class="g"><span>${esc(it.name || "–")}<small>${esc(placeName(it))}</small></span><button class="b" data-gwho="${esc(c.who)}" data-gkey="${esc(it.key)}" data-tip="pnGearX">×</button></div>`).join("")).join("")
+          : `<div class="none">${esc(x.none)}</div>`) + `</div>`;
+      $("foot").innerHTML = `<span class="dots"></span>${chars.length ? `<button class="b" id="gclear" data-tip="pnGearClear">${esc(sure ? x.sure : x.clear)}</button>` : ""}<button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
+      $("ok").onclick = done;
+      for (const b of document.querySelectorAll("[data-gkey]")) b.onclick = async () => { await call(`/poe2/gear?do=drop&who=${encodeURIComponent(b.dataset.gwho)}&key=${encodeURIComponent(b.dataset.gkey)}`); reload(); };
+      if ($("gclear")) $("gclear").onclick = async () => { if (!sure) { sure = true; draw(g); return; } sure = false; await call("/poe2/gear?do=clear"); reload(); };
+      requestAnimationFrame(() => fit(260));
+    };
+    const reload = async () => draw(await (await fetch("/panel/state?mode=gear", { cache: "no-store" })).json());
+    draw(s);
   } else if (mode === "fullscreen") {
     // PoE2 in exclusive full screen: how to switch (2.1.31).
     $("main").innerHTML = `<div class="note"><h2>🖥️ ${esc(s.title)}</h2>${esc(s.text)}</div>`;
-    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
     $("ok").onclick = done;
     requestAnimationFrame(fit);
   } else if (mode === "filter") {
@@ -279,8 +313,8 @@ async function load() {
     const draw = () => {
       $("main").innerHTML = f && f.ok
         ? `<div class="note"><h2>${esc(x.ready)}</h2><div>${esc(tier === "gentle" ? x.readyT : x.readyHide)}</div></div>` +
-          `<div class="cq" style="margin-top:8px">${esc(x.tierQ)}</div><div class="tiers">${["gentle", "normal", "strict"].map((k) => `<button data-tier="${k}" class="${k === tier ? "on" : ""}">${esc(x.tiers[k][0])}<small>${esc(x.tiers[k][1])}</small></button>`).join("")}</div>` +
-          `<label class="fopt"><input type="checkbox" id="fsnd" ${sounds ? "checked" : ""}>${esc(x.sounds)}</label>` +
+          `<div class="cq" style="margin-top:8px">${esc(x.tierQ)}</div><div class="tiers">${["gentle", "normal", "strict"].map((k) => `<button data-tier="${k}" class="${k === tier ? "on" : ""}" data-tip="pnTier">${esc(x.tiers[k][0])}<small>${esc(x.tiers[k][1])}</small></button>`).join("")}</div>` +
+          `<label class="fopt"><input type="checkbox" id="fsnd" ${sounds ? "checked" : ""} data-tip="pnSounds">${esc(x.sounds)}</label>` +
           (saved ? `<div class="fsaved">${esc(x.saved)}</div>` : "") +
           filterPreview(s.lang, tier) + `<div class="ftip">${esc(x.alt)}</div><div class="ftip">💡 ${esc(x.z)}</div>` +
           `<div class="fres"><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>${f.build ? `<small>${esc(x.build.replace("{b}", f.build))}</small>` : ""}<small>${esc(x.reload)}</small></div><div class="own">${esc(x.own)}</div>`
@@ -289,7 +323,7 @@ async function load() {
       if ($("fsnd")) $("fsnd").onchange = async () => { sounds = $("fsnd").checked; saved = true; await call(`/poe2/filter?do=sounds&v=${sounds}`); draw(); };
     };
     draw();
-    $("foot").innerHTML = `<span class="dots"></span><button class="b" id="later">${esc(x.laterB)}</button><button class="b p" id="ok">${esc(x.doneB)}</button>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b" id="later" data-tip="pnLater">${esc(x.laterB)}</button><button class="b p" id="ok" data-tip="pnDone">${esc(x.doneB)}</button>`;
     $("ok").onclick = () => call("/poe2/filter?do=done");
     $("later").onclick = () => call("/poe2/filter?do=later");
     requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + contentHeightAll() + $("foot").offsetHeight)}`));
@@ -298,16 +332,18 @@ async function load() {
     const show = (st) => {
       const card = st.card;
       $("main").innerHTML = `<h2 style="font:700 24px 'Cormorant Garamond',serif;margin-bottom:10px">${esc(c.title)}</h2><div class="cl"><div>` +
-        `<div class="modes">${["compact", "normal", "all"].map((m) => `<button data-mode="${m}" class="${card.mode === m ? "on" : ""}">${esc(c[m])}<small>${esc(c[m + "T"])}</small></button>`).join("")}</div>` +
-        `<h3>${esc(c.parts)}</h3><div class="parts">${PARTS.map((p) => `<label><input type="checkbox" data-part="${p}" ${card.off.includes(p) ? "" : "checked"}>${esc(c[p])}</label>`).join("")}</div>` +
-        `<h3>${esc(c.see)}</h3><input type="range" id="op" min="40" max="100" value="${card.opacity}">` +
-        `<div class="parts" style="margin-top:8px"><label><input type="checkbox" id="front" ${st.front ? "checked" : ""}>${esc(c.front)}</label></div>` +
+        `<div class="modes">${["compact", "normal", "all"].map((m) => `<button data-mode="${m}" class="${card.mode === m ? "on" : ""}" data-tip="pnMode">${esc(c[m])}<small>${esc(c[m + "T"])}</small></button>`).join("")}</div>` +
+        `<h3>${esc(c.parts)}</h3><div class="parts">${PARTS.map((p) => `<label><input type="checkbox" data-part="${p}" ${card.off.includes(p) ? "" : "checked"} data-tip="pnPart">${esc(c[p])}</label>`).join("")}</div>` +
+        `<h3>${esc(c.see)}</h3><input type="range" id="op" min="40" max="100" value="${card.opacity}" data-tip="pnOpacity">` +
+        `<div class="parts" style="margin-top:8px"><label><input type="checkbox" id="front" ${st.front ? "checked" : ""} data-tip="pnFront">${esc(c.front)}</label></div>` +
+        `<div style="margin-top:8px"><button class="b" id="gearOpen" data-tip="itGear">${esc((GT[st.lang] || GT.de).title)}${st.gear ? ` (${st.gear})` : ""}</button></div>` +
         `<div class="hint">${esc(c.key.replace("{k}", st.keys || "–"))}</div><div class="hint">${esc(c.fold)}</div></div>` +
         `<div><div class="pvh">${esc(c.preview)}</div><div class="pv"><iframe id="pv" src="/poe2?view=overlay&preview=1"></iframe></div></div></div>`;
       for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => set("loyd.poe2.cardMode", b.dataset.mode);
       for (const b of document.querySelectorAll("[data-part]")) b.onchange = () => set(`loyd.poe2.card.${b.dataset.part}`, b.checked ? "true" : "false");
       $("op").onchange = () => set("loyd.poe2.cardOpacity", $("op").value);
       $("front").onchange = () => set("loyd.poe2.onlyInFront", $("front").checked ? "true" : "false");
+      $("gearOpen").onclick = () => call("/poe2/gear");
     };
     const set = async (k, v) => {
       await call(`/poe2/cardset?k=${encodeURIComponent(k)}&v=${encodeURIComponent(v)}`);
@@ -315,7 +351,7 @@ async function load() {
       setTimeout(async () => show(await (await fetch("/panel/state?mode=card", { cache: "no-store" })).json()), 400);
     };
     show(s);
-    $("foot").innerHTML = `<span class="dots"></span><button class="b" id="all">${esc(c.allSettings)}</button><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b" id="all" data-tip="pnAll">${esc(c.allSettings)}</button><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
     $("ok").onclick = done;
     $("all").onclick = () => call("/poe2/settings");
     // As tall as it needs (it was cut at 640), within the screen (the app caps it).
@@ -325,7 +361,7 @@ async function load() {
     const parts = String(s.text || "").split("\n").map((x) => x.trim()).filter(Boolean);
     const list = parts.length >= 3 ? `<b>${esc(parts[0])}</b><ul>${parts.slice(1).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : esc(s.text);
     $("main").innerHTML = `<div class="note"><h2>${esc(s.title)}</h2>${list}</div>`;
-    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
     $("ok").addEventListener("click", done);
     // The window as tall as the text (TEST-10, TEST-17: half of it was empty).
     requestAnimationFrame(fit);
@@ -340,11 +376,17 @@ async function load() {
     document.body.classList.add("features");
     document.body.style.overflow = "auto";
     let tab = game === "aion2" ? "aion2" : "poe2";
-    $("again").textContent = t.again;
-    $("again").onclick = () => call(`/panel/intro?g=${tab}`);
-    const tile = (f) => `<div class="tile"><div class="ic">${esc(f.icon)}</div><h4>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p>` +
-      (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1">${esc((FT[s.lang] || FT.de).install)}</button>` : "") +
-      (EXAMPLES[f.id] ? `<button class="b fbtn" data-example="${EXAMPLES[f.id]}">${esc(EXT[s.lang] || EXT.de)}</button>` : "") + `</div>`;
+    const gx = GT[s.lang] || GT.de;
+    // PoE2: "Erster Start nochmal" (the three boxes on the card, 2.1.32); AION 2: its introduction.
+    const againText = () => (tab === "poe2" ? gx.coachAgain : t.again);
+    $("again").textContent = againText();
+    $("again").onclick = async () => {
+      if (tab === "poe2") { await call("/poe2/coach?do=again"); $("again").textContent = gx.coachDone; setTimeout(() => ($("again").textContent = againText()), 4000); }
+      else call(`/panel/intro?g=${tab}`);
+    };
+    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}"><div class="ic">${esc(f.icon)}</div><h4>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p>` +
+      (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1" data-tip="pnFilter">${esc((FT[s.lang] || FT.de).install)}</button>` : "") +
+      (EXAMPLES[f.id] ? `<button class="b fbtn" data-example="${EXAMPLES[f.id]}" data-tip="pnExample">${esc(EXT[s.lang] || EXT.de)}</button>` : "") + `</div>`;
     document.addEventListener("click", (e) => {
       if (e.target.closest("[data-filter]")) call("/poe2/filter?show=1");
       // "Beispiel zeigen" (2.1.31): made-up texts, nothing kept.
@@ -354,26 +396,30 @@ async function load() {
     const show = () => {
       const mine = s.features.filter((f) => f.game === tab || f.game === "all");
       const now = mine.filter((f) => f.badge !== "bald"), soon = mine.filter((f) => f.badge === "bald");
-      $("main").innerHTML = `<div class="tabs"><button data-tab="poe2" class="${tab === "poe2" ? "on" : ""}">${esc(t.poe2)}</button><button data-tab="aion2" class="${tab === "aion2" ? "on" : ""}">${esc(t.aion2)}</button></div>` +
-        `<div class="tiles">${now.map(tile).join("")}</div>` +
+      // New ones first (2.1.32: "🆕 X neue Funktionen – ansehen" lands there).
+      const sorted = [...now.filter((f) => f.badge === "neu"), ...now.filter((f) => f.badge !== "neu")];
+      $("main").innerHTML = `<div class="tabs"><button data-tab="poe2" class="${tab === "poe2" ? "on" : ""}" data-tip="pnTab">${esc(t.poe2)}</button><button data-tab="aion2" class="${tab === "aion2" ? "on" : ""}" data-tip="pnTab">${esc(t.aion2)}</button></div>` +
+        `<div class="tiles">${sorted.map(tile).join("")}</div>` +
         (soon.length ? `<div class="soonbox"><h3>🚀 ${esc(t.soonTitle)}</h3><div class="tiles">${soon.map(tile).join("")}</div></div>` : "");
+      $("again").textContent = againText();
       for (const b of document.querySelectorAll("[data-tab]")) b.addEventListener("click", () => { tab = b.dataset.tab; show(); });
     };
     show();
+    if (q.get("focus") === "new") { const n = document.querySelector(".tile.isnew"); if (n) n.scrollIntoView({ block: "start" }); }
   } else {
     let i = 0, picked = (s.card && s.card.mode) || "normal", front = s.front === false ? "false" : "true", tallest = 0;
     const cards = s.cards;
     const C = CT[s.lang] || CT.de;
-    const frontChoice = () => `<div class="cq">${esc(C.frontQ)}</div><div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px;margin-top:6px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`;
+    const frontChoice = () => `<div class="cq">${esc(C.frontQ)}</div><div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px;margin-top:6px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}" data-tip="pnFront">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`;
     let filterRes = null;
     const choice = (c) => c.choice === "filter"
-      ? (filterRes ? filterHtml(filterRes, s.lang) : `<button class="b p fbtn" data-filter="1">${esc((FT[s.lang] || FT.de).install)}</button>`)
+      ? (filterRes ? filterHtml(filterRes, s.lang) : `<button class="b p fbtn" data-filter="1" data-tip="pnFilter">${esc((FT[s.lang] || FT.de).install)}</button>`)
       : c.choice === "look"
-      ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>` + frontChoice()
+      ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}" data-tip="pnMode">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>` + frontChoice()
       : c.choice === "cardMode"
-      ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>`
+      ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}" data-tip="pnMode">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>`
       : c.choice === "front"
-      ? `<div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`
+      ? `<div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}" data-tip="pnFront">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`
       : "";
     const html = (c) => c.soon
         ? `<div class="card"><div class="pic">${esc(c.icon)}</div><h2>${esc(t.soonTitle)}</h2><div class="soon">` +
@@ -391,13 +437,13 @@ async function load() {
       };
       for (const b of document.querySelectorAll("[data-front]")) b.onclick = async () => { front = b.dataset.front; await call(`/poe2/cardset?k=loyd.poe2.onlyInFront&v=${front}`); show(); };
       $("foot").innerHTML = `<span class="dots">${cards.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>` +
-        (last ? "" : `<button class="b" id="skip">${esc(t.skip)}</button>`) +
-        `<button class="b p" id="next">${esc(last ? t.go : t.next)}</button>`;
+        (last ? "" : `<button class="b" id="skip" data-tip="pnSkip">${esc(t.skip)}</button>`) +
+        `<button class="b p" id="next" data-tip="pnNext">${esc(last ? t.go : t.next)}</button>`;
       $("next").addEventListener("click", () => { if (last) done(); else { i++; show(); } });
       if (!last) $("skip").addEventListener("click", done);
     };
     // As tall as the tallest card, once (the window does not jump between cards).
-    $("foot").innerHTML = `<button class="b p">x</button>`;
+    $("foot").innerHTML = `<button class="b p" data-tip="pnNext">x</button>`;
     for (const c of cards) { $("main").innerHTML = html(c); tallest = Math.max(tallest, contentHeight()); }
     show();
     call(`/panel/size?h=${tallest}`);

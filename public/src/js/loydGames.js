@@ -335,14 +335,43 @@
     btn.className = "settingsAction";
     btn.dataset.i18n = "loyd.games.dataCheck";
     btn.textContent = t("loyd.games.dataCheck", "Check data now");
-    // Which Client.txt the app reads (2.1.31).
+    // Which Client.txt the app reads (2.1.31), always shown (2.1.32, TEST-23:
+    // the line was missing) right under "Path of Exile 2"; not found: the
+    // folder picker. And "Meine Ausrüstung" (the pieces kept as worn).
     const logLine = document.createElement("p");
     logLine.className = "settingsHint";
-    logLine.style.wordBreak = "break-all";
-    about.append(logLine);
-    const show = () => {
-      const lf = window.javaBridge?.getSetting?.("loyd.poe2.logFile") || "";
-      logLine.textContent = lf ? t("loyd.games.logFile", "PoE2 log: {p}").replace("{p}", lf) : t("loyd.games.logNone", "PoE2 log: not found yet (start PoE2 once)");
+    logLine.style.cssText = "word-break:break-all;font-weight:600;";
+    const logRow = document.createElement("div");
+    logRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px;";
+    const pick = document.createElement("button");
+    pick.type = "button";
+    pick.className = "settingsAction";
+    pick.dataset.i18n = "loyd.games.logPick";
+    pick.textContent = t("loyd.games.logPick", "📁 Pick the folder");
+    pick.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.pickLogAsk", String(Date.now())));
+    const gear = document.createElement("button");
+    gear.type = "button";
+    gear.className = "settingsAction";
+    gear.dataset.i18n = "loyd.games.gear";
+    gear.textContent = t("loyd.games.gear", "🎒 My gear");
+    gear.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.gearOpen", String(Date.now())));
+    logRow.append(pick, gear);
+    const poe2Text = about.querySelector('[data-i18n="loyd.poe2Text"]');
+    if (poe2Text) poe2Text.after(logLine, logRow); else about.append(logLine, logRow);
+    // Read fresh from the app each time (the window's copy of the settings
+    // may be from before the log was found).
+    let logFile = "";
+    const fresh = async () => {
+      try {
+        const all = await window.__TAURI__?.core?.invoke?.("get_settings");
+        if (all && typeof all === "object") logFile = all["loyd.poe2.logFile"] || "";
+      } catch {}
+      if (!logFile) logFile = window.javaBridge?.getSetting?.("loyd.poe2.logFile") || "";
+    };
+    const show = async () => {
+      await fresh();
+      logLine.textContent = logFile ? t("loyd.games.logFile", "PoE2 log: {p}").replace("{p}", logFile) : t("loyd.games.logNone", "PoE2 log: not found");
+      pick.hidden = !!logFile;
       const v = window.javaBridge?.getSetting?.("loyd.poe2.dataStand") || "";
       line.textContent = v ? t("loyd.games.dataStand", "Data: {s}").replace("{s}", v) : t("loyd.games.dataNone", "Data: built in (not checked yet)");
     };
@@ -351,7 +380,24 @@
     show();
     setInterval(() => { if (!about.hidden) show(); }, 5000);
   };
-  const buildAll = () => { build(); buildOptions(); buildPoe2More(); buildSound(); buildReset(); buildUpdate(); buildData(); };
+  // 2.1.32: a Mini-Info on each of our settings (loyd.tips.<part>.<name>).
+  const addTips = () => {
+    const parts = ["games", "update", "sound", "poe2Keys"].map((p) => `[data-i18n^="loyd.${p}."]`).join(",");
+    for (const el of document.querySelectorAll(parts)) {
+      const [, sec, name] = el.dataset.i18n.split(".");
+      const key = `loyd.tips.${sec}.${name}`;
+      const tip = window.i18n?.t?.(key, "");
+      if (!tip || tip === key) continue;
+      const target = el.closest("label") || el;
+      if (target.title !== tip) { target.title = tip; target.dataset.i18nTitle = key; }
+    }
+  };
+  const buildAll = () => {
+    build(); buildOptions(); buildPoe2More(); buildSound(); buildReset(); buildUpdate(); buildData();
+    addTips();
+    let pending = 0;
+    new MutationObserver(() => { clearTimeout(pending); pending = setTimeout(addTips, 300); }).observe(document.body, { childList: true, subtree: true });
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildAll);
   else buildAll();
 })();

@@ -65,7 +65,7 @@
       "itemCheck": "Path of Exile 2: Item-Check (Maus-Seitentaste oder Strg+C über einem Item: was es kann und ob es sich lohnt)",
       "craft": "Path of Exile 2: Crafting-Tipps im Item-Check (welche Sphäre was mit dem Item macht)",
       "tips": "Path of Exile 2: Tipps unten auf der Karte (nur in der Stadt)",
-      "introAgain": "Einführung erneut zeigen",
+      "introAgain": "Erster Start nochmal (Hinweise auf der Karte)",
       "build": "Path of Exile 2: Build-Begleiter (bei jedem Stufenaufstieg: nächster Passivpunkt und Gemmen)",
       "price": "Path of Exile 2: Preis-Check (beim Item-Check ein Preis von der offiziellen GGG-Handelsseite)",
       "missWarn": "Path of Exile 2: „Nichts vergessen“ am Akt-Ende (liegen gelassene ★-Belohnungen)",
@@ -96,7 +96,9 @@
       "filterNormal": "Normal – unpassender Kram weg",
       "filterStrict": "Streng – nur Wertvolles und was passt",
       "logFile": "PoE2-Log: {p}",
-      "logNone": "PoE2-Log: noch nicht gefunden (PoE2 einmal starten)"
+      "logNone": "PoE2-Log: nicht gefunden",
+      "logPick": "📁 Ordner auswählen",
+      "gear": "🎒 Meine Ausrüstung"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"
@@ -131,6 +133,59 @@
       "on": "Töne (Stufenaufstieg, Ausweich-Hinweise, Meilensteine, Update bereit)",
       "volume": "Lautstärke",
       "test": "Ton testen"
+    },
+    "tips": {
+      "games": {
+        "bestTimes": "Bestzeiten · Hinweis am Akt-Ende, Vergleich auf der Karte",
+        "build": "Build-Begleiter · nächster Punkt und Gemmen beim Aufstieg",
+        "callouts": "Ausweich-Hinweise · wenn ein Boss angreift",
+        "cardLook": "Karte anpassen · Größe, Teile, Durchsicht",
+        "craft": "Crafting-Tipps · im Item-Fenster an/aus",
+        "dataCheck": "Daten von loyd.gg · jetzt neu laden",
+        "discord": "Discord-Status · Spiel und Akt im Profil",
+        "filterInstall": "Loot-Filter · nur unsere eigene Datei schreiben",
+        "filterSounds": "Filter-Töne · an/aus",
+        "filterTier": "Filter-Stufe · wie viel ausgeblendet wird",
+        "introAgain": "Erster Start nochmal · Hinweise auf der Karte",
+        "itemCheck": "Item-Check · Strg+C über einem Item im Spiel",
+        "league": "Liga · leer = aktuelle Liga",
+        "levelWarn": "Stufen-Hinweis · wenn du zu tief bist",
+        "live": "Live-Hinweis · wenn Loyd streamt",
+        "liveTest": "Beispiel · so sieht der Live-Hinweis aus",
+        "loydRace": "Rennen gegen Loyd · seine Zeiten auf der Karte",
+        "missWarn": "Nichts vergessen · Hinweis am Akt-Ende",
+        "onlyInFront": "Nur mit PoE2 vorne · Alt-Tab blendet aus",
+        "openAreas": "Gesammelte Gebiete · Datei öffnen",
+        "price": "Preis-Check · Schätzung von der Handelsseite",
+        "resetPositions": "Fenster zurück · alle an ihren Startplatz",
+        "streamerKey": "Nur für Loyd · leer lassen",
+        "streamerMode": "Nur für Loyd · Rennzeiten an loyd.gg",
+        "tips": "Tipps · unten auf der Karte, nur in der Stadt",
+        "trade": "Kaufanfragen · Flüstern als kleine Karte",
+        "tradeSound": "Ton bei Kaufanfrage · an/aus",
+        "tradeTest": "Beispiel · so sieht eine Kaufanfrage aus",
+        "logPick": "Log-Datei suchen · Ordner „Path of Exile 2“ wählen",
+        "gear": "Meine Ausrüstung · Gemerktes ansehen, × entfernt"
+      },
+      "poe2Keys": {
+        "window": "Karte ein/aus · Taste wählen",
+        "startPause": "Uhr starten/pausieren · Taste wählen",
+        "split": "Akt fertig · Taste wählen",
+        "reset": "Lauf zurücksetzen · zweimal drücken",
+        "glossary": "Lexikon öffnen · Taste wählen",
+        "itemCheck": "Item prüfen · Taste oder Maus-Seitentaste, Strg+C geht immer",
+        "tree": "Passivbaum ein/aus · Taste wählen"
+      },
+      "sound": {
+        "on": "Töne · an/aus",
+        "volume": "Lautstärke · ziehen",
+        "test": "Probehören · Klick"
+      },
+      "update": {
+        "auto": "Automatisch aktualisieren · Hinweis auf der Karte",
+        "checkNow": "Nach Update suchen · jetzt",
+        "installNow": "Update installieren · Overlay startet neu"
+      }
     }
   },
   "target": {

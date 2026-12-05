@@ -19,6 +19,8 @@ pub mod remote;
 pub mod guide;
 #[cfg(test)]
 mod i18n_check;
+#[cfg(test)]
+mod tips_check;
 pub mod identity;
 pub mod mouse;
 pub mod npcap;

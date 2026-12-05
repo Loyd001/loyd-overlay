@@ -251,6 +251,12 @@ impl Item {
         self.class.to_lowercase()
     }
 
+    /// Boots, by the game's item class in its language.
+    pub fn is_boots(&self) -> bool {
+        let c = self.class.to_lowercase();
+        c == "boots" || c == "stiefel" || c == "bottes"
+    }
+
     /// Rings (two) or a hand (two weapon sets); None: one place.
     pub fn twice(&self) -> Option<Twice> {
         let c = self.class.to_lowercase();
@@ -491,7 +497,7 @@ fn line_value(line: &str) -> f64 {
 /// The new item against the one worn in its place: only what differs, each
 /// with its line and up (🟢) or down (🔴), and in all "better", "worse" or
 /// "same" (the build's wants count more, its "not" not at all).
-pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[String]) -> Value {
+pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[String], move_first: bool) -> Value {
     type Lines = std::collections::BTreeMap<String, (f64, String)>;
     let lines = |it: &Item| -> Lines {
         let mut m = Lines::new();
@@ -545,8 +551,23 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
     }
     // The ones that count most first, at most eight.
     diffs.sort_by(|x, y| y.0.total_cmp(&x.0));
-    let verdict = if score >= 0.8 { "better" } else if score <= -0.8 { "worse" } else { "same" };
-    json!({ "verdict": verdict, "gains": gains, "losses": losses, "score": (score * 10.0).round() / 10.0, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>() })
+    let mut verdict = if score >= 0.8 { "better" } else if score <= -0.8 { "worse" } else { "same" };
+    // 2.1.32 (TEST-23): boots in the campaign – more movement speed wins,
+    // whatever else is lost ("verlierst 6, gewinnst 2" must not overrule it).
+    let speed = |it: &Item| it.mods.iter().filter(|l| stats.tags(l, &it.lang).iter().any(|t| t == "move")).map(|l| line_value(l)).sum::<f64>();
+    let (sn, sw) = (speed(new), speed(worn));
+    let boots = move_first && new.is_boots();
+    // More: wear them; less: keep yours, whatever else the new ones have.
+    let (move_wins, move_loses) = (boots && sn > sw + 0.5, boots && sw > sn + 0.5);
+    if move_wins {
+        verdict = "better";
+        score = score.max(1.0);
+    } else if move_loses {
+        verdict = "worse";
+        score = score.min(-1.0);
+    }
+    let mv = (move_wins || move_loses).then(|| json!({ "new": sn, "worn": sw, "lost": move_loses }));
+    json!({ "verdict": verdict, "gains": gains, "losses": losses, "score": (score * 10.0).round() / 10.0, "move": mv, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>() })
 }
 
 /// The simple rating: "keep", "sell", "trash" or "identify", and why (a
@@ -563,7 +584,9 @@ pub fn rate(item: &Item, score: f32) -> (&'static str, &'static str) {
         Rarity::Normal => ("trash", "normal"),
         Rarity::Rare if score >= 2.5 => ("keep", "manyGood"),
         Rarity::Magic if score >= 1.5 => ("keep", "manyGood"),
-        _ if score >= 1.0 => ("sell", "someGood"),
+        // 2.1.32: something valuable is kept (worn, or traded when not for
+        // the build) – never "valuable" and "sell it to a vendor" at once.
+        _ if score >= 1.0 => ("keep", "someGood"),
         _ => ("trash", "littleGood"),
     }
 }
@@ -788,12 +811,12 @@ Item Level: 30
 30% increased Movement Speed
 +11 to Dexterity
 ").unwrap();
-        let c = compare(&better, &worn, &s, &want, &not);
+        let c = compare(&better, &worn, &s, &want, &not, false);
         assert_eq!(c["verdict"], "better", "{c}");
         let diffs = c["diffs"].as_array().unwrap();
         assert!(diffs.iter().any(|d| d["shown"]["line"] == "+34 to maximum Life" && d["shown"]["diff"] == 6.0 && d["up"] == true), "{c}");
         assert!(diffs.iter().all(|d| d["shown"]["line"] != "+24% to Cold Resistance"), "the same: not shown");
-        let worse = compare(&worn, &better, &s, &want, &not);
+        let worse = compare(&worn, &better, &s, &want, &not, false);
         assert_eq!(worse["verdict"], "worse");
         let lost = parse("Item Class: Boots
 Rarity: Rare
@@ -807,7 +830,60 @@ Item Level: 30
 +11 to Dexterity
 +20% to Fire Resistance
 ").unwrap();
-        let l = compare(&lost, &worn, &s, &want, &not);
+        let l = compare(&lost, &worn, &s, &want, &not, false);
         assert!(l["diffs"].as_array().unwrap().iter().any(|d| d["shown"]["only"] == "worn" && d["up"] == false), "{l}");
+    }
+
+    /// 2.1.32 (TEST-23, step 5): magic boots with 20 % movement speed, item
+    /// level 30, against worn rare boots with more stats but no movement
+    /// speed: in the campaign "Anziehen!", in the endgame the count decides.
+    /// And "something valuable" is kept, never "sell it to a vendor".
+    #[test]
+    fn boots_with_movement_speed_win_in_the_campaign() {
+        let s = stats();
+        let none: Vec<String> = Vec::new();
+        let fast = parse("Gegenstandsklasse: Stiefel
+Seltenheit: Magisch
+Flinke Geschnürte Stiefel des Fuchses
+--------
+Ausweichwert: 40
+--------
+Gegenstandsstufe: 30
+--------
+20% erhöhte Bewegungsgeschwindigkeit
++9 zu Geschick
+").unwrap();
+        let worn = parse("Gegenstandsklasse: Stiefel
+Seltenheit: Selten
+Grabes Tritt
+Geschnürte Stiefel
+--------
+Ausweichwert: 72
+--------
+Gegenstandsstufe: 27
+--------
++28 zu maximalem Leben
++24% zu Kältewiderstand
++18% zu Feuerwiderstand
++11 zu Geschick
++12 zu Intelligenz
+").unwrap();
+        let c = compare(&fast, &worn, &s, &none, &none, true);
+        assert_eq!(c["verdict"], "better", "{c}");
+        assert!(c["losses"].as_u64().unwrap() > c["gains"].as_u64().unwrap(), "more lost than won – still better: {c}");
+        assert_eq!(c["move"]["new"], 20.0);
+        assert_eq!(c["move"]["lost"], false);
+        // The other way round: more stats but no movement speed – keep yours.
+        let slow = compare(&worn, &fast, &s, &none, &none, true);
+        assert_eq!((slow["verdict"].as_str(), slow["move"]["lost"].as_bool()), (Some("worse"), Some(true)), "{slow}");
+        // In the endgame: the count decides.
+        assert!(compare(&fast, &worn, &s, &none, &none, false)["move"].is_null());
+        // Not boots: no rule.
+        let helmet = parse(&BOOTS_DE.replace("Stiefel\n", "Helme\n")).unwrap();
+        assert!(compare(&helmet, &worn, &s, &none, &none, true)["move"].is_null());
+        // On its own: valuable → keep (wear or trade), never "sell to a vendor".
+        let card = card_json(&fast, &s, "de");
+        assert_eq!((card["verdict"].as_str(), card["why"].as_str()), (Some("keep"), Some("someGood")), "{card}");
+        assert_eq!(card["valuable"], json!(["moveSpeed"]));
     }
 }

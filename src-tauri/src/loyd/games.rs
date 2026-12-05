@@ -344,7 +344,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                         intro_asked.clear();
                         let game = NOW.lock().active.unwrap_or(POE2);
                         intro_asked.push(game);
-                        crate::loyd::guide::open_intro(game);
+                        start_intro(game);
                     }
                     intro_again = Some(again);
                     // ✨ in the AION meter: "Was kann die App?" while playing.
@@ -366,7 +366,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                 for (id, running, _) in &seen {
                     if *running && !intro_asked.contains(id) && crate::loyd::guide::with(|g| !g.intro_seen(id)).unwrap_or(false) {
                         intro_asked.push(id);
-                        crate::loyd::guide::open_intro(id);
+                        start_intro(id);
                     }
                 }
                 // The tile follows the window: closed another way, not open.
@@ -628,5 +628,19 @@ mod tests {
         }
         let ids: Vec<_> = GAMES.iter().map(|g| g.id).collect();
         assert_eq!(ids, [AION2, POE2]);
+    }
+}
+
+/// The first start with a game (or "Einführung erneut zeigen"): PoE2 gets
+/// the three boxes on its card (2.1.32, "Erster Start in 20 Sekunden"),
+/// AION 2 its introduction window.
+pub fn start_intro(game: &str) {
+    if game == POE2 {
+        crate::loyd::guide::with(|g| {
+            g.set_intro_seen(POE2);
+            g.start_coach();
+        });
+    } else {
+        crate::loyd::guide::open_intro(game);
     }
 }

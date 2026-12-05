@@ -102,9 +102,9 @@
       "since": "2.1.25",
       "intro": false,
       "title": {
-        "de": "🔎 Händler-Suche",
-        "en": "🔎 Vendor search",
-        "fr": "🔎 Recherche marchand"
+        "de": "🛒 Händler-Suche",
+        "en": "🛒 Vendor search",
+        "fr": "🛒 Recherche marchand"
       },
       "text": {
         "de": "Ein Klick kopiert einen Suchtext: beim Händler Strg+F, dann Strg+V – passende Dinge für deinen Build leuchten auf.",
@@ -783,6 +783,78 @@
         "de": "Neue Programme ohne teure Signatur werden manchmal fälschlich gemeldet. Die App liest nur die Log-Datei von PoE2 und ändert nichts am Spiel. Lade sie nur von loyd.gg bzw. unserer GitHub-Seite und erlaube sie dann im Virenscanner.",
         "en": "New programs without a costly signature sometimes get flagged by mistake. The app only reads PoE2's log file and changes nothing in the game. Only download it from loyd.gg or our GitHub page, then allow it in your antivirus.",
         "fr": "Les nouveaux programmes sans signature coûteuse sont parfois signalés à tort. L’appli lit seulement le journal de PoE2 et ne change rien au jeu. Télécharge-la uniquement sur loyd.gg ou notre page GitHub, puis autorise-la dans l’antivirus."
+      }
+    },
+    {
+      "id": "miniInfos",
+      "game": "poe2",
+      "icon": "💬",
+      "status": "ok",
+      "since": "2.1.32",
+      "intro": false,
+      "title": {
+        "de": "Mini-Infos",
+        "en": "Mini-infos",
+        "fr": "Mini-infos"
+      },
+      "text": {
+        "de": "Maus kurz über einen Knopf, ein Symbol oder eine Zahl halten: in zwei, drei Worten, was es ist und wie es geht.",
+        "en": "Hover a button, symbol or number for a moment: two or three words on what it is and how it works.",
+        "fr": "Survole un bouton, un symbole ou un chiffre un instant : en deux, trois mots, ce que c’est et comment ça marche."
+      }
+    },
+    {
+      "id": "keyBar",
+      "game": "poe2",
+      "icon": "⌨️",
+      "status": "ok",
+      "since": "2.1.32",
+      "intro": false,
+      "title": {
+        "de": "Tasten-Leiste",
+        "en": "Key bar",
+        "fr": "Barre des touches"
+      },
+      "text": {
+        "de": "Unten auf der Karte deine Tasten: F7 Karte · Strg+C Item prüfen · F6 Passivbaum. Ausblenden unter ⚙ Karte anpassen.",
+        "en": "Your keys at the card's foot: F7 card · Ctrl+C check item · F6 passive tree. Hide it under ⚙ Customize the card.",
+        "fr": "Tes touches en bas de la carte : F7 carte · Ctrl+C vérifier un objet · F6 arbre passif. À masquer sous ⚙ Personnaliser la carte."
+      }
+    },
+    {
+      "id": "firstStart",
+      "game": "poe2",
+      "icon": "🚀",
+      "status": "ok",
+      "since": "2.1.32",
+      "intro": false,
+      "title": {
+        "de": "Erster Start in 20 Sekunden",
+        "en": "First start in 20 seconds",
+        "fr": "Premier lancement en 20 secondes"
+      },
+      "text": {
+        "de": "Drei kurze Hinweise direkt auf der Karte: Was jetzt?, Item prüfen, ✨ Funktionen. Nochmal: oben „▶ Erster Start nochmal“.",
+        "en": "Three short hints right on the card: what now?, check an item, ✨ Features. Again: “▶ First start again” at the top.",
+        "fr": "Trois astuces directement sur la carte : et maintenant ?, vérifier un objet, ✨ Fonctions. À revoir : « ▶ Revoir le premier lancement » en haut."
+      }
+    },
+    {
+      "id": "myGear",
+      "game": "poe2",
+      "icon": "🎒",
+      "status": "ok",
+      "since": "2.1.32",
+      "intro": false,
+      "title": {
+        "de": "Meine Ausrüstung",
+        "en": "My gear",
+        "fr": "Mon équipement"
+      },
+      "text": {
+        "de": "Alles, was du mit „📌 Das trage ich“ gemerkt hast. Ausgezogen? Mit × entfernen – im Item-Fenster je Platz oder in der Übersicht.",
+        "en": "Everything you saved with “📌 I wear this”. Took it off? Remove it with × – per place in the item window or in the overview.",
+        "fr": "Tout ce que tu as retenu avec « 📌 Je porte ça ». Retiré ? Enlève-le avec × – par emplacement dans la fenêtre d’objet ou dans la liste."
       }
     }
   ]

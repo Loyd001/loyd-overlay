@@ -107,6 +107,31 @@ impl Default for Counting {
 
 fn d_town() -> String { "town".into() }
 fn d_way() -> String { "weg".into() }
+
+/// The card's way tip (2.1.32): the first sentence, at most `WAY_MAX`
+/// characters, else cut at a word with "…" (the whole text is the Mini-Info).
+pub const WAY_MAX: usize = 60;
+pub fn short_way(text: &str) -> String {
+    let t = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    // The first sentence: up to ". ", "! " or "? " (not after a one- or two-letter abbreviation).
+    let mut first = t.as_str();
+    let b = t.as_bytes();
+    for (i, c) in t.char_indices() {
+        if matches!(c, '.' | '!' | '?') && b.get(i + 1) == Some(&b' ') {
+            let word = t[..i].rsplit(' ').next().unwrap_or("");
+            if c != '.' || word.chars().count() > 2 {
+                first = &t[..=i];
+                break;
+            }
+        }
+    }
+    if first.chars().count() <= WAY_MAX {
+        return first.to_string();
+    }
+    let cut: String = first.chars().take(WAY_MAX - 1).collect();
+    let cut = cut.rsplit_once(' ').map_or(cut.as_str(), |(a, _)| a).trim_end_matches([',', ';', ':', ' ', '–', '-']);
+    format!("{cut}…")
+}
 fn d_earlier() -> String { "frueher".into() }
 fn d_act_boss() -> String { "aktBoss".into() }
 fn d_client_names() -> String { "clientNames".into() }
@@ -539,6 +564,21 @@ mod tests {
     }
 
     /// 2.1.31: a way tip per area (`weg`), when loyd.gg writes one.
+    /// 2.1.32: loyd.gg's way tips are still long sentences: the card shows the
+    /// first sentence, 60 characters at most (else cut with "…"), the whole as Mini-Info.
+    #[test]
+    fn way_tips_kept_short() {
+        assert_eq!(short_way("Dem Fluss nach Norden folgen."), "Dem Fluss nach Norden folgen.");
+        assert_eq!(short_way("Folge dem Fluss. Dann links zum Lager, dort wartet Una."), "Folge dem Fluss.");
+        let long = "Halte dich am Rand des Waldes und folge den Fackeln bis zur großen Brücke im Osten, dann rechts";
+        let s = short_way(long);
+        assert!(s.ends_with('…') && s.chars().count() <= 60, "{s}");
+        assert!(!s.contains("  ") && long.starts_with(s.trim_end_matches('…').trim_end()));
+        // A cut never splits a word; "z. B." is no sentence end.
+        assert_eq!(short_way("Geh z. B. am Fluss entlang"), "Geh z. B. am Fluss entlang");
+        assert_eq!(short_way("   "), "");
+    }
+
     #[test]
     fn way_tips_read_when_there() {
         let text = SAMPLE.replace(r#""level": 1,"#, r#""level": 1, "weg": { "de": "Dem Fluss nach Norden folgen", "en": "Follow the river north" },"#);

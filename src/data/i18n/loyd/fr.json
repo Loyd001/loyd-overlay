@@ -62,7 +62,7 @@
       "itemCheck": "Path of Exile 2 : vérification d’objet (bouton latéral de la souris ou Ctrl+C sur un objet : ce qu’il fait et s’il vaut le coup)",
       "craft": "Path of Exile 2 : conseils de craft dans la vérification d’objet (quel orbe fait quoi à l’objet)",
       "tips": "Path of Exile 2 : astuces en bas de la carte (seulement en ville)",
-      "introAgain": "Revoir l’introduction",
+      "introAgain": "Revoir le premier lancement (astuces sur la carte)",
       "build": "Path of Exile 2 : compagnon de build (prochain point passif et gemmes à chaque niveau)",
       "price": "Path of Exile 2 : prix (avec la vérification d’objet, un prix du site d’échange officiel de GGG)",
       "missWarn": "Path of Exile 2 : « Rien oublier » en fin d’acte (récompenses ★ oubliées)",
@@ -93,7 +93,9 @@
       "filterNormal": "Normal – le bric-à-brac inutile part",
       "filterStrict": "Strict – seulement le précieux et ce qui va",
       "logFile": "Journal PoE2 : {p}",
-      "logNone": "Journal PoE2 : pas encore trouvé (lance PoE2 une fois)"
+      "logNone": "Journal PoE2 : introuvable",
+      "logPick": "📁 Choisir le dossier",
+      "gear": "🎒 Mon équipement"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"
@@ -128,6 +130,59 @@
       "on": "Sons (niveau, alertes d’esquive, étapes, mise à jour prête)",
       "volume": "Volume",
       "test": "Tester le son"
+    },
+    "tips": {
+      "games": {
+        "bestTimes": "Records · note en fin d’acte, comparaison sur la carte",
+        "build": "Compagnon de build · prochain point et gemmes à chaque niveau",
+        "callouts": "Alertes d’esquive · quand un boss attaque",
+        "cardLook": "Personnaliser la carte · taille, parties, transparence",
+        "craft": "Astuces craft · on/off dans la fenêtre d’objet",
+        "dataCheck": "Données de loyd.gg · recharger maintenant",
+        "discord": "Statut Discord · jeu et acte dans ton profil",
+        "filterInstall": "Filtre à butin · écrit seulement notre fichier",
+        "filterSounds": "Sons du filtre · on/off",
+        "filterTier": "Niveau du filtre · ce qui est masqué",
+        "introAgain": "Revoir le premier lancement · astuces sur la carte",
+        "itemCheck": "Vérif. d’objet · Ctrl+C sur un objet en jeu",
+        "league": "Ligue · vide = ligue actuelle",
+        "levelWarn": "Alerte de niveau · si tu es trop bas",
+        "live": "Alerte live · quand Loyd streame",
+        "liveTest": "Exemple · à quoi ressemble l’alerte live",
+        "loydRace": "Course contre Loyd · ses temps sur la carte",
+        "missWarn": "Rien oublier · note en fin d’acte",
+        "onlyInFront": "Seulement avec PoE2 devant · Alt-Tab masque",
+        "openAreas": "Zones collectées · ouvrir le fichier",
+        "price": "Vérif. de prix · estimation du site d’échange",
+        "resetPositions": "Fenêtres replacées · à leur place de départ",
+        "streamerKey": "Seulement pour Loyd · laisser vide",
+        "streamerMode": "Seulement pour Loyd · temps envoyés à loyd.gg",
+        "tips": "Astuces · en bas de la carte, seulement en ville",
+        "trade": "Demandes d’achat · chuchotements en petite carte",
+        "tradeSound": "Son pour une demande · on/off",
+        "tradeTest": "Exemple · à quoi ressemble une demande",
+        "logPick": "Trouver le journal · choisis le dossier « Path of Exile 2 »",
+        "gear": "Mon équipement · voir le retenu, × retire"
+      },
+      "poe2Keys": {
+        "window": "Carte on/off · choisis une touche",
+        "startPause": "Lancer/pauser le chrono · choisis une touche",
+        "split": "Acte fini · choisis une touche",
+        "reset": "Remise à zéro · appuyer deux fois",
+        "glossary": "Ouvrir le lexique · choisis une touche",
+        "itemCheck": "Vérifier un objet · touche ou bouton latéral, Ctrl+C marche toujours",
+        "tree": "Arbre passif on/off · choisis une touche"
+      },
+      "sound": {
+        "on": "Sons · on/off",
+        "volume": "Volume · glisser",
+        "test": "Écouter · clic"
+      },
+      "update": {
+        "auto": "Mise à jour auto · note sur la carte",
+        "checkNow": "Chercher une mise à jour · maintenant",
+        "installNow": "Installer la mise à jour · l’overlay redémarre"
+      }
     }
   },
   "target": {

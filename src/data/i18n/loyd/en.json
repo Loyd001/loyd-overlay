@@ -61,7 +61,7 @@
       "itemCheck": "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)",
       "craft": "Path of Exile 2: crafting tips in the item check (which orb does what to the item)",
       "tips": "Path of Exile 2: tips at the bottom of the card (only in town)",
-      "introAgain": "Show the introduction again",
+      "introAgain": "First start again (hints on the card)",
       "build": "Path of Exile 2: build companion (next passive point and gems at every level up)",
       "price": "Path of Exile 2: price check (with the item check, a price from GGG's official trade site)",
       "missWarn": "Path of Exile 2: “Miss nothing” at the end of an act (★ rewards left behind)",
@@ -92,7 +92,9 @@
       "filterNormal": "Normal – junk that doesn't fit goes",
       "filterStrict": "Strict – only valuables and what fits",
       "logFile": "PoE2 log: {p}",
-      "logNone": "PoE2 log: not found yet (start PoE2 once)"
+      "logNone": "PoE2 log: not found",
+      "logPick": "📁 Pick the folder",
+      "gear": "🎒 My gear"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"
@@ -127,6 +129,59 @@
       "on": "Sounds (level up, dodge notes, milestones, update ready)",
       "volume": "Volume",
       "test": "Test sound"
+    },
+    "tips": {
+      "games": {
+        "bestTimes": "Best times · note at an act's end, compared on the card",
+        "build": "Build companion · next point and gems at level up",
+        "callouts": "Dodge notes · when a boss attacks",
+        "cardLook": "Customize the card · size, parts, see-through",
+        "craft": "Crafting tips · on/off in the item window",
+        "dataCheck": "Data from loyd.gg · load again now",
+        "discord": "Discord status · game and act in your profile",
+        "filterInstall": "Loot filter · writes only our own file",
+        "filterSounds": "Filter sounds · on/off",
+        "filterTier": "Filter step · how much is hidden",
+        "introAgain": "First start again · hints on the card",
+        "itemCheck": "Item check · Ctrl+C over an item in the game",
+        "league": "League · empty = current league",
+        "levelWarn": "Level note · when you're too low",
+        "live": "Live note · when Loyd streams",
+        "liveTest": "Example · how the live note looks",
+        "loydRace": "Race against Loyd · his times on the card",
+        "missWarn": "Miss nothing · note at an act's end",
+        "onlyInFront": "Only with PoE2 in front · Alt-Tab hides it",
+        "openAreas": "Collected areas · open the file",
+        "price": "Price check · estimate from the trade site",
+        "resetPositions": "Windows back · all to their start place",
+        "streamerKey": "Only for Loyd · leave empty",
+        "streamerMode": "Only for Loyd · race times to loyd.gg",
+        "tips": "Tips · at the card's foot, only in town",
+        "trade": "Buy requests · whispers as a small card",
+        "tradeSound": "Sound for a buy request · on/off",
+        "tradeTest": "Example · how a buy request looks",
+        "logPick": "Find the log file · pick the “Path of Exile 2” folder",
+        "gear": "My gear · see what is saved, × removes"
+      },
+      "poe2Keys": {
+        "window": "Card on/off · pick a key",
+        "startPause": "Start/pause the clock · pick a key",
+        "split": "Act done · pick a key",
+        "reset": "Reset the run · press twice",
+        "glossary": "Open the glossary · pick a key",
+        "itemCheck": "Check an item · a key or mouse side button, Ctrl+C always works",
+        "tree": "Passive tree on/off · pick a key"
+      },
+      "sound": {
+        "on": "Sounds · on/off",
+        "volume": "Volume · drag",
+        "test": "Listen · click"
+      },
+      "update": {
+        "auto": "Update by itself · a note on the card",
+        "checkNow": "Look for an update · now",
+        "installNow": "Install the update · overlay restarts"
+      }
     }
   },
   "target": {

@@ -15,6 +15,8 @@ pub const FILE: &str = "poe2-maps.json";
 const KEEP: usize = 300;
 /// Back in the same map within this: the same run (portal to the hideout).
 const RESUME_MS: i64 = 20 * 60_000;
+/// No log line for this long while in a map, even with PoE2 running: over.
+const QUIET_MS: i64 = 3 * 60 * 60_000;
 /// A waystone checked this long before the map started counts for it.
 const WAYSTONE_MS: i64 = 5 * 60_000;
 
@@ -165,10 +167,18 @@ impl Tracker {
         }
     }
 
-    /// Away for too long: the map is over.
-    pub fn tick(&mut self, now: i64) -> bool {
+    /// Away for too long: the map is over. 2.1.32: also a map the log left
+    /// open (the game closed inside it): over at the log's last line once
+    /// PoE2 is not running, or after `QUIET_MS` without any line (it showed
+    /// "Karte läuft 6:44:20" after a restart).
+    pub fn tick(&mut self, now: i64, last_line: i64, game_running: bool) -> bool {
         match self.open() {
             Some(m) if m.since.is_none() && now - m.last >= RESUME_MS => {
+                m.done = true;
+                true
+            }
+            Some(m) if m.since.is_some_and(|s| last_line >= s) && ((!game_running && now - last_line >= 60_000) || now - last_line >= QUIET_MS) => {
+                m.leave(last_line);
                 m.done = true;
                 true
             }
@@ -257,9 +267,18 @@ mod tests {
         assert!(t.json("Andere", 0, 0).is_null());
         // Away for 20 minutes: over.
         t.enter("MapHideoutFelled", 1, "Ich", 9 * min, None);
-        assert!(t.tick(30 * min) && t.maps[1].done);
+        assert!(t.tick(30 * min, 9 * min, true) && t.maps[1].done);
         // The same map id much later: a new map.
         t.enter("MapBluff", 71, "Ich", 60 * min, None);
         assert_eq!(t.maps.len(), 3);
+        // 2.1.32: the game closed inside the map: over at the last line once
+        // PoE2 is gone – never "Karte läuft 6:44:20" after a restart.
+        assert!(!t.tick(62 * min, 61 * min, true), "PoE2 running, a quiet minute: still on");
+        assert!(t.tick(400 * min, 61 * min, false));
+        assert_eq!((t.maps[2].done, t.maps[2].ms(400 * min)), (true, min));
+        assert!(t.json("Ich", 0, 400 * min)["now"].is_null());
+        // PoE2 running but no line for three hours: over too.
+        t.enter("MapForest", 72, "Ich", 500 * min, None);
+        assert!(!t.tick(600 * min, 500 * min, true) && t.tick(700 * min, 500 * min, true));
     }
 }
