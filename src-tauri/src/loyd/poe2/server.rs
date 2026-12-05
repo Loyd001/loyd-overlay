@@ -121,7 +121,12 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }),
                 Some("recap") => Some(serde_json::json!({ "lang": lang, "recap": state.lock().last_recap() })),
                 // The loot filter: installed where, or why not; the steps in the game.
-                Some("filter") => Some(serde_json::json!({ "lang": lang, "filter": state.lock().x.filter_result, "version": super::filter::VERSION })),
+                Some("filter") => {
+                    let s = state.lock();
+                    let tier = super::filter::Tier::from(super::setting(s.dir_path(), super::filter::TIER_KEY).as_deref()).key();
+                    let sounds = super::setting(s.dir_path(), super::filter::SOUND_KEY).as_deref() != Some("false");
+                    Some(serde_json::json!({ "lang": lang, "filter": s.x.filter_result, "version": super::filter::VERSION, "tier": tier, "sounds": sounds }))
+                }
                 // "Karte anpassen": the card's look as set.
                 Some("card") => {
                     let s = state.lock();
@@ -334,6 +339,18 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                         crate::loyd::guide::PANEL.get().map(|open| open(None));
                     }
                     Some("lineoff") => super::set_setting(super::filter::LINE_KEY, "false"),
+                    // The step (Sanft / Normal / Streng) and the sounds: set,
+                    // the file written by the watcher (with its note).
+                    Some("tier") => {
+                        if let Some(v) = param("v").filter(|v| ["gentle", "normal", "strict"].contains(&v.as_str())) {
+                            super::set_setting(super::filter::TIER_KEY, &v);
+                        }
+                    }
+                    Some("sounds") => {
+                        if let Some(v) = param("v").filter(|v| v == "true" || v == "false") {
+                            super::set_setting(super::filter::SOUND_KEY, &v);
+                        }
+                    }
                     Some("show") => {
                         if s.x.filter_result.is_none() {
                             s.write_filter();

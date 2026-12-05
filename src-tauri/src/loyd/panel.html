@@ -95,6 +95,17 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .lb.flask { font-size: 13px; color: #fff; border-color: #e67878; background: rgba(25, 0, 0, .9); }
 .lb.junk { font-size: 11.5px; color: #d2d2d2; }
 .beam { position: absolute; left: 50%; bottom: 100%; width: 4px; height: 46px; margin-left: -2px; border-radius: 2px; opacity: .8; }
+.lb.up { border-color: #5aff78; background: rgba(0, 40, 10, .95); font-size: 13.5px; }
+.lb.build { font-size: 13.5px; color: #ffff77; border-color: #5ee7ff; background: rgba(0, 25, 35, .95); }
+.beam.green { background: linear-gradient(to top, rgba(90, 255, 120, .85), transparent); height: 30px; }
+.ground .gone { font-size: 11px; color: rgba(255, 255, 255, .45); margin-top: 2px; }
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 6px; }
+.tiers button { cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; color: var(--ink); background: rgba(26, 31, 74, .7); font: 700 14px Inter, "Segoe UI", sans-serif; }
+.tiers button small { display: block; font: 500 11px/1.3 Inter, sans-serif; color: var(--mute); margin-top: 2px; }
+.tiers button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 12px rgba(94, 231, 255, .35); }
+.fopt { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 4px 0; cursor: pointer; }
+.fopt input { width: 16px; height: 16px; accent-color: #6f5ae0; }
+.ftip { font-size: 12px; color: #c9cff5; margin-top: 3px; } .fsaved { font-size: 12.5px; color: #6ff0a0; margin-top: 4px; font-weight: 700; }
 .beam.red { background: linear-gradient(to top, rgba(255, 40, 40, .9), transparent); } .beam.cyan { background: linear-gradient(to top, rgba(20, 240, 240, .9), transparent); }
 .own { font-size: 11.5px; color: var(--mute); margin-top: 6px; }
 .tile .fbtn { margin-top: 8px; padding: 6px 12px; font-size: 13px; }
@@ -135,21 +146,43 @@ const CT = {
 const PARTS = ["route", "boss", "build", "times", "buttons", "tips"];
 // The loot filter (filter.rs): install, then three steps in the game.
 const FT = {
-  de: { ready: "🧹 Dein Loot-Filter ist bereit!", readyT: "Wichtiges leuchtet auf, nichts wird versteckt. Einmal im Spiel auswählen:", before: "ohne Filter", after: "mit loyd.gg-Filter", doneB: "Erledigt ✓", laterB: "Später erinnern", own: "Die App ändert keine Spieleinstellungen – nur ihre eigene Filter-Datei. Auswählen machst du im Spiel.", items: ["Göttliche Sphäre", "Ungeschliffene Fertigkeitsgemme", "Sturmkrone", "Geringeres Manafläschchen", "Rostiges Schwert"],
+  de: { ready: "🧹 Dein Loot-Filter ist bereit!", readyT: "Wichtiges leuchtet auf, nichts wird versteckt. Einmal im Spiel auswählen:", readyHide: "Wichtiges leuchtet auf, unpassender Kram verschwindet (Alt zeigt ihn trotzdem). Einmal im Spiel auswählen:", before: "ohne Filter", after: "mit loyd.gg-Filter", doneB: "Erledigt ✓", laterB: "Später erinnern", own: "Die App ändert keine Spieleinstellungen – nur ihre eigene Filter-Datei. Auswählen machst du im Spiel.", items: ["Göttliche Sphäre", "Ungeschliffene Fertigkeitsgemme", "Sturmkrone", "Großes Lebensfläschchen", "Rostiges Schwert"],
+        prev: { cur: "Göttliche Sphäre", gem: "Ungeschliffene Fertigkeitsgemme", rare: "Sturmkrone", flask: "Großes Lebensfläschchen", build: "Seidenrobe", old: "Geringeres Manafläschchen", junk: ["Holzknüppel", "Lederweste", "Rostiges Schwert", "Grobe Stiefel"] },
+        tierQ: "Wie streng soll der Filter sein?", tiers: { gentle: ["Sanft", "Nichts ausblenden"], normal: ["Normal", "Unpassender Kram weg ab Akt 2"], strict: ["Streng", "Nur Wertvolles und was passt"] },
+        sounds: "🔔 Filter-Töne (eigene loyd.gg-Töne)", alt: "Ausgeblendetes siehst du trotzdem, solange du Alt hältst.", z: "Tipp: Namen dauerhaft sehen – Taste Z (Standard, im Spiel unter Optionen → Eingabe änderbar).", saved: "Gespeichert – im Spiel einmal neu laden (↻ neben dem Filter).", hidden: "ausgeblendet",
         install: "🧹 Leveling-Filter installieren", done: "✅ Filter installiert", where: "Datei: {p}", steps: ["Im Spiel Esc → Optionen", "Reiter „Spiel“ → „Gegenstandsfilter“", "„loydgg-leveling“ wählen – fertig!"], build: "Passend zu deinem Build: {b}", reload: "Ändert sich dein Build, schreibt die App den Filter neu – dann im Spiel einmal neu laden.", fail: "Konnte den Filter nicht schreiben: {e}", title: "Leveling-Filter" },
-  en: { ready: "🧹 Your loot filter is ready!", readyT: "What matters lights up, nothing is hidden. Pick it once in the game:", before: "without filter", after: "with the loyd.gg filter", doneB: "Done ✓", laterB: "Remind me later", own: "The app changes no game settings – only its own filter file. You pick it in the game.", items: ["Divine Orb", "Uncut Skill Gem", "Storm Crown", "Lesser Mana Flask", "Rusted Sword"],
+  en: { ready: "🧹 Your loot filter is ready!", readyT: "What matters lights up, nothing is hidden. Pick it once in the game:", readyHide: "What matters lights up, junk that doesn't fit goes (Alt still shows it). Pick it once in the game:", before: "without filter", after: "with the loyd.gg filter", doneB: "Done ✓", laterB: "Remind me later", own: "The app changes no game settings – only its own filter file. You pick it in the game.", items: ["Divine Orb", "Uncut Skill Gem", "Storm Crown", "Greater Life Flask", "Rusted Sword"],
+        prev: { cur: "Divine Orb", gem: "Uncut Skill Gem", rare: "Storm Crown", flask: "Greater Life Flask", build: "Silk Robe", old: "Lesser Mana Flask", junk: ["Wooden Club", "Leather Vest", "Rusted Sword", "Rough Boots"] },
+        tierQ: "How strict should the filter be?", tiers: { gentle: ["Gentle", "Hide nothing"], normal: ["Normal", "Junk that doesn't fit goes from act 2"], strict: ["Strict", "Only valuables and what fits"] },
+        sounds: "🔔 Filter sounds (own loyd.gg sounds)", alt: "You still see hidden items while you hold Alt.", z: "Tip: see names all the time – key Z (default, change it in the game under Options → Input).", saved: "Saved – reload it once in the game (↻ next to the filter).", hidden: "hidden",
         install: "🧹 Install the leveling filter", done: "✅ Filter installed", where: "File: {p}", steps: ["In the game Esc → Options", "Tab “Game” → “Item filter”", "Pick “loydgg-leveling” – done!"], build: "Made for your build: {b}", reload: "When your build changes, the app rewrites the filter – then reload it once in the game.", fail: "Could not write the filter: {e}", title: "Leveling filter" },
-  fr: { ready: "🧹 Ton filtre de butin est prêt !", readyT: "L’important ressort, rien n’est caché. Choisis-le une fois en jeu :", before: "sans filtre", after: "avec le filtre loyd.gg", doneB: "C’est fait ✓", laterB: "Me le rappeler plus tard", own: "L’appli ne change aucun réglage du jeu – seulement son propre fichier de filtre. Tu le choisis en jeu.", items: ["Orbe divin", "Gemme de compétence non taillée", "Couronne d’orage", "Petit flacon de mana", "Épée rouillée"],
+  fr: { ready: "🧹 Ton filtre de butin est prêt !", readyT: "L’important ressort, rien n’est caché. Choisis-le une fois en jeu :", readyHide: "L’important ressort, le bric-à-brac inutile disparaît (Alt le montre quand même). Choisis-le une fois en jeu :", before: "sans filtre", after: "avec le filtre loyd.gg", doneB: "C’est fait ✓", laterB: "Me le rappeler plus tard", own: "L’appli ne change aucun réglage du jeu – seulement son propre fichier de filtre. Tu le choisis en jeu.", items: ["Orbe divin", "Gemme de compétence non taillée", "Couronne d’orage", "Grand flacon de vie", "Épée rouillée"],
+        prev: { cur: "Orbe divin", gem: "Gemme de compétence non taillée", rare: "Couronne d’orage", flask: "Grand flacon de vie", build: "Robe de soie", old: "Petit flacon de mana", junk: ["Gourdin en bois", "Veste en cuir", "Épée rouillée", "Bottes grossières"] },
+        tierQ: "À quel point le filtre doit-il trier ?", tiers: { gentle: ["Doux", "Ne rien masquer"], normal: ["Normal", "Le bric-à-brac inutile part dès l’acte 2"], strict: ["Strict", "Seulement le précieux et ce qui va"] },
+        sounds: "🔔 Sons du filtre (sons loyd.gg)", alt: "Tu vois quand même ce qui est masqué en tenant Alt.", z: "Astuce : voir les noms en permanence – touche Z (par défaut, modifiable en jeu dans Options → Contrôles).", saved: "Enregistré – recharge-le une fois en jeu (↻ à côté du filtre).", hidden: "masqué",
         install: "🧹 Installer le filtre de leveling", done: "✅ Filtre installé", where: "Fichier : {p}", steps: ["En jeu Échap → Options", "Onglet « Jeu » → « Filtre d’objets »", "Choisis « loydgg-leveling » – c’est fait !"], build: "Adapté à ton build : {b}", reload: "Quand ton build change, l’appli réécrit le filtre – recharge-le une fois en jeu.", fail: "Impossible d’écrire le filtre : {e}", title: "Filtre de leveling" },
 };
 /** Before / after, built in HTML (no pictures): how the labels look in the game. */
-const filterPreview = (L) => {
-  const x = FT[L] || FT.de, [cur, gem, rare, flask, junk] = x.items;
-  const plain = x.items.map((n) => `<div class="lb plain">${esc(n)}</div>`).join("");
+const filterPreview = (L, tier) => {
+  // TEST-20: the step chosen shows – left the floor as it is, right tidy with light.
+  const x = FT[L] || FT.de, P = x.prev;
+  const all = [P.junk[0], P.cur, P.junk[1], P.flask, P.gem, P.junk[2], P.old, P.rare, P.build, P.junk[3]];
+  const plain = all.map((n) => `<div class="lb plain">${esc(n)}</div>`).join("");
+  const gone = tier !== "gentle";
+  const right = [
+    gone ? "" : `<div class="lb junk">${esc(P.junk[0])}</div>`,
+    `<div class="lb cur"><i class="beam red"></i>${esc(P.cur)}</div>`,
+    gone ? "" : `<div class="lb junk">${esc(P.junk[1])}</div>`,
+    `<div class="lb flask up"><i class="beam green"></i>${esc(P.flask)} ⬆</div>`,
+    `<div class="lb gem"><i class="beam cyan"></i>${esc(P.gem)}</div>`,
+    gone ? "" : `<div class="lb junk">${esc(P.junk[2])}</div>`,
+    tier === "strict" ? "" : `<div class="lb junk">${esc(P.old)}</div>`,
+    `<div class="lb rare">${esc(P.rare)}</div>`,
+    `<div class="lb build">${esc(P.build)}</div>`,
+    gone ? "" : `<div class="lb junk">${esc(P.junk[3])}</div>`,
+  ].join("");
   return `<div class="fpv"><div><div class="fcap">${esc(x.before)}</div><div class="ground">${plain}</div></div>` +
-    `<div><div class="fcap">${esc(x.after)}</div><div class="ground">` +
-    `<div class="lb cur"><i class="beam red"></i>${esc(cur)}</div><div class="lb gem"><i class="beam cyan"></i>${esc(gem)}</div>` +
-    `<div class="lb rare">${esc(rare)}</div><div class="lb flask">${esc(flask)}</div><div class="lb junk">${esc(junk)}</div></div></div></div>`;
+    `<div><div class="fcap">${esc(x.after)}</div><div class="ground">${right}${gone ? `<div class="gone">– ${esc(x.hidden)}: ${tier === "strict" ? 5 : 4} –</div>` : ""}</div></div></div>`;
 };
 const filterHtml = (f, L) => {
   const x = FT[L] || FT.de;
@@ -212,12 +245,23 @@ async function load() {
     // picture scales into what there is (never a scroll bar).
     $("prev").onload = () => call(`/panel/size?h=${Math.min(Math.floor(screen.availHeight * 0.9), Math.ceil($("head").offsetHeight + 330 * 16 / 9 + 40 + $("foot").offsetHeight))}`);
   } else if (mode === "filter") {
-    // "Dein Loot-Filter ist bereit!": before/after, the three steps, done or later.
+    // "Dein Loot-Filter ist bereit!": the step (Sanft/Normal/Streng), sounds,
+    // before/after for that step, the three steps in the game, done or later.
     const x = FT[s.lang] || FT.de, f = s.filter;
-    $("main").innerHTML = f && f.ok
-      ? `<div class="note"><h2>${esc(x.ready)}</h2><div>${esc(x.readyT)}</div></div>` + filterPreview(s.lang) +
-        `<div class="fres"><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>${f.build ? `<small>${esc(x.build.replace("{b}", f.build))}</small>` : ""}<small>${esc(x.reload)}</small></div><div class="own">${esc(x.own)}</div>`
-      : `<div class="note"><h2>🧹 ${esc(x.title)}</h2></div>` + filterHtml(f, s.lang);
+    let tier = s.tier || "normal", sounds = s.sounds !== false, saved = false;
+    const draw = () => {
+      $("main").innerHTML = f && f.ok
+        ? `<div class="note"><h2>${esc(x.ready)}</h2><div>${esc(tier === "gentle" ? x.readyT : x.readyHide)}</div></div>` +
+          `<div class="cq" style="margin-top:8px">${esc(x.tierQ)}</div><div class="tiers">${["gentle", "normal", "strict"].map((k) => `<button data-tier="${k}" class="${k === tier ? "on" : ""}">${esc(x.tiers[k][0])}<small>${esc(x.tiers[k][1])}</small></button>`).join("")}</div>` +
+          `<label class="fopt"><input type="checkbox" id="fsnd" ${sounds ? "checked" : ""}>${esc(x.sounds)}</label>` +
+          (saved ? `<div class="fsaved">${esc(x.saved)}</div>` : "") +
+          filterPreview(s.lang, tier) + `<div class="ftip">${esc(x.alt)}</div><div class="ftip">💡 ${esc(x.z)}</div>` +
+          `<div class="fres"><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>${f.build ? `<small>${esc(x.build.replace("{b}", f.build))}</small>` : ""}<small>${esc(x.reload)}</small></div><div class="own">${esc(x.own)}</div>`
+        : `<div class="note"><h2>🧹 ${esc(x.title)}</h2></div>` + filterHtml(f, s.lang);
+      for (const b of document.querySelectorAll("[data-tier]")) b.onclick = async () => { tier = b.dataset.tier; saved = true; await call(`/poe2/filter?do=tier&v=${tier}`); draw(); };
+      if ($("fsnd")) $("fsnd").onchange = async () => { sounds = $("fsnd").checked; saved = true; await call(`/poe2/filter?do=sounds&v=${sounds}`); draw(); };
+    };
+    draw();
     $("foot").innerHTML = `<span class="dots"></span><button class="b" id="later">${esc(x.laterB)}</button><button class="b p" id="ok">${esc(x.doneB)}</button>`;
     $("ok").onclick = () => call("/poe2/filter?do=done");
     $("later").onclick = () => call("/poe2/filter?do=later");

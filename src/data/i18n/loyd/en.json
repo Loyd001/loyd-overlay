@@ -83,7 +83,13 @@
       "dataCheck": "Check data now",
       "dataStand": "Data: {s}",
       "dataNone": "Data: built in (not checked yet)",
-      "dataChecking": "Checking …"
+      "dataChecking": "Checking …",
+      "filterSounds": "Path of Exile 2: loot filter sounds (own loyd.gg sounds)",
+      "streamerMode": "Streamer mode (only for Loyd: race times to loyd.gg)",
+      "filterTier": "Loot filter: how strict",
+      "filterGentle": "Gentle – hide nothing",
+      "filterNormal": "Normal – junk that doesn't fit goes",
+      "filterStrict": "Strict – only valuables and what fits"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"

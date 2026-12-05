@@ -563,9 +563,9 @@
         "fr": "🔍 Vérification d’objet avec prix"
       },
       "introText": {
-        "de": "Seitentaste oder Strg+C über einem Item: was es kann, ob es zu deinem Build passt und was es ungefähr wert ist. Dazu unser Leveling-Filter: Wichtiges leuchtet auf.",
-        "en": "Side button or Ctrl+C over an item: what it does, whether it fits your build and roughly what it's worth. Plus our leveling filter: what matters lights up.",
-        "fr": "Bouton latéral ou Ctrl+C sur un objet : ce qu’il fait, s’il va avec ton build et sa valeur approximative. Plus notre filtre de leveling : l’important ressort."
+        "de": "Seitentaste oder Strg+C über einem Item: was es kann, ob es zu deinem Build passt und was es wert ist. Dazu unser Loot-Filter. Tipp: Taste Z zeigt alle Namen dauerhaft.",
+        "en": "Side button or Ctrl+C over an item: what it does, whether it fits your build and what it's worth. Plus our loot filter. Tip: key Z shows all names all the time.",
+        "fr": "Bouton latéral ou Ctrl+C sur un objet : ce qu’il fait, s’il va avec ton build et ce qu’il vaut. Plus notre filtre. Astuce : la touche Z affiche tous les noms en permanence."
       },
       "choice": "filter"
     },
@@ -574,17 +574,17 @@
       "game": "poe2",
       "icon": "🧹",
       "status": "ok",
-      "since": "2.1.27",
+      "since": "2.1.29",
       "intro": false,
       "title": {
-        "de": "🧹 Leveling-Filter",
-        "en": "🧹 Leveling filter",
-        "fr": "🧹 Filtre de leveling"
+        "de": "🧹 Loot-Filter",
+        "en": "🧹 Loot filter",
+        "fr": "🧹 Filtre de butin"
       },
       "text": {
-        "de": "Ein Klick: unser Filter fürs Leveln. Währung, Uniques, Seltenes, Gemmen und Stiefel leuchten auf – passend zu deinem Build. Versteckt nichts.",
-        "en": "One click: our leveling filter. Currency, uniques, rares, gems and boots light up – made for your build. Hides nothing.",
-        "fr": "Un clic : notre filtre de leveling. Monnaie, uniques, rares, gemmes et bottes ressortent – adapté à ton build. Ne cache rien."
+        "de": "Ein Klick: unser Filter für Kampagne und Endgame – Sanft, Normal oder Streng. Wächst mit der Gebietsstufe, zeigt Fläschchen-Upgrades und passende Teile für deinen Build, mit eigenen loyd.gg-Tönen.",
+        "en": "One click: our filter for campaign and endgame – gentle, normal or strict. Grows with the area level, shows flask upgrades and pieces for your build, with own loyd.gg sounds.",
+        "fr": "Un clic : notre filtre pour la campagne et l’endgame – doux, normal ou strict. Évolue avec le niveau de zone, montre les meilleurs flacons et les pièces pour ton build, avec des sons loyd.gg."
       }
     },
     {

@@ -52,6 +52,8 @@
     ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
     ["loyd.poe2.trade", true, "loyd.games.trade", "Path of Exile 2: buy requests (a buyer's whisper as a small card with copy buttons)"],
     ["loyd.poe2.tradeSound", true, "loyd.games.tradeSound", "Path of Exile 2: sound for a buy request"],
+    ["loyd.poe2.filterSounds", true, "loyd.games.filterSounds", "Path of Exile 2: loot filter sounds (own loyd.gg sounds)"],
+    ["loyd.poe2.streamerMode", false, "loyd.games.streamerMode", "Streamer mode (only for Loyd: race times to loyd.gg)"],
     ["loyd.live", true, "loyd.games.live", "Note when Loyd is live on Twitch (card and start page)"],
     ["loyd.discord", true, "loyd.games.discord", "Discord status (game, act, level in your Discord profile) – coming soon"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (a note on the card, one click to install – otherwise when you close the game)"],
@@ -260,6 +262,24 @@
     row.append(card, example, filter, live);
     row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
     box.append(row);
+    // The loot filter's step: Sanft / Normal / Streng (filter.rs; the app writes it anew).
+    const tierRow = document.createElement("label");
+    tierRow.className = "settingsRow loydRow";
+    tierRow.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;";
+    const tierLabel = document.createElement("span");
+    tierLabel.className = "settingsLabel";
+    tierLabel.dataset.i18n = "loyd.games.filterTier";
+    tierLabel.textContent = t("loyd.games.filterTier", "Loot filter: how strict");
+    const tierSel = document.createElement("select");
+    for (const [v, k, fb] of [["gentle", "loyd.games.filterGentle", "Gentle – hide nothing"], ["normal", "loyd.games.filterNormal", "Normal – junk that doesn't fit goes"], ["strict", "loyd.games.filterStrict", "Strict – only valuables and what fits"]]) {
+      const o = document.createElement("option");
+      o.value = v; o.dataset.i18n = k; o.textContent = t(k, fb);
+      tierSel.append(o);
+    }
+    tierSel.value = window.javaBridge?.getSetting?.("loyd.poe2.filterTier") || "normal";
+    tierSel.addEventListener("change", () => window.javaBridge?.setSetting?.("loyd.poe2.filterTier", tierSel.value));
+    tierRow.append(tierLabel, tierSel);
+    box.append(tierRow);
     const field = (key, labelKey, label, type, phKey, ph) => {
       const r = document.createElement("label");
       r.className = "settingsRow loydRow";
@@ -281,13 +301,21 @@
       return r;
     };
     field("loyd.poe2.league", "loyd.games.league", "League for the price check", "text", "loyd.games.leaguePh", "automatic (current league)");
-    field("loyd.poe2.streamerKey", "loyd.games.streamerKey", "Streamer key (for Loyd only – leave empty)", "password", null, "");
+    // Only in streamer mode (TEST-20: every player saw it). Never shown, logged or exported.
+    const keyRow = field("loyd.poe2.streamerKey", "loyd.games.streamerKey", "Streamer key (for Loyd only – leave empty)", "password", null, "");
     const hint = document.createElement("div");
     hint.className = "settingsHint";
     hint.dataset.i18n = "loyd.games.streamerKeyHint";
     hint.textContent = t("loyd.games.streamerKeyHint", "With a key, the app sends Loyd's act time to loyd.gg at the end of an act. The key stays on this PC only.");
     hint.style.cssText = "font-size:12px;opacity:.8;margin:2px 0 10px;";
     box.append(hint);
+    const streamer = () => {
+      const on = window.javaBridge?.getSetting?.("loyd.poe2.streamerMode") === "true";
+      keyRow.style.display = on ? "flex" : "none";
+      hint.style.display = on ? "" : "none";
+    };
+    streamer();
+    setInterval(streamer, 1000);
   };
   // Settings → Über: when loyd.gg's data last changed and was checked, and a
   // button to check now (src-tauri/src/loyd/poe2/data.rs).

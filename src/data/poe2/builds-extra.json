@@ -646,5 +646,67 @@
         "minion"
       ]
     }
+  },
+  "waffen": {
+    "_comment": "Loot-Filter (filter.rs): the weapon kinds a build uses (words of filter-bases.json weaponKinds), from builds.json waffe; others are hidden in the Normal/Streng filter. Missing builds: by class.",
+    "boneshatter-titan": [
+      "Mace",
+      "Club",
+      "Hammer"
+    ],
+    "shield-wall-warbringer": [
+      "Mace",
+      "Club",
+      "Hammer",
+      "Axe",
+      "Sword",
+      "Flail"
+    ],
+    "lightning-arrow-deadeye": [
+      "Bow"
+    ],
+    "poisonburst-arrow-pathfinder": [
+      "Bow"
+    ],
+    "twister-spirit-walker": [
+      "Spear"
+    ],
+    "lightning-spear-amazon": [
+      "Spear"
+    ],
+    "minion-army-infernalist": [
+      "Sceptre",
+      "Wand",
+      "Staff"
+    ],
+    "essence-drain-lich": [
+      "Wand",
+      "Staff",
+      "Sceptre"
+    ],
+    "arc-stormweaver": [
+      "Staff",
+      "Wand"
+    ],
+    "frostbolt-comet-disciple-of-varashta": [
+      "Staff",
+      "Wand"
+    ],
+    "grenade-mercenary": [
+      "Crossbow"
+    ],
+    "permafrost-bolts-witchhunter": [
+      "Crossbow"
+    ],
+    "whirling-assault-martial-artist": [
+      "Quarterstaff"
+    ],
+    "ice-strike-invoker": [
+      "Quarterstaff"
+    ],
+    "walking-calamity-shaman": [
+      "Talisman",
+      "Staff"
+    ]
   }
 }

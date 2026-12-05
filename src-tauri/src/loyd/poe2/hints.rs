@@ -26,6 +26,8 @@ pub const LEVEL_KEY: &str = "loyd.poe2.levelWarn";
 pub const RACE_KEY: &str = "loyd.poe2.loydRace";
 /// Loyd's own app: the key to send his act times (never logged or shown).
 pub const STREAMER_KEY: &str = "loyd.poe2.streamerKey";
+/// Settings → "Streamer-Modus": the key field shows and is used only then.
+pub const STREAMER_MODE_KEY: &str = "loyd.poe2.streamerMode";
 pub const TIMES_URLS: [&str; 1] = ["https://loyd.gg/data/poe2/loyd-zeiten.json"];
 pub const POST_URL: &str = "https://loyd.gg/api/v1/poe2/loyd-zeiten";
 /// The level gap that is worth a word.

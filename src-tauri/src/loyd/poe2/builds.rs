@@ -165,13 +165,16 @@ pub struct Build {
 pub struct Values {
     pub want: Vec<String>,
     pub not: Vec<String>,
+    /// The weapon kinds it uses (loot filter: others hidden), words of
+    /// filter-bases.json `weaponKinds`.
+    pub weapons: Vec<String>,
 }
 
 impl Values {
     fn read(v: Option<&Value>) -> Option<Values> {
         let v = v?;
         let list = |k: &str| v.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>()).unwrap_or_default();
-        let out = Values { want: list("wichtig"), not: list("unwichtig") };
+        let out = Values { want: list("wichtig"), not: list("unwichtig"), weapons: Vec::new() };
         (!out.want.is_empty()).then_some(out)
     }
 
@@ -188,7 +191,22 @@ impl Values {
             "druid" => (&["armour", "es", "str", "int", "spell"], &["dex", "projectile", "minion"]),
             _ => (&[], &[]),
         };
-        Values { want: w.iter().map(|x| x.to_string()).collect(), not: n.iter().map(|x| x.to_string()).collect() }
+        Values { want: w.iter().map(|x| x.to_string()).collect(), not: n.iter().map(|x| x.to_string()).collect(), weapons: Self::weapons_of_class(cls) }
+    }
+
+    /// A class's usual weapon kinds (no build in the table).
+    pub fn weapons_of_class(cls: &str) -> Vec<String> {
+        let k: &[&str] = match cls {
+            "warrior" => &["Mace", "Club", "Hammer", "Axe", "Sword", "Flail"],
+            "ranger" => &["Bow"],
+            "huntress" => &["Spear"],
+            "mercenary" => &["Crossbow"],
+            "monk" => &["Quarterstaff"],
+            "witch" | "sorceress" => &["Wand", "Staff", "Sceptre"],
+            "druid" => &["Talisman", "Staff", "Wand", "Sceptre"],
+            _ => &[],
+        };
+        k.iter().map(|x| x.to_string()).collect()
     }
 }
 
@@ -291,9 +309,15 @@ impl Builds {
                         }
                     },
                     points_total: b.get("passivPunkte").and_then(Value::as_u64).unwrap_or(0) as u32,
-                    values: Values::read(b.get("werte"))
-                        .or_else(|| Values::read(extra.get("werte").and_then(|w| w.get(&slug))))
-                        .unwrap_or_else(|| Values::of_class(pick(b, &f.cls).and_then(Value::as_str).unwrap_or(""))),
+                    values: {
+                        let cls = pick(b, &f.cls).and_then(Value::as_str).unwrap_or("");
+                        let mut v = Values::read(b.get("werte"))
+                            .or_else(|| Values::read(extra.get("werte").and_then(|w| w.get(&slug))))
+                            .unwrap_or_else(|| Values::of_class(cls));
+                        let kinds = |x: Option<&Value>| x.and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>()).filter(|k| !k.is_empty());
+                        v.weapons = kinds(b.get("waffen")).or_else(|| kinds(extra.get("waffen").and_then(|w| w.get(&slug)))).unwrap_or_else(|| Values::weapons_of_class(cls));
+                        v
+                    },
                     diff: pick(b, &f.diff).and_then(Value::as_str).unwrap_or("").to_string(),
                     budget: pick(b, &f.budget).and_then(Value::as_str).unwrap_or("").to_string(),
                     tier: pick(b, &f.tier).and_then(Value::as_str).unwrap_or("").to_string(),

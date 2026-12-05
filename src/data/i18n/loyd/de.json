@@ -87,7 +87,13 @@
       "dataCheck": "Daten jetzt prüfen",
       "dataStand": "Daten-Stand: {s}",
       "dataNone": "Daten: eingebaut (noch nicht geprüft)",
-      "dataChecking": "Wird geprüft …"
+      "dataChecking": "Wird geprüft …",
+      "filterSounds": "Path of Exile 2: Filter-Töne (eigene loyd.gg-Töne)",
+      "streamerMode": "Streamer-Modus (nur für Loyd: Rennzeiten an loyd.gg)",
+      "filterTier": "Loot-Filter: wie streng",
+      "filterGentle": "Sanft – nichts ausblenden",
+      "filterNormal": "Normal – unpassender Kram weg",
+      "filterStrict": "Streng – nur Wertvolles und was passt"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"

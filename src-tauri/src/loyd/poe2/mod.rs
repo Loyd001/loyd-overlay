@@ -601,10 +601,16 @@ impl Poe2 {
     pub fn write_filter(&mut self) -> Option<serde_json::Value> {
         let lang = language(&self.dir);
         let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s)).cloned();
-        let want = chosen.as_ref().map(|b| b.values.want.clone()).unwrap_or_default();
-        let name = chosen.as_ref().and_then(|b| b.asc.get(&lang).map(str::to_string));
-        let r = match filter::write(&want, name.as_deref()) {
-            Ok(path) => json!({ "ok": true, "path": path.display().to_string(), "build": name }),
+        let opts = filter::Opts {
+            tier: filter::Tier::from(setting(&self.dir, filter::TIER_KEY).as_deref()),
+            want: chosen.as_ref().map(|b| b.values.want.clone()).unwrap_or_default(),
+            weapons: chosen.as_ref().map(|b| b.values.weapons.clone()).unwrap_or_default(),
+            build: chosen.as_ref().and_then(|b| b.asc.get(&lang).map(str::to_string)),
+            sounds: self.on(filter::SOUND_KEY),
+        };
+        let name = opts.build.clone();
+        let r = match filter::write(&opts) {
+            Ok(path) => json!({ "ok": true, "path": path.display().to_string(), "build": name, "tier": opts.tier.key(), "sounds": opts.sounds }),
             Err(e) => {
                 crate::loyd::diag::line(&format!("poe2 filter: not written ({e})"));
                 json!({ "ok": false, "error": e })
@@ -1250,6 +1256,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut card_panel_seen: Option<Option<String>> = None;
     let mut trade_test_seen: Option<Option<String>> = None;
     let mut filter_seen: Option<Option<String>> = None;
+    // The filter's step or its sounds changed (window or Settings): written anew.
+    let mut filter_look: Option<(Option<String>, Option<String>)> = None;
     // 2.1.28: the loot filter by itself, once a session with PoE2 running.
     let mut filter_auto = false;
     // loyd.gg's data again every 30 minutes while PoE2 runs, or on the button.
@@ -1392,6 +1400,19 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
             }
             filter_seen = Some(fi);
+            let look = (setting(&dir, filter::TIER_KEY), setting(&dir, filter::SOUND_KEY));
+            if filter_look.as_ref().is_some_and(|o| *o != look) && filter::installed() {
+                let ok = state.lock().write_filter().is_some_and(|r| r["ok"] == true);
+                if ok {
+                    let text = match language(&dir).as_str() {
+                        "en" => "🧹 Loot filter written anew – reload it once in the game (↻ next to the filter).",
+                        "fr" => "🧹 Filtre réécrit – recharge-le une fois en jeu (↻ à côté du filtre).",
+                        _ => "🧹 Loot-Filter neu geschrieben – im Spiel einmal neu laden (↻ neben dem Filter).",
+                    };
+                    state.lock().push_note(text.to_string(), "info", 7_000, crate::clock::now_ms());
+                }
+            }
+            filter_look = Some(look);
             let dc = setting(&dir, data::CHECK_KEY);
             let pressed = data_seen.as_ref().is_some_and(|o| *o != dc);
             data_seen = Some(dc);
@@ -2143,7 +2164,9 @@ impl Poe2 {
 
     /// Loyd's app: his time to loyd.gg (the key only in the header).
     fn send_race(&mut self, done: &run::ActDone, total: i64, now: i64) {
-        if let Some(key) = setting(&self.dir, hints::STREAMER_KEY).filter(|k| !k.trim().is_empty()) {
+        // Only in streamer mode (Settings), with a key (never shown or logged).
+        let streamer = setting(&self.dir, hints::STREAMER_MODE_KEY).as_deref() == Some("true");
+        if let Some(key) = setting(&self.dir, hints::STREAMER_KEY).filter(|k| streamer && !k.trim().is_empty()) {
             let league = setting(&self.dir, price::LEAGUE_KEY).unwrap_or_default();
             let body = hints::race_post(done.act, done.ms, total, &league, self.run.class.as_deref().unwrap_or(""), now);
             let ua = price::user_agent(env!("CARGO_PKG_VERSION"));

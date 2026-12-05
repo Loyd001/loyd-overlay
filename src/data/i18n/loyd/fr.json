@@ -84,7 +84,13 @@
       "dataCheck": "Vérifier les données",
       "dataStand": "Données : {s}",
       "dataNone": "Données : intégrées (pas encore vérifiées)",
-      "dataChecking": "Vérification …"
+      "dataChecking": "Vérification …",
+      "filterSounds": "Path of Exile 2 : sons du filtre (sons loyd.gg)",
+      "streamerMode": "Mode streamer (seulement pour Loyd : temps de course vers loyd.gg)",
+      "filterTier": "Filtre de butin : sévérité",
+      "filterGentle": "Doux – ne rien masquer",
+      "filterNormal": "Normal – le bric-à-brac inutile part",
+      "filterStrict": "Strict – seulement le précieux et ce qui va"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"
