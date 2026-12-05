@@ -141,3 +141,12 @@ fn hints_in_about_and_our_settings_are_visible() {
     let js = include_str!("../../../public/src/js/loydGames.js");
     assert!(js.contains("invoke(\"loyd_poe2_log\")") && js.contains("logLine.className = \"settingsHint\""));
 }
+
+/// 2.1.34: the key bar is a wrapping flex row in the overlay (obs-hide made it a
+/// block, and "F6 Passivbaum" ran off the card).
+#[test]
+fn the_key_bar_wraps_by_group() {
+    let page = include_str!("poe2/page.html");
+    assert!(page.contains("body.overlay .keybar.obs-hide { display: flex; }"));
+    assert!(page.contains(".keybar > span { white-space: nowrap; flex: none; }"));
+}
