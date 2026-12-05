@@ -130,6 +130,8 @@ pub struct GemStep {
 pub struct AscStep {
     pub trial: u32,
     pub node: Text,
+    /// The node's picture when builds.json names one (2.1.28).
+    pub icon: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -272,7 +274,7 @@ impl Builds {
                     .and_then(Value::as_array)
                     .into_iter()
                     .flatten()
-                    .filter_map(|a| Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node: Text::from(pick(a, &f.asc_node)) }))
+                    .filter_map(|a| Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node: Text::from(pick(a, &f.asc_node)), icon: icon_of(pick(a, &f.asc_node)) }))
                     .collect();
                 let for_whom = pick(b, &f.for_whom).or_else(|| ex.get("fuerWen"));
                 Some(Build {
@@ -377,7 +379,9 @@ fn icon_of(v: Option<&Value>) -> String {
 /// The icon to show: bundled ("/poe2/img/…"), else none (the card draws a
 /// shape; pictures are never loaded from the internet).
 fn icon_url(icon: &str) -> Option<String> {
-    super::img::has(icon).then(|| format!("/poe2/img/{}", icon.trim_start_matches("/img/poe2/")))
+    // Carried by the app, or fetched for newer data (data.rs).
+    let kept = || super::data::img_path(icon).zip(super::app_dir()).is_some_and(|(p, d)| super::data::img_dir(d).join(p).is_file());
+    (super::img::has(icon) || kept()).then(|| format!("/poe2/img/{}", icon.trim_start_matches("/img/poe2/")))
 }
 
 /// The trials, from a list where the act may be null (an endgame trial).
@@ -704,6 +708,10 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         json!({
             "trial": trial, "key": format!("a:{trial}"), "nodes": ns.iter().map(|n| name(n, lang)).collect::<Vec<_>>(),
             "due": due, "trialName": t.map(|t| tr(&t.name, lang)), "where": t.map(|t| tr(&t.place, lang)),
+            // TEST-19: a real picture, not a diamond: the node's own (when
+            // builds.json has one), else the Ascendancy's portrait.
+            "icon": b.asc_steps.iter().find(|s| s.trial == trial).and_then(|s| icon_url(&s.icon))
+                .or_else(|| icon_url(&format!("/img/poe2/asc/{}.webp", img_key(b.asc.get("en").unwrap_or(""))))),
         })
     });
     json!({

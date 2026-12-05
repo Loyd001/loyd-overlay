@@ -121,7 +121,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }),
                 Some("recap") => Some(serde_json::json!({ "lang": lang, "recap": state.lock().last_recap() })),
                 // The loot filter: installed where, or why not; the steps in the game.
-                Some("filter") => Some(serde_json::json!({ "lang": lang, "filter": state.lock().x.filter_result })),
+                Some("filter") => Some(serde_json::json!({ "lang": lang, "filter": state.lock().x.filter_result, "version": super::filter::VERSION })),
                 // "Karte anpassen": the card's look as set.
                 Some("card") => {
                     let s = state.lock();
@@ -187,7 +187,11 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         // loyd.gg in phone mode, where you are, your build.
         p if p.starts_with("/poe2/img/") => match super::img::get(&p["/poe2/img/".len()..]) {
             Some(bytes) => respond(&mut stream, "200 OK", "image/webp", bytes),
-            None => respond(&mut stream, "404 Not Found", "text/plain", b"no"),
+            // A picture fetched for newer data (data.rs), else a shape on the page.
+            None => match super::app_dir().and_then(|d| super::data::cached_img(d, &p["/poe2/img/".len()..])) {
+                Some(bytes) => respond(&mut stream, "200 OK", "image/webp", &bytes),
+                None => respond(&mut stream, "404 Not Found", "text/plain", b"no"),
+            },
         },
         "/poe2/qr" => {
             let url = state.lock().qr_url();
@@ -258,7 +262,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -319,13 +323,34 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     None => {}
                 },
                 // "Leveling-Filter installieren" (introduction, "Was kann die App?").
-                "/poe2/filter" => {
-                    s.write_filter();
-                    if param("show").as_deref() == Some("1") {
-                        if let Some(open) = crate::loyd::guide::PANEL.get() {
-                            open(Some("/panel?mode=filter"));
+                // The loot filter: install (default), "Erledigt ✓", "Später
+                // erinnern", the card's line away for good, the steps again.
+                "/poe2/filter" => match param("do").as_deref() {
+                    Some("done") => {
+                        super::set_setting(super::filter::DONE_KEY, "true");
+                        crate::loyd::guide::PANEL.get().map(|open| open(None));
+                    }
+                    Some("later") => {
+                        crate::loyd::guide::PANEL.get().map(|open| open(None));
+                    }
+                    Some("lineoff") => super::set_setting(super::filter::LINE_KEY, "false"),
+                    Some("show") => {
+                        if s.x.filter_result.is_none() {
+                            s.write_filter();
+                        }
+                        crate::loyd::guide::PANEL.get().map(|open| open(Some("/panel?mode=filter")));
+                    }
+                    _ => {
+                        s.write_filter();
+                        if param("show").as_deref() == Some("1") {
+                            crate::loyd::guide::PANEL.get().map(|open| open(Some("/panel?mode=filter")));
                         }
                     }
+                },
+                // "🐞 Fehler melden": loyd.gg's form with where you are (no name).
+                "/poe2/report" => {
+                    let url = s.report_url(env!("CARGO_PKG_VERSION"));
+                    std::thread::spawn(move || super::open_report(&url));
                 }
                 // "📌 Das trage ich" (the item shown is the one worn).
                 "/poe2/item/wear" => s.wear_item(),
@@ -348,6 +373,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                         super::CARD_OPACITY_KEY => v.parse::<u32>().is_ok_and(|o| (40..=100).contains(&o)),
                         super::FRONT_KEY => v == "true" || v == "false",
                         super::CARD_FOLD_KEY => super::fold_ok(&v),
+                        super::FOLD_TIP_KEY => v == "false",
                         k => k.strip_prefix("loyd.poe2.card.").is_some_and(|p| super::CARD_PARTS.contains(&p)) && (v == "true" || v == "false"),
                     };
                     if ok {
@@ -421,7 +447,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
             }
             // The guide or the tree opened in the browser: it keeps the keyboard.
-            let opened = path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"));
+            let opened = (path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"))) || path == "/poe2/report";
             // The tree's frame keeps the keyboard while open (Esc / × close it).
             let own = (path == "/poe2/tree/do" && param("op").as_deref() != Some("close")) || (path == "/poe2/trade/do" && matches!(param("op").as_deref(), Some("size" | "drag")));
             give_focus(state, if opened || own { "/poe2/build/open" } else { path });
@@ -451,6 +477,15 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
             super::open_in_browser(crate::loyd::live::TWITCH);
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
+        "/start/size" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            if !query.split('&').any(|kv| kv == format!("t={}", token())) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let h = query.split('&').find_map(|kv| kv.strip_prefix("h=")).and_then(|h| h.parse::<u32>().ok()).unwrap_or(340);
+            crate::loyd::games::start_page_op(&format!("size:{h}"));
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/start/drag" | "/start/close" | "/start/settings" => {

@@ -295,6 +295,12 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                 std::thread::spawn(move || crate::loyd::poe2::drag_follow(&w, Some("start-window.json")));
             }
             "settings" => open_settings(&ops_app),
+            // As tall as its content (TEST-19: the tiles were cut off), within the screen.
+            o if o.starts_with("size:") => {
+                if let Ok(h) = o["size:".len()..].parse::<f64>() {
+                    let _ = w.set_size(tauri::LogicalSize::new(560.0, h.clamp(240.0, crate::loyd::poe2::max_height(&w))));
+                }
+            }
             "close" => {
                 NOW.lock().dismissed = true;
                 let _ = w.hide();

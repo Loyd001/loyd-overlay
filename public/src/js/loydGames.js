@@ -289,7 +289,33 @@
     hint.style.cssText = "font-size:12px;opacity:.8;margin:2px 0 10px;";
     box.append(hint);
   };
-  const buildAll = () => { build(); buildOptions(); buildPoe2More(); buildSound(); buildReset(); buildUpdate(); };
+  // Settings → Über: when loyd.gg's data last changed and was checked, and a
+  // button to check now (src-tauri/src/loyd/poe2/data.rs).
+  const buildData = () => {
+    const about = document.getElementById("settingsSection-about");
+    if (!about || about.dataset.loydData) return;
+    about.dataset.loydData = "1";
+    const h = document.createElement("h2");
+    h.className = "settingsSectionTitle";
+    h.dataset.i18n = "loyd.games.dataTitle";
+    h.textContent = t("loyd.games.dataTitle", "Data from loyd.gg");
+    const line = document.createElement("p");
+    line.className = "settingsHint";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "settingsAction";
+    btn.dataset.i18n = "loyd.games.dataCheck";
+    btn.textContent = t("loyd.games.dataCheck", "Check data now");
+    const show = () => {
+      const v = window.javaBridge?.getSetting?.("loyd.poe2.dataStand") || "";
+      line.textContent = v ? t("loyd.games.dataStand", "Data: {s}").replace("{s}", v) : t("loyd.games.dataNone", "Data: built in (not checked yet)");
+    };
+    btn.addEventListener("click", () => { window.javaBridge?.setSetting?.("loyd.poe2.dataCheck", String(Date.now())); line.textContent = t("loyd.games.dataChecking", "Checking …"); setTimeout(show, 6000); });
+    about.append(h, line, btn);
+    show();
+    setInterval(() => { if (!about.hidden) show(); }, 5000);
+  };
+  const buildAll = () => { build(); buildOptions(); buildPoe2More(); buildSound(); buildReset(); buildUpdate(); buildData(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildAll);
   else buildAll();
 })();

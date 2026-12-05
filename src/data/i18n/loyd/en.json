@@ -78,7 +78,12 @@
       "tradeTest": "Show an example buy request",
       "live": "Note when Loyd is live (card and start page)",
       "filterInstall": "🧹 Install the leveling filter",
-      "liveTest": "Show the live note (example)"
+      "liveTest": "Show the live note (example)",
+      "dataTitle": "Data from loyd.gg",
+      "dataCheck": "Check data now",
+      "dataStand": "Data: {s}",
+      "dataNone": "Data: built in (not checked yet)",
+      "dataChecking": "Checking …"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"

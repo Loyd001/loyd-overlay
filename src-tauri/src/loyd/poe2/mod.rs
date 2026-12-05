@@ -37,6 +37,7 @@ pub mod share;
 pub mod tail;
 pub mod trade;
 pub mod filter;
+pub mod data;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -173,6 +174,8 @@ pub const CARD_OPACITY_KEY: &str = "loyd.poe2.cardOpacity";
 /// Which parts are folded, per look ({"normal:build": true, …}); 2.1.27,
 /// before only in the page's own storage (lost when its origin changed).
 pub const CARD_FOLD_KEY: &str = "loyd.poe2.cardFold";
+/// The tip about folding, shown once (on until "false").
+pub const FOLD_TIP_KEY: &str = "loyd.poe2.foldTip";
 
 /// A fold map as the page sends it: "<look>:<part>" → true/false, small.
 pub fn fold_ok(v: &str) -> bool {
@@ -314,6 +317,10 @@ impl Poe2 {
             // 2.1.27: Loyd live (a line on top; "Rennen läuft!" with the race on).
             "live": crate::loyd::live::status(&self.dir, now),
             "raceOn": self.on(hints::RACE_KEY),
+            // "🧹 Loot-Filter noch nicht ausgewählt ▸" until "Erledigt ✓" (or × for good).
+            "filterTodo": filter::installed() && setting(&self.dir, filter::DONE_KEY).as_deref() != Some("true") && self.on(filter::LINE_KEY),
+            // The one-time tip "Klick auf eine Zeile …" (2.1.28).
+            "foldTip": self.on(FOLD_TIP_KEY),
             "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
         })
     }
@@ -606,6 +613,21 @@ impl Poe2 {
         crate::loyd::guide::with(|g| g.used("lootFilter"));
         self.x.filter_result = Some(r.clone());
         Some(r)
+    }
+
+    /// "🐞 Fehler melden": the form on loyd.gg with what helps to find the
+    /// bug – game, app version, area id, level, build, language. No name.
+    pub fn report_url(&self, version: &str) -> String {
+        let enc = |s: &str| s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>();
+        let slug = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.clone()).unwrap_or_default();
+        format!(
+            "{REPORT_URL}?spiel=poe2&version={}&gebiet={}&stufe={}&build={}&sprache={}",
+            enc(version),
+            enc(self.run.area_id.as_deref().unwrap_or("")),
+            self.run.level,
+            enc(&slug),
+            language(&self.dir)
+        )
     }
 
     /// The build's page on loyd.gg (only there).
@@ -1069,36 +1091,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     // the real program, e.g. a test route with G1_15): the kept copy only.
     if std::env::var_os("LOYD_NO_DOWNLOAD").is_none() {
         let (state, dir) = (state.clone(), dir.clone());
-        std::thread::Builder::new().name("loyd-poe2-route".into()).spawn(move || {
-            let fields = state.lock().fields.clone();
-            match route::download(&dir, &fields) {
-                Ok(true) => {
-                    let (r, src) = route::Route::load(&dir, &fields);
-                    let mut s = state.lock();
-                    s.set_route(r, src);
-                    crate::loyd::diag::line(&format!("poe2 route from loyd.gg: version {}, {} areas", s.route.version, s.route.areas.len()));
-                }
-                Ok(false) => crate::loyd::diag::line("poe2 route: loyd.gg copy unchanged"),
-                Err(e) => crate::loyd::diag::line(&format!("poe2 route not loaded from loyd.gg ({e}); using the {} one", state.lock().route_source)),
-            }
-            let bf = builds::Fields::load(&dir);
-            if let Ok(true) = builds::download(&dir, &bf) {
-                state.lock().builds = builds::Builds::load(&dir, &bf);
-            }
-            match glossary::download(&dir) {
-                Ok(_) => {
-                    state.lock().glossary = glossary::Glossary::load(&dir);
-                }
-                Err(e) => crate::loyd::diag::line(&format!("poe2 glossary not loaded from loyd.gg ({e})")),
-            }
-            if let Ok(true) = callouts::download(&dir) {
-                state.lock().callouts = callouts::Callouts::load(&dir);
-            }
-            let bf = bosses::Fields::load(&dir);
-            match bosses::download(&dir, &bf) {
-                Ok(_) => state.lock().bosses = bosses::Bosses::load(&dir, &bf),
-                Err(e) => crate::loyd::diag::line(&format!("poe2 bosses not loaded from loyd.gg ({e})")),
-            }
+        // loyd.gg's data (data.rs): checked and taken only when it reads well.
+        std::thread::Builder::new().name("loyd-poe2-data".into()).spawn(move || {
+            data::refresh(&state, &dir);
         }).ok();
     }
     let port = server::start(state.clone());
@@ -1255,6 +1250,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut card_panel_seen: Option<Option<String>> = None;
     let mut trade_test_seen: Option<Option<String>> = None;
     let mut filter_seen: Option<Option<String>> = None;
+    // 2.1.28: the loot filter by itself, once a session with PoE2 running.
+    let mut filter_auto = false;
+    // loyd.gg's data again every 30 minutes while PoE2 runs, or on the button.
+    let mut data_at = crate::clock::now_ms();
+    let mut data_seen: Option<Option<String>> = None;
+    let data_busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
     // Only while PoE2 is in front (or one of ours): when it last was.
     let mut only_front = true;
     let mut front_at = Instant::now();
@@ -1391,6 +1392,45 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
             }
             filter_seen = Some(fi);
+            let dc = setting(&dir, data::CHECK_KEY);
+            let pressed = data_seen.as_ref().is_some_and(|o| *o != dc);
+            data_seen = Some(dc);
+            let due = game_running() && crate::clock::now_ms() - data_at >= data::EVERY_MS;
+            if (pressed || due) && std::env::var_os("LOYD_NO_DOWNLOAD").is_none() && !data_busy.swap(true, std::sync::atomic::Ordering::AcqRel) {
+                data_at = crate::clock::now_ms();
+                let (state, dir, busy) = (state.clone(), dir.clone(), data_busy.clone());
+                std::thread::Builder::new().name("loyd-poe2-data".into()).spawn(move || {
+                    data::refresh(&state, &dir);
+                    busy.store(false, std::sync::atomic::Ordering::Release);
+                }).ok();
+            }
+            // PoE2 runs: our filter file is put there (or brought up to date)
+            // by itself; "Dein Loot-Filter ist bereit!" until "Erledigt ✓".
+            if game_running() && !filter_auto {
+                filter_auto = true;
+                let fresh = !filter::installed();
+                let old = filter::outdated();
+                let done = setting(&dir, filter::DONE_KEY).as_deref() == Some("true");
+                if fresh || old {
+                    let ok = state.lock().write_filter().is_some_and(|r| r["ok"] == true);
+                    if ok && old {
+                        let mut s = state.lock();
+                        let text = match language(&dir).as_str() {
+                            "en" => "🧹 Loot filter updated – reload it once in the game (Options → Game → Item filter).",
+                            "fr" => "🧹 Filtre mis à jour – recharge-le une fois en jeu (Options → Jeu → Filtre d’objets).",
+                            _ => "🧹 Loot-Filter aktualisiert – im Spiel einmal neu laden (Optionen → Spiel → Gegenstandsfilter).",
+                        };
+                        s.push_note(text.to_string(), "info", 8_000, crate::clock::now_ms());
+                    }
+                } else if state.lock().x.filter_result.is_none() {
+                    state.lock().write_filter();
+                }
+                if !done && filter::installed() {
+                    if let Some(open) = crate::loyd::guide::PANEL.get() {
+                        open(Some("/panel?mode=filter"));
+                    }
+                }
+            }
             // Loyd's act times (the race), every 3 minutes while PoE2 runs.
             if game_running() && setting(&dir, hints::RACE_KEY).as_deref() != Some("false") && race_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(180)) {
                 race_at = Some(Instant::now());
@@ -1561,6 +1601,31 @@ pub fn presence(lang: &str) -> Option<String> {
         parts.push(format!("{} {}", match lang { "en" => "Level", "fr" => "Niveau", _ => "Stufe" }, s.run.level));
     }
     Some(parts.join(" · "))
+}
+
+/// The tallest a window may be on its screen (logical px, Windows scaling
+/// 100/125/150 % included): 92 % of the screen, so nothing is cut off.
+pub fn max_height(w: &tauri::WebviewWindow) -> f64 {
+    w.current_monitor().ok().flatten().or_else(|| w.primary_monitor().ok().flatten())
+        .map(|m| m.size().height as f64 / m.scale_factor().max(0.5) * 0.92)
+        .unwrap_or(900.0)
+        .max(240.0)
+}
+
+/// loyd.gg's bug form (LOYDGG-WUENSCHE.md); until it exists, the route page,
+/// whose sections each have "Fehler melden".
+pub const REPORT_URL: &str = "https://loyd.gg/fehler-melden";
+
+/// Opens the bug form, or (no form yet: 404) the route page in the language.
+pub fn open_report(url: &str) {
+    let lang = url.rsplit("sprache=").next().unwrap_or("de").to_string();
+    let there = route::fetch_first(&[REPORT_URL], |_| true).is_ok();
+    if there {
+        open_in_browser(url);
+    } else {
+        let prefix = match lang.as_str() { "en" => "/en", "fr" => "/fr", _ => "" };
+        open_in_browser(&format!("https://loyd.gg{prefix}/poe2/route"));
+    }
 }
 
 /// The app's folder (set at the start).
@@ -2420,7 +2485,7 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             // "size:<h>" or "size:<h>x<w>" ("Karte anpassen" is wider).
             let (h, wd) = p["size:".len()..].split_once('x').map_or((&p["size:".len()..], "560"), |(h, w)| (h, w));
             if let (Some(w), Ok(h), Ok(wd)) = (w, h.parse::<f64>(), wd.parse::<f64>()) {
-                let _ = w.set_size(tauri::LogicalSize::new(wd.clamp(400.0, 900.0), h.clamp(180.0, 920.0)));
+                let _ = w.set_size(tauri::LogicalSize::new(wd.clamp(400.0, 900.0), h.clamp(180.0, max_height(&w))));
             }
         }
         Some(p) => {
@@ -2826,7 +2891,7 @@ fn item_op(app: &tauri::AppHandle, op: WindowOp) {
             focus_game();
         }
         WindowOp::ItemHeight(h) => {
-            let _ = w.set_size(tauri::LogicalSize::new(ITEM_WIDTH, h.clamp(80.0, 900.0)));
+            let _ = w.set_size(tauri::LogicalSize::new(ITEM_WIDTH, h.clamp(80.0, max_height(&w))));
         }
         _ => {}
     }

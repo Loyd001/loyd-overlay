@@ -1,0 +1,38 @@
+{
+ "_comment": "Leveling-Filter (filter.rs): what always shows, as base names or parts of them (filters use the English names in every client language). Checked against GGG trade site data (api/trade2/data/items + data/static, 2026-12-05): filter-known.json.",
+ "flasks": [
+  "Life Flask",
+  "Mana Flask"
+ ],
+ "charms": [
+  "Amethyst Charm",
+  "Antidote Charm",
+  "Dousing Charm",
+  "Golden Charm",
+  "Grounding Charm",
+  "Ruby Charm",
+  "Sapphire Charm",
+  "Silver Charm",
+  "Staunching Charm",
+  "Stone Charm",
+  "Thawing Charm",
+  "Topaz Charm"
+ ],
+ "socketables": [
+  " Rune",
+  "Soul Core"
+ ],
+ "keys": [
+  "Splinter",
+  "Breachstone",
+  "Simulacrum",
+  "Tablet",
+  "Reliquary Key",
+  "Cryptic Key",
+  "Expedition Logbook",
+  "Invitation"
+ ],
+ "waystones": [
+  "Waystone"
+ ]
+}

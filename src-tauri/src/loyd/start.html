@@ -17,7 +17,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body { background: radial-gradient(120% 90% at 0% 0%, rgba(111, 90, 224, .28), transparent 60%), #080b1d; color: var(--ink);
-  font: 14px/1.35 Inter, "Segoe UI", system-ui, sans-serif; padding: 0 20px 16px; user-select: none; overflow: hidden;
+  font: 14px/1.35 Inter, "Segoe UI", system-ui, sans-serif; padding: 0 20px 16px; user-select: none; overflow-x: hidden; overflow-y: auto;
   border: 1px solid var(--line); }
 header { display: flex; align-items: center; gap: 10px; height: 52px; margin: 0 -20px 0; padding: 0 8px 0 20px; cursor: move; }
 header h1 { flex: 1; }
@@ -115,6 +115,13 @@ async function poll() {
     document.getElementById("launchL").textContent = t.launchLine;
   }
 }
+// The window as tall as what it shows (TEST-19: tiles cut off), asked again when it changes.
+let lastH = 0;
+function fitWindow() {
+  const h = Math.ceil(document.getElementById("foot").getBoundingClientRect().bottom + window.scrollY + 18);
+  if (Math.abs(h - lastH) > 2) { lastH = h; fetch(`/start/size?h=${h}&t=${TOKEN}`, { cache: "no-store" }); }
+}
+setInterval(fitWindow, 700);
 document.getElementById("live").addEventListener("click", () => fetch(`/start/live?t=${TOKEN}`, { cache: "no-store" }));
 // Our own header: drag to move, ✕ to close (the overlay runs on).
 document.getElementById("head").addEventListener("mousedown", (e) => {
