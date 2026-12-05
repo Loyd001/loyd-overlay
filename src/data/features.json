@@ -856,6 +856,24 @@
         "en": "Everything you saved with “📌 I wear this”. Took it off? Remove it with × – per place in the item window or in the overview.",
         "fr": "Tout ce que tu as retenu avec « 📌 Je porte ça ». Retiré ? Enlève-le avec × – par emplacement dans la fenêtre d’objet ou dans la liste."
       }
+    },
+    {
+      "id": "reportAnswer",
+      "game": "all",
+      "icon": "✅",
+      "status": "ok",
+      "since": "2.1.35",
+      "intro": false,
+      "title": {
+        "de": "Antwort auf deine Meldung",
+        "en": "Answer to your report",
+        "fr": "Réponse à ton signalement"
+      },
+      "text": {
+        "de": "Hast du mit 🐞 einen Fehler gemeldet und loyd.gg hat ihn behoben, steht es einmal oben auf der Karte – mit der Antwort.",
+        "en": "Reported a bug with 🐞 and loyd.gg fixed it? It shows once at the top of the card – with the answer.",
+        "fr": "Tu as signalé un bug avec 🐞 et loyd.gg l’a corrigé ? Ça s’affiche une fois en haut de la carte – avec la réponse."
+      }
     }
   ]
 }

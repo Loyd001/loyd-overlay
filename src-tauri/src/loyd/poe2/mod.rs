@@ -40,6 +40,7 @@ pub mod filter;
 pub mod data;
 pub mod waystone;
 pub mod maps;
+pub mod reports;
 pub mod endgame;
 pub mod craft;
 pub mod searches;
@@ -179,6 +180,9 @@ pub struct Extra {
     /// "Beispiel zeigen" (Was kann die App?): the card shows made-up maps
     /// and the plan until then (nothing is kept).
     pub example_until: i64,
+    /// 2.1.35: the numbers of reports sent from here; one loyd.gg answered "erledigt".
+    pub reports: Vec<String>,
+    pub report_done: Option<(String, String)>,
     /// 2.1.32: the time of the log's last line (any line).
     pub log_last: i64,
     /// 2.1.32: the item shown is a made-up example (nothing can be kept as worn).
@@ -190,14 +194,50 @@ pub struct Extra {
 /// watcher (no price asked, stays open without the game).
 pub static EXAMPLE_ITEM: Mutex<Option<String>> = Mutex::new(None);
 
+/// 2.1.35: one weapon set as the item window shows it: main hand, off hand
+/// (or both taken by a two-handed weapon; a bow leaves it to its quiver).
+fn set_json(mine: Option<&std::collections::BTreeMap<String, String>>, n: u8) -> serde_json::Value {
+    let get = |h: &str| mine.and_then(|m| m.get(&format!("set{n}:{h}"))).and_then(|t| items::parse(t));
+    let (main, off) = (get("main"), get("off"));
+    let hands = main.as_ref().map(items::Item::hands);
+    json!({
+        "main": main.as_ref().map(|i| i.name.clone()),
+        "off": off.as_ref().map(|i| i.name.clone()),
+        "both": hands == Some(items::Hands::Two),
+        "bow": hands == Some(items::Hands::Bow),
+    })
+}
+
+/// 2.1.35: weapon-set pieces kept by their class before ("zauberstäbe#1")
+/// move to their set's hand ("set1:main"); true when something moved.
+pub fn migrate_worn(worn: &mut std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>) -> bool {
+    let mut moved = false;
+    for m in worn.values_mut() {
+        let old: Vec<(String, String)> = m.iter().filter(|(k, _)| k.contains('#')).map(|(k, v)| (k.clone(), v.clone())).collect();
+        for (k, text) in old {
+            let Some(it) = items::parse(&text).filter(|i| i.twice() == Some(items::Twice::Set)) else { continue };
+            let n = k.rsplit('#').next().and_then(|n| n.parse::<u8>().ok()).unwrap_or(1);
+            m.remove(&k);
+            m.entry(it.slot_key(n)).or_insert(text);
+            moved = true;
+        }
+    }
+    moved
+}
+
 impl Extra {
     fn load(dir: &Path) -> Self {
+        let mut worn = read_json(&dir.join(WORN));
+        if migrate_worn(&mut worn) {
+            let _ = crate::atomic_file::write(&dir.join(WORN), serde_json::to_string_pretty(&worn).unwrap_or_default().as_bytes());
+        }
         Extra {
             told: read_json(&dir.join(TOLD)),
-            worn: read_json(&dir.join(WORN)),
+            worn,
             maps: maps::Tracker::load(dir),
             endgame: endgame::Plan::load(dir),
             endgame_done: endgame::load_done(dir),
+            reports: reports::load(dir),
             ..Default::default()
         }
     }
@@ -380,6 +420,8 @@ impl Poe2 {
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
         // 2.1.34: "❓ Anleitung" on the card (on unless "false").
         v["guideBtn"] = json!(self.on(GUIDE_BTN_KEY));
+        // 2.1.35: "✅ Deine Meldung wurde behoben: <antwort>".
+        v["reportDone"] = json!(self.x.report_done.as_ref().map(|(_, a)| a));
         v
     }
 
@@ -476,8 +518,22 @@ impl Poe2 {
                 "best": best,
                 "compare": best_cmp,
             });
+            // 2.1.35: a weapon set shown whole – main hand and off hand.
+            if twice == Some(items::Twice::Set) {
+                card["worn"]["hand"] = json!(if item.off_hand() { "off" } else { "main" });
+                card["worn"]["sets"] = json!([1u8, 2].iter().map(|n| set_json(mine, *n)).collect::<Vec<_>>());
+            }
         }
         Some(card)
+    }
+
+    /// 2.1.35: × at one hand of a weapon set ("main" or "off").
+    pub fn unwear_hand(&mut self, place: u8, hand: &str) {
+        if !["main", "off"].contains(&hand) {
+            return;
+        }
+        let who = self.run.character.clone().unwrap_or_default();
+        self.gear_drop(&who, &format!("set{}:{hand}", place.clamp(1, 2)));
     }
 
     /// "📌 Das trage ich": the item shown is the one worn in its place now.
@@ -517,11 +573,16 @@ impl Poe2 {
                 let m = self.x.worn.get(*w)?;
                 let list: Vec<serde_json::Value> = m.iter().map(|(k, text)| {
                     let it = items::parse(text);
-                    let (slot, n) = k.split_once('#').map_or((k.as_str(), None), |(s, n)| (s, n.parse::<u8>().ok()));
+                    // "ringe#2", or a weapon set's hand "set1:main" (2.1.35).
+                    let (slot, n, hand) = match k.strip_prefix("set").and_then(|r| r.split_once(':')) {
+                        Some((n, h)) => ("", n.parse::<u8>().ok(), Some(h.to_string())),
+                        None => k.split_once('#').map_or((k.as_str(), None, None), |(s, n)| (s, n.parse::<u8>().ok(), None)),
+                    };
                     json!({
                         "key": k,
                         "class": it.as_ref().map_or(slot.to_string(), |i| i.class.clone()),
                         "n": n,
+                        "hand": hand,
                         "ring": it.as_ref().is_some_and(|i| i.twice() == Some(items::Twice::Ring)),
                         "name": it.as_ref().map(|i| i.name.clone()).unwrap_or_default(),
                     })
@@ -777,17 +838,29 @@ impl Poe2 {
 
     /// "🐞 Fehler melden": the form on loyd.gg with what helps to find the
     /// bug – game, app version, area id, level, build, language. No name.
-    pub fn report_url(&self, version: &str) -> String {
+    pub fn report_url(&mut self, version: &str) -> String {
         let enc = |s: &str| s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>();
         let slug = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.clone()).unwrap_or_default();
+        // 2.1.35: its own number, kept to ask loyd.gg later (before `sprache`, read last).
+        let nr = reports::new_nr();
+        reports::add(&mut self.x.reports, nr.clone());
+        reports::save(&self.dir, &self.x.reports);
         format!(
-            "{REPORT_URL}?spiel=poe2&version={}&gebiet={}&stufe={}&build={}&sprache={}",
+            "{REPORT_URL}?spiel=poe2&version={}&gebiet={}&stufe={}&build={}&nr={nr}&sprache={}",
             enc(version),
             enc(self.run.area_id.as_deref().unwrap_or("")),
             self.run.level,
             enc(&slug),
             language(&self.dir)
         )
+    }
+
+    /// 2.1.35: "✅ Deine Meldung wurde behoben" seen (× or "Neue Meldung"): that number goes.
+    pub fn report_seen(&mut self) {
+        if let Some((nr, _)) = self.x.report_done.take() {
+            self.x.reports.retain(|n| *n != nr);
+            reports::save(&self.dir, &self.x.reports);
+        }
     }
 
     /// The build's page on loyd.gg (only there).
@@ -1631,6 +1704,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     // loyd.gg's data again every 30 minutes while PoE2 runs, or on the button.
     let mut data_at = crate::clock::now_ms();
     let mut data_seen: Option<Option<String>> = None;
+    // 2.1.35: "Deine Meldung wurde behoben" – asked at the start, then every 30 minutes.
+    let mut reports_at: i64 = 0;
     // 2.1.32: Settings → Über: "📁 Ordner auswählen", "🎒 Meine Ausrüstung" (a new value each press).
     let mut settings_asks: [Option<Option<String>>; 2] = [None, None];
     let data_busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -1892,6 +1967,11 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     busy.store(false, std::sync::atomic::Ordering::Release);
                 }).ok();
             }
+            if crate::clock::now_ms() - reports_at >= reports::EVERY_MS && std::env::var_os("LOYD_NO_DOWNLOAD").is_none() && !crate::loyd::remote::off(reports::OFF) {
+                reports_at = crate::clock::now_ms();
+                let (state, dir) = (state.clone(), dir.clone());
+                std::thread::Builder::new().name("loyd-poe2-reports".into()).spawn(move || check_reports(&state, &dir)).ok();
+            }
             // PoE2 runs: our filter file is put there (or brought up to date)
             // by itself; "Dein Loot-Filter ist bereit!" until "Erledigt ✓".
             if game_running() && !filter_auto && !crate::loyd::remote::off("filter") {
@@ -2104,6 +2184,26 @@ pub fn max_height(w: &tauri::WebviewWindow) -> f64 {
 /// loyd.gg's bug form (LOYDGG-WUENSCHE.md); until it exists, the route page,
 /// whose sections each have "Fehler melden".
 pub const REPORT_URL: &str = "https://loyd.gg/fehler-melden";
+
+/// 2.1.35: how loyd.gg stands on the reports sent from here. "erledigt": shown
+/// once on the card (the number goes with × or "Neue Meldung"); "ignoriert":
+/// gone quietly; no answer: again next time.
+fn check_reports(state: &Arc<Mutex<Poe2>>, dir: &Path) {
+    let Some(url) = reports::query_url(&state.lock().x.reports) else { return };
+    let Ok(text) = route::fetch_first(&[url.as_str()], |t| reports::parse(t).is_some()) else { return };
+    let Some(list) = reports::parse(&text) else { return };
+    crate::loyd::diag::line(&format!("reports: asked loyd.gg, {} answer(s)", list.len()));
+    let mut s = state.lock();
+    for (nr, st) in list {
+        match st {
+            reports::Status::Ignored => s.x.reports.retain(|n| *n != nr),
+            reports::Status::Done(answer) if s.x.report_done.is_none() && s.x.reports.contains(&nr) => s.x.report_done = Some((nr, answer)),
+            _ => {}
+        }
+    }
+    reports::save(dir, &s.x.reports);
+    s.changed();
+}
 
 /// Opens the bug form, or (no form yet: 404) the route page in the language.
 pub fn open_report(url: &str) {
@@ -3511,6 +3611,41 @@ Item Level: 25
         assert_eq!(focus_after("/poe2/check", false), Some(WindowOp::GameFocus));
         assert_eq!(focus_after("/poe2/ui", false), None, "the page reporting its buttons moves nothing");
         assert_eq!(focus_after("/poe2/drag", false), None);
+    }
+
+    /// 2.1.35: a weapon set whole – main hand and off hand side by side, the
+    /// comparison with the same hand, old keys moved, × per hand.
+    #[test]
+    fn weapon_sets_whole() {
+        let item = |c: &str, name: &str, l: u32| format!("Item Class: {c}\nRarity: Rare\n{name}\nY\n--------\nItem Level: 40\n--------\n+{l} to maximum Life\n");
+        // Kept the old way (2.1.34): moved to their set's hands.
+        let mut worn: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>> = Default::default();
+        worn.entry("Ich".into()).or_default().insert("wands#1".into(), item("Wands", "Alter Stab", 10));
+        worn.entry("Ich".into()).or_default().insert("rings#1".into(), item("Rings", "Ring", 10));
+        assert!(migrate_worn(&mut worn));
+        assert!(worn["Ich"].contains_key("set1:main") && worn["Ich"].contains_key("rings#1") && !worn["Ich"].contains_key("wands#1"));
+        let mut p = Poe2::for_test();
+        p.run.character = Some("Ich".into());
+        p.x.worn = worn;
+        // A shield: set 1 shows its main hand (the wand) and a free off hand.
+        assert!(p.note_clipboard(&item("Shields", "Schild", 20)));
+        let w = &p.item.as_ref().unwrap()["worn"];
+        assert_eq!((w["hand"].as_str(), w["sets"][0]["main"].as_str(), w["sets"][0]["off"].is_null()), (Some("off"), Some("Alter Stab"), true), "{w}");
+        p.wear_item(1);
+        // A two-handed staff in set 2: both hands taken; a bow: the quiver's hand stays.
+        assert!(p.note_clipboard(&item("Staves", "Großer Stab", 30)));
+        p.wear_item(2);
+        assert!(p.note_clipboard(&item("Wands", "Neuer Stab", 15)));
+        let w = &p.item.as_ref().unwrap()["worn"];
+        assert_eq!((w["sets"][0]["off"].as_str(), w["sets"][1]["both"].as_bool()), (Some("Schild"), Some(true)), "{w}");
+        assert!(w["compare"].is_object(), "compared with the main hand kept");
+        // × on set 1's off hand: free again, the main hand stays.
+        p.unwear_hand(1, "off");
+        assert!(!p.x.worn["Ich"].contains_key("set1:off") && p.x.worn["Ich"].contains_key("set1:main"));
+        p.unwear_hand(1, "nichts");
+        assert!(p.x.worn["Ich"].contains_key("set1:main"), "only main/off");
+        let bow = |c: &str| items::parse(&item(c, "B", 1)).unwrap().hands();
+        assert_eq!(bow("Bows"), items::Hands::Bow);
     }
 
     /// 2.1.34 (TEST-24): windows from the card open beside it without a gap, on

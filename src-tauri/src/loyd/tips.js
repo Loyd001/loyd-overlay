@@ -130,7 +130,9 @@
       "pnSplit": "Karte aufteilen · Bereiche als eigene Fenster",
       "pnJoin": "Alles zurück an die Karte · Fenster schließen",
       "guide": "Anleitung · spielt den Ersten Start auf der Karte ab",
-      "guideHide": "Knopf ausblenden · wieder an unter Einstellungen"
+      "guideHide": "Knopf ausblenden · wieder an unter Einstellungen",
+      "reportDone": "Antwort von loyd.gg · × blendet sie aus",
+      "reportNew": "Neue Meldung · öffnet das Formular auf loyd.gg"
     },
     "en": {
       "gear": "Customize the card · size, parts, see-through",
@@ -254,7 +256,9 @@
       "pnSplit": "Split the card · parts as their own windows",
       "pnJoin": "All back to the card · windows close",
       "guide": "Guide · plays the first start on the card",
-      "guideHide": "Hide the button · back on in Settings"
+      "guideHide": "Hide the button · back on in Settings",
+      "reportDone": "Answer from loyd.gg · × hides it",
+      "reportNew": "New report · opens the form on loyd.gg"
     },
     "fr": {
       "gear": "Personnaliser la carte · taille, parties, transparence",
@@ -378,7 +382,9 @@
       "pnSplit": "Diviser la carte · parties en fenêtres à part",
       "pnJoin": "Tout remettre sur la carte · fenêtres fermées",
       "guide": "Guide · rejoue le premier lancement sur la carte",
-      "guideHide": "Masquer le bouton · à réactiver dans Paramètres"
+      "guideHide": "Masquer le bouton · à réactiver dans Paramètres",
+      "reportDone": "Réponse de loyd.gg · × la masque",
+      "reportNew": "Nouveau signalement · ouvre le formulaire sur loyd.gg"
     }
   }/*END*/;
   let lang = "de", timer = 0, cur = null, box = null;

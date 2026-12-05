@@ -109,5 +109,10 @@
     "de": "🪟 Fenster aus der Karte öffnen direkt daneben und bleiben offen\n⚔️ Hauptwaffe: Waffen-Set 1 / 2 (auch Zauberstäbe und Stäbe)\n📂 Über: zeigt die Log-Datei, die die App gerade liest\n❓ Anleitung direkt auf der Karte\n⌨️ Tasten-Leiste bricht sauber um\n🧹 Keine Geister-Symbole mehr bei der Uhr nach Updates",
     "en": "🪟 Windows from the card open right beside it and stay open\n⚔️ Main weapon: weapon set 1 / 2 (wands and staves too)\n📂 About: shows the log file the app reads right now\n❓ Guide right on the card\n⌨️ Key bar wraps cleanly\n🧹 No more ghost icons by the clock after updates",
     "fr": "🪟 Les fenêtres de la carte s’ouvrent juste à côté et restent ouvertes\n⚔️ Arme principale : set d’armes 1 / 2 (baguettes et bâtons aussi)\n📂 À propos : le journal que l’appli lit en ce moment\n❓ Guide directement sur la carte\n⌨️ La barre des touches passe proprement à la ligne\n🧹 Plus d’icônes fantômes près de l’horloge après une mise à jour"
+  },
+  "2.1.35": {
+    "de": "✅ „Deine Meldung wurde behoben“ direkt auf der Karte, wenn loyd.gg einen 🐞-Fehler erledigt hat\n⚔️ Waffen-Sets ganz: Haupthand und Nebenhand nebeneinander, Zweihänder belegen beide\n📝 „Über“ beschreibt die App neu",
+    "en": "✅ “Your report was fixed” right on the card when loyd.gg has fixed a 🐞 report\n⚔️ Whole weapon sets: main hand and off hand side by side, two-handers take both\n📝 “About” describes the app anew",
+    "fr": "✅ « Ton signalement a été corrigé » directement sur la carte quand loyd.gg a réglé un 🐞\n⚔️ Sets d’armes complets : main principale et secondaire côte à côte, les armes à deux mains prennent les deux\n📝 « À propos » décrit l’appli à nouveau"
   }
 }

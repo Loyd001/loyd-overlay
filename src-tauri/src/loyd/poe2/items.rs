@@ -269,13 +269,49 @@ impl Item {
         }
     }
 
-    /// The key a worn piece is kept under: "ringe#2", "zauberstäbe#1".
+    /// The key a worn piece is kept under: "ringe#2"; a weapon set's hand
+    /// "set1:main" / "set1:off" (2.1.35: the whole set, not each weapon class).
     pub fn slot_key(&self, n: u8) -> String {
         match self.twice() {
-            Some(_) => format!("{}#{}", self.slot(), n.clamp(1, 2)),
+            Some(Twice::Set) => format!("set{}:{}", n.clamp(1, 2), if self.off_hand() { "off" } else { "main" }),
+            Some(Twice::Ring) => format!("{}#{}", self.slot(), n.clamp(1, 2)),
             None => self.slot(),
         }
     }
+
+    /// A shield, quiver or focus: the off hand of a weapon set.
+    pub fn off_hand(&self) -> bool {
+        let c = self.class.to_lowercase();
+        ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w))
+    }
+
+    /// How many hands a weapon takes (2.1.35): a bow both, but its off hand
+    /// holds the quiver.
+    pub fn hands(&self) -> Hands {
+        let c = self.class.to_lowercase();
+        let words: Vec<&str> = c.split(|ch: char| ch.is_whitespace() || ch == '-').collect();
+        let any = |list: &[&str]| words.iter().any(|w| list.contains(w));
+        if any(&["bow", "bows", "bogen", "bögen", "arc", "arcs"]) {
+            Hands::Bow
+        } else if c.contains("two hand") || c.contains("zweihand") || c.contains("deux mains")
+            || any(&["staff", "staves", "quarterstaff", "quarterstaves", "stab", "stäbe", "kampfstab", "kampfstäbe", "bâton", "bâtons", "crossbow", "crossbows", "armbrust", "armbrüste", "arbalète", "arbalètes"])
+        {
+            Hands::Two
+        } else {
+            Hands::One
+        }
+    }
+}
+
+/// A weapon in one hand, in both, or a bow (both, the quiver in the off hand).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hands {
+    One,
+    Two,
+    Bow,
+}
+
+impl Item {
 }
 
 const CLASS: [&str; 3] = ["item class", "gegenstandsklasse", "classe d'objet"];
@@ -852,6 +888,20 @@ Item Level: 30
 ").unwrap();
         let l = compare(&lost, &worn, &s, &want, &not, false);
         assert!(l["diffs"].as_array().unwrap().iter().any(|d| d["shown"]["only"] == "worn" && d["up"] == false), "{l}");
+    }
+
+    /// 2.1.35: a weapon set holds a main hand and an off hand; two-handed
+    /// weapons take both, a bow leaves the off hand to its quiver.
+    #[test]
+    fn weapon_sets_have_a_main_and_an_off_hand() {
+        let it = |c: &str| parse(&format!("Item Class: {c}\nRarity: Rare\nX\nY\n--------\nItem Level: 40\n--------\n+10 to Intelligence\n")).unwrap();
+        assert_eq!((it("Wands").slot_key(1), it("Shields").slot_key(1), it("Quivers").slot_key(2)), ("set1:main".into(), "set1:off".into(), "set2:off".into()));
+        assert_eq!(it("Rings").slot_key(2), "rings#2");
+        assert_eq!(it("Boots").slot_key(1), "boots");
+        for (c, h) in [("Wands", Hands::One), ("Einhandschwerter", Hands::One), ("Sceptres", Hands::One), ("Staves", Hands::Two), ("Kampfstäbe", Hands::Two),
+            ("Two Hand Maces", Hands::Two), ("Zweihandäxte", Hands::Two), ("Masses à deux mains", Hands::Two), ("Crossbows", Hands::Two), ("Bows", Hands::Bow), ("Bögen", Hands::Bow), ("Arcs", Hands::Bow)] {
+            assert_eq!(it(c).hands(), h, "{c}");
+        }
     }
 
     /// 2.1.34 (TEST-24, step 5): every main weapon has weapon set 1 / 2 – also

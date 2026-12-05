@@ -160,9 +160,9 @@ const CT = {
 const PARTS = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
 // 2.1.32: "Meine Ausrüstung", "Erster Start nochmal".
 const GT = {
-  de: { title: "🎒 Meine Ausrüstung", how: "Was du mit „📌 Das trage ich“ gemerkt hast. Jedes neue Item wird damit verglichen. Ausgezogen? Hier mit × entfernen.", none: "Noch nichts gemerkt – im Item-Fenster „📌 Das trage ich“ drücken.", clear: "Alles leeren", sure: "Wirklich alles leeren? Nochmal klicken", now: "spielst du gerade", ringL: "links", ringR: "rechts", set: "Waffen-Set {n}", coachAgain: "▶ Erster Start nochmal", coachDone: "✓ Hinweise auf der Karte" },
-  en: { title: "🎒 My gear", how: "What you saved with “📌 I wear this”. Every new item is compared with it. Took something off? Remove it here with ×.", none: "Nothing saved yet – press “📌 I wear this” in the item window.", clear: "Clear all", sure: "Really clear everything? Click again", now: "playing now", ringL: "left", ringR: "right", set: "Weapon set {n}", coachAgain: "▶ First start again", coachDone: "✓ Hints on the card" },
-  fr: { title: "🎒 Mon équipement", how: "Ce que tu as retenu avec « 📌 Je porte ça ». Chaque nouvel objet est comparé avec. Tu l’as retiré ? Enlève-le ici avec ×.", none: "Rien de retenu – appuie sur « 📌 Je porte ça » dans la fenêtre d’objet.", clear: "Tout vider", sure: "Vraiment tout vider ? Clique encore", now: "joué en ce moment", ringL: "gauche", ringR: "droite", set: "Set d’armes {n}", coachAgain: "▶ Revoir le premier lancement", coachDone: "✓ Astuces sur la carte" },
+  de: { title: "🎒 Meine Ausrüstung", how: "Was du mit „📌 Das trage ich“ gemerkt hast. Jedes neue Item wird damit verglichen. Ausgezogen? Hier mit × entfernen.", none: "Noch nichts gemerkt – im Item-Fenster „📌 Das trage ich“ drücken.", clear: "Alles leeren", sure: "Wirklich alles leeren? Nochmal klicken", now: "spielst du gerade", ringL: "links", ringR: "rechts", set: "Waffen-Set {n}", mainH: "Haupthand", offH: "Nebenhand", coachAgain: "▶ Erster Start nochmal", coachDone: "✓ Hinweise auf der Karte" },
+  en: { title: "🎒 My gear", how: "What you saved with “📌 I wear this”. Every new item is compared with it. Took something off? Remove it here with ×.", none: "Nothing saved yet – press “📌 I wear this” in the item window.", clear: "Clear all", sure: "Really clear everything? Click again", now: "playing now", ringL: "left", ringR: "right", set: "Weapon set {n}", mainH: "Main hand", offH: "Off hand", coachAgain: "▶ First start again", coachDone: "✓ Hints on the card" },
+  fr: { title: "🎒 Mon équipement", how: "Ce que tu as retenu avec « 📌 Je porte ça ». Chaque nouvel objet est comparé avec. Tu l’as retiré ? Enlève-le ici avec ×.", none: "Rien de retenu – appuie sur « 📌 Je porte ça » dans la fenêtre d’objet.", clear: "Tout vider", sure: "Vraiment tout vider ? Clique encore", now: "joué en ce moment", ringL: "gauche", ringR: "droite", set: "Set d’armes {n}", mainH: "Main principale", offH: "Main secondaire", coachAgain: "▶ Revoir le premier lancement", coachDone: "✓ Astuces sur la carte" },
 };
 // The loot filter (filter.rs): install, then three steps in the game.
 const FT = {
@@ -284,7 +284,8 @@ async function load() {
     // "Meine Ausrüstung" (2.1.32): × per piece, "Alles leeren" (twice).
     const x = GT[s.lang] || GT.de;
     let sure = false;
-    const placeName = (it) => `${it.class}${it.n ? " · " + (it.ring ? (it.n === 1 ? x.ringL : x.ringR) : x.set.replace("{n}", it.n)) : ""}`;
+    // 2.1.35: a weapon set by its hands ("Waffen-Set 1 · Haupthand · Zauberstäbe").
+    const placeName = (it) => it.hand ? `${x.set.replace("{n}", it.n)} · ${it.hand === "off" ? x.offH : x.mainH} · ${it.class}` : `${it.class}${it.n ? " · " + (it.ring ? (it.n === 1 ? x.ringL : x.ringR) : x.set.replace("{n}", it.n)) : ""}`;
     const draw = (g) => {
       const chars = g.chars || [];
       $("main").innerHTML = `<div class="note gear"><h2>${esc(x.title)}</h2>${esc(x.how)}` +
