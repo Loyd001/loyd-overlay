@@ -32,6 +32,8 @@ const BEFORE_GUIDE: &str = "2.1.17";
 const TIP_SHOWN_MS: i64 = 25_000;
 const TIP_PAUSE_MS: i64 = 8 * 60_000;
 const TIP_MAX: u32 = 3;
+/// The introduction's cards at most.
+pub const INTRO_MAX: usize = 6;
 
 #[derive(Debug, Clone, Deserialize, Default)]
 #[serde(default)]
@@ -47,9 +49,17 @@ pub struct Feature {
     pub list: Option<bool>,
     pub title: BTreeMap<String, String>,
     pub text: BTreeMap<String, String>,
-    /// An introduction card with a choice to tap ("cardMode": Kompakt,
-    /// Normal, Alles).
+    /// An introduction card with a choice to tap ("look": Kompakt, Normal,
+    /// Alles and the Alt-Tab question; "filter": install the loot filter).
     pub choice: Option<String>,
+    /// 2.1.27: at most six introduction cards, in this order, with their own
+    /// words (the tile in "Was kann die App?" keeps title and text).
+    #[serde(rename = "introOrder")]
+    pub intro_order: Option<u32>,
+    #[serde(rename = "introTitle")]
+    pub intro_title: BTreeMap<String, String>,
+    #[serde(rename = "introText")]
+    pub intro_text: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -168,24 +178,17 @@ impl Guide {
         json!({ "lang": lang, "features": self.features.iter().filter(|f| f.list != Some(false)).map(item).collect::<Vec<_>>() })
     }
 
-    /// The introduction's cards for `game`; for PoE2 the last one says what
-    /// is coming ("Bald in der App").
+    /// The introduction's cards for `game`: at most six (TEST-18: 16 were too
+    /// many); everything else is in "Was kann die App?".
     pub fn intro_json(&self, game: &str, lang: &str) -> Value {
-        let mut cards: Vec<Value> = self
-            .features
-            .iter()
-            .filter(|f| f.intro && f.game == game && f.status == "ok")
-            .map(|f| json!({ "icon": f.icon, "title": tr(&f.title, lang), "text": tr(&f.text, lang), "choice": f.choice }))
+        let mut list: Vec<&Feature> = self.features.iter().filter(|f| f.intro && f.game == game && f.status == "ok").collect();
+        list.sort_by_key(|f| f.intro_order.unwrap_or(99));
+        let pick = |own: &BTreeMap<String, String>, base: &BTreeMap<String, String>| if own.is_empty() { tr(base, lang) } else { tr(own, lang) };
+        let cards: Vec<Value> = list
+            .into_iter()
+            .take(INTRO_MAX)
+            .map(|f| json!({ "icon": f.icon, "title": pick(&f.intro_title, &f.title), "text": pick(&f.intro_text, &f.text), "choice": f.choice }))
             .collect();
-        let soon: Vec<Value> = self
-            .features
-            .iter()
-            .filter(|f| f.status == "bald" && (f.game == game || f.game == "all"))
-            .map(|f| json!({ "icon": f.icon, "title": tr(&f.title, lang), "text": tr(&f.text, lang) }))
-            .collect();
-        if !soon.is_empty() {
-            cards.push(json!({ "icon": "🚀", "soon": soon }));
-        }
         json!({ "lang": lang, "game": game, "cards": cards })
     }
 
@@ -325,9 +328,10 @@ mod tests {
         let g = Guide::new(None, "2.1.18");
         let poe = g.intro_json("poe2", "de");
         let cards = poe["cards"].as_array().unwrap();
-        assert!(cards.len() >= 7, "what now, bosses, item check, best times, share, search, soon");
-        assert!(cards.iter().any(|c| c["title"] == "💰 Preis-Check"), "the price check's card");
-        assert!(cards.iter().any(|c| c["choice"] == "cardMode"), "the card's look to tap");
+        assert!(cards.len() <= INTRO_MAX && cards.len() >= 5, "short: {}", cards.len());
+        assert_eq!(cards[0]["title"], "Was die App macht");
+        assert!(cards.iter().any(|c| c["title"] == "🔍 Item-Check mit Preis" && c["choice"] == "filter"), "the item check with price and filter");
+        assert!(cards.iter().any(|c| c["choice"] == "look"), "the card's look and Alt-Tab to tap");
         assert!(cards.iter().any(|c| c["title"] == "Wähle deinen Build"), "the build card");
         let aion = g.intro_json("aion2", "en");
         assert!(aion["cards"].as_array().unwrap().iter().any(|c| c["title"] == "F9 shows and hides it"));

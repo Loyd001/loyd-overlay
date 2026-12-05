@@ -17,6 +17,17 @@
         "de": "Die Karte sagt dir in jedem Gebiet, was zu tun ist, und warnt, bevor du eine dauerhafte Belohnung verpasst.",
         "en": "The card tells you what to do in every area and warns you before you miss a permanent reward.",
         "fr": "La carte te dit quoi faire dans chaque zone et te prévient avant de rater une récompense permanente."
+      },
+      "introOrder": 1,
+      "introTitle": {
+        "de": "Was die App macht",
+        "en": "What the app does",
+        "fr": "Ce que fait l’appli"
+      },
+      "introText": {
+        "de": "Sie läuft neben PoE2 mit: sagt dir in jedem Gebiet, was zu tun ist, warnt vor verpassten Belohnungen und gibt Boss-Tipps.",
+        "en": "It runs next to PoE2: tells you what to do in every area, warns before you miss a reward and gives boss tips.",
+        "fr": "Elle tourne à côté de PoE2 : te dit quoi faire dans chaque zone, prévient avant une récompense ratée et donne des conseils de boss."
       }
     },
     {
@@ -26,7 +37,7 @@
       "status": "ok",
       "since": "2.1.25",
       "intro": true,
-      "choice": "cardMode",
+      "choice": "look",
       "title": {
         "de": "⚙️ Deine Karte",
         "en": "⚙️ Your card",
@@ -36,6 +47,12 @@
         "de": "Wie viel soll die Karte zeigen? Tipp an – ändern geht jederzeit übers Zahnrad. Sie verschwindet, wenn du zu Discord wechselst, und F7 blendet sie aus.",
         "en": "How much should the card show? Tap one – change it any time with the gear. It hides when you switch to Discord, and F7 hides it too.",
         "fr": "Combien la carte doit-elle montrer ? Choisis – modifiable à tout moment via l’engrenage. Elle se cache quand tu passes sur Discord, et F7 la masque."
+      },
+      "introOrder": 3,
+      "introText": {
+        "de": "Wie viel soll sie zeigen? Ändern geht jederzeit übers Zahnrad, F7 blendet sie aus.",
+        "en": "How much should it show? Change it any time via the gear, F7 hides it.",
+        "fr": "Combien doit-elle montrer ? Modifiable à tout moment via l’engrenage, F7 la masque."
       }
     },
     {
@@ -44,7 +61,7 @@
       "icon": "👀",
       "status": "ok",
       "since": "2.1.26",
-      "intro": true,
+      "intro": false,
       "title": {
         "de": "Karte beim Alt-Tab ausblenden?",
         "en": "Hide the card on Alt-Tab?",
@@ -74,7 +91,8 @@
         "de": "Build wählen – wir zeigen automatisch, wo du stehst: nächster Passivpunkt, Gemmen und Aszendenz, bei jedem Stufenaufstieg.",
         "en": "Pick a build – we show where you are, automatically: next passive point, gems and Ascendancy, at every level up.",
         "fr": "Choisis un build – on montre où tu en es, automatiquement : prochain point passif, gemmes et Ascendance, à chaque niveau."
-      }
+      },
+      "introOrder": 2
     },
     {
       "id": "vendor",
@@ -100,7 +118,7 @@
       "icon": "📱",
       "status": "ok",
       "since": "2.1.24",
-      "intro": true,
+      "intro": false,
       "title": {
         "de": "📱 Aufs Handy",
         "en": "📱 To your phone",
@@ -118,7 +136,7 @@
       "icon": "⚔️",
       "status": "ok",
       "since": "2.1.15",
-      "intro": true,
+      "intro": false,
       "title": {
         "de": "Boss-Kasten und Ausweich-Hinweise",
         "en": "Boss box and dodge notes",
@@ -154,7 +172,7 @@
       "icon": "🔍",
       "status": "ok",
       "since": "2.1.17",
-      "intro": true,
+      "intro": false,
       "title": {
         "de": "Item-Check",
         "en": "Item check",
@@ -172,7 +190,7 @@
       "icon": "⏱️",
       "status": "ok",
       "since": "2.1.13",
-      "intro": true,
+      "intro": false,
       "title": {
         "de": "Bestzeiten pro Akt",
         "en": "Best times per act",
@@ -208,7 +226,7 @@
       "icon": "📷",
       "status": "ok",
       "since": "2.1.13",
-      "intro": true,
+      "intro": false,
       "mark": "share",
       "title": {
         "de": "Teilen für TikTok und Instagram",
@@ -227,7 +245,7 @@
       "icon": "📖",
       "status": "ok",
       "since": "2.1.12",
-      "intro": true,
+      "intro": false,
       "mark": "search",
       "title": {
         "de": "Begriffe-Suche",
@@ -264,7 +282,7 @@
       "icon": "📊",
       "status": "ok",
       "since": "2.1.24",
-      "intro": false,
+      "intro": true,
       "title": {
         "de": "Rückblick nach dem Spielen",
         "en": "Recap after playing",
@@ -274,6 +292,17 @@
         "de": "Nach dem Spielen: deine Session als Bild – Stufen, Bosse, Bestzeiten. Fertig für TikTok und Discord.",
         "en": "After playing: your session as a picture – levels, bosses, best times. Ready for TikTok and Discord.",
         "fr": "Après la partie : ta session en image – niveaux, boss, records. Prête pour TikTok et Discord."
+      },
+      "introOrder": 6,
+      "introTitle": {
+        "de": "📊 Rückblick & 🔥 Rennen gegen Loyd",
+        "en": "📊 Recap & 🔥 race against Loyd",
+        "fr": "📊 Bilan & 🔥 course contre Loyd"
+      },
+      "introText": {
+        "de": "Nach dem Spielen deine Session als Bild für TikTok und Discord – und ab Launch: Bist du schneller als Loyd?",
+        "en": "After playing, your session as a picture for TikTok and Discord – and from launch: are you faster than Loyd?",
+        "fr": "Après la partie, ta session en image pour TikTok et Discord – et dès le lancement : es-tu plus rapide que Loyd ?"
       }
     },
     {
@@ -328,7 +357,8 @@
         "de": "Starte AION 2 – das DPS-Meter ist sofort da.",
         "en": "Start AION 2 – the DPS meter is there at once.",
         "fr": "Lance AION 2 – le compteur de DPS est là tout de suite."
-      }
+      },
+      "introOrder": 1
     },
     {
       "id": "f9",
@@ -346,7 +376,8 @@
         "de": "Im Kampf stört es? F9 drücken, und es ist weg – nochmal F9, und es ist wieder da.",
         "en": "In the way? Press F9 and it is gone – F9 again and it is back.",
         "fr": "Il gêne ? F9 et il disparaît – encore F9 et il revient."
-      }
+      },
+      "introOrder": 2
     },
     {
       "id": "total",
@@ -364,7 +395,8 @@
         "de": "Oben steht groß der Schaden der ganzen Gruppe, dazu Zeit und Versuche.",
         "en": "At the top: the whole group's damage in large, with time and attempts.",
         "fr": "En haut, en grand : les dégâts de tout le groupe, avec le temps et les essais."
-      }
+      },
+      "introOrder": 3
     },
     {
       "id": "dummy",
@@ -382,7 +414,8 @@
         "de": "Auch wenn du das Overlay erst nach dem Einloggen startest: Dein Name und die Puppe werden erkannt.",
         "en": "Even if you start the overlay after logging in: your name and the dummy are recognised.",
         "fr": "Même si tu lances l’overlay après la connexion : ton nom et le mannequin sont reconnus."
-      }
+      },
+      "introOrder": 4
     },
     {
       "id": "npcap",
@@ -400,7 +433,8 @@
         "de": "Fehlt Npcap, zeigt dir das Meter in drei Schritten, wie du es installierst – ohne Neustart.",
         "en": "If Npcap is missing, the meter shows you in three steps how to install it – no restart.",
         "fr": "Si Npcap manque, le compteur te montre en trois étapes comment l’installer – sans redémarrage."
-      }
+      },
+      "introOrder": 5
     },
     {
       "id": "backup",
@@ -474,6 +508,17 @@
         "de": "Mit F6 oder dem Knopf im Build-Block: dein Passivbaum von loyd.gg im eigenen Fenster über dem Spiel. Klick auf „Nächster Punkt“ zeigt genau diesen Knoten.",
         "en": "With F6 or the button in the build block: your passive tree from loyd.gg in its own window over the game. Click “Next point” to see exactly that node.",
         "fr": "Avec F6 ou le bouton du bloc build : ton arbre passif de loyd.gg dans sa propre fenêtre par-dessus le jeu. Clique sur « Prochain point » pour voir ce nœud."
+      },
+      "introOrder": 5,
+      "introTitle": {
+        "de": "🌳 Passivbaum & 📱 Handy",
+        "en": "🌳 Passive tree & 📱 phone",
+        "fr": "🌳 Arbre passif & 📱 mobile"
+      },
+      "introText": {
+        "de": "F6 zeigt deinen Passivbaum über dem Spiel. „📱 Handy“ oben auf der Karte: QR scannen, die Route läuft auf dem Handy mit.",
+        "en": "F6 shows your passive tree over the game. “📱 Phone” at the top of the card: scan the QR, the route runs on your phone.",
+        "fr": "F6 affiche ton arbre passif par-dessus le jeu. « 📱 Mobile » en haut de la carte : scanne le QR, la route suit sur ton téléphone."
       }
     },
     {
@@ -510,6 +555,54 @@
         "de": "Seitentaste oder Strg+C über einem Item: was es auf der offiziellen Handelsseite ungefähr kostet. Ein Druck, eine Abfrage – Schätzung, keine Garantie.",
         "en": "Side button or Ctrl+C over an item: roughly what it costs on the official trade site. One press, one lookup – an estimate, no guarantee.",
         "fr": "Bouton latéral ou Ctrl+C sur un objet : son prix approximatif sur le site d’échange officiel. Une pression, une recherche – estimation, sans garantie."
+      },
+      "introOrder": 4,
+      "introTitle": {
+        "de": "🔍 Item-Check mit Preis",
+        "en": "🔍 Item check with price",
+        "fr": "🔍 Vérification d’objet avec prix"
+      },
+      "introText": {
+        "de": "Seitentaste oder Strg+C über einem Item: was es kann, ob es zu deinem Build passt und was es ungefähr wert ist. Dazu unser Leveling-Filter: Wichtiges leuchtet auf.",
+        "en": "Side button or Ctrl+C over an item: what it does, whether it fits your build and roughly what it's worth. Plus our leveling filter: what matters lights up.",
+        "fr": "Bouton latéral ou Ctrl+C sur un objet : ce qu’il fait, s’il va avec ton build et sa valeur approximative. Plus notre filtre de leveling : l’important ressort."
+      },
+      "choice": "filter"
+    },
+    {
+      "id": "lootFilter",
+      "game": "poe2",
+      "icon": "🧹",
+      "status": "ok",
+      "since": "2.1.27",
+      "intro": false,
+      "title": {
+        "de": "🧹 Leveling-Filter",
+        "en": "🧹 Leveling filter",
+        "fr": "🧹 Filtre de leveling"
+      },
+      "text": {
+        "de": "Ein Klick: unser Filter fürs Leveln. Währung, Uniques, Seltenes, Gemmen und Stiefel leuchten auf – passend zu deinem Build. Versteckt nichts.",
+        "en": "One click: our leveling filter. Currency, uniques, rares, gems and boots light up – made for your build. Hides nothing.",
+        "fr": "Un clic : notre filtre de leveling. Monnaie, uniques, rares, gemmes et bottes ressortent – adapté à ton build. Ne cache rien."
+      }
+    },
+    {
+      "id": "loydLive",
+      "game": "all",
+      "icon": "🔴",
+      "status": "ok",
+      "since": "2.1.27",
+      "intro": false,
+      "title": {
+        "de": "🔴 Loyd ist live",
+        "en": "🔴 Loyd is live",
+        "fr": "🔴 Loyd est en live"
+      },
+      "text": {
+        "de": "Streamt Loyd auf Twitch, zeigt die Karte eine kleine Zeile – ein Klick zum Zuschauen. Beim Rennen: „Rennen läuft!“",
+        "en": "When Loyd streams on Twitch, the card shows a small line – one click to watch. During the race: “The race is on!”",
+        "fr": "Quand Loyd est en live sur Twitch, la carte affiche une petite ligne – un clic pour regarder. Pendant la course : « La course est lancée ! »"
       }
     },
     {
@@ -518,7 +611,7 @@
       "icon": "👍",
       "status": "ok",
       "since": "2.1.26",
-      "intro": true,
+      "intro": false,
       "title": {
         "de": "👍 Passt zu deinem Build?",
         "en": "👍 Fits your build?",
@@ -536,7 +629,7 @@
       "icon": "📌",
       "status": "ok",
       "since": "2.1.26",
-      "intro": true,
+      "intro": false,
       "title": {
         "de": "📌 Das trage ich",
         "en": "📌 I wear this",
@@ -554,7 +647,7 @@
       "icon": "🔔",
       "status": "ok",
       "since": "2.1.26",
-      "intro": true,
+      "intro": false,
       "title": {
         "de": "🔔 Kaufanfragen",
         "en": "🔔 Buy requests",

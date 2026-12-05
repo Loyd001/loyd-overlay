@@ -7,19 +7,19 @@
 // Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 window.LoydRecap = (function () {
   const RT = {
-    de: { now: "Stufe {l} · Akt {a} · {d} von {t} erledigt", nowShort: "Stufe {l} · Akt {a}", perHour: "Ø {n} Stufen pro Stunde", find: "Bester Fund: {n} · meist ~{p}", loyd: "Schneller als Loyd in Akt {n}!", levels: "+{n} Stufen ({a} → {b})", best: "Neue Bestzeit Akt {n}: {t}", act: "Akt {n} geschafft in {t}", beaten: "{b} besiegt", reached: "Boss erreicht: {b}",
+    de: { now: "Stufe {l} · Akt {a} · {d} von {t} erledigt", nowShort: "Stufe {l} · Akt {a}", perHour: "Ø {n} Stufen pro Stunde", find: "Bester Fund: {n}", findPrice: "meist ~{p}", loyd: "Schneller als Loyd in Akt {n}!", levels: "+{n} Stufen ({a} → {b})", best: "Neue Bestzeit Akt {n}: {t}", act: "Akt {n} geschafft in {t}", beaten: "{b} besiegt", reached: "Boss erreicht: {b}",
       learned: "+{p} Passivpunkte", gems: "{g} neue Gemmen", asc: "Aszendenz geholt!", areas: "{n} Gebiete", area1: "1 Gebiet", clean: "0 Tode – sauber!", deaths: "{n} Tode", death1: "1 Tod",
       time: "{t} gespielt", min: "{n} Min", hours: "{h}:{m} h", app: "Mit der loyd.gg App", actName: "Akt {n}",
       say: { best: ["Bester Lauf bisher!", "Neue Bestzeit – sauber!", "Schneller als je zuvor!"], asc: ["Aufgestiegen – jetzt geht’s los!", "Aszendenz geholt. Power-Up!"],
         clean: ["Ohne einen Tod durch {act}", "Kein einziger Tod – sauber gespielt!", "Heute unsterblich."], grind: ["Grind-Session: +{n} Stufen", "+{n} Stufen – läuft!"],
         act: ["{act} erledigt – weiter geht’s!", "{act} abgehakt!"], boss: ["{boss} hatte keine Chance.", "{boss}? Erledigt."], any: ["Jede Runde zählt.", "Gute Session!", "Weiter so!"] } },
-    en: { now: "Level {l} · Act {a} · {d} of {t} done", nowShort: "Level {l} · Act {a}", perHour: "Ø {n} levels per hour", find: "Best find: {n} · mostly ~{p}", loyd: "Faster than Loyd in Act {n}!", levels: "+{n} levels ({a} → {b})", best: "New best act {n}: {t}", act: "Act {n} done in {t}", beaten: "{b} defeated", reached: "Boss reached: {b}",
+    en: { now: "Level {l} · Act {a} · {d} of {t} done", nowShort: "Level {l} · Act {a}", perHour: "Ø {n} levels per hour", find: "Best find: {n}", findPrice: "mostly ~{p}", loyd: "Faster than Loyd in Act {n}!", levels: "+{n} levels ({a} → {b})", best: "New best act {n}: {t}", act: "Act {n} done in {t}", beaten: "{b} defeated", reached: "Boss reached: {b}",
       learned: "+{p} passive points", gems: "{g} new gems", asc: "Ascendancy unlocked!", areas: "{n} areas", area1: "1 area", clean: "0 deaths – clean!", deaths: "{n} deaths", death1: "1 death",
       time: "{t} played", min: "{n} min", hours: "{h}:{m} h", app: "With the loyd.gg app", actName: "Act {n}",
       say: { best: ["Best run so far!", "New best time – clean!", "Faster than ever!"], asc: ["Ascended – now it begins!", "Ascendancy unlocked. Power up!"],
         clean: ["Through {act} without a single death", "Not one death – clean run!", "Immortal today."], grind: ["Grind session: +{n} levels", "+{n} levels – on a roll!"],
         act: ["{act} done – onwards!", "{act} cleared!"], boss: ["{boss} never stood a chance.", "{boss}? Done."], any: ["Every run counts.", "Good session!", "Keep going!"] } },
-    fr: { now: "Niveau {l} · Acte {a} · {d} sur {t} faits", nowShort: "Niveau {l} · Acte {a}", perHour: "Ø {n} niveaux par heure", find: "Meilleure trouvaille : {n} · souvent ~{p}", loyd: "Plus rapide que Loyd à l’acte {n} !", levels: "+{n} niveaux ({a} → {b})", best: "Nouveau record acte {n} : {t}", act: "Acte {n} terminé en {t}", beaten: "{b} vaincu", reached: "Boss atteint : {b}",
+    fr: { now: "Niveau {l} · Acte {a} · {d} sur {t} faits", nowShort: "Niveau {l} · Acte {a}", perHour: "Ø {n} niveaux par heure", find: "Meilleure trouvaille : {n}", findPrice: "souvent ~{p}", loyd: "Plus rapide que Loyd à l’acte {n} !", levels: "+{n} niveaux ({a} → {b})", best: "Nouveau record acte {n} : {t}", act: "Acte {n} terminé en {t}", beaten: "{b} vaincu", reached: "Boss atteint : {b}",
       learned: "+{p} points passifs", gems: "{g} nouvelles gemmes", asc: "Ascendance obtenue !", areas: "{n} zones", area1: "1 zone", clean: "0 mort – propre !", deaths: "{n} morts", death1: "1 mort",
       time: "{t} de jeu", min: "{n} min", hours: "{h} h {m}", app: "Avec l’appli loyd.gg", actName: "Acte {n}",
       say: { best: ["Meilleure partie à ce jour !", "Nouveau record – propre !", "Plus rapide que jamais !"], asc: ["Ascendance – ça commence !", "Ascendance obtenue. Power-up !"],
@@ -39,7 +39,8 @@ window.LoydRecap = (function () {
     for (const n of r.beatLoyd || []) out.push(["🔥", f(t.loyd, { n }), true]);
     if (r.asc) out.push(["✨", t.asc, true]);
     // The dearest item priced in the session (2.1.26), only with a price.
-    if (r.bestFind && r.bestFind.name && r.bestFind.amount) out.push(["💎", f(t.find, { n: r.bestFind.name, p: `${Number(r.bestFind.amount).toLocaleString(r.lang || "de", { maximumFractionDigits: 1 })} ${r.bestFind.currency || ""}`.trim() }), true]);
+    // Two lines (TEST-18: cut off): the item, under it its price.
+    if (r.bestFind && r.bestFind.name && r.bestFind.amount) out.push(["💎", f(t.find, { n: r.bestFind.name }), true, f(t.findPrice, { p: `${Number(r.bestFind.amount).toLocaleString(r.lang || "de", { maximumFractionDigits: 1 })} ${r.bestFind.currency || ""}`.trim() })]);
     // Always where you are now (TEST-16: a short round looked empty).
     const now = r.now || (r.levelTo ? { level: r.levelTo, act: r.act || 1 } : null);
     if (now && now.level) out.push(["📍", now.total ? f(t.now, { l: now.level, a: now.act || 1, d: now.done, t: now.total }) : f(t.nowShort, { l: now.level, a: now.act || 1 })]);
@@ -50,9 +51,16 @@ window.LoydRecap = (function () {
     if (learn) out.push(["🧠", learn]);
     for (const m of (r.milestones || []).filter((m) => m.startsWith("⭐")).slice(0, 2)) out.push(["⭐", m.replace(/^⭐\s*/, "")]);
     if (r.areas > 0) out.push(["🗺️", r.areas === 1 ? t.area1 : f(t.areas, { n: r.areas })]);
-    if (r.deaths === 0) { if (r.minutes >= 10 || r.areas >= 3) out.push(["💀", t.clean]); } else out.push(["💀", r.deaths === 1 ? t.death1 : f(t.deaths, { n: r.deaths })]);
+    // "0 Tode" only when the saying does not already say it (TEST-18).
+    if (r.deaths === 0) { if ((r.minutes >= 10 || r.areas >= 3) && !cleanSaid(r)) out.push(["💀", t.clean]); } else out.push(["💀", r.deaths === 1 ? t.death1 : f(t.deaths, { n: r.deaths })]);
     if (r.minutes >= 1) out.push(["⏱️", f(t.time, { t: dur(r.minutes * 60000, t) })]);
     return out;
+  }
+
+  /** The saying is the "no death" one. */
+  function cleanSaid(r) {
+    const up = (r.levelTo || 0) - (r.levelFrom || 0);
+    return !(r.acts || []).some((a) => a.best) && !r.asc && r.deaths === 0 && (r.minutes >= 15 || up >= 3);
   }
 
   /** One saying for the session, a different one now and then. */
@@ -108,7 +116,7 @@ window.LoydRecap = (function () {
     g.font = `700 ${story ? 66 : 54}px "Cormorant Garamond", Georgia, serif`;
     const sayLines = wrap(g, say, W - 160);
     const head = R * 2 + 40 + (story ? 100 : 84) + (r.build ? 60 : 0);
-    const body = sayLines.length * (story ? 76 : 62) + 40 + list.length * lineH;
+    const body = sayLines.length * (story ? 76 : 62) + 40 + list.length * lineH + list.filter((x) => x[3]).length * lineH * 0.6;
     const foot = story ? 190 : 150;
     let y = Math.max(story ? 110 : 60, (H - foot - head - body) / 2);
     // Portrait, name, build.
@@ -127,14 +135,14 @@ window.LoydRecap = (function () {
     for (const l of sayLines) { g.fillText(l, cx, y); y += story ? 76 : 62; }
     // The lines, on a quiet panel.
     y += 10;
-    const px = 110, pw = W - 220, ph = list.length * lineH + 30;
+    const px = 110, pw = W - 220, rowH = (it) => (it[3] ? lineH * 1.6 : lineH), ph = list.reduce((a, it) => a + rowH(it), 0) + 30;
     g.save(); g.shadowBlur = 0;
     g.fillStyle = "rgba(8,11,29,.62)"; g.strokeStyle = "rgba(150,170,255,.3)"; g.lineWidth = 2;
     g.beginPath(); g.roundRect(px, y, pw, ph, 28); g.fill(); g.stroke(); g.restore();
     g.textAlign = "left";
     let ly = y + 15 + lineH * 0.68;
     const tx = Math.round(110 * k);
-    for (const [icon, text, hi] of list) {
+    for (const [icon, text, hi, sub] of list) {
       g.font = `${Math.round((story ? 46 : 40) * k)}px "Segoe UI Emoji", "Segoe UI", sans-serif`; g.fillStyle = "#eef1ff"; g.fillText(icon, px + 34, ly);
       // Too long: smaller, then (only if still too long) shortened.
       let size = Math.round((story ? 44 : 38) * k);
@@ -143,7 +151,11 @@ window.LoydRecap = (function () {
       g.fillStyle = hi ? "#f0c869" : "#eef1ff";
       let s = text; while (g.measureText(s).width > pw - tx - 30 && s.length > 4) s = s.slice(0, -2);
       g.fillText(s === text ? s : s + "…", px + tx, ly);
-      ly += lineH;
+      if (sub) {
+        g.font = `600 ${Math.round((story ? 36 : 31) * k)}px Inter, "Segoe UI", sans-serif`; g.fillStyle = "#c9cff5";
+        g.fillText(sub, px + tx, ly + lineH * 0.62);
+      }
+      ly += sub ? lineH * 1.6 : lineH;
     }
     // loyd.gg, quietly.
     g.textAlign = "center";

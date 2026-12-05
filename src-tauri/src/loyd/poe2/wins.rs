@@ -23,6 +23,8 @@ const TREE_PLACE: &str = "poe2-tree-window.json";
 /// How see-through the tree window is (40–100 %, 100 = solid).
 pub const TREE_OPACITY_KEY: &str = "loyd.poe2.treeOpacity";
 pub const TRADE_WIDTH: f64 = 360.0;
+/// Where the buyers' list was moved to ([x, y], physical px).
+const TRADE_PLACE: &str = "poe2-trade-window.json";
 
 /// Only loyd.gg's own pages are shown in the tree window.
 pub fn tree_url_ok(url: &str) -> bool {
@@ -210,11 +212,23 @@ pub fn create_trade_window(app: &tauri::AppHandle, port: u16) {
     .build();
     match built {
         Ok(w) => {
-            if let Ok(Some(m)) = w.primary_monitor() {
-                let scale = m.scale_factor();
-                let x = m.position().x as f64 + m.size().width as f64 - (TRADE_WIDTH + 24.0) * scale;
-                let y = m.position().y as f64 + m.size().height as f64 * 0.12;
-                let _ = w.set_position(tauri::PhysicalPosition::new(x as i32, y as i32));
+            // Moved before: there (when still on a screen). Else on the right,
+            // below PoE2's minimap (TEST-18: it covered the minimap).
+            let screens: Vec<(i32, i32, i32, i32)> = w.available_monitors().unwrap_or_default().iter()
+                .map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32)).collect();
+            let kept = super::app_dir().and_then(|d| read_json::<Option<(i32, i32)>>(&d.join(TRADE_PLACE)));
+            match kept {
+                Some(p) if super::place_on_screen(Some(p), &screens) == p => {
+                    let _ = w.set_position(tauri::PhysicalPosition::new(p.0, p.1));
+                }
+                _ => {
+                    if let Ok(Some(m)) = w.primary_monitor() {
+                        let scale = m.scale_factor();
+                        let x = m.position().x as f64 + m.size().width as f64 - (TRADE_WIDTH + 24.0) * scale;
+                        let y = m.position().y as f64 + m.size().height as f64 * 0.40;
+                        let _ = w.set_position(tauri::PhysicalPosition::new(x as i32, y as i32));
+                    }
+                }
             }
         }
         Err(e) => crate::loyd::diag::line(&format!("trade window: not created: {e}")),
@@ -230,6 +244,14 @@ pub fn show_trade_window(app: &tauri::AppHandle, show: bool) {
         let _ = w.show();
     } else if !show && visible {
         let _ = w.hide();
+    }
+}
+
+/// Moved with the pointer (its header), the place kept.
+pub fn trade_drag(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window(TRADE_LABEL) {
+        std::thread::spawn(move || super::drag_follow(&w, Some(TRADE_PLACE)));
     }
 }
 

@@ -36,6 +36,7 @@ pub mod server;
 pub mod share;
 pub mod tail;
 pub mod trade;
+pub mod filter;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -151,6 +152,8 @@ pub struct Extra {
     /// Kaufanfragen (trade.rs), newest first; only in memory.
     pub trades: Vec<trade::Request>,
     pub trade_no: u64,
+    /// 2.1.27: the loot filter's last install ({ok, path | error}).
+    pub filter_result: Option<serde_json::Value>,
 }
 
 impl Extra {
@@ -167,6 +170,17 @@ pub const WORN: &str = "poe2-worn.json";
 pub const CARD_MODE_KEY: &str = "loyd.poe2.cardMode";
 pub const CARD_PARTS: [&str; 6] = ["route", "boss", "build", "times", "buttons", "tips"];
 pub const CARD_OPACITY_KEY: &str = "loyd.poe2.cardOpacity";
+/// Which parts are folded, per look ({"normal:build": true, …}); 2.1.27,
+/// before only in the page's own storage (lost when its origin changed).
+pub const CARD_FOLD_KEY: &str = "loyd.poe2.cardFold";
+
+/// A fold map as the page sends it: "<look>:<part>" → true/false, small.
+pub fn fold_ok(v: &str) -> bool {
+    v.len() <= 2_000
+        && serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(v).is_ok_and(|m| {
+            m.len() <= 60 && m.iter().all(|(k, x)| x.is_boolean() && k.len() <= 40 && k.chars().all(|c| c.is_ascii_alphanumeric() || c == ':' || c == '-'))
+        })
+}
 /// The card only while PoE2 is in front (on unless "false").
 pub const FRONT_KEY: &str = "loyd.poe2.onlyInFront";
 
@@ -297,6 +311,9 @@ impl Poe2 {
             "card": self.card_json(),
             "missed": self.x.missed,
             "loyd": self.loyd_json(),
+            // 2.1.27: Loyd live (a line on top; "Rennen läuft!" with the race on).
+            "live": crate::loyd::live::status(&self.dir, now),
+            "raceOn": self.on(hints::RACE_KEY),
             "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
         })
     }
@@ -543,6 +560,18 @@ impl Poe2 {
                     }
                 }
                 self.build_picker = false;
+                // The loot filter follows the build (when it is installed).
+                if filter::installed() {
+                    if self.write_filter().is_some_and(|r| r["ok"] == true) {
+                        let lang = language(&self.dir);
+                        let text = match lang.as_str() {
+                            "en" => "🧹 Loot filter updated for your build – reload it in the game (Options → Game → Item filter).",
+                            "fr" => "🧹 Filtre mis à jour pour ton build – recharge-le en jeu (Options → Jeu → Filtre d’objets).",
+                            _ => "🧹 Loot-Filter für deinen Build aktualisiert – im Spiel neu laden (Optionen → Spiel → Gegenstandsfilter).",
+                        };
+                        self.push_note(text.to_string(), "info", 7_000, crate::clock::now_ms());
+                    }
+                }
             }
             "picker" => self.build_picker = !self.build_picker,
             "tick" => {
@@ -558,6 +587,25 @@ impl Poe2 {
             _ => return,
         }
         self.save_picks();
+    }
+
+    /// Write the loot filter for the build now (our own file only); the
+    /// result for the window that explains the next steps.
+    pub fn write_filter(&mut self) -> Option<serde_json::Value> {
+        let lang = language(&self.dir);
+        let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s)).cloned();
+        let want = chosen.as_ref().map(|b| b.values.want.clone()).unwrap_or_default();
+        let name = chosen.as_ref().and_then(|b| b.asc.get(&lang).map(str::to_string));
+        let r = match filter::write(&want, name.as_deref()) {
+            Ok(path) => json!({ "ok": true, "path": path.display().to_string(), "build": name }),
+            Err(e) => {
+                crate::loyd::diag::line(&format!("poe2 filter: not written ({e})"));
+                json!({ "ok": false, "error": e })
+            }
+        };
+        crate::loyd::guide::with(|g| g.used("lootFilter"));
+        self.x.filter_result = Some(r.clone());
+        Some(r)
     }
 
     /// The build's page on loyd.gg (only there).
@@ -1105,6 +1153,7 @@ pub enum WindowOp {
     /// "resize", "close"); the trade window's height.
     Tree(&'static str),
     TradeHeight(f64),
+    TradeDrag,
 }
 
 fn window_op(app: &tauri::AppHandle, op: WindowOp) {
@@ -1141,6 +1190,7 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         }
         WindowOp::Tree(o) => wins::tree_op(app, o),
         WindowOp::TradeHeight(h) => wins::trade_height(app, h),
+        WindowOp::TradeDrag => wins::trade_drag(app),
         WindowOp::CardHeight(h) => {
             let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
             let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, card_height(h)));
@@ -1204,6 +1254,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut open_seen: Option<Option<String>> = None;
     let mut card_panel_seen: Option<Option<String>> = None;
     let mut trade_test_seen: Option<Option<String>> = None;
+    let mut filter_seen: Option<Option<String>> = None;
     // Only while PoE2 is in front (or one of ours): when it last was.
     let mut only_front = true;
     let mut front_at = Instant::now();
@@ -1331,6 +1382,15 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 s.note_trade(trade::example(&lang, crate::clock::now_ms()));
             }
             trade_test_seen = Some(tt);
+            // Settings → "Leveling-Filter installieren": write it, then the steps.
+            let fi = setting(&dir, filter::INSTALL_KEY);
+            if filter_seen.as_ref().is_some_and(|o| *o != fi) {
+                state.lock().write_filter();
+                if let Some(open) = crate::loyd::guide::PANEL.get() {
+                    open(Some("/panel?mode=filter"));
+                }
+            }
+            filter_seen = Some(fi);
             // Loyd's act times (the race), every 3 minutes while PoE2 runs.
             if game_running() && setting(&dir, hints::RACE_KEY).as_deref() != Some("false") && race_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(180)) {
                 race_at = Some(Instant::now());
@@ -1957,7 +2017,8 @@ impl Poe2 {
         let mode = setting(&self.dir, CARD_MODE_KEY).filter(|m| ["compact", "normal", "all"].contains(&m.as_str())).unwrap_or_else(|| "normal".into());
         let off: Vec<&str> = CARD_PARTS.iter().copied().filter(|p| setting(&self.dir, &format!("loyd.poe2.card.{p}")).as_deref() == Some("false")).collect();
         let opacity = setting(&self.dir, CARD_OPACITY_KEY).and_then(|o| o.parse::<u32>().ok()).unwrap_or(88).clamp(40, 100);
-        json!({ "mode": mode, "off": off, "opacity": opacity })
+        let fold = setting(&self.dir, CARD_FOLD_KEY).filter(|v| fold_ok(v)).and_then(|v| serde_json::from_str::<serde_json::Value>(&v).ok()).unwrap_or_else(|| json!({}));
+        json!({ "mode": mode, "off": off, "opacity": opacity, "fold": fold })
     }
 
     /// Loyd's act times for the card (empty: none, or switched off).
@@ -2110,12 +2171,13 @@ impl Poe2 {
     pub fn trades_json(&mut self, now: i64) -> serde_json::Value {
         self.x.trades.retain(|r| now - r.at < trade::KEEP_MS);
         let on = |k: &str| setting(&self.dir, k).as_deref() != Some("false");
+        let lang = language(&self.dir);
         json!({
-            "lang": language(&self.dir),
+            "lang": lang,
             "sound": on(trade::SOUND_KEY) && on("loyd.sound"),
             "vol": self.sound_json()["vol"],
             "list": self.x.trades.iter().map(|r| json!({
-                "id": r.id, "buyer": r.buyer, "item": r.item, "price": r.price, "league": r.league, "tab": r.tab,
+                "id": r.id, "buyer": r.buyer, "item": r.item, "price": trade::price_in(&r.price, &lang), "league": r.league, "tab": r.tab,
                 "left": r.left, "top": r.top, "text": r.text, "at": r.at,
                 "invite": trade::invite(r), "trade": trade::trade_with(r), "thanks": trade::thanks(r),
             })).collect::<Vec<_>>(),
@@ -2459,6 +2521,34 @@ mod tests {
 
     /// 2.1.25: an act done with ★ rewards not ticked: a warning once per
     /// reward; a death in a boss area opens its box; the card's look.
+    /// TEST-18: the card's look must survive an update. A settings file as
+    /// 2.1.25/2.1.26 wrote it (and one without the new fold key) reads the
+    /// same in this version; the windows' places are in the backup.
+    #[test]
+    fn card_settings_survive_an_update() {
+        let mut p = Poe2::for_test();
+        // A folder of its own (the other tests read the shared one's settings).
+        p.dir = std::env::temp_dir().join(format!("loyd-poe2-update-{}", std::process::id()));
+        std::fs::create_dir_all(&p.dir).unwrap();
+        let old = r#"{"dpsMeter.language":"de","loyd.poe2.cardMode":"normal","loyd.poe2.card.build":"false","loyd.poe2.card.tips":"true","loyd.poe2.cardOpacity":"70","loyd.poe2.onlyInFront":"false","loyd.poe2.cardFold":"{\"normal:times\":false,\"all:route\":true}"}"#;
+        std::fs::write(p.dir_path().join("settings.json"), old).unwrap();
+        let c = p.card_json();
+        assert_eq!(c["mode"], "normal");
+        assert_eq!(c["off"], json!(["build"]));
+        assert_eq!(c["opacity"], 70);
+        assert_eq!(c["fold"], json!({ "normal:times": false, "all:route": true }));
+        assert_eq!(setting(p.dir_path(), FRONT_KEY).as_deref(), Some("false"));
+        // 2.1.26's file had no fold key: nothing lost, the page brings its own.
+        std::fs::write(p.dir_path().join("settings.json"), r#"{"loyd.poe2.cardMode":"compact"}"#).unwrap();
+        assert_eq!((p.card_json()["mode"].clone(), p.card_json()["fold"].clone()), (json!("compact"), json!({})));
+        // Rubbish in the fold key is not taken.
+        assert!(fold_ok(r#"{"normal:build":true}"#) && !fold_ok(r#"{"x":"<script>"}"#) && !fold_ok("[1,2]"));
+        for f in ["poe2-window.json", "poe2-tree-window.json", "poe2-trade-window.json", "settings.json", "poe2-worn.json"] {
+            assert!(crate::loyd::backup::OWN.contains(&f), "{f} in the backup");
+        }
+        let _ = std::fs::remove_dir_all(p.dir_path());
+    }
+
     /// For looking at the item window by hand: the states it gets
     /// (LOYD_DUMP=<folder> cargo test dump_item_states -- --ignored).
     #[test]
@@ -2528,6 +2618,9 @@ Gegenstandsstufe: 25
         p.note_clipboard(strh);
         p.x.item_price = Some(json!({ "state": "wait", "secs": 12, "auto": true }));
         std::fs::write(format!("{out}/item-str.json"), p.item_json().to_string()).unwrap();
+        p.x.item_price = Some(price::with_names(json!({ "state": "ok", "lo": { "amount": 1, "currency": "exalted" }, "hi": { "amount": 20, "currency": "exalted" }, "typical": { "amount": 10, "currency": "exalted" }, "worth": true, "total": 27, "url": "https://www.pathofexile.com/trade2/search/poe2/Forbidden%20Rites/abc", "league": "Forbidden Rites" }), "de"));
+        p.item_seq += 1;
+        std::fs::write(format!("{out}/item-str-worth.json"), p.item_json().to_string()).unwrap();
         p.picks.clear();
         p.note_clipboard(strh);
         std::fs::write(format!("{out}/item-nobuild.json"), p.item_json().to_string()).unwrap();
@@ -2602,7 +2695,7 @@ Item Level: 25
         p.run.area_id = Some(p.route.areas.iter().find(|a| !a.boss && a.id != boss.id).unwrap().id.clone());
         p.note_new_area(3_000);
         assert_eq!(p.x.boss_deaths, None, "a new area: counted anew");
-        assert_eq!(p.card_json(), json!({ "mode": "normal", "off": [], "opacity": 88 }));
+        assert_eq!(p.card_json(), json!({ "mode": "normal", "off": [], "opacity": 88, "fold": {} }));
         // The race: no times from loyd.gg, no line; with them, a note.
         p.x.loyd.insert(1, (45 * 60_000, 45 * 60_000));
         p.run.splits.push(run::Split { act: 1, at: 40 * 60_000 });

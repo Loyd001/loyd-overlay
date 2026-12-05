@@ -78,6 +78,13 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .modes button, .choice button { cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; color: var(--ink); background: rgba(26, 31, 74, .7); font: 700 15px Inter, "Segoe UI", sans-serif; }
 .modes button small, .choice button small { display: block; font: 500 11.5px/1.35 Inter, sans-serif; color: var(--mute); margin-top: 3px; }
 .modes button.on, .choice button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 14px rgba(94, 231, 255, .35); }
+.fres { text-align: left; max-width: 440px; margin: 12px auto 0; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(111, 240, 160, .5); background: rgba(111, 240, 160, .08); font-size: 13.5px; }
+.fres.bad { border-color: rgba(255, 120, 140, .6); background: rgba(255, 120, 140, .08); }
+.fres b { color: #6ff0a0; font-size: 15px; } .fres ol { margin: 6px 0 4px 20px; } .fres li { padding: 2px 0; }
+.fres small { display: block; color: var(--mute); font-size: 11.5px; margin-top: 3px; } .fres .path { word-break: break-all; }
+.fbtn { margin-top: 12px; }
+.tile .fbtn { margin-top: 8px; padding: 6px 12px; font-size: 13px; }
+.cq { margin: 14px auto 0; font-weight: 700; font-size: 14px; color: var(--ink); }
 .choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 470px; margin: 14px auto 0; }
 .parts label { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 13.5px; cursor: pointer; }
 .parts input { width: 16px; height: 16px; accent-color: #6f5ae0; }
@@ -107,11 +114,23 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const CT = {
-  de: { title: "Karte anpassen", compact: "Kompakt", compactT: "Gebiet, nächster Schritt, Boss nur im Boss-Gebiet", normal: "Normal", normalT: "Das Wichtigste, Build und Zeiten als eine Zeile", all: "Alles", allT: "Alles offen, wie früher", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗", frontYes: "Ja, ausblenden", frontYesT: "Karte weg, sobald du aus dem Spiel wechselst", frontNo: "Nein, immer zeigen", frontNoT: "Karte bleibt auch über Discord & Co." },
-  en: { title: "Customize the card", compact: "Compact", compactT: "Area, next step, boss only in boss areas", normal: "Normal", normalT: "The essentials, build and times as one line", all: "Everything", allT: "Everything open, like before", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗", frontYes: "Yes, hide it", frontYesT: "The card goes as soon as you leave the game", frontNo: "No, always show", frontNoT: "The card stays over Discord & co." },
-  fr: { title: "Personnaliser la carte", compact: "Compacte", compactT: "Zone, prochaine étape, boss seulement dans sa zone", normal: "Normale", normalT: "L’essentiel, build et temps sur une ligne", all: "Tout", allT: "Tout ouvert, comme avant", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗", frontYes: "Oui, la masquer", frontYesT: "La carte part dès que tu quittes le jeu", frontNo: "Non, toujours afficher", frontNoT: "La carte reste au-dessus de Discord & co." },
+  de: { title: "Karte anpassen", compact: "Kompakt", compactT: "Gebiet, nächster Schritt, Boss nur im Boss-Gebiet", normal: "Normal", normalT: "Das Wichtigste, Build und Zeiten als eine Zeile", all: "Alles", allT: "Alles offen, wie früher", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗", frontYes: "Ja, ausblenden", frontYesT: "Karte weg, sobald du aus dem Spiel wechselst", frontNo: "Nein, immer zeigen", frontNoT: "Karte bleibt auch über Discord & Co.", frontQ: "Karte beim Alt-Tab ausblenden?" },
+  en: { title: "Customize the card", compact: "Compact", compactT: "Area, next step, boss only in boss areas", normal: "Normal", normalT: "The essentials, build and times as one line", all: "Everything", allT: "Everything open, like before", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗", frontYes: "Yes, hide it", frontYesT: "The card goes as soon as you leave the game", frontNo: "No, always show", frontNoT: "The card stays over Discord & co.", frontQ: "Hide the card on Alt-Tab?" },
+  fr: { title: "Personnaliser la carte", compact: "Compacte", compactT: "Zone, prochaine étape, boss seulement dans sa zone", normal: "Normale", normalT: "L’essentiel, build et temps sur une ligne", all: "Tout", allT: "Tout ouvert, comme avant", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗", frontYes: "Oui, la masquer", frontYesT: "La carte part dès que tu quittes le jeu", frontNo: "Non, toujours afficher", frontNoT: "La carte reste au-dessus de Discord & co.", frontQ: "Masquer la carte avec Alt-Tab ?" },
 };
 const PARTS = ["route", "boss", "build", "times", "buttons", "tips"];
+// The loot filter (filter.rs): install, then three steps in the game.
+const FT = {
+  de: { install: "🧹 Leveling-Filter installieren", done: "✅ Filter installiert", where: "Datei: {p}", steps: ["Im Spiel Esc → Optionen", "Reiter „Spiel“ → „Gegenstandsfilter“", "„loydgg-leveling“ wählen – fertig!"], build: "Passend zu deinem Build: {b}", reload: "Ändert sich dein Build, schreibt die App den Filter neu – dann im Spiel einmal neu laden.", fail: "Konnte den Filter nicht schreiben: {e}", title: "Leveling-Filter" },
+  en: { install: "🧹 Install the leveling filter", done: "✅ Filter installed", where: "File: {p}", steps: ["In the game Esc → Options", "Tab “Game” → “Item filter”", "Pick “loydgg-leveling” – done!"], build: "Made for your build: {b}", reload: "When your build changes, the app rewrites the filter – then reload it once in the game.", fail: "Could not write the filter: {e}", title: "Leveling filter" },
+  fr: { install: "🧹 Installer le filtre de leveling", done: "✅ Filtre installé", where: "Fichier : {p}", steps: ["En jeu Échap → Options", "Onglet « Jeu » → « Filtre d’objets »", "Choisis « loydgg-leveling » – c’est fait !"], build: "Adapté à ton build : {b}", reload: "Quand ton build change, l’appli réécrit le filtre – recharge-le une fois en jeu.", fail: "Impossible d’écrire le filtre : {e}", title: "Filtre de leveling" },
+};
+const filterHtml = (f, L) => {
+  const x = FT[L] || FT.de;
+  if (!f) return "";
+  if (!f.ok) return `<div class="fres bad">${esc(x.fail.replace("{e}", f.error || "?"))}</div>`;
+  return `<div class="fres"><b>${esc(x.done)}</b>${f.build ? `<div>${esc(x.build.replace("{b}", f.build))}</div>` : ""}<ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol><small>${esc(x.reload)}</small><small class="path">${esc(x.where.replace("{p}", f.path))}</small></div>`;
+};
 const T = {
   de: { rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen (TikTok)", rShareD: "Teilen (Discord)", rCopied: "Bild kopiert – einfach in Discord/TikTok einfügen.", rSaved: "Gespeichert in Dokumente\\loyd.gg\\Rückblicke.", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
   en: { rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share (TikTok)", rShareD: "Share (Discord)", rCopied: "Picture copied – just paste it into Discord/TikTok.", rSaved: "Saved in Documents\\loyd.gg\\Rückblicke.", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
@@ -131,6 +150,11 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") done(); })
 function contentHeight() {
   const m = $("main"), c = m.firstElementChild, st = getComputedStyle(m);
   return Math.ceil($("head").offsetHeight + (c ? c.offsetHeight : 0) + parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) + $("foot").offsetHeight + 4);
+}
+/** Everything in the main part (several blocks), for windows with more than one. */
+function contentHeightAll() {
+  const m = $("main"), st = getComputedStyle(m);
+  return [...m.children].reduce((a, c) => a + c.offsetHeight + parseFloat(getComputedStyle(c).marginTop) + parseFloat(getComputedStyle(c).marginBottom), 0) + parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) + 4;
 }
 function fit(min) { call(`/panel/size?h=${Math.max(min || 0, contentHeight())}`); }
 
@@ -161,6 +185,12 @@ async function load() {
     // As tall as the picture wants at 330 px wide, within the screen; the
     // picture scales into what there is (never a scroll bar).
     $("prev").onload = () => call(`/panel/size?h=${Math.min(Math.floor(screen.availHeight * 0.9), Math.ceil($("head").offsetHeight + 330 * 16 / 9 + 40 + $("foot").offsetHeight))}`);
+  } else if (mode === "filter") {
+    const x = FT[s.lang] || FT.de;
+    $("main").innerHTML = `<div class="note"><h2>🧹 ${esc(x.title)}</h2></div>` + filterHtml(s.filter, s.lang);
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("ok").onclick = done;
+    requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + contentHeightAll() + $("foot").offsetHeight)}`));
   } else if (mode === "card") {
     const c = CT[s.lang] || CT.de;
     const show = (st) => {
@@ -202,7 +232,9 @@ async function load() {
     let tab = game === "aion2" ? "aion2" : "poe2";
     $("again").textContent = t.again;
     $("again").onclick = () => call(`/panel/intro?g=${tab}`);
-    const tile = (f) => `<div class="tile"><div class="ic">${esc(f.icon)}</div><h4>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p></div>`;
+    const tile = (f) => `<div class="tile"><div class="ic">${esc(f.icon)}</div><h4>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p>` +
+      (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1">${esc((FT[s.lang] || FT.de).install)}</button>` : "") + `</div>`;
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-filter]")) call("/poe2/filter?show=1"); });
     const show = () => {
       const mine = s.features.filter((f) => f.game === tab || f.game === "all");
       const now = mine.filter((f) => f.badge !== "bald"), soon = mine.filter((f) => f.badge === "bald");
@@ -213,10 +245,16 @@ async function load() {
     };
     show();
   } else {
-    let i = 0, picked = "normal", front = s.front === false ? "false" : "true", tallest = 0;
+    let i = 0, picked = (s.card && s.card.mode) || "normal", front = s.front === false ? "false" : "true", tallest = 0;
     const cards = s.cards;
     const C = CT[s.lang] || CT.de;
-    const choice = (c) => c.choice === "cardMode"
+    const frontChoice = () => `<div class="cq">${esc(C.frontQ)}</div><div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px;margin-top:6px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`;
+    let filterRes = null;
+    const choice = (c) => c.choice === "filter"
+      ? (filterRes ? filterHtml(filterRes, s.lang) : `<button class="b p fbtn" data-filter="1">${esc((FT[s.lang] || FT.de).install)}</button>`)
+      : c.choice === "look"
+      ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>` + frontChoice()
+      : c.choice === "cardMode"
       ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>`
       : c.choice === "front"
       ? `<div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`
@@ -230,6 +268,11 @@ async function load() {
       const c = cards[i], last = i === cards.length - 1;
       $("main").innerHTML = html(c);
       for (const b of document.querySelectorAll("[data-cm]")) b.onclick = async () => { picked = b.dataset.cm; await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${picked}`); show(); };
+      for (const b of document.querySelectorAll("[data-filter]")) b.onclick = async () => {
+        await call("/poe2/filter");
+        filterRes = (await (await fetch("/panel/state?mode=filter", { cache: "no-store" })).json()).filter;
+        show(); fit(tallest);
+      };
       for (const b of document.querySelectorAll("[data-front]")) b.onclick = async () => { front = b.dataset.front; await call(`/poe2/cardset?k=loyd.poe2.onlyInFront&v=${front}`); show(); };
       $("foot").innerHTML = `<span class="dots">${cards.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>` +
         (last ? "" : `<button class="b" id="skip">${esc(t.skip)}</button>`) +

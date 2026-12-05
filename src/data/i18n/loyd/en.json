@@ -75,7 +75,10 @@
       "trade": "Path of Exile 2: buy requests (a buyer's whisper as a small card with copy buttons)",
       "tradeSound": "Path of Exile 2: sound for a buy request",
       "discord": "Discord status (game, act, level in your Discord profile) – coming soon",
-      "tradeTest": "Show an example buy request"
+      "tradeTest": "Show an example buy request",
+      "live": "Note when Loyd is live (card and start page)",
+      "filterInstall": "🧹 Install the leveling filter",
+      "liveTest": "Show the live note (example)"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"

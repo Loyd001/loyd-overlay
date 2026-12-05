@@ -484,6 +484,9 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
     };
     let mut diffs: Vec<(f64, Value)> = Vec::new();
     let mut score = 0.0;
+    // How many lines got better or worse (the one-line summary, TEST-18);
+    // lines the build does not want do not count.
+    let (mut gains, mut losses) = (0u32, 0u32);
     let keys: std::collections::BTreeSet<&String> = a.keys().chain(b.keys()).collect();
     for k in keys {
         let (va, la) = a.get(k).cloned().unwrap_or((0.0, String::new()));
@@ -494,6 +497,9 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
         }
         let (line, it) = if la.is_empty() { (&lb, worn) } else { (&la, new) };
         let w = weight(k, line, it);
+        if w > 0.0 {
+            if d > 0.0 { gains += 1 } else { losses += 1 }
+        }
         let share = if va > 0.0 && vb > 0.0 { d / va.max(vb) } else { d.signum() };
         score += w * share;
         let shown = match k.strip_prefix("defence:") {
@@ -506,7 +512,7 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
     // The ones that count most first, at most eight.
     diffs.sort_by(|x, y| y.0.total_cmp(&x.0));
     let verdict = if score >= 0.8 { "better" } else if score <= -0.8 { "worse" } else { "same" };
-    json!({ "verdict": verdict, "score": (score * 10.0).round() / 10.0, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>() })
+    json!({ "verdict": verdict, "gains": gains, "losses": losses, "score": (score * 10.0).round() / 10.0, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>() })
 }
 
 /// The simple rating: "keep", "sell", "trash" or "identify", and why (a

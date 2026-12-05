@@ -76,7 +76,10 @@
       "trade": "Path of Exile 2 : demandes d’achat (le message d’un acheteur en petite carte avec boutons de copie)",
       "tradeSound": "Path of Exile 2 : son pour une demande d’achat",
       "discord": "Statut Discord (jeu, acte, niveau dans ton profil Discord) – bientôt",
-      "tradeTest": "Montrer un exemple de demande d’achat"
+      "tradeTest": "Montrer un exemple de demande d’achat",
+      "live": "Signaler quand Loyd est en live (carte et page d’accueil)",
+      "filterInstall": "🧹 Installer le filtre de leveling",
+      "liveTest": "Montrer l’alerte live (exemple)"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"

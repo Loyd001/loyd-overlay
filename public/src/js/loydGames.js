@@ -52,6 +52,7 @@
     ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
     ["loyd.poe2.trade", true, "loyd.games.trade", "Path of Exile 2: buy requests (a buyer's whisper as a small card with copy buttons)"],
     ["loyd.poe2.tradeSound", true, "loyd.games.tradeSound", "Path of Exile 2: sound for a buy request"],
+    ["loyd.live", true, "loyd.games.live", "Note when Loyd is live on Twitch (card and start page)"],
     ["loyd.discord", true, "loyd.games.discord", "Discord status (game, act, level in your Discord profile) – coming soon"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (a note on the card, one click to install – otherwise when you close the game)"],
     ["loyd.sound", true, "loyd.sound.on", "Sounds (level up, dodge notes, milestones, update ready)"],
@@ -242,7 +243,21 @@
     example.dataset.i18n = "loyd.games.tradeTest";
     example.textContent = t("loyd.games.tradeTest", "Show an example buy request");
     example.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.tradeTest", String(Date.now())));
-    row.append(card, example);
+    // 2.1.27: the loot filter (written into DocumentsMy GamesPath of Exile 2,
+    // only our own file) and an example of the live note.
+    const filter = document.createElement("button");
+    filter.type = "button";
+    filter.className = "settingsAction";
+    filter.dataset.i18n = "loyd.games.filterInstall";
+    filter.textContent = t("loyd.games.filterInstall", "Install the leveling filter");
+    filter.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.filterInstall", String(Date.now())));
+    const live = document.createElement("button");
+    live.type = "button";
+    live.className = "settingsAction";
+    live.dataset.i18n = "loyd.games.liveTest";
+    live.textContent = t("loyd.games.liveTest", "Show the live note (example)");
+    live.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.liveTest", String(Date.now())));
+    row.append(card, example, filter, live);
     row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
     box.append(row);
     const field = (key, labelKey, label, type, phKey, ph) => {

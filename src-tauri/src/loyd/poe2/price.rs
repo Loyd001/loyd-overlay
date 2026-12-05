@@ -402,6 +402,19 @@ pub fn summarize_fetch(fetch: &Value) -> Option<(Value, Value, Value)> {
             Some((p.get("amount")?.as_f64()?, p.get("currency")?.as_str()?.to_string()))
         })
         .collect();
+    // One currency only (TEST-18: "1 Erhabene – 2 Chaos" confused): the
+    // offers' own prices give no safe rate, so the currency most of the
+    // first offers ask for (a tie: the cheapest offer's), only those.
+    let mut count: Vec<(String, usize)> = Vec::new();
+    for (_, c) in &prices {
+        match count.iter_mut().find(|(x, _)| x == c) {
+            Some(e) => e.1 += 1,
+            None => count.push((c.clone(), 1)),
+        }
+    }
+    let top = count.iter().map(|(_, n)| *n).max()?;
+    let main = count.iter().find(|(_, n)| *n == top)?.0.clone();
+    let prices: Vec<(f64, String)> = prices.into_iter().filter(|(_, c)| *c == main).collect();
     let lo = prices.first()?;
     let hi = prices.get(4.min(prices.len() - 1))?;
     let half = prices.len().div_ceil(2);
@@ -750,6 +763,16 @@ x
         assert_eq!((lo["amount"].as_f64(), hi["amount"].as_f64()), (Some(1.0), Some(5.0)));
         assert_eq!(typical["amount"].as_f64(), Some(3.0), "six offers: the cheaper three, their middle");
         assert!(worth(&typical, 22) && !worth(&typical, 2), "one or two offers are no market");
+        // Mixed currencies: only the one most offers ask for (TEST-18).
+        let mixed = json!({ "result": [
+            { "listing": { "price": { "amount": 1, "currency": "exalted" } } },
+            { "listing": { "price": { "amount": 2, "currency": "chaos" } } },
+            { "listing": { "price": { "amount": 3, "currency": "chaos" } } },
+            { "listing": { "price": { "amount": 4, "currency": "chaos" } } },
+            { "listing": { "price": { "amount": 20, "currency": "exalted" } } } ] });
+        let (lo, hi, ty) = summarize_fetch(&mixed).unwrap();
+        assert_eq!((lo["currency"].as_str(), hi["currency"].as_str(), ty["currency"].as_str()), (Some("chaos"), Some("chaos"), Some("chaos")));
+        assert_eq!((lo["amount"].as_f64(), hi["amount"].as_f64()), (Some(2.0), Some(4.0)));
         assert!(!worth(&json!({ "amount": 0.5, "currency": "exalted" }), 22));
         assert!(rank(&json!({ "amount": 1, "currency": "divine" })) > rank(&json!({ "amount": 50, "currency": "exalted" })));
         let ex = json!({ "result": { "a": { "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": 330 }, "item": { "currency": "divine", "amount": 2 } }] } },

@@ -99,6 +99,17 @@ pub fn parse(message: &str, at: i64) -> Option<Request> {
     Some(Request { id: 0, buyer: buyer.to_string(), item, price, league, tab, left, top, text, lang: lang.to_string(), at })
 }
 
+/// The price in the app's language ("5 exalted" → "5 Erhabene"; TEST-18):
+/// the trade site writes the currency's short id; anything else stays.
+pub fn price_in(price: &str, lang: &str) -> String {
+    let Some((n, id)) = price.trim().split_once(' ') else { return price.to_string() };
+    if n.parse::<f64>().is_err() || id.contains(' ') {
+        return price.to_string();
+    }
+    let name = super::price::currency_name(&id.to_lowercase(), lang);
+    if name == id.to_lowercase() { price.to_string() } else { format!("{n} {name}") }
+}
+
 /// The texts the buttons copy, in the game's language.
 pub fn invite(r: &Request) -> String {
     format!("/invite {}", r.buyer)
@@ -136,6 +147,9 @@ mod tests {
         assert_eq!((r.buyer.as_str(), r.item.as_str(), r.price.as_str(), r.league.as_str()), ("Käufer_Zwei", "Dread Trail, Laced Boots", "5 exalted", "Forbidden Rites"));
         assert_eq!((r.tab.as_str(), r.left, r.top, r.lang.as_str()), ("~price 5 exalted", Some(3), Some(5), "en"));
         assert_eq!(invite(&r), "/invite Käufer_Zwei");
+        assert_eq!(price_in(&r.price, "de"), "5 Erhabene");
+        assert_eq!(price_in("2 divine", "fr"), "2 Divins");
+        assert_eq!(price_in("450 Exalted Orb", "de"), "450 Exalted Orb", "not a short id: as written");
         assert_eq!(trade_with(&r), "/tradewith Käufer_Zwei");
         // With a guild tag; a currency exchange.
         let g = parse("@From <LOYD> Someone: Hi, I'd like to buy your 3 Divine Orb for my 450 Exalted Orb in Forbidden Rites.", 1).unwrap();
