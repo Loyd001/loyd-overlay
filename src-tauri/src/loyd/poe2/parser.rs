@@ -216,6 +216,19 @@ pub fn parse_line(patterns: &Patterns, line: &str) -> Option<Event> {
     None
 }
 
+/// The game's language, from a level-up or death line ("de", "en", "fr").
+pub fn line_lang(patterns: &Patterns, line: &str) -> Option<String> {
+    let msg = message(line)?;
+    if !msg.starts_with(": ") || is_chat(msg) {
+        return None;
+    }
+    patterns
+        .languages
+        .iter()
+        .find(|(_, l)| match_template(&l.level_up, msg).is_some() || match_template(&l.death, msg).is_some())
+        .map(|(k, _)| k.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,299 @@
+//! Hints from the player's own log, nothing hidden (CLAUDE.md "Hinweise"):
+//!
+//! - "Nichts vergessen": an act done with "Nicht verpassen" rewards (★) of
+//!   that act not ticked: "⚠️ Du hast +20 maximales Leben in Akt 1 liegen
+//!   lassen!", once per reward and character.
+//! - Stufen-Warnung: the character 4+ levels under the area, said once (not
+//!   at every area again: only after 15 minutes or when the gap grew).
+//! - Händler-Suche: a text for the vendor's search box (Ctrl+F, Ctrl+V) that
+//!   lights up what helps the build now (its skill levels, movement speed).
+//!   The player pastes it; the app presses no key in the game.
+//! - Rennen gegen Loyd: Loyd's act times (loyd.gg, live on launch day)
+//!   against yours; Loyd's own app sends his (a key he enters himself).
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::{Value, json};
+
+use super::route::{Progress, Route};
+
+/// Settings, each on unless "false".
+pub const MISS_KEY: &str = "loyd.poe2.missWarn";
+pub const LEVEL_KEY: &str = "loyd.poe2.levelWarn";
+pub const RACE_KEY: &str = "loyd.poe2.loydRace";
+/// Loyd's own app: the key to send his act times (never logged or shown).
+pub const STREAMER_KEY: &str = "loyd.poe2.streamerKey";
+pub const TIMES_URLS: [&str; 1] = ["https://loyd.gg/data/poe2/loyd-zeiten.json"];
+pub const POST_URL: &str = "https://loyd.gg/api/v1/poe2/loyd-zeiten";
+/// The level gap that is worth a word.
+pub const LEVEL_GAP: u32 = 4;
+const LEVEL_AGAIN_MS: i64 = 15 * 60_000;
+
+fn t3<'a>(lang: &str, de: &'a str, en: &'a str, fr: &'a str) -> &'a str {
+    match lang {
+        "en" => en,
+        "fr" => fr,
+        _ => de,
+    }
+}
+
+/// A reward left behind: its id, the area (id, name) and the reward's text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Missed {
+    pub id: String,
+    pub area_id: String,
+    pub area: String,
+    pub text: String,
+}
+
+/// The permanent rewards of `act` that `who` has not ticked and was not told
+/// about yet.
+pub fn missed_in_act(route: &Route, progress: &Progress, who: &str, act: u32, told: &BTreeSet<String>, lang: &str) -> Vec<Missed> {
+    route
+        .areas
+        .iter()
+        .filter(|a| a.act == act)
+        .flat_map(|a| a.rewards.iter().map(move |r| (a, r)))
+        .filter(|(_, r)| r.permanent && !r.id.is_empty() && !progress.done(who, &r.id) && !told.contains(&r.id))
+        .map(|(a, r)| Missed {
+            id: r.id.clone(),
+            area_id: a.id.clone(),
+            area: a.name.get(lang).unwrap_or(&a.id).to_string(),
+            text: r.text.get(lang).unwrap_or("").to_string(),
+        })
+        .collect()
+}
+
+/// The reward in a few words: "+10 % Kälteresistenz dauerhaft (Head of the
+/// Winter Wolf benutzen)" → "+10 % Kälteresistenz".
+pub fn short_reward(text: &str) -> String {
+    let mut s = text.split(" (").next().unwrap_or(text).trim().to_string();
+    for w in [" dauerhaft", " permanently", " de façon permanente", " permanent"] {
+        if let Some(x) = s.strip_suffix(w) {
+            s = x.trim().to_string();
+        }
+    }
+    s
+}
+
+pub fn missed_note(m: &Missed, act: u32, lang: &str) -> String {
+    let r = short_reward(&m.text);
+    match lang {
+        "en" => format!("⚠️ You left {r} behind in Act {act}!"),
+        "fr" => format!("⚠️ Tu as laissé {r} dans l’acte {act} !"),
+        _ => format!("⚠️ Du hast {r} in Akt {act} liegen lassen!"),
+    }
+}
+
+/// The level warning's state: when it was said, at which gap.
+#[derive(Debug, Clone, Default)]
+pub struct LevelWarn {
+    pub at: i64,
+    pub gap: u32,
+}
+
+impl LevelWarn {
+    /// The note to show now, if any: the gap is LEVEL_GAP or more, and it was
+    /// not said in the last 15 minutes (unless the gap grew by 2).
+    pub fn check(&mut self, level: u32, area_level: u32, town: bool, now: i64, lang: &str) -> Option<String> {
+        if town || level == 0 || area_level <= level {
+            return None;
+        }
+        let gap = area_level - level;
+        if gap < LEVEL_GAP {
+            return None;
+        }
+        if self.at > 0 && now - self.at < LEVEL_AGAIN_MS && gap < self.gap + 2 {
+            return None;
+        }
+        self.at = now;
+        self.gap = gap;
+        Some(match lang {
+            "en" => format!("You're {gap} levels below the area – a little farming pays off."),
+            "fr" => format!("Tu as {gap} niveaux de moins que la zone – farmer un peu vaut le coup."),
+            _ => format!("Du bist {gap} Stufen unter dem Gebiet – kurz farmen lohnt sich."),
+        })
+    }
+}
+
+// ------------------------------------------------------------ vendor search
+
+/// What a build looks for at the vendor, by its skills: "spell", "minion",
+/// "projectile", "melee", "attack". Unknown builds: by class.
+pub fn vendor_tags(extra: &Value, slug: &str, cls: &str) -> Vec<String> {
+    if let Some(t) = extra.get("haendler").and_then(|h| h.get(slug)).and_then(Value::as_array) {
+        return t.iter().filter_map(Value::as_str).map(str::to_string).collect();
+    }
+    let t = match cls {
+        "witch" | "sorceress" | "druid" => "spell",
+        "warrior" | "monk" => "melee",
+        _ => "projectile",
+    };
+    vec![t.to_string()]
+}
+
+/// The search box's longest text we use: the game took 50 characters for a
+/// long time (later 250, not sure for every version), so 50.
+pub const VENDOR_MAX: usize = 50;
+
+/// The vendor search text in the game's language: movement speed and the
+/// build's skill levels, as a regex in quotes ("a|b"), at most VENDOR_MAX.
+pub fn vendor_search(tags: &[String], lang: &str) -> String {
+    let frag = |k: &str| -> &str {
+        match (k, lang) {
+            ("move", "de") => "bewegungsgesch",
+            ("move", "fr") => "de déplacement",
+            ("move", _) => "movement sp",
+            ("spell", "de") => "aller zauber",
+            ("spell", "fr") => "s de sort",
+            ("spell", _) => "all spell",
+            ("minion", "de") => "aller kreaturen",
+            ("minion", "fr") => "s de créatures",
+            ("minion", _) => "all minion",
+            ("projectile", "de") => "aller projektil",
+            ("projectile", "fr") => "s à projectiles",
+            ("projectile", _) => "all projectile",
+            ("melee", "de") => "aller nahkampf",
+            ("melee", "fr") => "s de mêlée",
+            ("melee", _) => "all melee",
+            ("attack", "de") => "aller angriff",
+            ("attack", "fr") => "s d'attaque",
+            ("attack", _) => "all attack",
+            _ => "",
+        }
+    };
+    let mut parts: Vec<&str> = Vec::new();
+    for k in tags.iter().map(String::as_str).chain(std::iter::once("move")) {
+        let f = frag(k);
+        if f.is_empty() || parts.contains(&f) {
+            continue;
+        }
+        let len = parts.iter().map(|p| p.chars().count() + 1).sum::<usize>() + f.chars().count() + 1;
+        if len > VENDOR_MAX {
+            break;
+        }
+        parts.push(f);
+    }
+    format!("\"{}\"", parts.join("|"))
+}
+
+// ---------------------------------------------------------- race vs. Loyd
+
+/// Loyd's act times from loyd-zeiten.json: act → (act ms, total ms).
+pub fn loyd_times(v: &Value) -> BTreeMap<u32, (i64, i64)> {
+    if v.get("format").and_then(Value::as_str) != Some("loyd-poe2-zeiten") {
+        return BTreeMap::new();
+    }
+    v.get("akte")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|a| Some((a.get("akt")?.as_u64()? as u32, (a.get("ms")?.as_i64()?, a.get("gesamtMs").and_then(Value::as_i64).unwrap_or(0)))))
+        .collect()
+}
+
+/// "🔥 3 Min schneller als Loyd" / "2 Min langsamer als Loyd" for an act
+/// time against Loyd's (None under a minute apart: "gleichauf").
+pub fn race_words(mine: i64, loyd: i64, lang: &str) -> String {
+    let d = mine - loyd;
+    let m = (d.abs() + 30_000) / 60_000;
+    if m == 0 {
+        return t3(lang, "gleichauf mit Loyd", "neck and neck with Loyd", "à égalité avec Loyd").to_string();
+    }
+    if d < 0 {
+        format!("🔥 {m} {}", t3(lang, "Min schneller als Loyd", "min faster than Loyd", "min plus rapide que Loyd"))
+    } else {
+        format!("{m} {}", t3(lang, "Min langsamer als Loyd", "min slower than Loyd", "min plus lent que Loyd"))
+    }
+}
+
+/// What Loyd's app sends at the end of an act (POST_URL, key in the header).
+pub fn race_post(act: u32, ms: i64, total: i64, league: &str, class: &str, at: i64) -> Value {
+    json!({
+        "format": "loyd-poe2-zeit", "version": 1, "akt": act, "ms": ms, "gesamtMs": total,
+        "liga": league, "klasse": class,
+        "zeit": chrono::DateTime::from_timestamp_millis(at).map(|t| t.to_rfc3339()).unwrap_or_default(),
+    })
+}
+
+/// Send one act time (Loyd's app only). The key goes in the header and
+/// nowhere else; errors are logged without it.
+#[cfg(feature = "loyd-net")]
+pub fn send_time(body: &Value, key: &str, ua: &str) -> Result<u16, String> {
+    tauri::async_runtime::block_on(async {
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent(ua).build().map_err(|e| e.to_string())?;
+        let resp = client
+            .post(POST_URL)
+            .header("Content-Type", "application/json")
+            .header("Authorization", format!("Bearer {}", key.trim()))
+            .body(body.to_string())
+            .send()
+            .await
+            .map_err(|e| e.without_url().to_string())?;
+        Ok(resp.status().as_u16())
+    })
+}
+
+#[cfg(not(feature = "loyd-net"))]
+pub fn send_time(_body: &Value, _key: &str, _ua: &str) -> Result<u16, String> {
+    Err("built without loyd-net".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rewards_left_in_an_act_once() {
+        let f = serde_json::from_str(super::super::route::BUILT_IN_FIELDS).unwrap();
+        let route = Route::from_json(super::super::route::BUILT_IN_ROUTE, &f).unwrap();
+        let mut p = Progress::default();
+        let all = missed_in_act(&route, &p, "Me", 1, &BTreeSet::new(), "de");
+        assert!(!all.is_empty(), "act 1 has rewards not to miss");
+        p.set("Me", &all[0].id, true);
+        let told: BTreeSet<String> = all.iter().skip(1).take(1).map(|m| m.id.clone()).collect();
+        let left = missed_in_act(&route, &p, "Me", 1, &told, "de");
+        assert_eq!(left.len(), all.len() - 1 - told.len(), "ticked and told ones are not told again");
+        assert!(missed_note(&all[0], 1, "de").starts_with("⚠️ Du hast "));
+        assert_eq!(short_reward("+10 % Kälteresistenz dauerhaft (Head of the Winter Wolf benutzen)"), "+10 % Kälteresistenz");
+    }
+
+    #[test]
+    fn the_level_warning_is_said_once() {
+        let mut w = LevelWarn::default();
+        assert!(w.check(10, 13, false, 0, "de").is_none(), "3 under: fine");
+        assert!(w.check(10, 14, false, 1_000, "de").unwrap().contains("4 Stufen unter"));
+        assert!(w.check(10, 14, false, 60_000, "de").is_none(), "next area: not again");
+        assert!(w.check(10, 15, false, 120_000, "de").is_none(), "one more: not again");
+        assert!(w.check(10, 16, false, 180_000, "de").is_some(), "grew by 2: again");
+        assert!(w.check(10, 16, false, 200_000, "de").is_none());
+        assert!(w.check(10, 16, false, 200_000 + LEVEL_AGAIN_MS, "de").is_some(), "15 minutes later");
+        assert!(w.check(10, 20, true, 10_000_000, "de").is_none(), "never in town");
+    }
+
+    #[test]
+    fn the_vendor_search_fits_the_box() {
+        let s = vendor_search(&["spell".into()], "de");
+        assert_eq!(s, "\"aller zauber|bewegungsgesch\"");
+        for lang in ["de", "en", "fr"] {
+            let s = vendor_search(&["minion".into(), "spell".into(), "projectile".into(), "melee".into()], lang);
+            assert!(s.chars().count() <= VENDOR_MAX + 2, "{lang}: {s}");
+        }
+        assert_eq!(vendor_tags(&json!({}), "x", "witch"), vec!["spell".to_string()]);
+    }
+
+    #[test]
+    fn against_loyd() {
+        let v = json!({ "format": "loyd-poe2-zeiten", "version": 1, "akte": [{ "akt": 1, "ms": 2_480_000, "gesamtMs": 2_480_000 }] });
+        assert_eq!(loyd_times(&v).get(&1), Some(&(2_480_000, 2_480_000)));
+        assert!(loyd_times(&json!({ "akte": [] })).is_empty());
+        assert_eq!(race_words(2_285_000, 2_480_000, "de"), "🔥 3 Min schneller als Loyd");
+        assert_eq!(race_words(2_600_000, 2_480_000, "de"), "2 Min langsamer als Loyd");
+        let p = race_post(1, 2_285_000, 2_285_000, "Forbidden Rites", "Hexe", 0);
+        assert_eq!(p["akt"], 1);
+        assert!(p.get("key").is_none() && !p.to_string().contains("Bearer"), "no key in the body");
+    }
+}

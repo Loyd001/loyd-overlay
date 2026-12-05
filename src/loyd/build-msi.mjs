@@ -46,6 +46,8 @@ const configArgs = config.flatMap((c, i) => {
   writeFileSync(file, JSON.stringify(c));
   return ["--config", `"${file}"`];
 });
+// The build data and its pictures from loyd.gg (kept as they are offline).
+execFileSync("node", ["src/loyd/fetch-poe2.mjs"], { stdio: "inherit" });
 execFileSync("npx", ["tauri", "build", ...configArgs, "--", "--no-default-features", "--features", "desktop,loyd-net"], {
   stdio: "inherit",
   env,

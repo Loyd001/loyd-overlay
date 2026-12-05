@@ -23,7 +23,7 @@ html, body { background: transparent; color: var(--ink); font: 14px/1.3 Inter, "
   background:
     radial-gradient(220px 100px at 95% -30%, rgba(111, 90, 224, .55), transparent 70%),
     radial-gradient(200px 120px at -10% 120%, rgba(40, 70, 150, .45), transparent 70%),
-    rgba(var(--bg), .88);
+    rgba(var(--bg), var(--op, .88));
   border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
   text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
 }
@@ -163,6 +163,29 @@ body.overlay .buttons { display: flex; }
 .buttons button { flex: 1; padding: 4px 0; border-radius: 8px; border: 1px solid var(--line); cursor: pointer;
   background: rgba(26, 31, 74, .85); color: var(--ink); font: 600 11.5px Inter, "Segoe UI", sans-serif; }
 .buttons button.armed { border-color: var(--gold); color: var(--gold); }
+/* 2.1.25: fold a part by its heading; the act-end warning; the race. */
+.fh { cursor: pointer; }
+.fh .fi { color: var(--mute); font-size: 11px; margin-right: 4px; }
+.bline { display: flex; gap: 6px; align-items: center; font-size: 12.5px; line-height: 1.3; }
+.bline .bt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bline .ic { width: 22px; height: 22px; }
+.level, .deaths { white-space: nowrap; }
+.timer.idle { flex: 1; min-width: 0; }
+.bline b { color: var(--gold); font-weight: 700; }
+.runline { display: flex; align-items: baseline; gap: 10px; }
+.loydline { margin-top: 3px; font-size: 12px; color: #ffb27a; }
+.loydline .fast { color: #6ee7a8; font-weight: 700; } .loydline .slow { color: var(--mute); }
+.miss.big { background: rgba(255, 140, 60, .14); border-color: #ff9f43; box-shadow: 0 0 12px rgba(255, 159, 67, .35); }
+.miss.big h4 { color: #ffb27a; }
+.miss.big li { list-style: none; margin: 3px 0; cursor: pointer; display: flex; gap: 6px; align-items: flex-start; }
+.miss.big li span { flex: 1; } .miss.big li small { display: block; color: #c9cff5; font-size: 11.5px; margin-top: 2px; }
+.miss.big ul { margin-left: 0; }
+.boss .dodge { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--crim); margin: 2px 0 3px; font-weight: 700; }
+.boss .help { margin: 4px 0; padding: 4px 6px; border-radius: 6px; background: rgba(94, 231, 255, .12); color: var(--accent); font-weight: 600; }
+.bmsg { margin-top: 5px; font-size: 12px; color: var(--accent); }
+.ic.has { clip-path: none; background: none; box-shadow: none; transform: none; border-radius: 7px; overflow: hidden; }
+.ic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+body.preview .hit, body.preview button { pointer-events: none; }
 .obs-hide { display: none; }
 body.overlay .obs-hide { display: block; }
 </style>
@@ -189,9 +212,10 @@ body.overlay .obs-hide { display: block; }
     <input class="hit" id="q" type="search" autocomplete="off" spellcheck="false">
     <ul id="hits"></ul>
   </div>
+  <div class="miss big obs-hide" id="actMiss" hidden><h4 id="actMissTitle"></h4><ul id="actMissList"></ul><button class="mini hit x" id="actMissClose" type="button">×</button></div>
   <div class="miss obs-hide" id="miss" hidden><h4 id="missTitle"></h4><ul id="missList"></ul><button class="mini hit x" id="missClose" type="button">×</button></div>
   <section class="obs-hide" id="now">
-    <div class="area"><span class="name" id="areaName"></span><span class="meta" id="areaMeta"></span></div>
+    <div class="area fh hit" data-fold="route" id="areaRow"><span class="name"><span class="fi" id="routeFi"></span><span id="areaName"></span></span><span class="meta" id="areaMeta"></span></div>
     <div class="count" id="count" hidden></div>
     <div class="xp" id="xp" hidden></div>
     <ul class="steps" id="steps"></ul>
@@ -201,10 +225,11 @@ body.overlay .obs-hide { display: block; }
     <div class="tips" id="tips" hidden><h4 id="tipsTitle"></h4><ul id="tipsList"></ul><button class="mini hit x" id="tipsClose" type="button">×</button></div>
   </section>
   <section class="build obs-hide" id="build" hidden></section>
-  <section>
+  <section id="timesSec">
     <div class="done obs-hide" id="done" hidden><span id="doneText"></span><button class="mini hit" id="share" type="button"></button></div>
     <div class="shareNote obs-hide" id="shareNote" hidden></div>
-    <div class="run"><span class="timer idle" id="timer">–</span><span class="level" id="level"></span><span class="deaths" id="deaths"></span></div>
+    <div class="run fh hit" id="runRow" data-fold="times"><span class="fi" id="timesFi"></span><span class="timer idle" id="timer">–</span><span class="level" id="level"></span><span class="deaths" id="deaths"></span></div>
+    <div class="loydline" id="loydLine" hidden></div>
     <div class="actnow" id="actNow" hidden></div>
     <table id="splits"></table>
     <div class="note" id="note" hidden></div>
@@ -220,21 +245,21 @@ body.overlay .obs-hide { display: block; }
 </div>
 <script>
 const T = {
-  de: { recap: "Rückblick", bProgress: "Punkt {a} von {b} · Gemmen: Abschnitt {c} von {d}", bAscNow: "Jetzt Aszendenz holen: {t} – {w}", bAsc: "Aszendenz {n}:", bRec: "★ Unsere Empfehlung", bBudget: "Budget", bPhone: "📱 Handy", bPhoneHint: "Mit der Handy-Kamera scannen – die Route öffnet sich am aktuellen Schritt.", bPick: "🧙 Build wählen", bPickTitle: "Wähle deinen Build", bNone: "Keinen Build", bRank: "Rang", bChange: "Wechseln", bPoint: "Nächster Punkt:", bGem: "Nächste Gemme:", bAtPoint: "bei Punkt {p}", bFrom: "ab Stufe {l}", bSteps: "Nächste Schritte", bAhead: "Ich bin weiter", bGuide: "Ganzer Build-Guide ↗", bDone: "erledigt", featBtn: "✨ Funktionen", tipSearch: "Begriffe suchen", tipSmaller: "Kleiner", tipBigger: "Größer", featTitle: "Was kann die App?", neu: "NEU", updReady: "Update {v} bereit – wird nach dem Spielen installiert.", updNow: "Jetzt installieren", updSure: "Overlay startet neu (Spiel läuft weiter) – nochmal klicken", almostDone: "{act} · fast geschafft", ofActDone: "von {act} geschafft", cardInvite: "Schaffst du’s schneller?", bossDmg: "Schaden", bossHelps: "hilft", bossGuide: "Ganzer Guide ↗", bossOptional: "optional", bossAct: "Akt-Boss", settings: "Einstellungen", cardProgress: "Fortschritt", cardDone: "erledigt", nothingMissed: "Nichts verpasst ✓", partial: "unvollständig – seit {time} gemessen", partialTip: "unvollständig gemessen, zählt nicht als Bestzeit", doneAct: "Akt {n} geschafft", doneCampaign: "Kampagne geschafft", faster: "{m} schneller als deine Bestzeit", slower: "{m} langsamer als deine Bestzeit", newBest: "Neue Bestzeit!", share: "Teilen", shared: "Bild gespeichert und kopiert", savedOnly: "Bild gespeichert (in Bilder\\\\loyd.gg)", shareFail: "Bild konnte nicht gespeichert werden", inAct: "in {act}", best: "Bestzeit", min: "Min", cardLevel: "Stufe", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Deutscher Name noch nicht im Spiel geprüft", countOf: "{done} von {total} erledigt", actBoss: "Akt-Boss", qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Die Uhr startet, sobald du spielst.",
+  de: { cardLook: "Karte anpassen", bTree: "🌳 Passivbaum", bVendor: "🔎 Händler-Suche", bVendorDone: "Kopiert – beim Händler Strg+F, dann Strg+V", bShort: "Punkt: {p} · Gemme: {g}", missAct: "Nichts vergessen!", missWhere: "Gebiet: {area}", missAll: "alle weg", dodge: "So weichst du aus", helpTip: "💡 Tipp: {h} hilft hier", loydVs: "Loyd: {l} · du: {m}", loydAct: "Loyd {act}: {l}", recap: "Rückblick", bProgress: "Punkt {a} von {b} · Gemmen: Abschnitt {c} von {d}", bAscNow: "Jetzt Aszendenz holen: {t} – {w}", bAsc: "Aszendenz {n}:", bRec: "★ Unsere Empfehlung", bBudget: "Budget", bPhone: "📱 Handy", bPhoneHint: "Mit der Handy-Kamera scannen – die Route öffnet sich am aktuellen Schritt.", bPick: "🧙 Build wählen", bPickTitle: "Wähle deinen Build", bNone: "Keinen Build", bRank: "Rang", bChange: "Wechseln", bPoint: "Nächster Punkt:", bGem: "Nächste Gemme:", bAtPoint: "bei Punkt {p}", bFrom: "ab Stufe {l}", bSteps: "Nächste Schritte", bAhead: "Ich bin weiter", bGuide: "Ganzer Build-Guide ↗", bDone: "erledigt", featBtn: "✨ Funktionen", tipSearch: "Begriffe suchen", tipSmaller: "Kleiner", tipBigger: "Größer", featTitle: "Was kann die App?", neu: "NEU", updReady: "Update {v} bereit – wird nach dem Spielen installiert.", updNow: "Jetzt installieren", updSure: "Overlay startet neu (Spiel läuft weiter) – nochmal klicken", almostDone: "{act} · fast geschafft", ofActDone: "von {act} geschafft", cardInvite: "Schaffst du’s schneller?", bossDmg: "Schaden", bossHelps: "hilft", bossGuide: "Ganzer Guide ↗", bossOptional: "optional", bossAct: "Akt-Boss", settings: "Einstellungen", cardProgress: "Fortschritt", cardDone: "erledigt", nothingMissed: "Nichts verpasst ✓", partial: "unvollständig – seit {time} gemessen", partialTip: "unvollständig gemessen, zählt nicht als Bestzeit", doneAct: "Akt {n} geschafft", doneCampaign: "Kampagne geschafft", faster: "{m} schneller als deine Bestzeit", slower: "{m} langsamer als deine Bestzeit", newBest: "Neue Bestzeit!", share: "Teilen", shared: "Bild gespeichert und kopiert", savedOnly: "Bild gespeichert (in Bilder\\\\loyd.gg)", shareFail: "Bild konnte nicht gespeichert werden", inAct: "in {act}", best: "Bestzeit", min: "Min", cardLevel: "Stufe", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Deutscher Name noch nicht im Spiel geprüft", countOf: "{done} von {total} erledigt", actBoss: "Akt-Boss", qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Die Uhr startet, sobald du spielst.",
         noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", resetAgain: "Nochmal drücken zum Zurücksetzen",
         start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen",
         noSteps: "Für dieses Gebiet gibt es noch keine Schritte.", next: "Danach:", tips: "Worauf achten?",
         catchup: "Aufholen (alles davor abhaken)", areaLevel: "Gebietsstufe", move: "Verschieben",
         xpHigh: "Du bist {d} Stufen über dem Gebiet – weiter, sonst weniger Erfahrung.",
         xpLow: "Du bist {d} Stufen unter dem Gebiet – noch etwas farmen oder vorsichtig." },
-  en: { recap: "Recap", bProgress: "Point {a} of {b} · Gems: section {c} of {d}", bAscNow: "Get your Ascendancy now: {t} – {w}", bAsc: "Ascendancy {n}:", bRec: "★ Our pick", bBudget: "Budget", bPhone: "📱 Phone", bPhoneHint: "Scan with your phone camera – the route opens at your current step.", bPick: "🧙 Pick a build", bPickTitle: "Pick your build", bNone: "No build", bRank: "Rank", bChange: "Change", bPoint: "Next point:", bGem: "Next gem:", bAtPoint: "at point {p}", bFrom: "from level {l}", bSteps: "Next steps", bAhead: "I'm further", bGuide: "Full build guide ↗", bDone: "done", featBtn: "✨ Features", tipSearch: "Search terms", tipSmaller: "Smaller", tipBigger: "Bigger", featTitle: "What can the app do?", neu: "NEW", updReady: "Update {v} ready – installs after you play.", updNow: "Install now", updSure: "Overlay restarts (game keeps running) – click again", almostDone: "{act} · almost done", ofActDone: "of {act} done", cardInvite: "Can you do it faster?", bossDmg: "Damage", bossHelps: "helps", bossGuide: "Full guide ↗", bossOptional: "optional", bossAct: "Act boss", settings: "Settings", cardProgress: "Progress", cardDone: "done", nothingMissed: "Nothing missed ✓", partial: "incomplete – measured since {time}", partialTip: "measured in part, not a best time", doneAct: "Act {n} done", doneCampaign: "Campaign done", faster: "{m} faster than your best", slower: "{m} slower than your best", newBest: "New best time!", share: "Share", shared: "Picture saved and copied", savedOnly: "Picture saved (in Pictures\\\\loyd.gg)", shareFail: "Picture could not be saved", inAct: "in {act}", best: "best", min: "min", cardLevel: "Level", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "German name not yet checked in the game", countOf: "{done} of {total} done", actBoss: "Act boss", qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "The clock starts as soon as you play.",
+  en: { cardLook: "Customize the card", bTree: "🌳 Passive tree", bVendor: "🔎 Vendor search", bVendorDone: "Copied – at the vendor Ctrl+F, then Ctrl+V", bShort: "Point: {p} · Gem: {g}", missAct: "Miss nothing!", missWhere: "Area: {area}", missAll: "clear all", dodge: "How to dodge", helpTip: "💡 Tip: {h} helps here", loydVs: "Loyd: {l} · you: {m}", loydAct: "Loyd {act}: {l}", recap: "Recap", bProgress: "Point {a} of {b} · Gems: section {c} of {d}", bAscNow: "Get your Ascendancy now: {t} – {w}", bAsc: "Ascendancy {n}:", bRec: "★ Our pick", bBudget: "Budget", bPhone: "📱 Phone", bPhoneHint: "Scan with your phone camera – the route opens at your current step.", bPick: "🧙 Pick a build", bPickTitle: "Pick your build", bNone: "No build", bRank: "Rank", bChange: "Change", bPoint: "Next point:", bGem: "Next gem:", bAtPoint: "at point {p}", bFrom: "from level {l}", bSteps: "Next steps", bAhead: "I'm further", bGuide: "Full build guide ↗", bDone: "done", featBtn: "✨ Features", tipSearch: "Search terms", tipSmaller: "Smaller", tipBigger: "Bigger", featTitle: "What can the app do?", neu: "NEW", updReady: "Update {v} ready – installs after you play.", updNow: "Install now", updSure: "Overlay restarts (game keeps running) – click again", almostDone: "{act} · almost done", ofActDone: "of {act} done", cardInvite: "Can you do it faster?", bossDmg: "Damage", bossHelps: "helps", bossGuide: "Full guide ↗", bossOptional: "optional", bossAct: "Act boss", settings: "Settings", cardProgress: "Progress", cardDone: "done", nothingMissed: "Nothing missed ✓", partial: "incomplete – measured since {time}", partialTip: "measured in part, not a best time", doneAct: "Act {n} done", doneCampaign: "Campaign done", faster: "{m} faster than your best", slower: "{m} slower than your best", newBest: "New best time!", share: "Share", shared: "Picture saved and copied", savedOnly: "Picture saved (in Pictures\\\\loyd.gg)", shareFail: "Picture could not be saved", inAct: "in {act}", best: "best", min: "min", cardLevel: "Level", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "German name not yet checked in the game", countOf: "{done} of {total} done", actBoss: "Act boss", qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "The clock starts as soon as you play.",
         noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", resetAgain: "Press again to reset",
         start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset",
         noSteps: "No steps for this area yet.", next: "Then:", tips: "Watch out for",
         catchup: "Catch up (tick everything before)", areaLevel: "Area level", move: "Move",
         xpHigh: "You are {d} levels above the area – move on, or you get less experience.",
         xpLow: "You are {d} levels below the area – farm a little or take care." },
-  fr: { recap: "Bilan", bProgress: "Point {a} sur {b} · Gemmes : étape {c} sur {d}", bAscNow: "Va chercher ton Ascendance : {t} – {w}", bAsc: "Ascendance {n} :", bRec: "★ Notre conseil", bBudget: "Budget", bPhone: "📱 Mobile", bPhoneHint: "Scanne avec l’appareil photo – la route s’ouvre à ton étape actuelle.", bPick: "🧙 Choisir un build", bPickTitle: "Choisis ton build", bNone: "Aucun build", bRank: "Rang", bChange: "Changer", bPoint: "Prochain point :", bGem: "Prochaine gemme :", bAtPoint: "au point {p}", bFrom: "dès le niveau {l}", bSteps: "Prochaines étapes", bAhead: "Je suis plus loin", bGuide: "Guide complet du build ↗", bDone: "fait", featBtn: "✨ Fonctions", tipSearch: "Chercher des termes", tipSmaller: "Plus petit", tipBigger: "Plus grand", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "Mise à jour {v} prête – installée après la partie.", updNow: "Installer maintenant", updSure: "L’overlay redémarre (le jeu continue) – clique encore", almostDone: "{act} · presque fini", ofActDone: "de l'{act} fait", cardInvite: "Tu fais mieux ?", bossDmg: "Dégâts", bossHelps: "utile", bossGuide: "Guide complet ↗", bossOptional: "facultatif", bossAct: "Boss d'acte", settings: "Paramètres", cardProgress: "Progression", cardDone: "faits", nothingMissed: "Rien raté ✓", partial: "incomplet – mesuré depuis {time}", partialTip: "mesuré en partie, pas un record", doneAct: "Acte {n} terminé", doneCampaign: "Campagne terminée", faster: "{m} plus rapide que ton record", slower: "{m} plus lent que ton record", newBest: "Nouveau record !", share: "Partager", shared: "Image enregistrée et copiée", savedOnly: "Image enregistrée (dans Images\\\\loyd.gg)", shareFail: "Impossible d'enregistrer l'image", inAct: "en {act}", best: "record", min: "min", cardLevel: "Niveau", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Nom allemand pas encore vérifié en jeu", countOf: "{done} sur {total} faits", actBoss: "Boss d'acte", qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Le chrono démarre dès que tu joues.",
+  fr: { cardLook: "Personnaliser la carte", bTree: "🌳 Arbre passif", bVendor: "🔎 Recherche marchand", bVendorDone: "Copié – chez le marchand Ctrl+F, puis Ctrl+V", bShort: "Point : {p} · Gemme : {g}", missAct: "Rien oublier !", missWhere: "Zone : {area}", missAll: "tout effacer", dodge: "Comment esquiver", helpTip: "💡 Astuce : {h} aide ici", loydVs: "Loyd : {l} · toi : {m}", loydAct: "Loyd {act} : {l}", recap: "Bilan", bProgress: "Point {a} sur {b} · Gemmes : étape {c} sur {d}", bAscNow: "Va chercher ton Ascendance : {t} – {w}", bAsc: "Ascendance {n} :", bRec: "★ Notre conseil", bBudget: "Budget", bPhone: "📱 Mobile", bPhoneHint: "Scanne avec l’appareil photo – la route s’ouvre à ton étape actuelle.", bPick: "🧙 Choisir un build", bPickTitle: "Choisis ton build", bNone: "Aucun build", bRank: "Rang", bChange: "Changer", bPoint: "Prochain point :", bGem: "Prochaine gemme :", bAtPoint: "au point {p}", bFrom: "dès le niveau {l}", bSteps: "Prochaines étapes", bAhead: "Je suis plus loin", bGuide: "Guide complet du build ↗", bDone: "fait", featBtn: "✨ Fonctions", tipSearch: "Chercher des termes", tipSmaller: "Plus petit", tipBigger: "Plus grand", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "Mise à jour {v} prête – installée après la partie.", updNow: "Installer maintenant", updSure: "L’overlay redémarre (le jeu continue) – clique encore", almostDone: "{act} · presque fini", ofActDone: "de l'{act} fait", cardInvite: "Tu fais mieux ?", bossDmg: "Dégâts", bossHelps: "utile", bossGuide: "Guide complet ↗", bossOptional: "facultatif", bossAct: "Boss d'acte", settings: "Paramètres", cardProgress: "Progression", cardDone: "faits", nothingMissed: "Rien raté ✓", partial: "incomplet – mesuré depuis {time}", partialTip: "mesuré en partie, pas un record", doneAct: "Acte {n} terminé", doneCampaign: "Campagne terminée", faster: "{m} plus rapide que ton record", slower: "{m} plus lent que ton record", newBest: "Nouveau record !", share: "Partager", shared: "Image enregistrée et copiée", savedOnly: "Image enregistrée (dans Images\\\\loyd.gg)", shareFail: "Impossible d'enregistrer l'image", inAct: "en {act}", best: "record", min: "min", cardLevel: "Niveau", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Nom allemand pas encore vérifié en jeu", countOf: "{done} sur {total} faits", actBoss: "Boss d'acte", qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Le chrono démarre dès que tu joues.",
         noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", resetAgain: "Appuie encore pour remettre à zéro",
         start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro",
         noSteps: "Pas encore d'étapes pour cette zone.", next: "Ensuite :", tips: "Attention à",
@@ -245,7 +270,27 @@ const T = {
 const TOKEN = "__LOYD_TOKEN__";
 const CRUEL = 10, ACTS = 6;
 const overlay = new URLSearchParams(location.search).get("view") === "overlay";
+// "Karte anpassen": the card as a preview (no clicks, no window moves).
+const preview = new URLSearchParams(location.search).get("preview") === "1";
 document.body.classList.toggle("overlay", overlay);
+document.body.classList.toggle("preview", preview);
+// The card's look (Karte anpassen): compact, normal, all; parts on/off;
+// each part folded by its heading, kept per look.
+const look = () => (overlay && s && s.card) || { mode: overlay ? "normal" : "all", off: [], opacity: 88 };
+const part = (p) => !look().off.includes(p);
+const FOLD_DEFAULT = { normal: { build: true, times: true }, all: {}, compact: {} };
+const folded = (id) => {
+  const m = look().mode;
+  let f = {}; try { f = JSON.parse(localStorage.getItem("loyd.poe2.fold") || "{}"); } catch {}
+  const k = `${m}:${id}`;
+  return k in f ? f[k] : !!(FOLD_DEFAULT[m] || {})[id];
+};
+const toggleFold = (id) => {
+  let f = {}; try { f = JSON.parse(localStorage.getItem("loyd.poe2.fold") || "{}"); } catch {}
+  f[`${look().mode}:${id}`] = !folded(id);
+  localStorage.setItem("loyd.poe2.fold", JSON.stringify(f));
+};
+let buildOpenUntil = 0, vendorMsgAt = 0, missOpen = {};
 if (overlay) document.getElementById("dragArea").classList.add("hit");
 let s = null, at = 0, lastRects = "", updArmed = false;
 const $ = (id) => document.getElementById(id);
@@ -307,40 +352,61 @@ function drawNow(t) {
   }
   $("q").placeholder = t.qPh;
   if (glossOpen) searchTerms(t);
-  const a = s.area, run = s.run, w = s.missWarning;
+  const a = s.area, run = s.run, w = look().mode === "compact" ? null : s.missWarning;
+  const L = look(), compact = L.mode === "compact", all = L.mode === "all";
+  // "Nichts vergessen": rewards left behind at an act's end (click: where).
+  const am = s.missed || [];
+  $("actMiss").hidden = !am.length;
+  if (am.length) {
+    $("actMissTitle").textContent = "⚠️ " + t.missAct;
+    const html = am.map((m) => `<li class="hit" data-miss="${esc(m.id)}"><span>${esc(m.text)}${missOpen[m.id] ? `<small>${esc(t.missWhere.replace("{area}", m.area))} – ★ ${esc(m.reward)}</small>` : ""}</span><button class="mini hit" data-missx="${esc(m.id)}">×</button></li>`).join("");
+    if ($("actMissList").innerHTML !== html) $("actMissList").innerHTML = html;
+  }
   $("miss").hidden = !w;
   if (w) {
     $("missTitle").textContent = t.missTitle.replace("{area}", w.area);
     $("missList").innerHTML = w.items.map((x) => `<li>★ ${esc(x)}</li>`).join("");
   }
+  const routeOn = part("route") || compact;
+  const routeFold = !compact && folded("route");
+  $("areaRow").hidden = !routeOn;
+  $("routeFi").textContent = compact ? "" : routeFold ? "▸" : "▾";
   $("areaName").textContent = a ? (a.name || a.id) : "";
   $("areaMeta").textContent = a ? [a.act || run.act ? actName(a.act || run.act, t) : "", a.level ? `${t.areaLevel} ${a.level}` : ""].filter(Boolean).join(" · ") : "";
-  const xp = a ? xpNote(run.level, a.level, t) : "";
+  const xp = a && all && routeOn ? xpNote(run.level, a.level, t) : "";
   $("xp").hidden = !xp; $("xp").textContent = xp;
   // Steps, then the area's rewards (gold; ★ = permanent, "don't miss").
-  const steps = [...((a && a.steps) || []), ...((a && a.rewards) || []).map((r) => ({ ...r, isReward: true }))];
-  $("steps").innerHTML = steps.map((st) => `<li><button type="button" class="step hit ${st.done ? "done" : ""}" data-step="${esc(st.id)}" data-done="${st.done ? 1 : 0}">` +
+  let steps = [...((a && a.steps) || []), ...((a && a.rewards) || []).map((r) => ({ ...r, isReward: true }))];
+  // Compact: the next step only; normal: what is still open (3 at most);
+  // folded or off: none.
+  if (!routeOn || routeFold) steps = [];
+  else if (compact) steps = steps.filter((x) => !x.done).slice(0, 1);
+  else if (!all) steps = steps.filter((x) => !x.done).slice(0, 3);
+  const stepsHtml = steps.map((st) => `<li><button type="button" class="step hit ${st.done ? "done" : ""}" data-step="${esc(st.id)}" data-done="${st.done ? 1 : 0}">` +
     `<span class="box">${st.done ? "✓" : ""}</span><span class="${st.isReward ? "reward" : st.actBoss ? "actboss" : ""}">${st.isReward && st.permanent ? "★ " : ""}${st.actBoss ? "👑 " + esc(t.actBoss) + ": " : ""}${esc(st.text || st.id)}` +
     (st.reward && st.reward.text ? ` <span class="reward">${st.reward.permanent ? "★ " : ""}${esc(st.reward.text)}</span>` : "") +
     `</span></button></li>`).join("");
-  $("empty").hidden = !(a && steps.length === 0); $("empty").textContent = t.noSteps;
+  if ($("steps").innerHTML !== stepsHtml) $("steps").innerHTML = stepsHtml;
+  $("empty").hidden = !(a && all && routeOn && !routeFold && !(a.steps || []).length); $("empty").textContent = t.noSteps;
   const nextText = a && (a.next || (a.nextAct ? actName(a.nextAct, t) : ""));
-  $("next").hidden = !nextText; $("next").textContent = nextText ? `${t.next} ${nextText}` : "";
+  $("next").hidden = !nextText || !routeOn || routeFold || (compact && steps.length > 0); $("next").textContent = nextText ? `${t.next} ${nextText}` : "";
   const c = s.count;
-  $("count").hidden = !(c && c.total); if (c && c.total) $("count").textContent = t.countOf.replace("{done}", c.done).replace("{total}", c.total);
+  $("count").hidden = !(c && c.total) || compact || !routeOn; if (c && c.total) $("count").textContent = t.countOf.replace("{done}", c.done).replace("{total}", c.total);
   // The boss box (bosses.json): open or folded, as last left.
-  const bosses = (a && a.bossBox) || [];
-  const folded = JSON.parse(localStorage.getItem("loyd.poe2.bossFolded") || "{}");
+  const bosses = part("boss") ? (a && a.bossBox) || [] : [];
+  const bf = JSON.parse(localStorage.getItem("loyd.poe2.bossFolded") || "{}");
+  // Died here: the boss box opens with its dodge tips; twice: what helps.
+  const died = (a && a.bossDeaths) || 0;
   const bossHtml = bosses.map((b) => {
-    const open = !folded[b.id] && !(b.optional && folded[b.id] !== false);
+    const open = (died > 0 && !b.optional) || (!compact && !bf[b.id] && !(b.optional && bf[b.id] !== false));
     const dmg = b.dmg.length ? `<div class="dm">${esc(t.bossDmg)}: <b>${esc(b.dmg.join(", "))}</b>${b.helps.length ? ` · ${esc(t.bossHelps)}: <b>${esc(b.helps.join(", "))}</b>` : ""}</div>` : "";
     return `<div class="boss${b.actBoss ? " akt" : ""}${b.optional ? " opt" : ""}"><button type="button" class="bh hit" data-fold="${esc(b.id)}" data-open="${open ? 1 : 0}">` +
       `${b.actBoss ? "👑" : "⚔"} <span>${esc(b.name || "")}${b.optional ? ` <small>(${esc(t.bossOptional)})</small>` : b.actBoss ? ` <small>${esc(t.bossAct)}</small>` : ""}</span>${open ? "▾" : "▸"}</button>` +
-      (open ? `<div class="bb">${dmg}<ul>${b.tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` +
+      (open ? `<div class="bb">${died > 1 && b.helps.length ? `<div class="help">${esc(t.helpTip.replace("{h}", b.helps.join(", ")))}</div>` : ""}${dmg}${died > 0 ? `<div class="dodge">${esc(t.dodge)}</div>` : ""}<ul>${b.tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` +
         (b.url ? `<button type="button" class="mini hit guide" data-guide="${esc(b.id)}">${esc(t.bossGuide)}</button>` : "") + "</div>" : "") + "</div>";
   }).join("");
   if ($("bossBox").innerHTML !== bossHtml) $("bossBox").innerHTML = bossHtml;
-  const tips = (a && a.boss && !bosses.length && a.bossTips) || [];
+  const tips = (part("boss") && a && a.boss && !bosses.length && a.bossTips) || [];
   const showTips = tips.length > 0 && !tipsClosed().includes(a.id);
   $("tips").hidden = !showTips; $("tipsTitle").textContent = t.tips;
   $("tipsList").innerHTML = tips.map((x) => `<li>${esc(x)}</li>`).join("");
@@ -351,6 +417,9 @@ function draw() {
   const t = T[s.lang] || T.de;
   document.documentElement.lang = s.lang;
   document.documentElement.style.setProperty("--scale", s.scale || 1);
+  const L = look(), compact = L.mode === "compact";
+  document.documentElement.style.setProperty("--op", (L.opacity || 88) / 100);
+  document.querySelector(".whoRow").hidden = compact && !qrOpen;
   const run = s.run;
   const elapsed = s.running ? s.elapsed + (Date.now() - at) : s.elapsed;
   $("who").textContent = run.character ? `${run.character}${run.class ? " · " + run.class : ""}` : "";
@@ -364,7 +433,7 @@ function draw() {
   if (qrOpen && !$("qrbox").dataset.on) { $("qrbox").dataset.on = "1"; $("qrbox").innerHTML = `<img src="/poe2/qr?v=${Date.now()}" alt=""><div>${esc(t.bPhoneHint)}</div>`; }
   if (!qrOpen) delete $("qrbox").dataset.on;
   $("feat").classList.toggle("town", !!(s.area && s.area.town));
-  for (const [id, tip] of [["feat", t.featTitle], ["gear", t.settings], ["search", t.tipSearch], ["smaller", t.tipSmaller], ["bigger", t.tipBigger], ["grip", t.move]]) {
+  for (const [id, tip] of [["feat", t.featTitle], ["gear", t.cardLook], ["search", t.tipSearch], ["smaller", t.tipSmaller], ["bigger", t.tipBigger], ["grip", t.move]]) {
     $(id).dataset.tip = tip; $(id).removeAttribute("title");
   }
   if (overlay) drawNow(t);
@@ -372,6 +441,28 @@ function draw() {
   timer.textContent = run.startedAt ? fmt(elapsed) : t.ready;
   timer.className = "timer" + (!run.startedAt ? " idle" : s.running ? "" : " paused");
   $("level").textContent = run.level ? `${t.level} ${run.level}` : "";
+  // Times: off in compact; folded: the clock's line only (one line, not six).
+  const timesOn = part("times") && !compact, timesFold = folded("times");
+  $("runRow").hidden = !timesOn;
+  $("timesFi").textContent = overlay ? (timesFold ? "▸" : "▾") : "";
+  $("splits").hidden = !timesOn || (overlay && timesFold);
+  document.querySelector(".buttons").style.display = overlay && part("buttons") && !compact ? "" : "none";
+  $("timesSec").hidden = compact && !s.actDone;
+  // The race against Loyd (loyd.gg, live at launch).
+  $("loydLine").hidden = true;
+  const ly = s.loyd || {};
+  if (timesOn && Object.keys(ly).length) {
+    const lastSplit = [...(run.splits || [])].reverse().find((x) => ly[x.act] && ly[x.act].total);
+    if (lastSplit && !(run.measuredFrom > 1)) {
+      const d = lastSplit.at - ly[lastSplit.act].total, m = Math.round(Math.abs(d) / 60000);
+      const words = m === 0 ? "=" : d < 0 ? `🔥 ${m} ${t.min} ${s.lang === "en" ? "faster" : s.lang === "fr" ? "plus rapide" : "schneller"}` : `${m} ${t.min} ${s.lang === "en" ? "slower" : s.lang === "fr" ? "plus lent" : "langsamer"}`;
+      $("loydLine").innerHTML = `${esc(actName(lastSplit.act, t))} · ${esc(t.loydVs.replace("{l}", fmt(ly[lastSplit.act].total)).replace("{m}", fmt(lastSplit.at)))} <span class="${d < 0 ? "fast" : "slow"}">${esc(words)}</span>`;
+      $("loydLine").hidden = false;
+    } else if (ly[run.act] && ly[run.act].total) {
+      $("loydLine").textContent = t.loydAct.replace("{act}", actName(run.act, t)).replace("{l}", fmt(ly[run.act].total));
+      $("loydLine").hidden = false;
+    }
+  }
   // An act just done: a note for a few seconds, with "Teilen".
   const d = s.actDone;
   $("done").hidden = !(d && overlay);
@@ -390,7 +481,7 @@ function draw() {
   if (shareMsg) $("shareNote").textContent = shareMsg.text;
   // The act now against the best, at this point.
   const n = s.actNow;
-  $("actNow").hidden = !(n && (n.best != null || n.partial));
+  $("actNow").hidden = !(n && (n.best != null || n.partial)) || !timesOn || (overlay && timesFold);
   if (n && n.partial) {
     const since = n.since ? new Date(n.since).toLocaleTimeString(s.lang, { hour: "2-digit", minute: "2-digit" }) : "";
     $("actNow").innerHTML = `<span class="partial" title="${esc(t.partialTip)}">${esc(actName(n.act, t))}: ${fmt(n.ms)} · ${esc(t.partial.replace("{time}", since))}</span>`;
@@ -412,7 +503,7 @@ function draw() {
   }).join("");
   const note = s.resetArmed ? t.resetAgain : !s.logFound ? t.noLog : !s.gameRunning && !run.startedAt ? t.noGame : "";
   // A tip, NEU on buttons, an update waiting.
-  $("tip").hidden = !(overlay && s.tip); $("tip").textContent = s.tip || "";
+  $("tip").hidden = !(overlay && s.tip && part("tips") && !compact); $("tip").textContent = s.tip || "";
   for (const [mark, ids] of [["share", ["share", "shareLast"]], ["search", ["search"]]]) {
     for (const id of ids) { $(id).classList.toggle("neu", (s.marks || []).includes(mark)); $(id).dataset.neu = t.neu; }
   }
@@ -436,13 +527,24 @@ function drawBuild(t) {
 }
 function drawBuild2(t) {
   const b = s.build, box = $("build");
-  box.hidden = !(overlay && b);
-  if (!b) return;
+  const L = look();
+  box.hidden = !(overlay && b) || !part("build") || L.mode === "compact";
+  if (!b || box.hidden) return;
   box.classList.toggle("flash", !!b.flash);
+  // A new point or gem: the folded block opens for a few seconds.
+  if (b.flash) buildOpenUntil = Date.now() + 8000;
+  const bFold = folded("build") && Date.now() > buildOpenUntil;
   const open = localStorage.getItem("loyd.poe2.buildSteps") === "1";
-  const icon = (cls) => `<span class="ic ${cls}"></span>`;
+  // The real icon when bundled (builds.json "icon"), else a shape.
+  const icon = (cls, src) => src ? `<span class="ic ${cls} has"><img src="${esc(src)}" alt="" onerror="this.parentNode.classList.remove('has');this.remove()"></span>` : `<span class="ic ${cls}"></span>`;
+  const btns = () => `<div class="bb"><button class="mini hit" data-bdo="tree">${esc(t.bTree)}</button><button class="mini hit" id="vendor">${esc(t.bVendor)}</button></div>` +
+    (Date.now() - vendorMsgAt < 6000 ? `<div class="bmsg">${esc(t.bVendorDone)}</div>` : "");
   let html;
-  if (b.picking) {
+  if (!b.picking && !b.none && bFold) {
+    const p = (b.node && b.node.name) || "–", g = (b.short && b.short.gem) || (b.gem && b.gem.text) || "–";
+    html = `<div class="bline fh hit" data-fold="build"><span class="fi">▸</span>${icon(b.node && b.node.keystone ? "key" : "node", b.node && b.node.icon)}<span class="bt">${esc(t.bShort.replace("{p}", p).replace("{g}", g))}</span></div>` +
+      (b.asc && b.asc.due ? `<div class="due"><span>✨ ${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span></div>` : "") + btns();
+  } else if (b.picking) {
     html = `<div class="bh"><b>${esc(t.bPickTitle)}</b></div>` +
       b.builds.map((x) => `<button class="mini hit pick${x.recommended ? " rec" : ""}" data-bpick="${esc(x.slug)}">${x.slug === b.chosen ? "✓ " : ""}${esc(x.title)}` +
         (x.recommended ? ` <span class="tag gold">${esc(t.bRec)}</span>` : "") +
@@ -454,17 +556,17 @@ function drawBuild2(t) {
   } else {
     const p = b.progress || {};
     const pct = p.pointsTotal ? Math.round(100 * p.points / p.pointsTotal) : 0;
-    const row = (cls, label, name, why, at, key) => `<div class="row">${icon(cls)}<div class="tx"><div class="lb">${esc(label)}</div><div class="nm">${esc(name)}</div>` +
+    const row = (cls, src, label, name, why, at, key) => `<div class="row">${icon(cls, src)}<div class="tx"><div class="lb">${esc(label)}</div><div class="nm">${esc(name)}</div>` +
       (why ? `<div class="why">${esc(why)}</div>` : "") + `<div class="at">${esc(at)}</div></div><button class="mini hit" data-btick="${esc(key)}" title="${esc(t.bDone)}">✓</button></div>`;
-    html = `<div class="bh"><img class="cls" src="/poe2/img/asc/${esc(b.img)}.webp" onerror="this.src='/poe2/img/klassen/${esc(b.clsImg)}.webp'" alt=""><div style="flex:1;min-width:0"><b>${esc(b.title)}</b></div><button class="mini hit" data-bdo="picker">${esc(t.bChange)}</button></div>` +
+    html = `<div class="bh"><img class="cls" src="/poe2/img/asc/${esc(b.img)}.webp" onerror="this.src='/poe2/img/klassen/${esc(b.clsImg)}.webp'" alt=""><div style="flex:1;min-width:0" class="fh hit" data-fold="build"><b>${L.mode === "normal" ? '<span class="fi">▾</span>' : ""}${esc(b.title)}</b></div><button class="mini hit" data-bdo="picker">${esc(t.bChange)}</button></div>` +
       (b.asc && b.asc.due ? `<div class="due"><span>✨ ${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span><button class="mini hit" data-btick="${esc(b.asc.key)}">✓</button></div>` : "") +
-      (b.node ? row(b.node.keystone ? "key" : "node", t.bPoint, b.node.name, b.node.why, t.bAtPoint.replace("{p}", b.node.point), b.node.key) : "") +
-      (b.gem ? row(b.gem.support ? "sup" : "gem", t.bGem, b.gem.text, b.gem.why, t.bFrom.replace("{l}", b.gem.from), b.gem.key) : "") +
+      (b.node ? row(b.node.keystone ? "key" : "node", b.node.icon, t.bPoint, b.node.name, b.node.why, t.bAtPoint.replace("{p}", b.node.point), b.node.key) : "") +
+      (b.gem ? row(b.gem.support ? "sup" : "gem", b.gem.icon, t.bGem, b.gem.text, b.gem.why, t.bFrom.replace("{l}", b.gem.from), b.gem.key) : "") +
       (b.asc ? `<div class="row">${icon("asc")}<div class="tx"><div class="lb">${esc(t.bAsc.replace("{n}", b.asc.trial))}</div><div class="nm">${esc(b.asc.nodes.join(", "))}</div></div></div>` : "") +
       `<div class="bar">${esc(t.bProgress.replace("{a}", p.points).replace("{b}", p.pointsTotal).replace("{c}", p.section).replace("{d}", p.sections))}<i><b style="width:${pct}%"></b></i></div>` +
       `<button class="mini hit" data-bfold="1" style="margin-top:6px">${open ? "▾" : "▸"} ${esc(t.bSteps)}</button>` +
       (open ? `<ul class="steps">${b.steps.map((x) => `<li class="${x.done ? "d" : ""}"><span>${esc(x.text)}</span><button class="mini hit" data-btick="${esc(x.key)}">${x.done ? "↺" : "✓"}</button></li>`).join("")}</ul>` : "") +
-      `<div class="bb"><button class="mini hit" data-bdo="ahead">${esc(t.bAhead)}</button>${b.url ? `<button class="mini hit" data-bdo="guide">${esc(t.bGuide)}</button>` : ""}</div>` +
+      `<div class="bb"><button class="mini hit" data-bdo="ahead">${esc(t.bAhead)}</button>${b.url ? `<button class="mini hit" data-bdo="guide">${esc(t.bGuide)}</button>` : ""}</div>` + btns() +
       (b.note ? `<div class="bnote">${esc(b.note)}</div>` : "");
   }
   if (html !== lastBuild) { lastBuild = html; box.innerHTML = html; }
@@ -491,7 +593,7 @@ function tone(kind) {
 // boss box) scrolls, the clock and the buttons stay.
 let lastSize = 0;
 function reportSize() {
-  if (!overlay) return;
+  if (!overlay || preview) return;
   const card = document.querySelector(".card"), mid = $("areaName").closest("section");
   mid.style.maxHeight = ""; mid.style.overflowY = "";
   let h = Math.ceil(card.getBoundingClientRect().bottom + 10);
@@ -509,7 +611,7 @@ function reportSize() {
 // Where the clickable places are, so only there clicks stay with the
 // overlay; everywhere else they pass to the game. In window pixels.
 function reportHits() {
-  if (!overlay) return;
+  if (!overlay || preview) return;
   const d = window.devicePixelRatio || 1;
   const r = [...document.querySelectorAll(".hit")].filter((el) => el.offsetParent).map((el) => {
     const b = el.getBoundingClientRect();
@@ -640,13 +742,26 @@ async function poll() {
 }
 
 document.addEventListener("click", async (e) => {
+  if (preview) return;
+  // A part's heading: fold it in or out (kept per look).
+  const fh = e.target.closest("[data-fold]");
+  if (fh && fh.tagName !== "BUTTON") { toggleFold(fh.dataset.fold); if (fh.dataset.fold === "build") buildOpenUntil = 0; lastBuild = ""; draw(); return; }
+  const li = e.target.closest("[data-miss]");
+  if (li && !e.target.closest("button")) { missOpen[li.dataset.miss] = !missOpen[li.dataset.miss]; draw(); return; }
   const b = e.target.closest("button");
   if (!b) return;
+  if (b.id === "vendor") {
+    // The text for the vendor's search box: copied here, pasted by the player.
+    try { const text = await (await fetch(`/poe2/vendor?t=${TOKEN}`, { cache: "no-store" })).text(); await navigator.clipboard.writeText(text); vendorMsgAt = Date.now(); } catch {}
+    lastBuild = ""; draw(); call("/poe2/dismissShare"); return;
+  }
+  if (b.dataset.missx) { await call(`/poe2/missed?do=one&id=${encodeURIComponent(b.dataset.missx)}`); poll(); return; }
+  if (b.id === "actMissClose") { await call("/poe2/missed?do=all"); poll(); return; }
   if (b.dataset.do) await call(`/poe2/do/${b.dataset.do}`);
   else if (b.dataset.step) await call(`/poe2/check?step=${encodeURIComponent(b.dataset.step)}&on=${b.dataset.done === "1" ? 0 : 1}`);
   else if (b.id === "missClose") await call("/poe2/dismiss");
   else if (b.id === "search") await call("/poe2/glossaryToggle");
-  else if (b.id === "gear") await call("/poe2/settings");
+  else if (b.id === "gear") await call("/poe2/cardpanel");
   else if (b.id === "feat") await call("/poe2/features");
   else if (b.id === "recap") await call("/poe2/recap");
   else if (b.dataset.bqr) { qrOpen = !qrOpen; lastBuild = ""; draw(); }

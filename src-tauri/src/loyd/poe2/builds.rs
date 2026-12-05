@@ -112,6 +112,8 @@ pub struct Node {
     pub point: u32,
     pub keystone: bool,
     pub why: Text,
+    /// Its icon as builds.json names it ("/img/poe2/knoten/x.webp").
+    pub icon: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -120,6 +122,8 @@ pub struct GemStep {
     pub gem: Text,
     pub support: Option<Text>,
     pub why: Text,
+    /// The gem's (or the support's) icon as builds.json names it.
+    pub icon: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -207,6 +211,7 @@ impl Builds {
                             point: pick(&n, &f.point)?.as_u64()? as u32,
                             keystone: n.get("art").and_then(Value::as_str) == Some("keystone"),
                             why: Text::from(pick(&n, &f.why)),
+                            icon: icon_of(Some(&n)),
                         })
                     })
                     .collect();
@@ -219,6 +224,7 @@ impl Builds {
                     .flat_map(|(s, from)| pick(s, &f.new).and_then(Value::as_array).cloned().unwrap_or_default().into_iter().map(move |x| (from, x)))
                     .map(|(from, x)| GemStep {
                         from,
+                        icon: if pick(&x, &f.kind).and_then(Value::as_str) == Some("gemme") { icon_of(pick(&x, &f.gem)) } else { icon_of(pick(&x, &f.support)) },
                         gem: Text::from(pick(&x, &f.gem)),
                         support: (pick(&x, &f.kind).and_then(Value::as_str) != Some("gemme")).then(|| Text::from(pick(&x, &f.support))).filter(|t| !t.0.is_empty()),
                         why: Text::from(pick(&x, &f.why)),
@@ -264,7 +270,8 @@ impl Builds {
                 names.extend(m.iter().map(|(k, x)| (k.clone(), Text::from(Some(x)))));
             }
         }
-        let trials: Vec<Trial> = extra.get("pruefungen").and_then(|t| serde_json::from_value(t.clone()).ok()).unwrap_or_default();
+        // The trials: builds.json's (loyd.gg), else our own list.
+        let trials = pick(&v, "pruefungen").map(read_trials).filter(|t| !t.is_empty()).unwrap_or_else(|| extra.get("pruefungen").map(read_trials).unwrap_or_default());
         (!builds.is_empty()).then(|| Builds { builds, note: Text::from(pick(&v, &f.note)), names, trials })
     }
 
@@ -319,6 +326,41 @@ impl Builds {
             .collect();
         json!({ "builds": list, "note": self.note.get(lang) })
     }
+}
+
+/// An icon path from builds.json ("icon"), only under /img/poe2/.
+fn icon_of(v: Option<&Value>) -> String {
+    v.and_then(|v| v.get("icon")).and_then(Value::as_str).filter(|i| i.starts_with("/img/poe2/") && !i.contains("..")).unwrap_or("").to_string()
+}
+
+/// The icon to show: bundled ("/poe2/img/…"), else none (the card draws a
+/// shape; pictures are never loaded from the internet).
+fn icon_url(icon: &str) -> Option<String> {
+    super::img::has(icon).then(|| format!("/poe2/img/{}", icon.trim_start_matches("/img/poe2/")))
+}
+
+/// The trials, from a list where the act may be null (an endgame trial).
+fn read_trials(v: &Value) -> Vec<Trial> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|t| {
+            let n = |k: &str| t.get(k).and_then(Value::as_u64).unwrap_or(0) as u32;
+            let m = |k: &str| t.get(k).and_then(Value::as_object).map(|o| o.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect()).unwrap_or_default();
+            (n("nr") > 0).then(|| Trial { nr: n("nr"), act: n("akt"), level: n("stufe"), name: m("name"), place: m("wo") })
+        })
+        .collect()
+}
+
+/// The build's passive tree on loyd.gg at this level, in the app's language.
+pub fn tree_url(slug: &str, level: u32, lang: &str) -> String {
+    let prefix = match lang {
+        "en" => "/en",
+        "fr" => "/fr",
+        _ => "",
+    };
+    let slug: String = slug.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+    format!("{SITE}{prefix}/poe2/passivbaum?build={slug}&stufe={}", level.max(1))
 }
 
 fn diff_rank(d: &str) -> u8 {
@@ -590,8 +632,8 @@ pub fn ahead(b: &Build, p: &mut Progress, level: u32) {
 pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lang: &str) -> Value {
     let nodes = b.next_nodes(p, level);
     let gems = b.next_gems(p, level);
-    let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang) });
-    let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": Build::gem_text(g, lang), "from": g.from, "support": g.support.is_some(), "why": g.why.get(lang) });
+    let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang), "icon": icon_url(&n.icon) });
+    let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": Build::gem_text(g, lang), "from": g.from, "support": g.support.is_some(), "why": g.why.get(lang), "icon": icon_url(&g.icon) });
     // The next steps, and the last two done (to untick).
     let mut steps: Vec<(u32, Value)> = Vec::new();
     for n in nodes.iter().take(3) {
@@ -626,6 +668,9 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         },
         "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
         "asc": asc, "ascName": b.asc.get(lang),
+        "tree": tree_url(&b.slug, level, lang),
+        // The next gems for the vendor search (builds.rs vendor_search).
+        "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.first().map(|(_, g)| name(g.support.as_ref().unwrap_or(&g.gem), lang)) },
     })
 }
 
@@ -672,15 +717,33 @@ mod tests {
         assert_eq!(bs.trials.len(), 4);
     }
 
+    /// 2.1.25: the real icons (bundled), the trials and the tree from
+    /// builds.json.
+    #[test]
+    fn icons_trials_and_the_tree_from_loyd_gg() {
+        let bs = builds();
+        let b = bs.get("boneshatter-titan").unwrap();
+        let card = card_json(&bs, b, &Progress::default(), 5, 1, "de");
+        assert!(card["node"]["icon"].as_str().is_some_and(|i| i.starts_with("/poe2/img/knoten/")), "{}", card["node"]);
+        assert!(card["gem"]["icon"].is_string() || card["gem"]["icon"].is_null());
+        let with_icon = bs.builds.iter().flat_map(|b| b.gems.iter()).filter(|g| icon_url(&g.icon).is_some()).count();
+        assert!(with_icon > 100, "gem icons bundled: {with_icon}");
+        assert_eq!(icon_url("/img/poe2/gems/nothing-like-this.webp"), None, "not bundled: a shape");
+        assert_eq!(bs.trials.iter().find(|t| t.nr == 3).map(|t| (t.act, t.level)), Some((0, 60)), "act null: endgame");
+        assert_eq!(card["tree"], "https://loyd.gg/poe2/passivbaum?build=boneshatter-titan&stufe=5");
+        assert_eq!(tree_url("arc-stormweaver", 20, "fr"), "https://loyd.gg/fr/poe2/passivbaum?build=arc-stormweaver&stufe=20");
+    }
+
     /// TEST-14: `ab: null` read as level 1; now between its neighbours.
     #[test]
     fn sections_without_a_level_sit_between_their_neighbours() {
         assert_eq!(fill_levels(&[Some(1), None, None, Some(16), Some(33)]), vec![1, 6, 11, 16, 33]);
         assert_eq!(fill_levels(&[Some(46), None]), vec![46, 56]);
-        let bs = builds();
-        let inf = bs.get("minion-army-infernalist").unwrap();
-        let froms: BTreeSet<u32> = inf.gems.iter().map(|g| g.from).collect();
-        assert!(froms.contains(&6) && froms.contains(&11) && froms.contains(&16), "{froms:?}");
+        // loyd.gg filled them in (2.1.25): every section has its level, rising.
+        for b in &builds().builds {
+            let froms: Vec<u32> = b.gems.iter().map(|g| g.from).collect();
+            assert!(froms.windows(2).all(|w| w[0] <= w[1]), "{}: {froms:?}", b.slug);
+        }
     }
 
     /// TEST-14: a level-16 character started at point 5 and gem "ab 1".

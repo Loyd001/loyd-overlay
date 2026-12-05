@@ -24,7 +24,9 @@ pub mod builds;
 pub mod bosses;
 pub mod callouts;
 pub mod glossary;
+pub mod hints;
 pub mod img;
+pub mod price;
 pub mod items;
 pub mod keys;
 pub mod parser;
@@ -112,8 +114,62 @@ pub struct Poe2 {
     pub item_stats: items::Stats,
     pub item: Option<serde_json::Value>,
     pub item_seq: u64,
+    /// 2.1.25: hints, the card's look, the race against Loyd, the price.
+    pub x: Extra,
     dir: PathBuf,
     dirty: bool,
+}
+
+/// What 2.1.25 added to the state (one place for both starts).
+#[derive(Default)]
+pub struct Extra {
+    /// The game's language, by the log's lines ("de", "en", "fr").
+    pub game_lang: Option<String>,
+    /// Rewards told about at an act's end, per character (poe2-told.json).
+    pub told: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
+    /// The act-end warning on the card: rewards left behind (until dismissed).
+    pub missed: Vec<serde_json::Value>,
+    pub level_warn: hints::LevelWarn,
+    /// Deaths in the boss area you are in (its id, how many).
+    pub boss_deaths: Option<(String, u32)>,
+    /// Loyd's act times (loyd.gg): act → (act ms, total ms).
+    pub loyd: std::collections::BTreeMap<u32, (i64, i64)>,
+    /// The price of the item shown (price.rs) and its trade page.
+    pub item_price: Option<serde_json::Value>,
+    pub item_item: Option<items::Item>,
+}
+
+impl Extra {
+    fn load(dir: &Path) -> Self {
+        Extra { told: read_json(&dir.join(TOLD)), ..Default::default() }
+    }
+}
+
+const TOLD: &str = "poe2-told.json";
+
+/// The card's look (Settings → Karte anpassen): "compact", "normal", "all";
+/// each part on or off; how see-through (40–100 %).
+pub const CARD_MODE_KEY: &str = "loyd.poe2.cardMode";
+pub const CARD_PARTS: [&str; 6] = ["route", "boss", "build", "times", "buttons", "tips"];
+pub const CARD_OPACITY_KEY: &str = "loyd.poe2.cardOpacity";
+/// The card only while PoE2 is in front (on unless "false").
+pub const FRONT_KEY: &str = "loyd.poe2.onlyInFront";
+
+/// The app (set at the start), to write settings from the module.
+static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
+
+/// Write a setting as the settings page does (and tell the pages).
+pub fn set_setting(key: &str, value: &str) {
+    // Tests write no settings.
+    if cfg!(test) {
+        return;
+    }
+    use tauri::{Emitter, Manager};
+    let Some(app) = APP.get() else { return };
+    if let Some(state) = app.try_state::<crate::app::AppState>() {
+        state.settings.set(key, value);
+    }
+    let _ = app.emit("setting-changed", json!({ "key": key, "value": value }));
 }
 
 impl Poe2 {
@@ -150,6 +206,7 @@ impl Poe2 {
             item_stats: items::Stats::default(),
             item: None,
             item_seq: 0,
+            x: Extra::default(),
             route_source: "built-in",
             fields: route::Fields::load(&test_dir()),
             progress: route::Progress::default(),
@@ -222,6 +279,9 @@ impl Poe2 {
             "missWarning": self.miss_warning,
             "glossaryOpen": self.glossary_open,
             "glossaryTerms": self.glossary.terms.len(),
+            "card": self.card_json(),
+            "missed": self.x.missed,
+            "loyd": self.loyd_json(),
             "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
         })
     }
@@ -253,6 +313,8 @@ impl Poe2 {
     pub fn note_clipboard(&mut self, text: &str) -> bool {
         let Some(item) = items::parse(text) else { return false };
         self.item = Some(items::card_json(&item, &self.item_stats, &language(&self.dir)));
+        self.x.item_item = Some(item);
+        self.x.item_price = None;
         self.item_seq += 1;
         crate::loyd::guide::with(|g| g.used("itemCheck"));
         true
@@ -269,7 +331,7 @@ impl Poe2 {
 
     /// For the item window.
     pub fn item_json(&self) -> serde_json::Value {
-        json!({ "seq": self.item_seq, "lang": language(&self.dir), "item": self.item })
+        json!({ "seq": self.item_seq, "lang": language(&self.dir), "item": self.item, "price": self.x.item_price })
     }
 
     /// The note showing now, for the callout window.
@@ -527,6 +589,8 @@ impl Poe2 {
                 "text": r.text.get(&lang), "done": self.progress.done(who, &r.id),
             })).collect::<Vec<_>>(),
             "routeId": a.id,
+            // Died here (a boss area): the boss box opens with its tips.
+            "bossDeaths": self.x.boss_deaths.as_ref().filter(|(id, _)| id == &a.id).map_or(0, |(_, n)| *n),
             // The boss box: the bosses of this area's steps (bosses.json).
             // Also by the ids the steps had before (`frueher`): the route may
             // get the game's real ids before bosses.json does, or after.
@@ -617,6 +681,12 @@ impl Poe2 {
         if self.run.splits.len() > self.splits_seen {
             let last_act = self.route.areas.iter().map(|a| a.act).max().unwrap_or(0);
             if let Some(split) = self.run.splits.last().cloned() {
+                // Rewards left behind: at every act's end (also a run measured
+                // only in part, TEST-17 check).
+                {
+                    let lang = language(&self.dir);
+                    self.act_missed(split.act, &lang, crate::clock::now_ms());
+                }
                 if let Some(done) = self.best.done(&self.run, split.act, last_act) {
                     if let Some(c) = done.campaign_ms {
                         self.best.note_campaign(c);
@@ -631,6 +701,7 @@ impl Poe2 {
                     if let Some(s) = self.session.as_mut() {
                         s.acts.push((done.act, done.ms, done.new_best));
                     }
+                    self.act_hints(&done, &lang, now);
                     self.act_done = Some((done, now));
                 }
             }
@@ -781,7 +852,7 @@ fn load_best(dir: &Path) -> run::Best {
 const ACT_DONE_SHOWN_MS: i64 = 12_000;
 
 /// A setting from the app's settings.json.
-fn setting(dir: &Path, key: &str) -> Option<String> {
+pub(crate) fn setting(dir: &Path, key: &str) -> Option<String> {
     std::fs::read_to_string(dir.join("settings.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
@@ -855,6 +926,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         item_stats: items::Stats::load(&dir),
         item: None,
         item_seq: 0,
+        x: Extra::load(&dir),
         route_source: "built-in",
         fields: route::Fields::load(&dir),
         progress: read_json(&dir.join("poe2-progress.json")),
@@ -872,6 +944,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         dirty: false,
     }));
     let _ = DIR.set(dir.clone());
+    let _ = APP.set(app.clone());
     let _ = OPEN_URL.set(Box::new(|url: &str| {
         if let Err(e) = tauri_plugin_opener::open_url(url, None::<&str>) {
             crate::loyd::diag::line(&format!("guide not opened: {e}"));
@@ -1059,6 +1132,11 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut held: Vec<(keys::Action, String)> = Vec::new();
     let mut reset_seen: Option<Option<String>> = None;
     let mut open_seen: Option<Option<String>> = None;
+    let mut card_panel_seen: Option<Option<String>> = None;
+    // Only while PoE2 is in front (or one of ours): when it last was.
+    let mut only_front = true;
+    let mut front_at = Instant::now();
+    let mut race_at: Option<Instant> = None;
     loop {
         std::thread::sleep(Duration::from_millis(250));
         let slow = last_slow.elapsed() >= Duration::from_secs(2);
@@ -1115,6 +1193,14 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                                     s.note_level(*level, class, now);
                                 }
                             }
+                            match &e {
+                                parser::Event::Death { name } if s.run.character.as_deref() == Some(name.as_str()) => s.note_death(),
+                                parser::Event::Area { .. } => s.note_new_area(now),
+                                _ => {}
+                            }
+                            if let Some(l) = parser::line_lang(&patterns, line) {
+                                s.x.game_lang = Some(l);
+                            }
                             s.note_session(&e);
                         }
                     }
@@ -1152,6 +1238,29 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             };
             if let (true, Some(path)) = (pressed, written) {
                 show_in_explorer(&path);
+            }
+            only_front = setting(&dir, FRONT_KEY).as_deref() != Some("false");
+            // "Karte anpassen" pressed in Settings: its window.
+            let cp = setting(&dir, "loyd.poe2.cardPanel");
+            if card_panel_seen.as_ref().is_some_and(|o| *o != cp) {
+                if let Some(open) = crate::loyd::guide::PANEL.get() {
+                    open(Some("/panel?mode=card"));
+                }
+            }
+            card_panel_seen = Some(cp);
+            // Loyd's act times (the race), every 3 minutes while PoE2 runs.
+            if game_running() && setting(&dir, hints::RACE_KEY).as_deref() != Some("false") && race_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(180)) {
+                race_at = Some(Instant::now());
+                let state = state.clone();
+                std::thread::Builder::new()
+                    .name("loyd-poe2-loyd".into())
+                    .spawn(move || {
+                        if let Ok(text) = route::fetch_first(&hints::TIMES_URLS, |t| t.contains("loyd-poe2-zeiten")) {
+                            let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+                            state.lock().x.loyd = hints::loyd_times(&v);
+                        }
+                    })
+                    .ok();
             }
             // "Position zurücksetzen" in Settings: a new value each press.
             let reset = setting(&dir, RESET_KEY);
@@ -1205,12 +1314,40 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // from the start page (then also without a log, to set it up).
             let by_hand = crate::loyd::games::manual(crate::loyd::games::POE2);
             let auto = crate::loyd::games::visible(crate::loyd::games::POE2) && show && !hidden;
-            show_window(&app, by_hand || auto);
+            // Alt-Tab to Discord or the browser: the card goes, and comes back
+            // with PoE2 (not for a moment between windows: no flicker).
+            if !only_front || !running || front_ok() {
+                front_at = Instant::now();
+            }
+            let front = front_at.elapsed() < Duration::from_millis(1200);
+            show_window(&app, (by_hand || auto) && front);
             // The notes' window: while PoE2 is the game shown and they are on.
-            let notes = (by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() };
+            let notes = (by_hand || auto) && front && { let s = state.lock(); s.callouts_on() || s.build_on() };
             show_callout_window(&app, notes);
         }
     }
+}
+
+/// PoE2 in front, or one of our windows (the card, settings, the panel), or
+/// no window at all (between two).
+#[cfg(windows)]
+fn front_ok() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    if crate::loyd::games::poe2_in_front() {
+        return true;
+    }
+    let w = unsafe { GetForegroundWindow() };
+    if w.0.is_null() {
+        return true;
+    }
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(w, Some(&mut pid)) };
+    pid == std::process::id()
+}
+
+#[cfg(not(windows))]
+fn front_ok() -> bool {
+    true
 }
 
 /// Move `w` with the pointer while the left button is held; keep the place
@@ -1289,7 +1426,8 @@ pub fn place_on_screen(place: Option<(i32, i32)>, screens: &[(i32, i32, i32, i32
 /// page's own reports (`/poe2/ui`) or a drag, which the player did not end yet.
 pub fn focus_after(path: &str, search_open: bool) -> Option<WindowOp> {
     match path {
-        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" => None,
+        // A page opened in the browser, or our own window: they keep it.
+        "/poe2/ui" | "/poe2/drag" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/item/trade" | "/poe2/cardpanel" | "/poe2/build/open" => None,
         _ if search_open => Some(WindowOp::Focus),
         _ => Some(WindowOp::GameFocus),
     }
@@ -1587,6 +1725,8 @@ pub struct Session {
     /// Ascendancy unlocked in this session; the milestones told.
     pub asc: bool,
     pub milestones: Vec<String>,
+    /// Acts done faster than Loyd (the race).
+    pub beat_loyd: Vec<u32>,
 }
 
 const RECAPS: &str = "poe2-recaps.json";
@@ -1650,6 +1790,7 @@ impl Poe2 {
         let build = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|sl| self.builds.get(sl));
         let gems = build.map_or(0, |b| b.gems.iter().filter(|g| g.from > from && g.from <= to).count());
         let class_en = self.run.class.as_deref().and_then(builds::official_of).map(|(en, _)| en.to_string());
+        let count = self.progress.count(self.run.character.as_deref().unwrap_or(""), &self.route);
         Some(json!({
             "at": now, "lang": lang, "character": self.run.character.clone().or(s.character.clone()), "class": self.run.class,
             "img": class_en.as_deref().map(builds::img_key), "base": self.run.class.as_deref().is_some_and(builds::is_base_class),
@@ -1660,6 +1801,11 @@ impl Poe2 {
             "acts": s.acts.iter().map(|(a, ms, best)| json!({ "act": a, "ms": ms, "best": best })).collect::<Vec<_>>(),
             "points": to.saturating_sub(from), "gems": gems, "asc": s.asc, "milestones": s.milestones,
             "act": if self.run.act > 10 { self.run.act - 10 } else { self.run.act },
+            // Always where you are now (TEST-16: short rounds looked empty).
+            "now": { "level": to, "act": if self.run.act > 10 { self.run.act - 10 } else { self.run.act }, "done": count.0, "total": count.1 },
+            // Levels an hour, from 20 minutes of play and a level gained.
+            "perHour": (played >= 20 * 60_000 && to > from).then(|| ((to - from) as f64 * 3_600_000.0 / played as f64 * 10.0).round() / 10.0),
+            "beatLoyd": s.beat_loyd,
         }))
     }
 
@@ -1690,6 +1836,200 @@ impl Poe2 {
     pub fn last_recap(&self) -> serde_json::Value {
         self.recap_json(crate::clock::now_ms()).or_else(|| recaps(&self.dir).pop()).unwrap_or(serde_json::Value::Null)
     }
+}
+
+impl Poe2 {
+    /// The card's look as set (Karte anpassen).
+    pub fn card_json(&self) -> serde_json::Value {
+        let mode = setting(&self.dir, CARD_MODE_KEY).filter(|m| ["compact", "normal", "all"].contains(&m.as_str())).unwrap_or_else(|| "normal".into());
+        let off: Vec<&str> = CARD_PARTS.iter().copied().filter(|p| setting(&self.dir, &format!("loyd.poe2.card.{p}")).as_deref() == Some("false")).collect();
+        let opacity = setting(&self.dir, CARD_OPACITY_KEY).and_then(|o| o.parse::<u32>().ok()).unwrap_or(88).clamp(40, 100);
+        json!({ "mode": mode, "off": off, "opacity": opacity })
+    }
+
+    /// Loyd's act times for the card (empty: none, or switched off).
+    fn loyd_json(&self) -> serde_json::Value {
+        if setting(&self.dir, hints::RACE_KEY).as_deref() == Some("false") {
+            return json!({});
+        }
+        json!(self.x.loyd.iter().map(|(a, (ms, total))| (a.to_string(), json!({ "ms": ms, "total": total }))).collect::<serde_json::Map<_, _>>())
+    }
+
+    fn on(&self, key: &str) -> bool {
+        setting(&self.dir, key).as_deref() != Some("false")
+    }
+
+    /// An act done: rewards left behind in it ("Nichts vergessen"), the race
+    /// against Loyd, Loyd's own time sent (his app only).
+    fn act_hints(&mut self, done: &run::ActDone, lang: &str, now: i64) {
+        let act = if done.act > 10 { done.act - 10 } else { done.act };
+        // The race: Loyd's total at this act against yours (whole runs only).
+        let total = self.run.splits.last().map(|s| s.at).unwrap_or(done.ms);
+        let whole = self.run.measured_from <= 1;
+        if whole && self.on(hints::RACE_KEY) {
+            if let Some((_, loyd_total)) = self.x.loyd.get(&done.act).copied().filter(|(_, t)| *t > 0) {
+                let words = hints::race_words(total, loyd_total, lang);
+                self.push_note(format!("{} {act}: {words}", if lang == "en" { "Act" } else if lang == "fr" { "Acte" } else { "Akt" }), "milestone", 4_000, now);
+                if let Some(s) = self.session.as_mut() {
+                    if total < loyd_total {
+                        s.beat_loyd.push(act);
+                    }
+                }
+            }
+        }
+        self.send_race(done, total, now);
+    }
+
+    /// "Nichts vergessen": the act's ★ rewards not ticked, once each.
+    fn act_missed(&mut self, act_no: u32, lang: &str, now: i64) {
+        let act = if act_no > 10 { act_no - 10 } else { act_no };
+        let who = self.run.character.clone().unwrap_or_default();
+        if self.on(hints::MISS_KEY) && !who.is_empty() {
+            let told = self.x.told.entry(who.clone()).or_default().clone();
+            let missed = hints::missed_in_act(&self.route, &self.progress, &who, act_no, &told, lang);
+            if !missed.is_empty() {
+                crate::loyd::diag::line(&format!("poe2 act {} done: {} reward(s) not ticked", act_no, missed.len()));
+                let first = hints::missed_note(&missed[0], act, lang);
+                let more = missed.len() - 1;
+                let text = if more > 0 { format!("{first} (+{more})") } else { first };
+                self.push_note(text, "miss", 7_000, now);
+                for m in &missed {
+                    self.x.told.entry(who.clone()).or_default().insert(m.id.clone());
+                    self.x.missed.push(json!({ "id": m.id, "text": hints::missed_note(m, act, lang), "area": m.area, "areaId": m.area_id, "reward": m.text }));
+                }
+                let _ = crate::atomic_file::write(&self.file(TOLD), serde_json::to_string(&self.x.told).unwrap_or_default().as_bytes());
+            }
+        }
+    }
+
+    /// Loyd's app: his time to loyd.gg (the key only in the header).
+    fn send_race(&mut self, done: &run::ActDone, total: i64, now: i64) {
+        if let Some(key) = setting(&self.dir, hints::STREAMER_KEY).filter(|k| !k.trim().is_empty()) {
+            let league = setting(&self.dir, price::LEAGUE_KEY).unwrap_or_default();
+            let body = hints::race_post(done.act, done.ms, total, &league, self.run.class.as_deref().unwrap_or(""), now);
+            let ua = price::user_agent(env!("CARGO_PKG_VERSION"));
+            std::thread::Builder::new()
+                .name("loyd-poe2-race".into())
+                .spawn(move || {
+                    for attempt in 0..3 {
+                        match hints::send_time(&body, &key, &ua) {
+                            Ok(code) => {
+                                crate::loyd::diag::line(&format!("poe2 race: act time sent (HTTP {code})"));
+                                if code < 500 {
+                                    return;
+                                }
+                            }
+                            Err(e) => crate::loyd::diag::line(&format!("poe2 race: act time not sent ({e})")),
+                        }
+                        std::thread::sleep(Duration::from_secs(20 * (attempt + 1)));
+                    }
+                })
+                .ok();
+        }
+    }
+
+    /// The card's "Nichts vergessen" box: one gone (×) or all.
+    pub fn missed_do(&mut self, what: &str, id: &str) {
+        match what {
+            "all" => self.x.missed.clear(),
+            _ => self.x.missed.retain(|m| m["id"].as_str() != Some(id)),
+        }
+    }
+
+    /// The player died: in a boss area, the boss box opens with its tips.
+    pub fn note_death(&mut self) {
+        let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref());
+        let Some(a) = here.filter(|a| a.boss) else { return };
+        let id = a.id.clone();
+        match self.x.boss_deaths.as_mut() {
+            Some((at, n)) if *at == id => *n += 1,
+            _ => self.x.boss_deaths = Some((id, 1)),
+        }
+    }
+
+    /// A new area: the death count of the last one gone; the level warning.
+    pub fn note_new_area(&mut self, now: i64) {
+        let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).map(|a| (a.id.clone(), a.town, a.level));
+        if self.x.boss_deaths.as_ref().is_some_and(|(id, _)| Some(id) != here.as_ref().map(|h| &h.0)) {
+            self.x.boss_deaths = None;
+        }
+        if !self.on(hints::LEVEL_KEY) {
+            return;
+        }
+        let town = here.as_ref().is_some_and(|h| h.1);
+        let area_level = if self.run.area_level > 0 { self.run.area_level } else { here.and_then(|h| h.2).unwrap_or(0) };
+        let lang = language(&self.dir);
+        if let Some(text) = self.x.level_warn.check(self.run.level, area_level, town, now, &lang) {
+            self.push_note(format!("ℹ️ {text}"), "info", 5_000, now);
+        }
+    }
+
+    /// The vendor search for the build now, in the game's language (else
+    /// the app's).
+    pub fn vendor_text(&self) -> String {
+        let lang = self.x.game_lang.clone().unwrap_or_else(|| language(&self.dir));
+        let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
+        let extra: serde_json::Value = serde_json::from_str(builds::EXTRA).unwrap_or_default();
+        let cls = chosen.map(|b| b.cls.clone()).or_else(|| self.run.class.as_deref().and_then(builds::class_id).map(str::to_string)).unwrap_or_default();
+        let tags = hints::vendor_tags(&extra, chosen.map_or("", |b| b.slug.as_str()), &cls);
+        hints::vendor_search(&tags, &lang)
+    }
+
+    /// The build's passive tree on loyd.gg at the level now.
+    pub fn tree_url(&self) -> Option<String> {
+        let who = self.run.character.as_deref()?;
+        let slug = self.picks.get(who)?.slug.as_deref()?;
+        Some(builds::tree_url(slug, self.run.level, &language(&self.dir)))
+    }
+}
+
+/// The price of the item just shown: asked in the background (one press,
+/// one price), shown when it comes, if it is still the same item.
+pub fn start_price(state: &Arc<Mutex<Poe2>>) {
+    let (q, seq, dir, league) = {
+        let mut s = state.lock();
+        if setting(&s.dir, price::KEY).as_deref() == Some("false") {
+            s.x.item_price = None;
+            return;
+        }
+        let Some(item) = s.x.item_item.clone() else { return };
+        let stats = s.item_stats.clone();
+        match price::query_for(&item, &|l| stats.weight(l)) {
+            Ok(q) => {
+                s.x.item_price = Some(json!({ "state": "loading" }));
+                (q, s.item_seq, s.dir.clone(), setting(&s.dir, price::LEAGUE_KEY))
+            }
+            Err(why) => {
+                s.x.item_price = Some(json!({ "state": "none", "why": why }));
+                return;
+            }
+        }
+    };
+    let state = state.clone();
+    std::thread::Builder::new()
+        .name("loyd-poe2-price".into())
+        .spawn(move || {
+            let ua = price::user_agent(env!("CARGO_PKG_VERSION"));
+            let v = match price::league(&dir, league, &ua) {
+                Ok(l) => {
+                    let mut v = price::check(&q, &l, &ua);
+                    v["league"] = json!(l);
+                    v
+                }
+                Err(e) if e.starts_with("wait:") => json!({ "state": "wait", "secs": e[5..].parse::<u64>().unwrap_or(30) }),
+                Err(e) => {
+                    crate::loyd::diag::line(&format!("poe2 price: no league ({e})"));
+                    json!({ "state": "error" })
+                }
+            };
+            let mut s = state.lock();
+            if s.item_seq == seq {
+                let lang = language(&s.dir);
+                s.x.item_price = Some(price::with_names(v, &lang));
+                s.item_seq += 1;
+            }
+        })
+        .ok();
 }
 
 /// The item window closes after this long without the pointer on it.
@@ -1832,13 +2172,16 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             }
         }
         Some(p) if p.starts_with("size:") => {
-            if let (Some(w), Ok(h)) = (w, p["size:".len()..].parse::<f64>()) {
-                let _ = w.set_size(tauri::LogicalSize::new(560.0, h.clamp(180.0, 920.0)));
+            // "size:<h>" or "size:<h>x<w>" ("Karte anpassen" is wider).
+            let (h, wd) = p["size:".len()..].split_once('x').map_or((&p["size:".len()..], "560"), |(h, w)| (h, w));
+            if let (Some(w), Ok(h), Ok(wd)) = (w, h.parse::<f64>(), wd.parse::<f64>()) {
+                let _ = w.set_size(tauri::LogicalSize::new(wd.clamp(400.0, 900.0), h.clamp(180.0, 920.0)));
             }
         }
         Some(p) => {
             let Ok(url) = format!("http://127.0.0.1:{port}{p}").parse::<tauri::Url>() else { return };
             if let Some(w) = w {
+                let _ = w.set_size(tauri::LogicalSize::new(560.0, 480.0));
                 let _ = w.navigate(url);
                 let _ = w.show();
                 return;
@@ -1929,6 +2272,42 @@ mod tests {
         assert_eq!(recaps(p.dir_path()).len(), 1);
         assert_eq!(p.last_recap()["levelTo"], 15, "closed: the last one kept");
         assert!(milestone("de", "level", 20).contains("Stufe 20") && milestone("fr", "act", 2).contains("Acte 2"));
+    }
+
+    /// 2.1.25: an act done with ★ rewards not ticked: a warning once per
+    /// reward; a death in a boss area opens its box; the card's look.
+    #[test]
+    fn act_end_warning_boss_death_and_the_cards_look() {
+        let mut p = Poe2::for_test();
+        let _ = std::fs::remove_file(p.dir_path().join(TOLD));
+        let r = route::Route::from_json(route::BUILT_IN_ROUTE, &p.fields).unwrap();
+        p.set_route(r, "built-in");
+        p.run.character = Some("Me".into());
+        let done = run::ActDone { act: 1, ms: 40 * 60_000, best_before: None, new_best: false, campaign_ms: None, campaign_new_best: false };
+        p.act_missed(1, "de", 1_000);
+        assert!(!p.x.missed.is_empty(), "act 1 has ★ rewards");
+        assert!(p.notes.iter().any(|(t, k, _, _)| *k == "miss" && t.starts_with("⚠️ Du hast ") && t.contains("in Akt 1 liegen lassen!")), "{:?}", p.notes);
+        let n = p.x.missed.len();
+        p.x.missed.clear();
+        p.act_missed(1, "de", 2_000);
+        assert!(p.x.missed.is_empty(), "each reward once ({n} told)");
+        // A boss area: two deaths, the box knows.
+        let boss = p.route.areas.iter().find(|a| a.boss).unwrap().clone();
+        p.run.area_id = Some(boss.id.clone());
+        p.note_death();
+        p.note_death();
+        assert_eq!(p.area_json()["bossDeaths"], 2);
+        p.run.area_id = Some(p.route.areas.iter().find(|a| !a.boss && a.id != boss.id).unwrap().id.clone());
+        p.note_new_area(3_000);
+        assert_eq!(p.x.boss_deaths, None, "a new area: counted anew");
+        assert_eq!(p.card_json(), json!({ "mode": "normal", "off": [], "opacity": 88 }));
+        // The race: no times from loyd.gg, no line; with them, a note.
+        p.x.loyd.insert(1, (45 * 60_000, 45 * 60_000));
+        p.run.splits.push(run::Split { act: 1, at: 40 * 60_000 });
+        p.session = Some(Session::default());
+        p.act_hints(&done, "de", 4_000);
+        assert!(p.notes.iter().any(|(t, _, _, _)| t.contains("5 Min schneller als Loyd")), "{:?}", p.notes);
+        assert_eq!(p.session.as_ref().unwrap().beat_loyd, vec![1]);
     }
 
     /// TEST-7 B2: a German game in Herrenhaus von Ogham (G1_15). Once the
@@ -2089,6 +2468,7 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
             if on && crate::loyd::games::poe2_in_front() {
                 if let Some(text) = clipboard_text() {
                     if state.lock().note_clipboard(&text) {
+                        start_price(&state);
                         // Beside the card, on its right.
                         if let Some(card) = app.get_webview_window(WINDOW_LABEL) {
                             if let (Ok(p), Ok(sz)) = (card.outer_position(), card.outer_size()) {

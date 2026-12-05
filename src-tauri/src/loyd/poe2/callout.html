@@ -22,6 +22,9 @@ body { display: flex; align-items: center; justify-content: center; }
 /* Build-Begleiter: quieter than a dodge note. */
 #note.milestone { font: 700 22px/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #f0c869; box-shadow: 0 0 0 4px rgba(240, 200, 105, .2), 0 10px 40px rgba(0, 0, 0, .5); }
 #note.build { font: 700 24px/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #5ee7ff; box-shadow: 0 0 0 4px rgba(94, 231, 255, .18), 0 10px 40px rgba(0, 0, 0, .5); }
+/* 2.1.25: rewards left behind (orange, clear), a quiet hint (small). */
+#note.miss { font: 800 26px/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #ff9f43; box-shadow: 0 0 0 4px rgba(255, 159, 67, .25), 0 10px 40px rgba(0, 0, 0, .5); }
+#note.info { font: 600 18px/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: rgba(150, 170, 255, .5); box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
 </style>
 </head>
 <body>
@@ -39,6 +42,8 @@ async function poll() {
       note.textContent = text;
       note.classList.toggle("build", s.kind === "build");
       note.classList.toggle("milestone", s.kind === "milestone");
+      note.classList.toggle("miss", s.kind === "miss");
+      note.classList.toggle("info", s.kind === "info");
       tone(s.kind, s.sound);
     }
     note.classList.toggle("on", !!text);
@@ -49,7 +54,7 @@ function tone(kind, snd) {
   if (!snd || !snd.on) return;
   try {
     const ac = tone.ac || (tone.ac = new AudioContext());
-    const notes = { build: [660, 880], milestone: [523, 659, 784], warn: [330, 330] }[kind] || [660];
+    const notes = { build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [] }[kind] || [660];
     notes.forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.13;
       o.type = "sine"; o.frequency.value = f;

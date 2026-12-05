@@ -53,8 +53,13 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
 
 /// The player's Documents folder (Dokumente): the launch-day area file and
 /// the safety copies go there.
+/// `LOYD_DOCS_DIR` set (a test instance with its own data folder): there
+/// instead, so a test never touches the player's backups or files.
 #[cfg(windows)]
 pub fn documents_dir() -> Option<PathBuf> {
+    if let Some(d) = std::env::var_os("LOYD_DOCS_DIR") {
+        return Some(PathBuf::from(d));
+    }
     use windows::Win32::UI::Shell::{FOLDERID_Documents, KNOWN_FOLDER_FLAG, SHGetKnownFolderPath};
     unsafe {
         let p = SHGetKnownFolderPath(&FOLDERID_Documents, KNOWN_FOLDER_FLAG(0), None).ok()?;

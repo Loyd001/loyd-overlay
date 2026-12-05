@@ -27,10 +27,10 @@
     "licenseLink": "GPL-3.0 lesen",
     "poe2Title": "Path of Exile 2",
     "poe2Text": "Kampagnen-Hilfe, Splits und Todeszähler aus der Logdatei des Spiels (Client.txt, nur lesen). Npcap ist für PoE2 nicht nötig. OBS-Browserquelle: http://127.0.0.1:18732/poe2 · Taste F7: Overlay ein/aus (änderbar unter Tastenkürzel). Pause, Split und Zurücksetzen sind Knöpfe im Overlay.",
-    "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
+    "poe2Ggg": "loyd.gg ist nicht mit Grinding Gear Games verbunden und nicht von GGG unterstützt.",
     "poe2Sources": "Aufbau der Log-Zeilen gelernt aus den Open-Source-Werkzeugen ExileCompass und Exile-UI (nur die Zeilenformen, kein Code).",
     "poe2Keys": {
-      "window": "Overlay ein / aus",
+      "window": "Karte ein / aus",
       "startPause": "Start / Pause",
       "split": "Akt fertig (Split)",
       "reset": "Zurücksetzen (2× drücken)",
@@ -64,7 +64,17 @@
       "itemCheck": "Path of Exile 2: Item-Check (Maus-Seitentaste oder Strg+C über einem Item: was es kann und ob es sich lohnt)",
       "tips": "Path of Exile 2: Tipps unten auf der Karte (nur in der Stadt)",
       "introAgain": "Einführung erneut zeigen",
-      "build": "Path of Exile 2: Build-Begleiter (bei jedem Stufenaufstieg: nächster Passivpunkt und Gemmen)"
+      "build": "Path of Exile 2: Build-Begleiter (bei jedem Stufenaufstieg: nächster Passivpunkt und Gemmen)",
+      "price": "Path of Exile 2: Preis-Check (beim Item-Check ein Preis von der offiziellen GGG-Handelsseite)",
+      "missWarn": "Path of Exile 2: „Nichts vergessen“ am Akt-Ende (liegen gelassene ★-Belohnungen)",
+      "levelWarn": "Path of Exile 2: Hinweis, wenn du deutlich unter der Gebietsstufe bist",
+      "loydRace": "Path of Exile 2: Vergleich mit Loyd anzeigen (Rennen gegen Loyd)",
+      "onlyInFront": "Path of Exile 2: Karte nur zeigen, wenn PoE2 vorne ist",
+      "cardLook": "Karte anpassen",
+      "league": "Liga für den Preis-Check",
+      "leaguePh": "automatisch (aktuelle Liga)",
+      "streamerKey": "Streamer-Schlüssel (nur für Loyd – leer lassen)",
+      "streamerKeyHint": "Mit Schlüssel schickt die App am Akt-Ende Loyds Akt-Zeit an loyd.gg. Der Schlüssel bleibt nur auf diesem PC."
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"

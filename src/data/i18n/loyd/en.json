@@ -23,10 +23,10 @@
     "licenseLink": "Read GPL-3.0",
     "poe2Title": "Path of Exile 2",
     "poe2Text": "Campaign help, splits and a death counter from the game’s log (Client.txt, read only). Npcap is not needed for PoE2. OBS browser source: http://127.0.0.1:18732/poe2 · F7: overlay on/off (change under Keybinds). Pause, split and reset are buttons on the overlay.",
-    "poe2Ggg": "This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.",
+    "poe2Ggg": "loyd.gg isn't affiliated with Grinding Gear Games and isn't endorsed by GGG.",
     "poe2Sources": "Log line shapes learned from the open-source tools ExileCompass and Exile-UI (line shapes only, no code).",
     "poe2Keys": {
-      "window": "Overlay on / off",
+      "window": "Card on / off",
       "startPause": "Start / pause",
       "split": "Act done (split)",
       "reset": "Reset (press twice)",
@@ -60,7 +60,17 @@
       "itemCheck": "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)",
       "tips": "Path of Exile 2: tips at the bottom of the card (only in town)",
       "introAgain": "Show the introduction again",
-      "build": "Path of Exile 2: build companion (next passive point and gems at every level up)"
+      "build": "Path of Exile 2: build companion (next passive point and gems at every level up)",
+      "price": "Path of Exile 2: price check (with the item check, a price from GGG's official trade site)",
+      "missWarn": "Path of Exile 2: “Miss nothing” at the end of an act (★ rewards left behind)",
+      "levelWarn": "Path of Exile 2: a note when you're well below the area level",
+      "loydRace": "Path of Exile 2: show the comparison with Loyd (race against Loyd)",
+      "onlyInFront": "Path of Exile 2: only show the card while PoE2 is in front",
+      "cardLook": "Customize the card",
+      "league": "League for the price check",
+      "leaguePh": "automatic (current league)",
+      "streamerKey": "Streamer key (for Loyd only – leave empty)",
+      "streamerKeyHint": "With a key, the app sends Loyd's act time to loyd.gg at the end of an act. The key stays on this PC only."
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"

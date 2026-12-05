@@ -364,5 +364,54 @@
       "fr": "Chaman",
       "base": false
     }
+  },
+  "haendler": {
+    "_comment": "Händler-Suche (hints.rs): what each build looks for at the vendor (its skill levels; movement speed always). spell, minion, projectile, melee, attack. Missing builds: by class.",
+    "boneshatter-titan": [
+      "melee"
+    ],
+    "shield-wall-warbringer": [
+      "melee"
+    ],
+    "lightning-arrow-deadeye": [
+      "projectile"
+    ],
+    "poisonburst-arrow-pathfinder": [
+      "projectile"
+    ],
+    "twister-spirit-walker": [
+      "projectile",
+      "attack"
+    ],
+    "lightning-spear-amazon": [
+      "projectile"
+    ],
+    "minion-army-infernalist": [
+      "minion"
+    ],
+    "essence-drain-lich": [
+      "spell"
+    ],
+    "arc-stormweaver": [
+      "spell"
+    ],
+    "frostbolt-comet-disciple-of-varashta": [
+      "spell"
+    ],
+    "grenade-mercenary": [
+      "projectile"
+    ],
+    "permafrost-bolts-witchhunter": [
+      "projectile"
+    ],
+    "whirling-assault-martial-artist": [
+      "melee"
+    ],
+    "ice-strike-invoker": [
+      "melee"
+    ],
+    "walking-calamity-shaman": [
+      "spell"
+    ]
   }
 }

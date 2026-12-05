@@ -47,6 +47,9 @@ pub struct Feature {
     pub list: Option<bool>,
     pub title: BTreeMap<String, String>,
     pub text: BTreeMap<String, String>,
+    /// An introduction card with a choice to tap ("cardMode": Kompakt,
+    /// Normal, Alles).
+    pub choice: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -172,7 +175,7 @@ impl Guide {
             .features
             .iter()
             .filter(|f| f.intro && f.game == game && f.status == "ok")
-            .map(|f| json!({ "icon": f.icon, "title": tr(&f.title, lang), "text": tr(&f.text, lang) }))
+            .map(|f| json!({ "icon": f.icon, "title": tr(&f.title, lang), "text": tr(&f.text, lang), "choice": f.choice }))
             .collect();
         let soon: Vec<Value> = self
             .features
@@ -306,7 +309,7 @@ mod tests {
         assert!(list["features"].as_array().unwrap().iter().all(|f| f["id"] != "features"), "not a tile of its own");
         assert_eq!(badge("share"), Value::Null, "older");
         assert_eq!(badge("buildGuide"), "neu", "the build companion came in 2.1.22");
-        assert_eq!(badge("priceCheck"), "bald");
+        assert_eq!(badge("priceCheck"), "neu", "the price check came in 2.1.25");
         g.used("features");
         assert!(g.marks().is_empty());
         // Next start, same version: still not NEU; a later version: its own NEU.
@@ -323,8 +326,8 @@ mod tests {
         let poe = g.intro_json("poe2", "de");
         let cards = poe["cards"].as_array().unwrap();
         assert!(cards.len() >= 7, "what now, bosses, item check, best times, share, search, soon");
-        let last = cards.last().unwrap();
-        assert!(last["soon"].as_array().unwrap().iter().any(|s| s["title"] == "Preis-Check"));
+        assert!(cards.iter().any(|c| c["title"] == "💰 Preis-Check"), "the price check's card");
+        assert!(cards.iter().any(|c| c["choice"] == "cardMode"), "the card's look to tap");
         assert!(cards.iter().any(|c| c["title"] == "Wähle deinen Build"), "the build card");
         let aion = g.intro_json("aion2", "en");
         assert!(aion["cards"].as_array().unwrap().iter().any(|c| c["title"] == "F9 shows and hides it"));

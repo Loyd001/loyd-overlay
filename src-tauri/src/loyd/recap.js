@@ -7,19 +7,19 @@
 // Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 window.LoydRecap = (function () {
   const RT = {
-    de: { levels: "+{n} Stufen ({a} → {b})", best: "Neue Bestzeit Akt {n}: {t}", act: "Akt {n} geschafft in {t}", beaten: "{b} besiegt", reached: "Boss erreicht: {b}",
+    de: { now: "Stufe {l} · Akt {a} · {d} von {t} erledigt", nowShort: "Stufe {l} · Akt {a}", perHour: "Ø {n} Stufen pro Stunde", loyd: "Schneller als Loyd in Akt {n}!", levels: "+{n} Stufen ({a} → {b})", best: "Neue Bestzeit Akt {n}: {t}", act: "Akt {n} geschafft in {t}", beaten: "{b} besiegt", reached: "Boss erreicht: {b}",
       learned: "+{p} Passivpunkte", gems: "{g} neue Gemmen", asc: "Aszendenz geholt!", areas: "{n} Gebiete", area1: "1 Gebiet", clean: "0 Tode – sauber!", deaths: "{n} Tode", death1: "1 Tod",
       time: "{t} gespielt", min: "{n} Min", hours: "{h}:{m} h", app: "Mit der loyd.gg App", actName: "Akt {n}",
       say: { best: ["Bester Lauf bisher!", "Neue Bestzeit – sauber!", "Schneller als je zuvor!"], asc: ["Aufgestiegen – jetzt geht’s los!", "Aszendenz geholt. Power-Up!"],
         clean: ["Ohne einen Tod durch {act}", "Kein einziger Tod – sauber gespielt!", "Heute unsterblich."], grind: ["Grind-Session: +{n} Stufen", "+{n} Stufen – läuft!"],
         act: ["{act} erledigt – weiter geht’s!", "{act} abgehakt!"], boss: ["{boss} hatte keine Chance.", "{boss}? Erledigt."], any: ["Jede Runde zählt.", "Gute Session!", "Weiter so!"] } },
-    en: { levels: "+{n} levels ({a} → {b})", best: "New best act {n}: {t}", act: "Act {n} done in {t}", beaten: "{b} defeated", reached: "Boss reached: {b}",
+    en: { now: "Level {l} · Act {a} · {d} of {t} done", nowShort: "Level {l} · Act {a}", perHour: "Ø {n} levels per hour", loyd: "Faster than Loyd in Act {n}!", levels: "+{n} levels ({a} → {b})", best: "New best act {n}: {t}", act: "Act {n} done in {t}", beaten: "{b} defeated", reached: "Boss reached: {b}",
       learned: "+{p} passive points", gems: "{g} new gems", asc: "Ascendancy unlocked!", areas: "{n} areas", area1: "1 area", clean: "0 deaths – clean!", deaths: "{n} deaths", death1: "1 death",
       time: "{t} played", min: "{n} min", hours: "{h}:{m} h", app: "With the loyd.gg app", actName: "Act {n}",
       say: { best: ["Best run so far!", "New best time – clean!", "Faster than ever!"], asc: ["Ascended – now it begins!", "Ascendancy unlocked. Power up!"],
         clean: ["Through {act} without a single death", "Not one death – clean run!", "Immortal today."], grind: ["Grind session: +{n} levels", "+{n} levels – on a roll!"],
         act: ["{act} done – onwards!", "{act} cleared!"], boss: ["{boss} never stood a chance.", "{boss}? Done."], any: ["Every run counts.", "Good session!", "Keep going!"] } },
-    fr: { levels: "+{n} niveaux ({a} → {b})", best: "Nouveau record acte {n} : {t}", act: "Acte {n} terminé en {t}", beaten: "{b} vaincu", reached: "Boss atteint : {b}",
+    fr: { now: "Niveau {l} · Acte {a} · {d} sur {t} faits", nowShort: "Niveau {l} · Acte {a}", perHour: "Ø {n} niveaux par heure", loyd: "Plus rapide que Loyd à l’acte {n} !", levels: "+{n} niveaux ({a} → {b})", best: "Nouveau record acte {n} : {t}", act: "Acte {n} terminé en {t}", beaten: "{b} vaincu", reached: "Boss atteint : {b}",
       learned: "+{p} points passifs", gems: "{g} nouvelles gemmes", asc: "Ascendance obtenue !", areas: "{n} zones", area1: "1 zone", clean: "0 mort – propre !", deaths: "{n} morts", death1: "1 mort",
       time: "{t} de jeu", min: "{n} min", hours: "{h} h {m}", app: "Avec l’appli loyd.gg", actName: "Acte {n}",
       say: { best: ["Meilleure partie à ce jour !", "Nouveau record – propre !", "Plus rapide que jamais !"], asc: ["Ascendance – ça commence !", "Ascendance obtenue. Power-up !"],
@@ -36,8 +36,13 @@ window.LoydRecap = (function () {
     const out = [];
     const up = (r.levelTo || 0) - (r.levelFrom || 0);
     for (const a of r.acts || []) out.push(a.best ? ["🏆", f(t.best, { n: act(a.act), t: clock(a.ms) }), true] : ["✅", f(t.act, { n: act(a.act), t: clock(a.ms) })]);
+    for (const n of r.beatLoyd || []) out.push(["🔥", f(t.loyd, { n }), true]);
     if (r.asc) out.push(["✨", t.asc, true]);
+    // Always where you are now (TEST-16: a short round looked empty).
+    const now = r.now || (r.levelTo ? { level: r.levelTo, act: r.act || 1 } : null);
+    if (now && now.level) out.push(["📍", now.total ? f(t.now, { l: now.level, a: now.act || 1, d: now.done, t: now.total }) : f(t.nowShort, { l: now.level, a: now.act || 1 })]);
     if (up > 0) out.push(["⬆️", f(t.levels, { n: up, a: r.levelFrom, b: r.levelTo })]);
+    if (r.perHour) out.push(["⚡", f(t.perHour, { n: Number(r.perHour).toLocaleString(r.lang || "de", { maximumFractionDigits: 1 }) })]);
     for (const b of (r.bosses || []).slice(0, 3)) out.push(b.beaten ? ["👑", f(t.beaten, { b: b.name })] : ["⚔️", f(t.reached, { b: b.name })]);
     const learn = [r.points > 0 ? f(t.learned, { p: r.points }) : "", r.gems > 0 ? f(t.gems, { g: r.gems }) : ""].filter(Boolean).join(" · ");
     if (learn) out.push(["🧠", learn]);
@@ -87,8 +92,10 @@ window.LoydRecap = (function () {
     g.fillStyle = "#080b1d"; g.fillRect(0, 0, W, H);
     if (bg) { const s = Math.max(W / bg.width, H / bg.height), w = bg.width * s, h = bg.height * s; g.drawImage(bg, (W - w) / 2, (H - h) / 2, w, h); }
     const shade = g.createLinearGradient(0, 0, 0, H);
-    shade.addColorStop(0, "rgba(8,11,29,.55)"); shade.addColorStop(.35, "rgba(8,11,29,.78)"); shade.addColorStop(1, "rgba(5,6,15,.95)");
+    // Lighter than before (TEST-16), the text keeps a shadow to stay readable.
+    shade.addColorStop(0, "rgba(8,11,29,.25)"); shade.addColorStop(.35, "rgba(8,11,29,.55)"); shade.addColorStop(1, "rgba(5,6,15,.9)");
     g.fillStyle = shade; g.fillRect(0, 0, W, H);
+    g.shadowColor = "rgba(0,0,0,.85)"; g.shadowBlur = 14;
     g.textAlign = "center";
     // What goes on it, then where (no empty half).
     const list = lines(r, t).slice(0, story ? 9 : 6);
@@ -119,8 +126,9 @@ window.LoydRecap = (function () {
     // The lines, on a quiet panel.
     y += 10;
     const px = 110, pw = W - 220, ph = list.length * lineH + 30;
-    g.fillStyle = "rgba(8,11,29,.55)"; g.strokeStyle = "rgba(150,170,255,.25)"; g.lineWidth = 2;
-    g.beginPath(); g.roundRect(px, y, pw, ph, 28); g.fill(); g.stroke();
+    g.save(); g.shadowBlur = 0;
+    g.fillStyle = "rgba(8,11,29,.62)"; g.strokeStyle = "rgba(150,170,255,.3)"; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(px, y, pw, ph, 28); g.fill(); g.stroke(); g.restore();
     g.textAlign = "left";
     let ly = y + 15 + lineH * 0.68;
     const tx = Math.round(110 * k);

@@ -44,6 +44,11 @@
     ["loyd.poe2.callouts", true, "loyd.games.callouts", "Path of Exile 2: dodge notes (when a boss announces an attack)"],
     ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Path of Exile 2: item check (mouse side button or Ctrl+C over an item: what it does and whether it is worth keeping)"],
     ["loyd.poe2.build", true, "loyd.games.build", "Path of Exile 2: build companion (next passive point and gems at every level up)"],
+    ["loyd.poe2.price", true, "loyd.games.price", "Path of Exile 2: price check (with the item check, a price from GGG's official trade site)"],
+    ["loyd.poe2.missWarn", true, "loyd.games.missWarn", "Path of Exile 2: “Miss nothing” at the end of an act (★ rewards left behind)"],
+    ["loyd.poe2.levelWarn", true, "loyd.games.levelWarn", "Path of Exile 2: a note when you're well below the area level"],
+    ["loyd.poe2.loydRace", true, "loyd.games.loydRace", "Path of Exile 2: show the comparison with Loyd (race against Loyd)"],
+    ["loyd.poe2.onlyInFront", true, "loyd.games.onlyInFront", "Path of Exile 2: only show the card while PoE2 is in front"],
     ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (a note on the card, one click to install – otherwise when you close the game)"],
     ["loyd.sound", true, "loyd.sound.on", "Sounds (level up, dodge notes, milestones, update ready)"],
@@ -212,7 +217,53 @@
     row.append(label, range, test);
     box.append(row);
   };
-  const buildAll = () => { build(); buildOptions(); buildSound(); buildReset(); buildUpdate(); };
+  // "Karte anpassen" (its own window), the price check's league, and the
+  // streamer key (Loyd's app only: sends his act times; never shown again
+  // in full, never in a log).
+  const buildPoe2More = () => {
+    const box = document.querySelector(".loydGames");
+    if (!box || box.dataset.poe2MoreBuilt) return;
+    box.dataset.poe2MoreBuilt = "1";
+    const row = document.createElement("div");
+    row.className = "settingsRow";
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "settingsAction";
+    card.dataset.i18n = "loyd.games.cardLook";
+    card.textContent = t("loyd.games.cardLook", "Customize the card");
+    card.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.cardPanel", String(Date.now())));
+    row.append(card);
+    box.append(row);
+    const field = (key, labelKey, label, type, phKey, ph) => {
+      const r = document.createElement("label");
+      r.className = "settingsRow loydRow";
+      r.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;";
+      const l = document.createElement("span");
+      l.className = "settingsLabel";
+      l.dataset.i18n = labelKey;
+      l.textContent = t(labelKey, label);
+      const input = document.createElement("input");
+      input.type = type;
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.style.cssText = "flex:1;min-width:160px;max-width:260px;";
+      if (phKey) { input.placeholder = t(phKey, ph); input.dataset.i18nPlaceholder = phKey; }
+      input.value = window.javaBridge?.getSetting?.(key) || "";
+      input.addEventListener("change", () => window.javaBridge?.setSetting?.(key, input.value.trim()));
+      r.append(l, input);
+      box.append(r);
+      return r;
+    };
+    field("loyd.poe2.league", "loyd.games.league", "League for the price check", "text", "loyd.games.leaguePh", "automatic (current league)");
+    field("loyd.poe2.streamerKey", "loyd.games.streamerKey", "Streamer key (for Loyd only – leave empty)", "password", null, "");
+    const hint = document.createElement("div");
+    hint.className = "settingsHint";
+    hint.dataset.i18n = "loyd.games.streamerKeyHint";
+    hint.textContent = t("loyd.games.streamerKeyHint", "With a key, the app sends Loyd's act time to loyd.gg at the end of an act. The key stays on this PC only.");
+    hint.style.cssText = "font-size:12px;opacity:.8;margin:2px 0 10px;";
+    box.append(hint);
+  };
+  const buildAll = () => { build(); buildOptions(); buildPoe2More(); buildSound(); buildReset(); buildUpdate(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildAll);
   else buildAll();
 })();

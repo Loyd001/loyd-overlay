@@ -69,6 +69,11 @@ impl Stats {
             .unwrap_or_default()
     }
 
+    /// How much a property line counts (0 unknown .. 3).
+    pub fn weight(&self, line: &str) -> u8 {
+        self.explain(line, "en").map_or(0, |(_, _, w)| w)
+    }
+
     /// The explanation and weight of one property line, in `lang`.
     fn explain(&self, line: &str, lang: &str) -> Option<(String, String, u8)> {
         let n = norm(line);
@@ -164,6 +169,8 @@ pub struct Item {
     pub corrupted: bool,
     /// Its property lines (implicit, rune and explicit), as the game wrote them.
     pub mods: Vec<String>,
+    /// The game's language, by the text's labels ("en", "de", "fr").
+    pub lang: String,
 }
 
 const CLASS: [&str; 3] = ["item class", "gegenstandsklasse", "classe d'objet"];
@@ -191,6 +198,13 @@ pub fn parse(text: &str) -> Option<Item> {
         .collect();
     let head = sections.first()?;
     let class = labelled(head.first()?, &CLASS)?.to_string();
+    let first = head.first()?.split(':').next().unwrap_or("").trim().to_lowercase();
+    let lang = match CLASS.iter().position(|c| *c == first) {
+        Some(1) => "de",
+        Some(2) => "fr",
+        _ => "en",
+    }
+    .to_string();
     let rarity = Rarity::from(head.iter().find_map(|l| labelled(l, &RARITY))?);
     let names: Vec<&str> = head.iter().skip(1).copied().filter(|l| labelled(l, &RARITY).is_none()).collect();
     let name = names.first()?.to_string();
@@ -225,7 +239,7 @@ pub fn parse(text: &str) -> Option<Item> {
                 .collect()
         })
         .unwrap_or_default();
-    Some(Item { class, rarity, name, base, level, unidentified, corrupted, mods })
+    Some(Item { class, rarity, name, base, level, unidentified, corrupted, mods, lang })
 }
 
 /// What the window shows, in `lang` (the overlay's language): the item, each

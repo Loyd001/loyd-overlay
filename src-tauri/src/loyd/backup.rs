@@ -67,7 +67,7 @@ pub fn default_root() -> Option<PathBuf> {
 /// backup uses, `crate::backup::is_secret_key`, built only with `online`).
 fn is_secret(key: &str) -> bool {
     let k = key.to_ascii_lowercase();
-    ["overlaykey", "token", "secret", "password"].iter().any(|w| k.contains(w))
+    ["overlaykey", "streamerkey", "token", "secret", "password"].iter().any(|w| k.contains(w))
 }
 
 /// A file's bytes when it reads as JSON (settings without secrets).

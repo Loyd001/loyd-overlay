@@ -20,6 +20,25 @@
       }
     },
     {
+      "id": "cardLook",
+      "game": "poe2",
+      "icon": "⚙️",
+      "status": "ok",
+      "since": "2.1.25",
+      "intro": true,
+      "choice": "cardMode",
+      "title": {
+        "de": "⚙️ Deine Karte",
+        "en": "⚙️ Your card",
+        "fr": "⚙️ Ta carte"
+      },
+      "text": {
+        "de": "Wie viel soll die Karte zeigen? Tipp an – ändern geht jederzeit übers Zahnrad. Sie verschwindet, wenn du zu Discord wechselst, und F7 blendet sie aus.",
+        "en": "How much should the card show? Tap one – change it any time with the gear. It hides when you switch to Discord, and F7 hides it too.",
+        "fr": "Combien la carte doit-elle montrer ? Choisis – modifiable à tout moment via l’engrenage. Elle se cache quand tu passes sur Discord, et F7 la masque."
+      }
+    },
+    {
       "id": "buildGuide",
       "game": "poe2",
       "icon": "🧙",
@@ -35,6 +54,24 @@
         "de": "Build wählen – wir zeigen automatisch, wo du stehst: nächster Passivpunkt, Gemmen und Aszendenz, bei jedem Stufenaufstieg.",
         "en": "Pick a build – we show where you are, automatically: next passive point, gems and Ascendancy, at every level up.",
         "fr": "Choisis un build – on montre où tu en es, automatiquement : prochain point passif, gemmes et Ascendance, à chaque niveau."
+      }
+    },
+    {
+      "id": "vendor",
+      "game": "poe2",
+      "icon": "🔎",
+      "status": "ok",
+      "since": "2.1.25",
+      "intro": false,
+      "title": {
+        "de": "🔎 Händler-Suche",
+        "en": "🔎 Vendor search",
+        "fr": "🔎 Recherche marchand"
+      },
+      "text": {
+        "de": "Ein Klick kopiert einen Suchtext: beim Händler Strg+F, dann Strg+V – passende Dinge für deinen Build leuchten auf.",
+        "en": "One click copies a search text: at the vendor Ctrl+F, then Ctrl+V – things for your build light up.",
+        "fr": "Un clic copie un texte : chez le marchand Ctrl+F, puis Ctrl+V – ce qui sert ton build s’allume."
       }
     },
     {
@@ -74,6 +111,24 @@
       }
     },
     {
+      "id": "warnings",
+      "game": "poe2",
+      "icon": "⚠️",
+      "status": "ok",
+      "since": "2.1.25",
+      "intro": false,
+      "title": {
+        "de": "⚠️ Nichts vergessen",
+        "en": "⚠️ Miss nothing",
+        "fr": "⚠️ Rien oublier"
+      },
+      "text": {
+        "de": "Am Akt-Ende: welche ★-Belohnung du liegen gelassen hast. Dazu ein Wort, wenn du deutlich unter der Gebietsstufe bist, und nach einem Tod beim Boss gehen die Ausweich-Tipps auf.",
+        "en": "At the end of an act: which ★ reward you left behind. Plus a word when you're well below the area level, and after a death at a boss its dodge tips open.",
+        "fr": "En fin d’acte : quelle récompense ★ tu as oubliée. Et un mot si tu es bien sous le niveau de la zone ; après une mort contre un boss, ses conseils s’ouvrent."
+      }
+    },
+    {
       "id": "itemCheck",
       "game": "poe2",
       "icon": "🔍",
@@ -107,6 +162,24 @@
         "de": "Die Uhr läuft von selbst. Nach jedem Akt siehst du, ob du schneller warst als je zuvor.",
         "en": "The clock runs by itself. After each act you see whether you were faster than ever.",
         "fr": "Le chrono tourne tout seul. Après chaque acte, tu vois si tu as battu ton record."
+      }
+    },
+    {
+      "id": "loydRace",
+      "game": "poe2",
+      "icon": "🔥",
+      "status": "ok",
+      "since": "2.1.25",
+      "intro": false,
+      "title": {
+        "de": "🔥 Rennen gegen Loyd",
+        "en": "🔥 Race against Loyd",
+        "fr": "🔥 Course contre Loyd"
+      },
+      "text": {
+        "de": "Zum Launch: Loyds Akt-Zeiten live – bist du schneller? Auf der Karte, am Akt-Ende und im Rückblick.",
+        "en": "At launch: Loyd's act times live – are you faster? On the card, at the end of an act and in the recap.",
+        "fr": "Au lancement : les temps d’acte de Loyd en direct – es-tu plus rapide ? Sur la carte, en fin d’acte et dans le bilan."
       }
     },
     {
@@ -369,36 +442,36 @@
       "id": "passiveTree",
       "game": "poe2",
       "icon": "🌳",
-      "status": "bald",
-      "since": "",
+      "status": "ok",
+      "since": "2.1.25",
       "intro": false,
       "title": {
-        "de": "Eigener Passivbaum",
-        "en": "Your own passive tree",
-        "fr": "Ton propre arbre passif"
+        "de": "🌳 Passivbaum",
+        "en": "🌳 Passive tree",
+        "fr": "🌳 Arbre passif"
       },
       "text": {
-        "de": "Dein Passivbaum im Overlay, mit dem nächsten Punkt markiert.",
-        "en": "Your passive tree in the overlay, with the next point marked.",
-        "fr": "Ton arbre passif dans l’overlay, avec le prochain point marqué."
+        "de": "Im Build-Block: dein Passivbaum auf loyd.gg – genau für deine Stufe.",
+        "en": "In the build block: your passive tree on loyd.gg – right for your level.",
+        "fr": "Dans le bloc build : ton arbre passif sur loyd.gg – pile pour ton niveau."
       }
     },
     {
       "id": "priceCheck",
       "game": "poe2",
       "icon": "💰",
-      "status": "bald",
-      "since": "",
-      "intro": false,
+      "status": "ok",
+      "since": "2.1.25",
+      "intro": true,
       "title": {
-        "de": "Preis-Check",
-        "en": "Price check",
-        "fr": "Vérification du prix"
+        "de": "💰 Preis-Check",
+        "en": "💰 Price check",
+        "fr": "💰 Prix"
       },
       "text": {
-        "de": "Was dein Item auf dem Handelsmarkt wert ist – direkt im Item-Check.",
-        "en": "What your item is worth on the trade market – right in the item check.",
-        "fr": "Ce que vaut ton objet sur le marché – directement dans la vérification d’objet."
+        "de": "Seitentaste oder Strg+C über einem Item: was es auf der offiziellen Handelsseite ungefähr kostet. Ein Druck, eine Abfrage – Schätzung, keine Garantie.",
+        "en": "Side button or Ctrl+C over an item: roughly what it costs on the official trade site. One press, one lookup – an estimate, no guarantee.",
+        "fr": "Bouton latéral ou Ctrl+C sur un objet : son prix approximatif sur le site d’échange officiel. Une pression, une recherche – estimation, sans garantie."
       }
     }
   ]

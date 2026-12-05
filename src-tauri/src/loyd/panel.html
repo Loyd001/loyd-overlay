@@ -68,7 +68,25 @@ body.features footer { display: none; }
   background: linear-gradient(160deg, rgba(240, 200, 105, .12), rgba(111, 90, 224, .12)); }
 .soonbox h3 { font: 700 22px "Cormorant Garamond", serif; color: var(--gold); margin-bottom: 10px; }
 .soonbox .tile { border-color: rgba(240, 200, 105, .35); }
-.recap .prev { display: block; width: 300px; margin: 0 auto; border-radius: 12px; box-shadow: 0 8px 28px rgba(0, 0, 0, .5); }
+/* The whole picture, never a scroll bar (TEST-16): as tall as the window lets it be. */
+body.recapMode main { overflow: hidden; display: flex; flex-direction: column; align-items: center; padding-bottom: 4px; }
+.recap { display: flex; flex-direction: column; align-items: center; min-height: 0; flex: 1; width: 100%; }
+.recap .prev { display: block; flex: 1; min-height: 0; max-width: 100%; height: auto; width: auto; object-fit: contain; border-radius: 12px; box-shadow: 0 8px 28px rgba(0, 0, 0, .5); }
+/* "Karte anpassen": three looks, the parts, how see-through, a live preview. */
+.cl { display: grid; grid-template-columns: 1fr 250px; gap: 18px; }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.modes button, .choice button { cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; color: var(--ink); background: rgba(26, 31, 74, .7); font: 700 15px Inter, "Segoe UI", sans-serif; }
+.modes button small, .choice button small { display: block; font: 500 11.5px/1.35 Inter, sans-serif; color: var(--mute); margin-top: 3px; }
+.modes button.on, .choice button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 14px rgba(94, 231, 255, .35); }
+.choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 470px; margin: 14px auto 0; }
+.parts label { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 13.5px; cursor: pointer; }
+.parts input { width: 16px; height: 16px; accent-color: #6f5ae0; }
+.cl h3 { font: 700 17px "Cormorant Garamond", serif; color: var(--accent); margin: 8px 0 4px; }
+.cl .hint { font-size: 12px; color: var(--mute); margin-top: 6px; }
+.cl input[type=range] { width: 100%; accent-color: #6f5ae0; }
+.pv { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; height: 430px; background: repeating-linear-gradient(45deg, #1a2238 0 12px, #141b2e 12px 24px); position: relative; }
+.pv iframe { border: 0; width: 330px; height: 560px; transform: scale(.75); transform-origin: 0 0; pointer-events: none; position: absolute; left: 4px; top: 4px; }
+.pv span { position: absolute; bottom: 6px; right: 8px; font-size: 11px; color: var(--mute); }
 .note ul { list-style: none; margin-top: 4px; } .note li { padding: 5px 0; font-size: 15px; color: var(--ink); }
 .recap h2 { font: 700 26px "Cormorant Garamond", serif; margin-bottom: 10px; }
 .recap .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -88,6 +106,12 @@ body.features footer { display: none; }
 <script src="/panel/recap.js"></script>
 <script>
 const TOKEN = "__LOYD_TOKEN__";
+const CT = {
+  de: { title: "Karte anpassen", compact: "Kompakt", compactT: "Gebiet, nächster Schritt, Boss nur im Boss-Gebiet", normal: "Normal", normalT: "Das Wichtigste, Build und Zeiten als eine Zeile", all: "Alles", allT: "Alles offen, wie früher", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗" },
+  en: { title: "Customize the card", compact: "Compact", compactT: "Area, next step, boss only in boss areas", normal: "Normal", normalT: "The essentials, build and times as one line", all: "Everything", allT: "Everything open, like before", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗" },
+  fr: { title: "Personnaliser la carte", compact: "Compacte", compactT: "Zone, prochaine étape, boss seulement dans sa zone", normal: "Normale", normalT: "L’essentiel, build et temps sur une ligne", all: "Tout", allT: "Tout ouvert, comme avant", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗" },
+};
+const PARTS = ["route", "boss", "build", "times", "buttons", "tips"];
 const T = {
   de: { rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen (TikTok)", rShareD: "Teilen (Discord)", rCopied: "Bild kopiert – einfach in Discord/TikTok einfügen.", rSaved: "Gespeichert in Dokumente\\loyd.gg\\Rückblicke.", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
   en: { rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share (TikTok)", rShareD: "Share (Discord)", rCopied: "Picture copied – just paste it into Discord/TikTok.", rSaved: "Saved in Documents\\loyd.gg\\Rückblicke.", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
@@ -112,6 +136,7 @@ async function load() {
     if (!r) { $("main").innerHTML = `<div class="note">${esc(t.rNone)}</div>`; $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`; $("ok").onclick = done; return; }
     // The same picture as the one shared, as the preview (no empty space).
     const canvas = await window.LoydRecap.draw(r, s.lang, "story");
+    document.body.classList.add("recapMode");
     $("main").innerHTML = `<div class="recap"><img class="prev" id="prev" alt=""><div class="msg" id="msg"></div></div>`;
     $("prev").src = canvas.toDataURL("image/png");
     $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="share">${esc(t.rShare)}</button><button class="b" id="shareD">${esc(t.rShareD)}</button><button class="b" id="ok">${esc(t.ok)}</button>`;
@@ -126,7 +151,35 @@ async function load() {
     };
     $("share").onclick = () => share("story");
     $("shareD").onclick = () => share("discord");
-    $("prev").onload = () => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 24)}`);
+    // As tall as the picture wants at 330 px wide, within the screen; the
+    // picture scales into what there is (never a scroll bar).
+    $("prev").onload = () => call(`/panel/size?h=${Math.min(Math.floor(screen.availHeight * 0.9), Math.ceil($("head").offsetHeight + 330 * 16 / 9 + 40 + $("foot").offsetHeight))}`);
+  } else if (mode === "card") {
+    const c = CT[s.lang] || CT.de;
+    const show = (st) => {
+      const card = st.card;
+      $("main").innerHTML = `<h2 style="font:700 24px 'Cormorant Garamond',serif;margin-bottom:10px">${esc(c.title)}</h2><div class="cl"><div>` +
+        `<div class="modes">${["compact", "normal", "all"].map((m) => `<button data-mode="${m}" class="${card.mode === m ? "on" : ""}">${esc(c[m])}<small>${esc(c[m + "T"])}</small></button>`).join("")}</div>` +
+        `<h3>${esc(c.parts)}</h3><div class="parts">${PARTS.map((p) => `<label><input type="checkbox" data-part="${p}" ${card.off.includes(p) ? "" : "checked"}>${esc(c[p])}</label>`).join("")}</div>` +
+        `<h3>${esc(c.see)}</h3><input type="range" id="op" min="40" max="100" value="${card.opacity}">` +
+        `<div class="parts" style="margin-top:8px"><label><input type="checkbox" id="front" ${st.front ? "checked" : ""}>${esc(c.front)}</label></div>` +
+        `<div class="hint">${esc(c.key.replace("{k}", st.keys || "–"))}</div><div class="hint">${esc(c.fold)}</div></div>` +
+        `<div><div class="pv"><iframe id="pv" src="/poe2?view=overlay&preview=1"></iframe><span>${esc(c.preview)}</span></div></div></div>`;
+      for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => set("loyd.poe2.cardMode", b.dataset.mode);
+      for (const b of document.querySelectorAll("[data-part]")) b.onchange = () => set(`loyd.poe2.card.${b.dataset.part}`, b.checked ? "true" : "false");
+      $("op").onchange = () => set("loyd.poe2.cardOpacity", $("op").value);
+      $("front").onchange = () => set("loyd.poe2.onlyInFront", $("front").checked ? "true" : "false");
+    };
+    const set = async (k, v) => {
+      await call(`/poe2/cardset?k=${encodeURIComponent(k)}&v=${encodeURIComponent(v)}`);
+      // The settings land within a moment; then drawn again (the preview follows by itself).
+      setTimeout(async () => show(await (await fetch("/panel/state?mode=card", { cache: "no-store" })).json()), 400);
+    };
+    show(s);
+    $("foot").innerHTML = `<span class="dots"></span><button class="b" id="all">${esc(c.allSettings)}</button><button class="b p" id="ok">${esc(t.ok)}</button>`;
+    $("ok").onclick = done;
+    $("all").onclick = () => call("/poe2/settings");
+    call(`/panel/size?h=640&w=780`);
   } else if (mode === "note") {
     if (!s.title) return;
     const parts = String(s.text || "").split("\n").map((x) => x.trim()).filter(Boolean);
@@ -156,14 +209,16 @@ async function load() {
     };
     show();
   } else {
-    let i = 0;
+    let i = 0, picked = "normal";
     const cards = s.cards;
     const show = () => {
       const c = cards[i], last = i === cards.length - 1;
       $("main").innerHTML = c.soon
         ? `<div class="card"><div class="pic">${esc(c.icon)}</div><h2>${esc(t.soonTitle)}</h2><div class="soon">` +
           c.soon.map((x) => `<div><i>${esc(x.icon)}</i><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`).join("") + `</div></div>`
-        : `<div class="card"><div class="pic">${esc(c.icon)}</div><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div>`;
+        : `<div class="card"><div class="pic">${esc(c.icon)}</div><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p>` +
+          (c.choice === "cardMode" ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}">${esc((CT[s.lang] || CT.de)[m])}<small>${esc((CT[s.lang] || CT.de)[m + "T"])}</small></button>`).join("")}</div>` : "") + `</div>`;
+      for (const b of document.querySelectorAll("[data-cm]")) b.onclick = async () => { picked = b.dataset.cm; await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${picked}`); show(); };
       $("foot").innerHTML = `<span class="dots">${cards.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>` +
         (last ? "" : `<button class="b" id="skip">${esc(t.skip)}</button>`) +
         `<button class="b p" id="next">${esc(last ? t.go : t.next)}</button>`;
