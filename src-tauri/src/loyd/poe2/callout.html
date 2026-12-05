@@ -54,6 +54,7 @@ function tone(kind, snd) {
   if (!snd || !snd.on) return;
   try {
     const ac = tone.ac || (tone.ac = new AudioContext());
+    if (ac.state === "suspended") ac.resume();
     const notes = { build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [] }[kind] || [660];
     notes.forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.13;
@@ -61,10 +62,13 @@ function tone(kind, snd) {
       g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.25 * snd.vol / 100, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
       o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.14);
     });
+    // Quiet again after the sound: a running AudioContext keeps costing CPU (2.1.30).
+    clearTimeout(tone.pause); tone.pause = setTimeout(() => { try { tone.ctx ? tone.ctx.suspend() : tone.ac.suspend(); } catch {} }, 1500);
   } catch {}
 }
-setInterval(poll, 120);
-poll();
+// Quick while a note shows, calmer while none does (2.1.30: fewer requests).
+const loop = async () => { await poll(); setTimeout(loop, last ? 120 : 300); };
+loop();
 </script>
 </body>
 </html>

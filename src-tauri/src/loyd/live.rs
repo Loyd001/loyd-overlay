@@ -60,7 +60,7 @@ fn setting(dir: &Path, key: &str) -> Option<String> {
 /// Live now (or the example): for the card and the start page; null when not
 /// (or switched off).
 pub fn status(dir: &Path, now: i64) -> Value {
-    if setting(dir, KEY).as_deref() == Some("false") {
+    if setting(dir, KEY).as_deref() == Some("false") || crate::loyd::remote::off("live") {
         return Value::Null;
     }
     let n = NOW.lock();

@@ -96,7 +96,7 @@ pub fn start(dir: PathBuf) {
             loop {
                 std::thread::sleep(Duration::from_secs(15));
                 let lang = setting(&dir, "dpsMeter.language").filter(|l| ["de", "en", "fr"].contains(&l.as_str())).unwrap_or_else(|| "de".into());
-                let on = setting(&dir, KEY).as_deref() != Some("false");
+                let on = setting(&dir, KEY).as_deref() != Some("false") && !crate::loyd::remote::off("discord");
                 let want: Option<Value> = if !on {
                     None
                 } else if crate::loyd::games::running(crate::loyd::games::POE2) {

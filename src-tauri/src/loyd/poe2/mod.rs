@@ -155,6 +155,8 @@ pub struct Extra {
     pub trade_no: u64,
     /// 2.1.27: the loot filter's last install ({ok, path | error}).
     pub filter_result: Option<serde_json::Value>,
+    /// 2.1.30: log lines not read but looking like they should be, by kind.
+    pub unknown_lines: std::collections::BTreeMap<&'static str, u32>,
 }
 
 impl Extra {
@@ -316,7 +318,9 @@ impl Poe2 {
             "loyd": self.loyd_json(),
             // 2.1.27: Loyd live (a line on top; "Rennen läuft!" with the race on).
             "live": crate::loyd::live::status(&self.dir, now),
-            "raceOn": self.on(hints::RACE_KEY),
+            "raceOn": self.on(hints::RACE_KEY) && !crate::loyd::remote::off("rennen"),
+            // loyd.gg's emergency switch: a note, "Bitte aktualisieren" (remote.rs).
+            "remote": crate::loyd::remote::json(&language(&self.dir), env!("CARGO_PKG_VERSION"), now),
             // "🧹 Loot-Filter noch nicht ausgewählt ▸" until "Erledigt ✓" (or × for good).
             "filterTodo": filter::installed() && setting(&self.dir, filter::DONE_KEY).as_deref() != Some("true") && self.on(filter::LINE_KEY),
             // The one-time tip "Klick auf eine Zeile …" (2.1.28).
@@ -344,7 +348,7 @@ impl Poe2 {
 
     /// Item-Check on (Settings → Spiele & Verbindung)?
     pub fn item_check_on(&self) -> bool {
-        setting(&self.dir, items::KEY).as_deref() != Some("false")
+        setting(&self.dir, items::KEY).as_deref() != Some("false") && !crate::loyd::remote::off("itemcheck")
     }
 
     /// A text copied while PoE2 is in front: an item? Then it is shown.
@@ -471,7 +475,10 @@ impl Poe2 {
         let pick = self.picks.get(who);
         let chosen = pick.and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
         if self.build_picker || pick.is_none() {
-            let mut v = self.builds.picker_json(class, lang);
+            // A new Ascendancy name (1.0) of a class with a build chosen: that class.
+            let known = builds::class_id(class).is_some() || class.is_empty();
+            let class = if known { class.to_string() } else { chosen.map(|b| b.cls.clone()).unwrap_or_else(|| class.to_string()) };
+            let mut v = self.builds.picker_json(&class, lang);
             v["picking"] = json!(true);
             v["chosen"] = json!(chosen.map(|b| b.slug.clone()));
             return v;
@@ -984,19 +991,29 @@ const ACT_DONE_SHOWN_MS: i64 = 12_000;
 
 /// A setting from the app's settings.json.
 pub(crate) fn setting(dir: &Path, key: &str) -> Option<String> {
-    std::fs::read_to_string(dir.join("settings.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-        .and_then(|v| v.get(key).and_then(|x| x.as_str()).map(str::to_string))
+    settings_now(dir).get(key).and_then(|x| x.as_str()).map(str::to_string)
+}
+
+/// settings.json, read again only when it changed (2.1.30: the pages ask many
+/// times a second; reading and parsing it each time cost CPU).
+fn settings_now(dir: &Path) -> serde_json::Value {
+    static CACHE: parking_lot::Mutex<Option<(PathBuf, std::time::SystemTime, u64, serde_json::Value)>> = parking_lot::Mutex::new(None);
+    let path = dir.join("settings.json");
+    let meta = std::fs::metadata(&path).ok().map(|m| (m.modified().unwrap_or(std::time::UNIX_EPOCH), m.len()));
+    let mut c = CACHE.lock();
+    if let (Some((p, t, n, v)), Some((mt, len))) = (c.as_ref(), meta) {
+        if *p == path && *t == mt && *n == len {
+            return v.clone();
+        }
+    }
+    let v = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_default();
+    *c = meta.map(|(mt, len)| (path, mt, len, v.clone()));
+    v
 }
 
 /// The app's language (Settings), for the page: de, en or fr.
 fn language(dir: &Path) -> String {
-    let lang = std::fs::read_to_string(dir.join("settings.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-        .and_then(|v| v.get("dpsMeter.language").and_then(|x| x.as_str()).map(str::to_string))
-        .unwrap_or_else(|| "de".into());
+    let lang = setting(dir, "dpsMeter.language").unwrap_or_else(|| "de".into());
     if ["de", "en", "fr"].contains(&lang.as_str()) { lang } else { "de".into() }
 }
 
@@ -1128,9 +1145,18 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         let (app, state) = (app.clone(), state.clone());
         std::thread::Builder::new().name("loyd-poe2-hover".into()).spawn(move || hover(app, state)).ok();
     }
+    // The log reader; should it ever fail on something unforeseen, it starts
+    // again (a launch-day line must never stop the card).
     std::thread::Builder::new()
         .name("loyd-poe2".into())
-        .spawn(move || follow(app, state, dir))
+        .spawn(move || loop {
+            let (a, s, d) = (app.clone(), state.clone(), dir.clone());
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || follow(a, s, d)));
+            if r.is_err() {
+                crate::loyd::diag::line("poe2: the log reader stopped on an error – started again");
+            }
+            std::thread::sleep(Duration::from_secs(2));
+        })
         .ok();
 }
 
@@ -1194,7 +1220,8 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::TradeDrag => wins::trade_drag(app),
         WindowOp::CardHeight(h) => {
             let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
-            let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, card_height(h)));
+            // Never taller than the screen (1366×768, 150 %: the card ran off the bottom).
+            let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, card_height(h).min(max_height(&w))));
         }
     }
 }
@@ -1260,6 +1287,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut filter_look: Option<(Option<String>, Option<String>)> = None;
     // 2.1.28: the loot filter by itself, once a session with PoE2 running.
     let mut filter_auto = false;
+    let mut unknown_at = Instant::now();
     // loyd.gg's data again every 30 minutes while PoE2 runs, or on the button.
     let mut data_at = crate::clock::now_ms();
     let mut data_seen: Option<Option<String>> = None;
@@ -1313,6 +1341,11 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         // A boss line: a short note when it announces something.
                         if let Some((who, what)) = parser::message(line).and_then(callouts::speech) {
                             s.note_callout(who, what, now);
+                        }
+                        // A line that looks like one the patterns should read (GGG
+                        // changed a text): counted by kind for the diagnosis log.
+                        if let Some(kind) = parser::unrecognised(&patterns, line) {
+                            *s.x.unknown_lines.entry(kind).or_default() += 1;
                         }
                         // A buyer's whisper (Handels-Benachrichtigung).
                         if let Some(r) = parser::message(line).and_then(|m| trade::parse(m, at)) {
@@ -1400,6 +1433,14 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
             }
             filter_seen = Some(fi);
+            // Every 10 minutes: what the patterns did not read (kinds and counts only).
+            if unknown_at.elapsed() >= Duration::from_secs(600) {
+                unknown_at = Instant::now();
+                let counts = std::mem::take(&mut state.lock().x.unknown_lines);
+                if !counts.is_empty() {
+                    crate::loyd::diag::line(&format!("poe2 log: lines not recognised (kind: count): {counts:?}"));
+                }
+            }
             let look = (setting(&dir, filter::TIER_KEY), setting(&dir, filter::SOUND_KEY));
             if filter_look.as_ref().is_some_and(|o| *o != look) && filter::installed() {
                 let ok = state.lock().write_filter().is_some_and(|r| r["ok"] == true);
@@ -1427,7 +1468,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             }
             // PoE2 runs: our filter file is put there (or brought up to date)
             // by itself; "Dein Loot-Filter ist bereit!" until "Erledigt ✓".
-            if game_running() && !filter_auto {
+            if game_running() && !filter_auto && !crate::loyd::remote::off("filter") {
                 filter_auto = true;
                 let fresh = !filter::installed();
                 let old = filter::outdated();
@@ -1453,7 +1494,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
             }
             // Loyd's act times (the race), every 3 minutes while PoE2 runs.
-            if game_running() && setting(&dir, hints::RACE_KEY).as_deref() != Some("false") && race_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(180)) {
+            if game_running() && !crate::loyd::remote::off("rennen") && setting(&dir, hints::RACE_KEY).as_deref() != Some("false") && race_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(180)) {
                 race_at = Some(Instant::now());
                 let state = state.clone();
                 std::thread::Builder::new()
@@ -2165,9 +2206,10 @@ impl Poe2 {
     /// Loyd's app: his time to loyd.gg (the key only in the header).
     fn send_race(&mut self, done: &run::ActDone, total: i64, now: i64) {
         // Only in streamer mode (Settings), with a key (never shown or logged).
-        let streamer = setting(&self.dir, hints::STREAMER_MODE_KEY).as_deref() == Some("true");
+        let streamer = setting(&self.dir, hints::STREAMER_MODE_KEY).as_deref() == Some("true") && !crate::loyd::remote::off("rennen");
         if let Some(key) = setting(&self.dir, hints::STREAMER_KEY).filter(|k| streamer && !k.trim().is_empty()) {
-            let league = setting(&self.dir, price::LEAGUE_KEY).unwrap_or_default();
+            // The league as set, else the current one (launch day: the new one).
+            let league = price::league_now(&self.dir, setting(&self.dir, price::LEAGUE_KEY));
             let body = hints::race_post(done.act, done.ms, total, &league, self.run.class.as_deref().unwrap_or(""), now);
             let ua = price::user_agent(env!("CARGO_PKG_VERSION"));
             std::thread::Builder::new()
@@ -2246,7 +2288,7 @@ impl Poe2 {
 
     /// A buyer's whisper: on the list (newest first, a few at most).
     pub fn note_trade(&mut self, mut r: trade::Request) {
-        if setting(&self.dir, trade::KEY).as_deref() == Some("false") {
+        if setting(&self.dir, trade::KEY).as_deref() == Some("false") || crate::loyd::remote::off("handel") {
             return;
         }
         self.x.trade_no += 1;
@@ -2293,8 +2335,9 @@ impl Poe2 {
 pub fn start_price(state: &Arc<Mutex<Poe2>>) {
     let (q, seq, dir, league, no) = {
         let mut s = state.lock();
-        if setting(&s.dir, price::KEY).as_deref() == Some("false") {
-            s.x.item_price = None;
+        if setting(&s.dir, price::KEY).as_deref() == Some("false") || crate::loyd::remote::off("preischeck") {
+            // Switched off by loyd.gg (trade site trouble): say so; off in Settings: nothing.
+            s.x.item_price = crate::loyd::remote::off("preischeck").then(|| json!({ "state": "none", "why": "paused" }));
             return;
         }
         let Some(item) = s.x.item_item.clone() else { return };

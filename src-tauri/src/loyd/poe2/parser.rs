@@ -216,6 +216,31 @@ pub fn parse_line(patterns: &Patterns, line: &str) -> Option<Event> {
     None
 }
 
+/// A line none of the patterns read, that looks like one they should (GGG
+/// may change the texts at a launch): "area", "levelup" or "death". Only the
+/// kind is counted (the diagnosis log), never the line or a name.
+pub fn unrecognised(patterns: &Patterns, line: &str) -> Option<&'static str> {
+    let msg = message(line)?;
+    if is_chat(msg) || parse_line(patterns, line).is_some() {
+        return None;
+    }
+    let low = msg.to_lowercase();
+    if low.contains("generating level") || low.contains("generiere") {
+        return Some("area");
+    }
+    if !msg.starts_with(": ") {
+        return None;
+    }
+    let digits = low.chars().any(|c| c.is_ascii_digit());
+    if digits && ["level", "stufe", "niveau"].iter().any(|w| low.contains(w)) && ["reached", "erreicht", "atteint"].iter().any(|w| low.contains(w)) {
+        return Some("levelup");
+    }
+    if ["has been slain", "wurde getötet", "a été tué", "a été tuée", "died", "ist gestorben"].iter().any(|w| low.contains(w)) {
+        return Some("death");
+    }
+    None
+}
+
 /// The game's language, from a level-up or death line ("de", "en", "fr").
 pub fn line_lang(patterns: &Patterns, line: &str) -> Option<String> {
     let msg = message(line)?;
@@ -235,6 +260,47 @@ mod tests {
 
     fn p() -> Patterns {
         Patterns::default_set()
+    }
+
+    /// Launch day: lines GGG may change or invent, broken, cut off, any
+    /// script – nothing panics, unknown lines are only counted by kind.
+    #[test]
+    fn odd_and_new_lines_never_break_anything() {
+        let pat = p();
+        let odd = [
+            "",
+            "2026/12/11",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1]",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1] ",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1] : ",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1] : Testheld (Duellant) is now level 3",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1] : Testheld (Schatten) hat jetzt Stufe 3 erreicht!",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1] : Testheld ist im Kampf gefallen.",
+            "2026/12/11 19:00:01 1 2 [DEBUG Client 1] Generating level 70 area \"G5_12\" with seed 4 and a new suffix",
+            "2026/12/11 19:00:01 1 2 [DEBUG Client 1] Generating level x area \"\" with seed",
+            "2026/12/11 19:00:01 1 2 [DEBUG Client 1] Generiere Gebiet der Stufe 70 \"G6_1\"",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1] : 🗡️ Ünïcødé ☃ (Klasse) hat Stufe ∞ erreicht.",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1] @From Name: 中文 kaufen 5",
+            "2026/12/11 19:00:01 1 2 [INFO Client 1] : Gräfin Ölberg: Ihr werdet sterben!",
+            "]]][[[: : : (((",
+            " ",
+        ];
+        for l in odd {
+            let _ = parse_line(&pat, l);
+            let _ = line_lang(&pat, l);
+            let _ = message(l);
+            let _ = line_time(l);
+            let _ = unrecognised(&pat, l);
+            let _ = super::super::callouts::speech(message(l).unwrap_or(""));
+            let _ = super::super::trade::parse(message(l).unwrap_or(""), 0);
+        }
+        // A level line with a new wording: counted as "levelup", not read.
+        assert_eq!(unrecognised(&pat, odd[6]), Some("levelup"));
+        assert_eq!(unrecognised(&pat, odd[10]), Some("area"));
+        // A known line is not "unrecognised".
+        assert_eq!(unrecognised(&pat, "2026/12/11 19:00:01 1 2 [INFO Client 1] : Testheld (Hexe) hat Stufe 3 erreicht."), None);
+        // A new area id (act 5/6) is read as an area.
+        assert!(matches!(parse_line(&pat, "2026/12/11 19:00:01 1 2 [DEBUG Client 1] Generating level 70 area \"G5_12\" with seed 4"), Some(Event::Area { .. })));
     }
 
     #[test]

@@ -42,6 +42,27 @@ pub const CONTACT: &str = "loyd@lyaison.com";
 const STATS: &str = include_str!("../../../../src/data/poe2/trade-stats.json");
 const STATIC: &str = include_str!("../../../../src/data/poe2/trade-static.json");
 const KEEP: Duration = Duration::from_secs(30 * 60);
+/// The league list is asked again after this (launch day: a new league comes).
+const LEAGUE_FRESH: Duration = Duration::from_secs(3 * 3600);
+
+/// The league the price check uses now (set, or the current one asked from
+/// GGG), for the race against Loyd; empty when not known yet.
+pub fn league_now(dir: &Path, set: Option<String>) -> String {
+    if let Some(l) = set.filter(|l| !l.trim().is_empty()) {
+        return l.trim().to_string();
+    }
+    if let Some((_, l)) = checker().lock().league.clone() {
+        return l;
+    }
+    std::fs::read_to_string(dir.join("poe2-leagues.json")).ok().and_then(|t| current_league(&serde_json::from_str(&t).unwrap_or_default())).unwrap_or_default()
+}
+
+/// The trade site does not know the league (it ended, a new one began):
+/// asked anew at the next check.
+pub fn forget_league(dir: &Path) {
+    checker().lock().league = None;
+    let _ = std::fs::remove_file(dir.join("poe2-leagues.json"));
+}
 const GAP: Duration = Duration::from_millis(1500);
 const MAX_FILTERS: usize = 6;
 
@@ -541,12 +562,12 @@ pub fn league(dir: &Path, set: Option<String>, ua: &str) -> Result<String, Strin
         return Ok(l.trim().to_string());
     }
     if let Some((at, l)) = checker().lock().league.clone() {
-        if at.elapsed() < Duration::from_secs(24 * 3600) {
+        if at.elapsed() < LEAGUE_FRESH {
             return Ok(l);
         }
     }
     let file = dir.join("poe2-leagues.json");
-    let fresh = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|m| m.elapsed().ok()).is_some_and(|e| e < Duration::from_secs(24 * 3600));
+    let fresh = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|m| m.elapsed().ok()).is_some_and(|e| e < LEAGUE_FRESH);
     let text = match std::fs::read_to_string(&file).ok().filter(|_| fresh) {
         Some(t) => t,
         None => {
@@ -579,6 +600,12 @@ pub fn check(q: &Query, league: &str, ua: &str) -> Value {
         Err(e) if e.starts_with("wait:") => return json!({ "state": "wait", "secs": e[5..].parse::<u64>().unwrap_or(30) }),
         Err(e) => {
             crate::loyd::diag::line(&format!("poe2 price: {e}"));
+            // The trade site does not know this league (launch day): ask again next time.
+            if e.starts_with("search 400") || e.starts_with("search 404") || e.to_lowercase().contains("league") {
+                if let Some(d) = super::app_dir() {
+                    forget_league(d);
+                }
+            }
             return json!({ "state": "error" });
         }
     };

@@ -90,6 +90,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/src/app.rs` (Npcap) | 2026-12-04 | `npcap_available` über `loyd::npcap::available()` | eigener Einhängepunkt |
 | `public/src/js/tauriBridge.js` (Npcap) | 2026-12-04 | `npcap-missing`/`npcap-installed` an `window.loydNpcap` | Hinweis im Meter statt `confirm` |
 | `index.html` (Skript) | 2026-12-04 | `loydNpcap.js` eingebunden | Npcap-Hinweis |
+| `src-tauri/src/app.rs` (Einstellungsfenster) | 2026-12-06 | Höhe höchstens 92 % des Bildschirms (`loyd::poe2::max_height`) statt fest 820 | Auf 1366×768 und bei 150 % Skalierung ragte das Fenster unten aus dem Bildschirm |
 
 | `src/loyd/theme.css` (Logs senden) | 2026-12-04 | „Logs an Entwickler senden“ ausgeblendet | schickt Paketprotokolle an A2Tools (fremde Namen), weiße Windows-Rückfrage |
 

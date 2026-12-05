@@ -3339,11 +3339,13 @@ fn build_settings_window(app: &tauri::AppHandle) -> Result<(), String> {
     .map_err(|e| e.to_string())?;
     platform::window::joined(&window, platform::ProcessGroup::Meter);
     platform::window_startup::prepare_settings(&window);
-    platform::window::set_size(&window, tauri::Size::Logical(tauri::LogicalSize { width: 760.0, height: 820.0 }));
+    // loyd-overlay: never taller than the screen (1366×768, 150 % scaling).
+    let settings_h = 820.0_f64.min(crate::loyd::poe2::max_height(&window));
+    platform::window::set_size(&window, tauri::Size::Logical(tauri::LogicalSize { width: 760.0, height: settings_h }));
 
     if !restore_window_geometry(app, &window, "settings") {
         platform::window_startup::center_before_show(app, &window,
-            tauri::LogicalSize { width: 760.0, height: 820.0 });
+            tauri::LogicalSize { width: 760.0, height: settings_h });
     }
     Ok(())
 }

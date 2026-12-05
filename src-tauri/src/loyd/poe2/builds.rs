@@ -367,6 +367,11 @@ impl Builds {
         let id = class_id(&c).map(str::to_string).or_else(|| {
             self.builds.iter().find(|b| b.asc.0.values().any(|n| n.to_lowercase() == c)).map(|b| b.cls.clone())
         });
+        // Not known yet: all. A class the app does not know (1.0: Duellant,
+        // Schatten …): none – "Für diese Klasse kommen Builds bald".
+        if id.is_none() && !c.is_empty() {
+            return Vec::new();
+        }
         let mut out: Vec<&Build> = self.builds.iter().filter(|b| id.as_deref().is_none_or(|i| b.cls == i)).collect();
         out.sort_by_key(|b| (!b.recommended, -b.sum, diff_rank(&b.diff)));
         out
@@ -391,7 +396,8 @@ impl Builds {
                 })
             })
             .collect();
-        json!({ "builds": list, "note": self.note.get(lang) })
+        let new_class = list.is_empty() && !class.trim().is_empty();
+        json!({ "builds": list, "note": self.note.get(lang), "newClass": new_class, "class": class })
     }
 }
 
@@ -486,9 +492,9 @@ pub fn img_key(en: &str) -> String {
 /// the Ascendancies whose names builds.json leaves empty).
 pub fn class_id(name: &str) -> Option<&'static str> {
     if let Some((_, (cls, _, _, _))) = official_of(name) {
-        return ["warrior", "ranger", "huntress", "witch", "sorceress", "mercenary", "monk", "druid"].into_iter().find(|c| c == cls);
+        return ["warrior", "ranger", "huntress", "witch", "sorceress", "mercenary", "monk", "druid", "duelist", "shadow"].into_iter().find(|c| c == cls);
     }
-    const NAMES: [(&str, &[&str]); 8] = [
+    const NAMES: [(&str, &[&str]); 10] = [
         ("warrior", &["warrior", "krieger", "kriegerin", "guerrier", "titan", "titanin", "titane"]),
         ("ranger", &["ranger", "waldläuferin", "waldläufer", "rôdeuse", "rôdeur"]),
         ("huntress", &["huntress", "jägerin", "chasseresse"]),
@@ -497,6 +503,9 @@ pub fn class_id(name: &str) -> Option<&'static str> {
         ("mercenary", &["mercenary", "söldner", "söldnerin", "mercenaire", "witchhunter", "hexenjäger", "hexenjägerin", "chasseur de sorcières", "chasseuse de sorcières"]),
         ("monk", &["monk", "mönch", "moine"]),
         ("druid", &["druid", "druide", "druidin"]),
+        // Coming with 1.0 (no builds yet: "Builds folgen").
+        ("duelist", &["duelist", "duellant", "duellantin", "duelliste"]),
+        ("shadow", &["shadow", "schatten", "ombre"]),
     ];
     let n = name.trim().to_lowercase();
     NAMES.iter().find(|(_, ns)| ns.contains(&n.as_str())).map(|(id, _)| *id)
@@ -787,7 +796,9 @@ mod tests {
         assert_eq!(bs.for_class("Hexe").iter().map(|b| b.cls.as_str()).collect::<BTreeSet<_>>(), BTreeSet::from(["witch"]));
         assert_eq!(bs.for_class("Infernalistin").len(), 2, "after the trial the log names the Ascendancy");
         assert_eq!(bs.for_class("Sorcière")[0].cls, "witch");
-        assert_eq!(bs.for_class("Unbekannt").len(), bs.builds.len(), "unknown: all");
+        assert!(bs.for_class("Unbekannt").is_empty(), "a class the app does not know (1.0): none, \"Builds folgen\"");
+        assert_eq!(bs.for_class("").len(), bs.builds.len(), "not known yet: all");
+        assert!(bs.for_class("Duellant").is_empty() && bs.picker_json("Schatten", "de")["newClass"] == true);
         let p = bs.picker_json("Hexe", "de");
         let list = p["builds"].as_array().unwrap();
         assert_eq!(list[0]["slug"], "minion-army-infernalist", "the recommended one first");

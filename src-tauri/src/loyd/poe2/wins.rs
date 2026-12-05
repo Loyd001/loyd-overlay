@@ -258,6 +258,6 @@ pub fn trade_drag(app: &tauri::AppHandle) {
 pub fn trade_height(app: &tauri::AppHandle, h: f64) {
     use tauri::Manager;
     if let Some(w) = app.get_webview_window(TRADE_LABEL) {
-        let _ = w.set_size(tauri::LogicalSize::new(TRADE_WIDTH, h.clamp(60.0, 900.0)));
+        let _ = w.set_size(tauri::LogicalSize::new(TRADE_WIDTH, h.clamp(60.0, super::max_height(&w))));
     }
 }

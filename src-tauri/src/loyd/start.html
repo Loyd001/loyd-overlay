@@ -60,6 +60,7 @@ footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
 <header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="gear" class="hbtn" type="button">⚙</button><button id="close" class="hbtn" type="button">✕</button></header>
 <p class="lead" id="lead"></p>
 <button id="feat" type="button"></button>
+<div class="upd" id="remote" hidden><span id="remoteT"></span><button id="remoteUp" type="button" hidden></button></div>
 <button class="live" id="live" type="button" hidden></button>
 <div class="launch" id="launch" hidden><b id="launchT"></b><div id="launchL"></div></div>
 <div class="upd" id="upd" hidden><span id="updText"></span><button id="updNow" type="button"></button></div>
@@ -70,15 +71,15 @@ const TOKEN = "__LOYD_TOKEN__";
 const T = {
   de: { lead: "Kein Spiel erkannt. Starte ein Spiel: Das Overlay erscheint von selbst. Oder öffne es hier, um es vorher einzustellen.",
         feat: "✨ Was kann die App?", neu: "NEU", updReady: "Update {v} ist bereit.", updNow: "Jetzt installieren", updSure: "Ein Spiel läuft – das Overlay startet neu. Nochmal klicken",
-        live: "🔴 Loyd ist live – Zuschauen ↗", launchIn: "Path of Exile 2 1.0 in {d} T {h} Std", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 ist heute da!", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d} T", tileToday: "1.0 heute!",
+        mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", live: "🔴 Loyd ist live – Zuschauen ↗", launchIn: "Path of Exile 2 1.0 in {d} T {h} Std", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 ist heute da!", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d} T", tileToday: "1.0 heute!",
         open: "Öffnen", close: "Schließen", foot: "Einstellungen (Spiele ausblenden, Updates): Zahnrad ⚙ oben rechts → Spiele & Verbindung.", settings: "Einstellungen" },
   en: { lead: "No game found. Start a game: the overlay appears by itself. Or open it here to set it up first.",
         feat: "✨ What can the app do?", neu: "NEW", updReady: "Update {v} is ready.", updNow: "Install now", updSure: "A game is running – the overlay restarts. Click again",
-        live: "🔴 Loyd is live – watch ↗", launchIn: "Path of Exile 2 1.0 in {d} d {h} h", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 is out today!", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d} d", tileToday: "1.0 today!",
+        mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", live: "🔴 Loyd is live – watch ↗", launchIn: "Path of Exile 2 1.0 in {d} d {h} h", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 is out today!", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d} d", tileToday: "1.0 today!",
         open: "Open", close: "Close", foot: "Settings (hide a game, updates): gear ⚙ at the top right → Games & Connection.", settings: "Settings" },
   fr: { lead: "Aucun jeu détecté. Lance un jeu : l’overlay apparaît tout seul. Ou ouvre-le ici pour le régler avant.",
         feat: "✨ Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "La mise à jour {v} est prête.", updNow: "Installer maintenant", updSure: "Un jeu tourne – l’overlay redémarre. Clique encore",
-        live: "🔴 Loyd est en live – regarder ↗", launchIn: "Path of Exile 2 1.0 dans {d} j {h} h", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui !", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d} j", tileToday: "1.0 aujourd’hui !",
+        mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", live: "🔴 Loyd est en live – regarder ↗", launchIn: "Path of Exile 2 1.0 dans {d} j {h} h", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui !", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d} j", tileToday: "1.0 aujourd’hui !",
         open: "Ouvrir", close: "Fermer", foot: "Paramètres (masquer un jeu, mises à jour) : roue dentée ⚙ en haut à droite → Jeux & connexion.", settings: "Paramètres" },
 };
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -89,7 +90,7 @@ async function poll() {
   const t = T[s.lang] || T.de;
   const html = s.games.map((g) => `<button class="tile${g.open ? " open" : ""}" data-g="${esc(g.id)}"><h2>${esc(g.name)}</h2>` +
     `<p>${esc(g.line)}</p>${g.id === "poe2" && s.launch && s.launch.days != null ? `<em>⏳ ${esc(s.launch.today ? t.tileToday : t.tileSoon.replace("{d}", s.launch.days))}</em>` : ""}<span>${g.open ? t.close : t.open} →</span></button>`).join("");
-  const key = s.lang + html + (s.marks || []).join() + s.updateReady + updArmed + JSON.stringify(s.live) + JSON.stringify(s.launch);
+  const key = s.lang + html + (s.marks || []).join() + s.updateReady + updArmed + JSON.stringify(s.live) + JSON.stringify(s.launch) + JSON.stringify(s.remote);
   if (key === last) return;
   last = key;
   document.documentElement.lang = s.lang;
@@ -106,6 +107,12 @@ async function poll() {
     document.getElementById("updNow").textContent = updArmed ? t.updSure : t.updNow;
   }
   gameRunning = !!s.gameRunning;
+  const rm = s.remote, rb = document.getElementById("remote");
+  rb.hidden = !(rm && (rm.note || rm.update));
+  if (rm) {
+    document.getElementById("remoteT").textContent = [rm.note ? "📢 " + rm.note : "", rm.update ? t.mustUpdate : ""].filter(Boolean).join(" · ");
+    const up = document.getElementById("remoteUp"); up.hidden = !rm.update; up.textContent = s.updateReady ? t.updNow : t.updCheck;
+  }
   const lv = document.getElementById("live");
   lv.hidden = !(s.live && s.live.live); lv.textContent = t.live;
   const L = s.launch, lb = document.getElementById("launch");
@@ -122,6 +129,7 @@ function fitWindow() {
   if (Math.abs(h - lastH) > 2) { lastH = h; fetch(`/start/size?h=${h}&t=${TOKEN}`, { cache: "no-store" }); }
 }
 setInterval(fitWindow, 700);
+document.getElementById("remoteUp").addEventListener("click", () => fetch(!document.getElementById("upd").hidden ? `/update/install?t=${TOKEN}` : `/start/updatecheck?t=${TOKEN}`, { cache: "no-store" }));
 document.getElementById("live").addEventListener("click", () => fetch(`/start/live?t=${TOKEN}`, { cache: "no-store" }));
 // Our own header: drag to move, ✕ to close (the overlay runs on).
 document.getElementById("head").addEventListener("mousedown", (e) => {

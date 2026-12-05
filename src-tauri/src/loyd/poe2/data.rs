@@ -162,6 +162,12 @@ fn collect_icons(v: &Value, out: &mut std::collections::BTreeSet<String>) {
 
 /// Check loyd.gg's data now: what came new, for the log and Settings.
 pub fn refresh(state: &Arc<Mutex<Poe2>>, dir: &Path) -> Value {
+    // First loyd.gg's switch (app-config.json): it may say "no data now".
+    crate::loyd::remote::refresh();
+    if crate::loyd::remote::off("daten") {
+        crate::loyd::diag::line("poe2 data: switched off by loyd.gg");
+        return json!({ "off": true });
+    }
     let mut tags: BTreeMap<String, String> = super::read_json(&dir.join(TAGS));
     let mut new: Vec<&str> = Vec::new();
     let mut errors: Vec<String> = Vec::new();

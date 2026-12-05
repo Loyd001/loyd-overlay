@@ -1,0 +1,108 @@
+//! The emergency switch from loyd.gg (launch day): a small file,
+//! `https://loyd.gg/data/app-config.json`, read at the start and with every
+//! data check. It can switch single functions off and show a short note on
+//! the card and the start page, without an app update; with `minVersion`
+//! an older app says "Bitte aktualisieren". Missing or broken: all on, as
+//! always. Only data, never code; the app ignores what it does not know.
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use parking_lot::Mutex;
+use serde_json::{Value, json};
+
+pub const URL: &str = "https://loyd.gg/data/app-config.json";
+
+/// What loyd.gg can switch off ("aus").
+pub const FUNCTIONS: [&str; 8] = ["preischeck", "handel", "rennen", "live", "filter", "itemcheck", "daten", "discord"];
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Config {
+    pub off: Vec<String>,
+    /// The note per language, until when (unix ms; 0: no end).
+    pub note: std::collections::BTreeMap<String, String>,
+    pub note_until: i64,
+    pub min_version: Option<String>,
+}
+
+static NOW: Mutex<Option<Config>> = Mutex::new(None);
+
+/// The file read: only what fits the format; None for anything else.
+pub fn read(text: &str) -> Option<Config> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    if v.get("format").and_then(Value::as_str) != Some("loyd-app-config") {
+        return None;
+    }
+    let off = v.get("aus").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).filter(|f| FUNCTIONS.contains(f)).map(str::to_string).collect()).unwrap_or_default();
+    let note = v.get("hinweis").and_then(Value::as_object).map(|m| {
+        m.iter().filter(|(k, _)| ["de", "en", "fr"].contains(&k.as_str())).filter_map(|(k, x)| x.as_str().map(|t| (k.clone(), t.chars().take(200).collect::<String>()))).filter(|(_, t)| !t.trim().is_empty()).collect()
+    }).unwrap_or_default();
+    let note_until = v.get("hinweisBis").and_then(Value::as_str).and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok()).map(|t| t.timestamp_millis()).unwrap_or(0);
+    let min_version = v.get("minVersion").and_then(Value::as_str).filter(|m| parse_version(m).is_some()).map(str::to_string);
+    Some(Config { off, note, note_until, min_version })
+}
+
+fn parse_version(v: &str) -> Option<(u32, u32, u32)> {
+    let mut p = v.trim().trim_start_matches('v').split('.').map(|x| x.parse::<u32>().ok());
+    Some((p.next()??, p.next()??, p.next().flatten().unwrap_or(0)))
+}
+
+/// `have` older than `need`.
+pub fn older(have: &str, need: &str) -> bool {
+    matches!((parse_version(have), parse_version(need)), (Some(a), Some(b)) if a < b)
+}
+
+pub fn set(c: Option<Config>) {
+    *NOW.lock() = c;
+}
+
+/// Switched off from loyd.gg.
+pub fn off(function: &str) -> bool {
+    NOW.lock().as_ref().is_some_and(|c| c.off.iter().any(|f| f == function))
+}
+
+/// For the card and the start page: the note, and "Bitte aktualisieren".
+pub fn json(lang: &str, version: &str, now: i64) -> Value {
+    json_of(NOW.lock().as_ref(), lang, version, now)
+}
+
+fn json_of(c: Option<&Config>, lang: &str, version: &str, now: i64) -> Value {
+    let Some(c) = c else { return Value::Null };
+    let note = (c.note_until == 0 || now < c.note_until).then(|| c.note.get(lang).or_else(|| c.note.get("de")).cloned()).flatten();
+    let update = c.min_version.as_deref().is_some_and(|m| older(version, m));
+    if note.is_none() && !update {
+        return Value::Null;
+    }
+    json!({ "note": note, "update": update, "minVersion": c.min_version })
+}
+
+/// Read loyd.gg's file now (start, data check). Not there or broken: all on.
+pub fn refresh() {
+    let got = crate::loyd::poe2::route::fetch_first(&[URL], |t| read(t).is_some()).ok().and_then(|t| read(&t));
+    if got.as_ref().is_some_and(|c| !c.off.is_empty() || !c.note.is_empty()) {
+        crate::loyd::diag::line(&format!("app-config: off {:?}, note {}", got.as_ref().map(|c| &c.off), got.as_ref().is_some_and(|c| !c.note.is_empty())));
+    }
+    set(got);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_switch_reads_only_what_fits() {
+        let c = read(r#"{"format":"loyd-app-config","version":1,"aus":["preischeck","handel","unbekannt"],"hinweis":{"de":"Handelsseite hakt – Preis-Check kurz aus.","en":"Trade site trouble – price check off for now."},"minVersion":"2.1.29"}"#).unwrap();
+        assert_eq!(c.off, vec!["preischeck".to_string(), "handel".to_string()], "unknown names ignored");
+        assert_eq!(c.min_version.as_deref(), Some("2.1.29"));
+        assert!(read("{}").is_none() && read("<html>404</html>").is_none() && read(r#"{"format":"x"}"#).is_none());
+        assert!(older("2.1.28", "2.1.29") && !older("2.1.30", "2.1.29") && !older("2.1.29", "2.1.29") && older("2.0.99", "2.1.0"));
+        // (The global switch is not set here: other tests run at the same time.)
+        let j = json_of(Some(&c), "en", "2.1.28", 0);
+        assert_eq!((j["note"].as_str().is_some(), j["update"].as_bool()), (true, Some(true)));
+        assert_eq!(json_of(Some(&c), "fr", "2.1.30", 0)["note"].as_str().map(|n| n.starts_with("Handelsseite")), Some(true), "no FR note: the German one");
+        // An expired note and a current version: nothing to show.
+        let old = read(r#"{"format":"loyd-app-config","hinweis":{"de":"alt"},"hinweisBis":"2020-01-01T00:00:00Z","minVersion":"2.1.0"}"#);
+        assert!(json_of(old.as_ref(), "de", "2.1.30", 1_800_000_000_000).is_null());
+        assert!(json_of(None, "de", "2.1.30", 0).is_null() && !off("unbekannt"), "no file: all on");
+    }
+}

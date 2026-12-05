@@ -54,7 +54,10 @@ const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cach
 let seen = new Set(), first = true, lastKey = "", lastH = 0, copied = {}, state = null;
 function ding(vol) {
   try {
-    const ctx = new AudioContext(), g = ctx.createGain();
+    // One AudioContext for all sounds (2.1.30: a new one per buyer grew the
+    // memory, and after about 50 the sound stopped).
+    const ctx = ding.ctx || (ding.ctx = new AudioContext()), g = ctx.createGain();
+    if (ctx.state === "suspended") ctx.resume();
     g.gain.value = Math.max(0.02, Math.min(1, vol / 100)) * 0.35;
     g.connect(ctx.destination);
     [[880, 0], [1320, 0.13]].forEach(([f, at]) => {
@@ -62,6 +65,8 @@ function ding(vol) {
       const e = ctx.createGain(); e.gain.setValueAtTime(0, ctx.currentTime + at); e.gain.linearRampToValueAtTime(1, ctx.currentTime + at + 0.02); e.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + at + 0.35);
       o.connect(e).connect(g); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.4);
     });
+    // Quiet again after the sound: a running AudioContext keeps costing CPU (2.1.30).
+    clearTimeout(ding.pause); ding.pause = setTimeout(() => { try { ding.ctx ? ding.ctx.suspend() : ding.ac.suspend(); } catch {} }, 1500);
   } catch {}
 }
 function draw() {
@@ -108,8 +113,9 @@ document.addEventListener("click", async (e) => {
     call("/poe2/trade/do?op=copied");
   }
 });
-setInterval(poll, 400);
-poll();
+// Calmer while no buyer waits (2.1.30: fewer requests).
+const loop = async () => { await poll(); setTimeout(loop, state && state.list && state.list.length ? 400 : 1200); };
+loop();
 </script>
 </body>
 </html>

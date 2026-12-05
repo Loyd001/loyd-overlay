@@ -15,6 +15,7 @@ pub mod diag;
 pub mod discord;
 pub mod games;
 pub mod live;
+pub mod remote;
 pub mod guide;
 #[cfg(test)]
 mod i18n_check;

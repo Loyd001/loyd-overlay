@@ -267,7 +267,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -364,6 +364,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                         }
                     }
                 },
+                // "Bitte aktualisieren" (loyd.gg's minVersion): look for the update now.
+                "/poe2/updatecheck" => super::set_setting(crate::loyd::update::CHECK_NOW_KEY, &crate::clock::now_ms().to_string()),
                 // "🐞 Fehler melden": loyd.gg's form with where you are (no name).
                 "/poe2/report" => {
                     let url = s.report_url(env!("CARGO_PKG_VERSION"));
@@ -484,6 +486,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             let dir = state.lock().dir_path().to_path_buf();
             v["live"] = crate::loyd::live::status(&dir, crate::clock::now_ms());
             v["launch"] = crate::loyd::live::countdown(crate::clock::now_ms()).unwrap_or_default();
+            v["remote"] = crate::loyd::remote::json(&lang, env!("CARGO_PKG_VERSION"), crate::clock::now_ms());
             let json = v.to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
@@ -494,6 +497,14 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
             super::open_in_browser(crate::loyd::live::TWITCH);
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
+        "/start/updatecheck" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            if !query.split('&').any(|kv| kv == format!("t={}", token())) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            super::set_setting(crate::loyd::update::CHECK_NOW_KEY, &crate::clock::now_ms().to_string());
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/start/size" => {

@@ -291,7 +291,8 @@ async function load() {
     $("foot").innerHTML = `<span class="dots"></span><button class="b" id="all">${esc(c.allSettings)}</button><button class="b p" id="ok">${esc(t.ok)}</button>`;
     $("ok").onclick = done;
     $("all").onclick = () => call("/poe2/settings");
-    call(`/panel/size?h=640&w=780`);
+    // As tall as it needs (it was cut at 640), within the screen (the app caps it).
+    requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 4)}&w=780`));
   } else if (mode === "note") {
     if (!s.title) return;
     const parts = String(s.text || "").split("\n").map((x) => x.trim()).filter(Boolean);
