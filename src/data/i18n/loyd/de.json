@@ -101,7 +101,9 @@
       "gear": "🎒 Meine Ausrüstung",
       "discordAlways": "Immer, wenn die App offen ist",
       "discordPlaying": "Nur beim Spielen von PoE2 / Aion 2",
-      "discordOff": "Aus"
+      "discordOff": "Aus",
+      "logChange": "📁 Ordner ändern",
+      "guideBtn": "Path of Exile 2: Knopf „❓ Anleitung“ auf der Karte"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"
@@ -120,7 +122,8 @@
       "installSure": "Overlay startet neu (Spiel läuft weiter) – nochmal klicken",
       "alreadyReady": "Update {v} ist schon bereit – wird nach dem Spielen installiert, oder jetzt installieren.",
       "busy": "Die Suche nach Updates läuft schon …",
-      "noAnswer": "Keine Antwort von der Update-Suche – später nochmal versuchen."
+      "noAnswer": "Keine Antwort von der Update-Suche – später nochmal versuchen.",
+      "store": "Updates kommen über den Microsoft Store."
     },
     "npcap": {
       "title": "Für das AION-Meter brauchst du einmalig Npcap (kostenlos).",
@@ -168,7 +171,9 @@
         "tradeSound": "Ton bei Kaufanfrage · an/aus",
         "tradeTest": "Beispiel · so sieht eine Kaufanfrage aus",
         "logPick": "Log-Datei suchen · Ordner „Path of Exile 2“ wählen",
-        "gear": "Meine Ausrüstung · Gemerktes ansehen, × entfernt"
+        "gear": "Meine Ausrüstung · Gemerktes ansehen, × entfernt",
+        "logChange": "Anderen Ordner wählen · „Path of Exile 2“ oder „logs“",
+        "guideBtn": "❓ Anleitung · spielt den Ersten Start ab"
       },
       "poe2Keys": {
         "window": "Karte ein/aus · Taste wählen",

@@ -1,6 +1,6 @@
 [package]
 name = "a2tools-dps-meter"
-version = "2.1.33"
+version = "2.1.34"
 description = "A2Tools DPS Meter - AION 2 real-time DPS overlay"
 authors = ["taengu"]
 edition = "2024"
@@ -37,6 +37,10 @@ update-test = ["online"]
 # loyd-overlay: only the HTTP client, for loyd.gg's data files (the PoE2
 # route and glossary). None of A2Tools' online services come with it.
 loyd-net = ["desktop", "dep:reqwest", "dep:tauri-plugin-updater"]
+# loyd-overlay: the Microsoft Store package (MSIX). Updates come from the
+# Store: our own updater stays off; loyd.gg's data files still update. Autostart
+# through the package's StartupTask (Windows' settings), not the Run key.
+store = ["loyd-net"]
 online = [
     "desktop",
     "dep:reqwest",

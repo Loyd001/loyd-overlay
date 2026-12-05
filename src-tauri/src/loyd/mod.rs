@@ -17,6 +17,7 @@ pub mod games;
 pub mod live;
 pub mod remote;
 pub mod guide;
+pub mod store;
 #[cfg(test)]
 mod i18n_check;
 #[cfg(test)]
@@ -52,6 +53,19 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
         })
         .ok();
     update::start(app.clone());
+    // 2.1.34: the Store package next to the loyd.gg version: "eine reicht", once.
+    if store::is_store() {
+        let dir = app_data_dir.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(20));
+            let told = dir.join("loyd-store-twice-told");
+            let lang = std::fs::read_to_string(dir.join("settings.json")).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).and_then(|v| v["dpsMeter.language"].as_str().map(str::to_string)).unwrap_or_else(|| "de".into());
+            if let Some((title, text)) = store::at_start(&lang, told.exists()) {
+                let _ = std::fs::write(&told, b"1");
+                guide::show_note(title.to_string(), text.to_string());
+            }
+        });
+    }
     discord::start(app_data_dir.clone());
     live::start(app_data_dir.clone());
     poe2::start(app, app_data_dir);

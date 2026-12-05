@@ -262,7 +262,7 @@ impl Item {
         let c = self.class.to_lowercase();
         if c == "rings" || c == "ringe" || c.contains("anneau") || c == "ring" {
             Some(Twice::Ring)
-        } else if self.hand || ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w)) {
+        } else if self.hand || ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w)) || is_weapon_class(&c) {
             Some(Twice::Set)
         } else {
             None
@@ -305,6 +305,25 @@ fn first_number(v: &str) -> Option<f64> {
     let start = v.find(|c: char| c.is_ascii_digit())?;
     let num: String = v[start..].chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
     num.parse().ok()
+}
+
+/// 2.1.34 (TEST-24): a weapon by its item class (DE/EN/FR) – wands, staves and
+/// sceptres have no "attacks per second", so a witch's main hand had no
+/// weapon sets. Whole words only ("Arc", not "Carquois").
+pub fn is_weapon_class(class_lower: &str) -> bool {
+    const WORDS: [&str; 50] = [
+        "mace", "maces", "sceptre", "sceptres", "staff", "staves", "quarterstaff", "quarterstaves", "bow", "bows", "crossbow", "crossbows",
+        "wand", "wands", "spear", "spears", "flail", "flails", "claw", "claws", "dagger", "daggers", "sword", "swords", "axe", "axes",
+        "streitkolben", "zepter", "stab", "stäbe", "kampfstab", "kampfstäbe", "bogen", "bögen", "armbrust", "armbrüste", "zauberstab", "zauberstäbe",
+        "speer", "speere", "flegel", "klaue", "klauen", "dolch", "dolche", "schwert", "schwerter", "axt", "äxte", "einhandstreitkolben",
+    ];
+    const FR: [&str; 14] = ["masse", "masses", "bâton", "bâtons", "arc", "arcs", "arbalète", "arbalètes", "baguette", "baguettes", "lance", "lances", "dague", "dagues"];
+    const FR2: [&str; 8] = ["fléau", "fléaux", "griffe", "griffes", "épée", "épées", "hache", "haches"];
+    let compound = ["einhand", "zweihand"];
+    class_lower.split(|c: char| c.is_whitespace() || c == '-').any(|w| {
+        let w = compound.iter().find_map(|p| w.strip_prefix(p)).unwrap_or(w);
+        WORDS.contains(&w) || FR.contains(&w) || FR2.contains(&w)
+    })
 }
 
 /// "Label: value" with a label of `labels` (any case, NBSP/space before ':').
@@ -554,7 +573,8 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
     let mut verdict = if score >= 0.8 { "better" } else if score <= -0.8 { "worse" } else { "same" };
     // 2.1.32 (TEST-23): boots in the campaign – more movement speed wins,
     // whatever else is lost ("verlierst 6, gewinnst 2" must not overrule it).
-    let speed = |it: &Item| it.mods.iter().filter(|l| stats.tags(l, &it.lang).iter().any(|t| t == "move")).map(|l| line_value(l)).sum::<f64>();
+    // + 0.0: an empty sum is -0.0 in Rust ("-0 % statt 10 %", TEST-24).
+    let speed = |it: &Item| it.mods.iter().filter(|l| stats.tags(l, &it.lang).iter().any(|t| t == "move")).map(|l| line_value(l)).sum::<f64>() + 0.0;
     let (sn, sw) = (speed(new), speed(worn));
     let boots = move_first && new.is_boots();
     // More: wear them; less: keep yours, whatever else the new ones have.
@@ -834,6 +854,22 @@ Item Level: 30
         assert!(l["diffs"].as_array().unwrap().iter().any(|d| d["shown"]["only"] == "worn" && d["up"] == false), "{l}");
     }
 
+    /// 2.1.34 (TEST-24, step 5): every main weapon has weapon set 1 / 2 – also
+    /// wands, staves and sceptres (no "attacks per second"); armour never.
+    #[test]
+    fn every_weapon_has_two_sets() {
+        for c in ["Wands", "Zauberstäbe", "Baguettes", "Staves", "Stäbe", "Bâtons", "Quarterstaves", "Kampfstäbe", "Two Hand Maces", "Zweihandstreitkolben",
+            "Masses à deux mains", "Bows", "Bögen", "Arcs", "Crossbows", "Sceptres", "Zepter", "Spears", "Speere", "One Hand Swords", "Einhandschwerter", "Flails", "Daggers"] {
+            assert!(is_weapon_class(&c.to_lowercase()), "{c}");
+            let it = parse(&format!("Item Class: {c}\nRarity: Rare\nX\nY\n--------\nItem Level: 40\n--------\n+10 to Intelligence\n")).unwrap();
+            assert_eq!(it.twice(), Some(Twice::Set), "{c}");
+        }
+        for c in ["Body Armours", "Körperrüstungen", "Armures", "Helmets", "Helme", "Casques", "Gloves", "Handschuhe", "Gants", "Boots", "Stiefel", "Bottes",
+            "Belts", "Gürtel", "Ceintures", "Amulets", "Amulette", "Amulettes", "Carquois", "Rings", "Anneaux"] {
+            assert!(!is_weapon_class(&c.to_lowercase()), "{c}");
+        }
+    }
+
     /// 2.1.32 (TEST-23, step 5): magic boots with 20 % movement speed, item
     /// level 30, against worn rare boots with more stats but no movement
     /// speed: in the campaign "Anziehen!", in the endgame the count decides.
@@ -876,6 +912,8 @@ Gegenstandsstufe: 27
         // The other way round: more stats but no movement speed – keep yours.
         let slow = compare(&worn, &fast, &s, &none, &none, true);
         assert_eq!((slow["verdict"].as_str(), slow["move"]["lost"].as_bool()), (Some("worse"), Some(true)), "{slow}");
+        // No "-0" (TEST-24): the boots without movement speed are 0, not -0.
+        assert_eq!(slow["move"]["new"].to_string(), "0.0", "{slow}");
         // In the endgame: the count decides.
         assert!(compare(&fast, &worn, &s, &none, &none, false)["move"].is_null());
         // Not boots: no rule.

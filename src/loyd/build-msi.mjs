@@ -89,3 +89,12 @@ if (existsSync(sig)) {
   writeFileSync(join(nsisDir, "latest.json"), JSON.stringify(latest, null, 2) + "\n");
   console.log(`latest.json for ${version} -> ${base}/${setup}`);
 }
+
+// 2.1.34: the Microsoft Store package too (MSIX, its own target folder; the
+// Store signs it). LOYD_STORE=0 skips it.
+if (process.env.LOYD_STORE !== "0") {
+  const storeEnv = { ...process.env };
+  delete storeEnv.TAURI_SIGNING_PRIVATE_KEY;
+  delete storeEnv.TAURI_SIGNING_PRIVATE_KEY_PASSWORD;
+  execFileSync("node", ["src/loyd/build-msix.mjs"], { stdio: "inherit", env: storeEnv });
+}

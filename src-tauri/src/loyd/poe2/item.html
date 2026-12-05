@@ -147,7 +147,8 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 /** A button with its Mini-Info (2.1.32: every button has one). */
 const btn = (cls, text, tip, onclick) => { const b = el("button", cls, text); b.type = "button"; b.dataset.tip = tip; if (onclick) b.onclick = onclick; return b; };
 const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
-const num = (x, lang) => Number(x).toLocaleString(lang, { maximumFractionDigits: Math.abs(x) >= 10 ? 0 : 1 });
+// 2.1.34: never "-0" (TEST-24: "-0 % statt 10 %"); a value that rounds to 0 is 0.
+const num = (x, lang) => { const d = Math.abs(x) >= 10 ? 0 : 1, v = Number(x), r = Math.round(v * 10 ** d) / 10 ** d; return (r === 0 ? 0 : v).toLocaleString(lang, { maximumFractionDigits: d }); };
 let seq = -1, lastH = 0, curOpen = false, detailsOpen = false;
 function render(s) {
   const t = T[s.lang] || T.de, it = s.item, L = s.lang || "de";

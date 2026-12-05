@@ -85,3 +85,4 @@ mitschnitte/
 *.pcapng
 Client*.txt
 loyd-diagnose.log*
+/src-tauri/target-store/

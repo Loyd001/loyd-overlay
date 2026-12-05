@@ -20,6 +20,11 @@ pub fn present(app: &tauri::AppHandle) -> bool {
 
 /// Add the tray icon, where the desktop has a tray.
 pub fn spawn(app: &tauri::AppHandle) {
+    // loyd-overlay: a test build (its own identifier) adds no icon – a test
+    // instance stopped from outside left ghost icons (TEST-24).
+    if crate::loyd::tray::test_instance(app) {
+        return;
+    }
     if !crate::platform::window::tray_supported() {
         tracing::info!("Tray: no tray here (no AppIndicator library), none added");
         return;

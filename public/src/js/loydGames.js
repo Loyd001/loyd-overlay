@@ -51,6 +51,7 @@
     ["loyd.poe2.loydRace", true, "loyd.games.loydRace", "Path of Exile 2: show the comparison with Loyd (race against Loyd)"],
     ["loyd.poe2.onlyInFront", true, "loyd.games.onlyInFront", "Path of Exile 2: only show the card while PoE2 is in front"],
     ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
+    ["loyd.poe2.guideBtn", true, "loyd.games.guideBtn", "Path of Exile 2: “❓ Guide” button on the card"],
     ["loyd.poe2.trade", true, "loyd.games.trade", "Path of Exile 2: buy requests (a buyer's whisper as a small card with copy buttons)"],
     ["loyd.poe2.tradeSound", true, "loyd.games.tradeSound", "Path of Exile 2: sound for a buy request"],
     ["loyd.poe2.filterSounds", true, "loyd.games.filterSounds", "Path of Exile 2: loot filter sounds (own loyd.gg sounds)"],
@@ -147,6 +148,15 @@
     const box = document.querySelector(".loydGames");
     if (!box || box.dataset.updateBuilt) return;
     box.dataset.updateBuilt = "1";
+    // 2.1.34: the Microsoft Store package updates through the Store.
+    if (window.javaBridge?.getSetting?.("loyd.storeBuild") === "true") {
+      const p = document.createElement("p");
+      p.className = "settingsHint";
+      p.dataset.i18n = "loyd.update.store";
+      p.textContent = t("loyd.update.store", "Updates come through the Microsoft Store.");
+      box.append(p);
+      return;
+    }
     const row = document.createElement("div");
     row.className = "settingsRow";
     const btn = document.createElement("button");
@@ -378,20 +388,24 @@
     logRow.append(pick, gear);
     const poe2Text = about.querySelector('[data-i18n="loyd.poe2Text"]');
     if (poe2Text) poe2Text.after(logLine, logRow); else about.append(logLine, logRow);
-    // Read fresh from the app each time (the window's copy of the settings
-    // may be from before the log was found).
+    // 2.1.34 (TEST-24): asked from the PoE2 module itself – the file its route
+    // reads right now (the stored setting did not reach this window).
     let logFile = "";
     const fresh = async () => {
       try {
-        const all = await window.__TAURI__?.core?.invoke?.("get_settings");
-        if (all && typeof all === "object") logFile = all["loyd.poe2.logFile"] || "";
+        const v = await window.__TAURI__.core.invoke("loyd_poe2_log");
+        logFile = typeof v === "string" ? v : "";
+        return;
       } catch {}
-      if (!logFile) logFile = window.javaBridge?.getSetting?.("loyd.poe2.logFile") || "";
+      logFile = window.javaBridge?.getSetting?.("loyd.poe2.logFile") || "";
     };
     const show = async () => {
       await fresh();
       logLine.textContent = logFile ? t("loyd.games.logFile", "PoE2 log: {p}").replace("{p}", logFile) : t("loyd.games.logNone", "PoE2 log: not found");
-      pick.hidden = !!logFile;
+      // Found: "📁 Ordner ändern"; not found: "📁 Ordner auswählen".
+      const k = logFile ? "loyd.games.logChange" : "loyd.games.logPick";
+      pick.dataset.i18n = k;
+      pick.textContent = t(k, logFile ? "📁 Change the folder" : "📁 Pick the folder");
       const v = window.javaBridge?.getSetting?.("loyd.poe2.dataStand") || "";
       line.textContent = v ? t("loyd.games.dataStand", "Data: {s}").replace("{s}", v) : t("loyd.games.dataNone", "Data: built in (not checked yet)");
     };

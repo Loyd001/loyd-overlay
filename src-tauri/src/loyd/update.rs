@@ -62,6 +62,9 @@ pub fn on_press(ready: Option<&str>, busy: bool) -> Press {
     }
 }
 
+/// Settings: "true" in the Store package (updates through the Store).
+pub const STORE_KEY: &str = "loyd.storeBuild";
+
 /// "Jetzt installieren": install the waiting update now (the overlay
 /// restarts; a running game is not touched).
 pub fn install_now() {
@@ -101,6 +104,12 @@ pub fn may_install(game_running: bool) -> bool {
 pub fn start(app: tauri::AppHandle) {
     use tauri::Manager;
     let Some(state) = app.try_state::<crate::app::AppState>() else { return };
+    // 2.1.34: the Store package updates through the Store – our updater stays
+    // off there; Settings says where updates come from.
+    state.settings.set(STORE_KEY, if crate::loyd::store::is_store() { "true" } else { "false" });
+    if crate::loyd::store::is_store() {
+        return;
+    }
     // An update just installed: say so once.
     if let Some(pending) = state.settings.get(PENDING_KEY).filter(|p| !p.is_empty()) {
         let v: serde_json::Value = serde_json::from_str(&pending).unwrap_or_default();
@@ -230,6 +239,8 @@ async fn check_and_install(app: &tauri::AppHandle) {
     // A safety copy of the player's data first (Dokumente\loyd.gg\Sicherung).
     crate::loyd::backup::before_update();
     crate::loyd::diag::line(&format!("update: installing {version}"));
+    // The installer ends the app at once: the tray icon away first (no ghost icon).
+    crate::loyd::tray::remove_icon(app);
     if let Err(e) = update.install(bytes) {
         crate::loyd::diag::line(&format!("update install: {e}"));
         status(app, "offline");

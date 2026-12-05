@@ -5409,6 +5409,8 @@ pub fn run() {
             guest_claim_code,
             get_settings,
             update_settings,
+            // loyd-overlay: Settings → Über, the PoE2 log file in use (loyd/poe2).
+            crate::loyd::poe2::loyd_poe2_log,
             get_ping,
             get_capture_status,
             set_target_mode,

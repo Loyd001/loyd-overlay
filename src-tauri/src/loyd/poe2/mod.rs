@@ -378,6 +378,8 @@ impl Poe2 {
         v["endgameNow"] = json!(self.x.maps.any(self.run.character.as_deref().unwrap_or("")));
         v["coach"] = json!(crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
+        // 2.1.34: "❓ Anleitung" on the card (on unless "false").
+        v["guideBtn"] = json!(self.on(GUIDE_BTN_KEY));
         v
     }
 
@@ -1199,6 +1201,22 @@ pub fn fullscreen_text(lang: &str) -> (String, String) {
 }
 
 
+/// 2.1.34: the card's "❓ Anleitung" button (on unless "false"; × on the card, Settings).
+pub const GUIDE_BTN_KEY: &str = "loyd.poe2.guideBtn";
+
+/// 2.1.34 (TEST-24): the Client.txt read right now – the very file the route
+/// follows (found by itself or picked); None while no file is read.
+pub fn log_in_use(s: &Poe2) -> Option<String> {
+    s.log_path.as_ref().map(|p| p.display().to_string())
+}
+
+/// Settings → Über asks the app itself (the stored setting was not always
+/// there in the Settings window, TEST-23/24).
+#[tauri::command]
+pub fn loyd_poe2_log() -> Option<String> {
+    STATE.get().and_then(|s| log_in_use(&s.lock()))
+}
+
 /// 2.1.32: Settings → Über: the folder picker, "Meine Ausrüstung" (a new value each press).
 pub const PICK_LOG_ASK_KEY: &str = "loyd.poe2.pickLogAsk";
 pub const GEAR_OPEN_KEY: &str = "loyd.poe2.gearOpen";
@@ -1450,6 +1468,51 @@ pub fn ignore_update(over: bool, taking: bool, since_apply_ms: u64) -> Option<bo
     (over != taking || since_apply_ms >= 1_000).then_some(!over)
 }
 
+/// 2.1.34 (TEST-24): windows opened from the card ("Was kann die App?", Such-Texte,
+/// Meine Ausrüstung, Karte anpassen …) keep the keyboard: passing over the game on
+/// the way to them must not send them away. Only ×, Esc or a real click into
+/// the game closes them. The card and the item window give it back on leaving.
+pub fn gives_back_on_leave(label: &str) -> bool {
+    label == WINDOW_LABEL || label == ITEM_LABEL
+}
+
+/// 2.1.34: a window opened from the card, right beside it (no gap) on the side
+/// with more room, within the screen. All in screen pixels: the card's visible
+/// rectangle, the window's size, the screen.
+pub fn beside(card: (i32, i32, i32, i32), size: (i32, i32), screen: (i32, i32, i32, i32)) -> (i32, i32) {
+    let (cx, cy, cw, _) = card;
+    let (w, h) = size;
+    let (sx, sy, sw, sh) = screen;
+    let right = sx + sw - (cx + cw);
+    let left = cx - sx;
+    let x = if right >= w || right >= left { cx + cw } else { cx - w };
+    (x.clamp(sx, (sx + sw - w).max(sx)), cy.clamp(sy, (sy + sh - h).max(sy)))
+}
+
+/// Put `w` beside the card when the card shows.
+fn place_beside_card(app: &tauri::AppHandle, w: &tauri::WebviewWindow) {
+    use tauri::Manager;
+    let Some(card) = app.get_webview_window(WINDOW_LABEL).filter(|c| c.is_visible().unwrap_or(false)) else { return };
+    let (Ok(p), Ok(size), Ok(f)) = (card.outer_position(), w.outer_size(), card.scale_factor()) else { return };
+    let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
+    // The card itself: 6 px margin, 300 px wide plus its border, zoomed.
+    let px = |v: f64| (v * scale * f).round() as i32;
+    let rect = (p.x + px(6.0), p.y + px(6.0), px(302.0), px(200.0));
+    let Some(m) = card.current_monitor().ok().flatten() else { return };
+    let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+    let (x, y) = beside(rect, (size.width as i32, size.height as i32), screen);
+    let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+}
+
+/// The game came to the front right after a window from the card had it: a
+/// click into the game (or Alt-Tab to it) – that window closes.
+pub fn closes_on_game_click(panel_was_front: bool, game_front_now: bool) -> bool {
+    panel_was_front && game_front_now
+}
+
+/// When the panel was last opened (its first size comes right after: placed again then).
+static PANEL_OPENED: Mutex<Option<Instant>> = Mutex::new(None);
+
 /// 2.1.33: the keyboard back to the game – only once the mouse has left our
 /// windows (card, item window, panel, overview) while one of them has it,
 /// and not while the term search waits for typing. Any number of clicks,
@@ -1466,6 +1529,7 @@ fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
     use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow};
     let mut taking = false;
+    let mut was_panel_front = false;
     let mut applied = Instant::now();
     let mut last_place: Option<(i32, i32)> = None;
     loop {
@@ -1505,10 +1569,15 @@ fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
         let front = unsafe { GetForegroundWindow() };
         let mut ours = false;
         let mut on_ours = over;
+        let mut panel_front = false;
         for label in [WINDOW_LABEL, ITEM_LABEL, PANEL_LABEL, FEATURES_LABEL] {
             let Some(x) = app.get_webview_window(label) else { continue };
             if x.hwnd().is_ok_and(|h| h.0 == front.0) {
-                ours = true;
+                if gives_back_on_leave(label) {
+                    ours = true;
+                } else {
+                    panel_front = true;
+                }
             }
             if label != WINDOW_LABEL && cursor && x.is_visible().unwrap_or(false) {
                 if let (Ok(pos), Ok(size)) = (x.outer_position(), x.outer_size()) {
@@ -1516,9 +1585,20 @@ fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                 }
             }
         }
-        if give_back(ours, on_ours, typing) {
+        if give_back(ours, on_ours, typing) && !panel_front {
             focus_game();
         }
+        // A real click into the game while a window from the card had the
+        // keyboard: that window closes (2.1.34; passing over does not).
+        let game_front = !panel_front && !ours && crate::loyd::games::poe2_in_front();
+        if closes_on_game_click(was_panel_front, game_front) {
+            for label in [PANEL_LABEL, FEATURES_LABEL] {
+                if let Some(x) = app.get_webview_window(label) {
+                    let _ = x.hide();
+                }
+            }
+        }
+        was_panel_front = panel_front;
     }
 }
 
@@ -2033,6 +2113,11 @@ pub fn open_report(url: &str) {
         let prefix = match lang.as_str() { "en" => "/en", "fr" => "/fr", _ => "" };
         open_in_browser(&format!("https://loyd.gg{prefix}/poe2/route"));
     }
+}
+
+/// The app (set at the start).
+pub fn app_handle() -> Option<tauri::AppHandle> {
+    APP.get().cloned()
 }
 
 /// The app's folder (set at the start).
@@ -2971,6 +3056,8 @@ fn features_window(app: &tauri::AppHandle, port: u16, dir: &Path, game: &str) {
     if let Some(w) = app.get_webview_window(FEATURES_LABEL) {
         let _ = w.navigate(url);
         let _ = w.unminimize();
+        // Beside the card when it shows (2.1.34), its size as kept.
+        place_beside_card(app, &w);
         let _ = w.show();
         let _ = w.set_focus();
         return;
@@ -3013,6 +3100,8 @@ fn features_window(app: &tauri::AppHandle, port: u16, dir: &Path, game: &str) {
             }
         }
     }
+    // Beside the card when it shows (2.1.34).
+    place_beside_card(app, &w);
     let keep = dir.join("features-window.json");
     let w2 = w.clone();
     w.on_window_event(move |e| {
@@ -3054,14 +3143,22 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             let (h, wd) = p["size:".len()..].split_once('x').map_or((&p["size:".len()..], "560"), |(h, w)| (h, w));
             if let (Some(w), Ok(h), Ok(wd)) = (w, h.parse::<f64>(), wd.parse::<f64>()) {
                 let _ = w.set_size(tauri::LogicalSize::new(wd.clamp(400.0, 900.0), h.clamp(180.0, max_height(&w))));
+                // Its own size known just after opening: beside the card again (2.1.34).
+                if PANEL_OPENED.lock().is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
+                    place_beside_card(app, &w);
+                }
             }
         }
         Some(p) => {
             let Ok(url) = format!("http://127.0.0.1:{port}{p}").parse::<tauri::Url>() else { return };
+            *PANEL_OPENED.lock() = Some(Instant::now());
             if let Some(w) = w {
                 let _ = w.set_size(tauri::LogicalSize::new(560.0, 480.0));
+                place_beside_card(app, &w);
                 let _ = w.navigate(url);
                 let _ = w.show();
+                // It takes the keyboard (Esc, scrolling) until ×, Esc or a click into the game.
+                let _ = w.set_focus();
                 return;
             }
             let built = crate::platform::window::share_process(
@@ -3075,10 +3172,11 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             .skip_taskbar(true)
             .resizable(false)
             .center()
-            .focused(!game_running())
+            .focused(true)
             .build();
-            if let Err(e) = built {
-                crate::loyd::diag::line(&format!("panel window: not created: {e}"));
+            match built {
+                Ok(w) => place_beside_card(app, &w),
+                Err(e) => crate::loyd::diag::line(&format!("panel window: not created: {e}")),
             }
         }
     }
@@ -3411,6 +3509,51 @@ Item Level: 25
         assert_eq!(focus_after("/poe2/check", false), Some(WindowOp::GameFocus));
         assert_eq!(focus_after("/poe2/ui", false), None, "the page reporting its buttons moves nothing");
         assert_eq!(focus_after("/poe2/drag", false), None);
+    }
+
+    /// 2.1.34 (TEST-24): windows from the card open beside it without a gap, on
+    /// the side with more room, on the screen; passing over the game keeps
+    /// them (only card and item window give the keyboard back on leaving).
+    #[test]
+    fn windows_open_beside_the_card_and_stay() {
+        let screen = (0, 0, 2560, 1440);
+        // Card on the left: the window on its right, touching it.
+        assert_eq!(beside((46, 166, 302, 200), (560, 480), screen), (348, 166));
+        // Card on the right: on its left, touching it.
+        assert_eq!(beside((2200, 300, 302, 200), (560, 480), screen), (1640, 300));
+        // Low on the screen: pushed up to fit.
+        assert_eq!(beside((46, 1300, 302, 200), (560, 480), screen).1, 960);
+        // Second screen to the left (negative x).
+        assert_eq!(beside((-1800, 100, 302, 200), (1000, 700), (-1920, 0, 1920, 1080)), (-1498, 100));
+        // Passing over the game: the overview, the panel keep the keyboard;
+        // the card and the item window give it back (2.1.33 stays).
+        for l in [PANEL_LABEL, FEATURES_LABEL] {
+            assert!(!gives_back_on_leave(l), "{l}");
+        }
+        assert!(gives_back_on_leave(WINDOW_LABEL) && gives_back_on_leave(ITEM_LABEL));
+        // A real click into the game closes it; the mouse only passing does not.
+        assert!(closes_on_game_click(true, true));
+        assert!(!closes_on_game_click(true, false), "still in front: stays");
+        assert!(!closes_on_game_click(false, true), "the card had it: nothing to close");
+        assert!(give_back(true, false, false), "the card, the mouse gone: back to the game");
+        assert!(!give_back(true, true, false), "many clicks on the card: stays (2.1.33)");
+    }
+
+    /// 2.1.34 (TEST-24, step 8): Settings → Über shows the file the route reads:
+    /// none before one is found, then exactly that one (also a picked one).
+    #[test]
+    fn settings_show_the_log_the_route_reads() {
+        let mut p = Poe2::for_test();
+        assert_eq!(log_in_use(&p), None, "nothing read yet: \"nicht gefunden\"");
+        let dir = std::env::temp_dir().join(format!("loyd-log-shown-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("Client.txt");
+        std::fs::write(&file, "2026/12/05 10:00:00 1 a [INFO Client 1] Generating level 1 area \"G1_1\" with seed 1\n").unwrap();
+        // The same field the follower reads the route's lines from.
+        let t = tail::Tail::at_end(file.clone()).unwrap();
+        p.log_path = Some(t.path.clone());
+        assert_eq!(log_in_use(&p).as_deref(), Some(file.display().to_string().as_str()));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// 2.1.33 (TEST-24): with the mouse on the card, any number of clicks in a

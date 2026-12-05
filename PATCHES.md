@@ -91,6 +91,9 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `public/src/js/tauriBridge.js` (Npcap) | 2026-12-04 | `npcap-missing`/`npcap-installed` an `window.loydNpcap` | Hinweis im Meter statt `confirm` |
 | `index.html` (Skript) | 2026-12-04 | `loydNpcap.js` eingebunden | Npcap-Hinweis |
 | `src-tauri/src/app.rs` (Einstellungsfenster) | 2026-12-06 | Höhe höchstens 92 % des Bildschirms (`loyd::poe2::max_height`) statt fest 820 | Auf 1366×768 und bei 150 % Skalierung ragte das Fenster unten aus dem Bildschirm |
+| `src-tauri/src/app.rs` (Befehlsliste) | 2026-12-05 | Befehl `loyd::poe2::loyd_poe2_log` registriert | Einstellungen → Über zeigt die Log-Datei, die das PoE2-Modul gerade liest (die gespeicherte Einstellung kam im Einstellungsfenster nicht an, TEST-23/24) |
+| `src-tauri/src/tray.rs` (`spawn`) | 2026-12-05 | Test-Builds (Kennung endet auf `.test`) legen kein Symbol im Infobereich an | Hart beendete Test-Instanzen hinterließen Geister-Symbole bei der Uhr (TEST-24) |
+| `src-tauri/Cargo.toml` (Features) | 2026-12-05 | Feature `store` (= `loyd-net`, Store-Paket) | MSIX für den Microsoft Store: eigener Updater aus, Autostart über die StartupTask des Pakets |
 | `src-tauri/build.rs` | 2026-12-06 | `/DELAYLOAD:comctl32.dll` + `delayimp.lib` (nur Windows/MSVC) | Die Unit-Tests (ohne Common-Controls-6-Manifest) brachen mit STATUS_ENTRYPOINT_NOT_FOUND (TaskDialogIndirect aus einer Abhängigkeit) ab; die App lädt comctl32 jetzt beim ersten Gebrauch, sonst unverändert |
 
 | `src/loyd/theme.css` (Logs senden) | 2026-12-04 | „Logs an Entwickler senden“ ausgeblendet | schickt Paketprotokolle an A2Tools (fremde Namen), weiße Windows-Rückfrage |

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  loyd.gg Overlay – the Microsoft Store package (MSIX). The version is filled in
+  (the version) by build-msix.mjs. Identity and publisher as reserved in Partner Center.
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu. GPL-3.0-or-later.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="loyd.gg.loyd.gg" Publisher="CN=0D579671-EF41-46F0-8803-C008A71A224A" Version="{VERSION}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>loyd.gg</DisplayName>
+    <PublisherDisplayName>loyd.gg</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="de-DE" />
+    <Resource Language="en-US" />
+    <Resource Language="fr-FR" />
+  </Resources>
+  <Applications>
+    <Application Id="loydgg" Executable="loyd-overlay.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="loyd.gg" Description="Overlay for Path of Exile 2 and Aion 2: route, build, item check, times."
+        BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- "Mit Windows starten": off until the player switches it on in Windows' startup apps. -->
+        <desktop:Extension Category="windows.startupTask" Executable="loyd-overlay.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="loydggStartup" Enabled="false" DisplayName="loyd.gg" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

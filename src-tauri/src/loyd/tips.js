@@ -128,7 +128,9 @@
       "pnLater": "Später · erinnert dich wieder",
       "pnDone": "Erledigt · Hinweis auf der Karte weg",
       "pnSplit": "Karte aufteilen · Bereiche als eigene Fenster",
-      "pnJoin": "Alles zurück an die Karte · Fenster schließen"
+      "pnJoin": "Alles zurück an die Karte · Fenster schließen",
+      "guide": "Anleitung · spielt den Ersten Start auf der Karte ab",
+      "guideHide": "Knopf ausblenden · wieder an unter Einstellungen"
     },
     "en": {
       "gear": "Customize the card · size, parts, see-through",
@@ -250,7 +252,9 @@
       "pnLater": "Later · reminds you again",
       "pnDone": "Done · note on the card goes away",
       "pnSplit": "Split the card · parts as their own windows",
-      "pnJoin": "All back to the card · windows close"
+      "pnJoin": "All back to the card · windows close",
+      "guide": "Guide · plays the first start on the card",
+      "guideHide": "Hide the button · back on in Settings"
     },
     "fr": {
       "gear": "Personnaliser la carte · taille, parties, transparence",
@@ -372,7 +376,9 @@
       "pnLater": "Plus tard · te le rappelle",
       "pnDone": "Fait · la note sur la carte disparaît",
       "pnSplit": "Diviser la carte · parties en fenêtres à part",
-      "pnJoin": "Tout remettre sur la carte · fenêtres fermées"
+      "pnJoin": "Tout remettre sur la carte · fenêtres fermées",
+      "guide": "Guide · rejoue le premier lancement sur la carte",
+      "guideHide": "Masquer le bouton · à réactiver dans Paramètres"
     }
   }/*END*/;
   let lang = "de", timer = 0, cur = null, box = null;

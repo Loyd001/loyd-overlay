@@ -61,6 +61,10 @@ pub fn menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 pub fn event(app: &tauri::AppHandle, id: &str) -> bool {
     match id {
         "loyd-open" => open(app),
+        // The Store package: Windows' own startup list (its StartupTask, 2.1.34).
+        "loyd-autostart" if crate::loyd::store::is_store() => {
+            let _ = tauri_plugin_opener::open_url(crate::loyd::store::STARTUP_SETTINGS, None::<&str>);
+        }
         "loyd-autostart" => {
             let on = !autostart_on();
             if let Err(e) = set_autostart(on) {
@@ -77,6 +81,28 @@ pub fn event(app: &tauri::AppHandle, id: &str) -> bool {
 /// start page.
 pub fn open(app: &tauri::AppHandle) {
     crate::loyd::games::open_from_tray(app);
+}
+
+/// The tray icon's id (the same as `crate::tray`'s).
+const TRAY_ID: &str = "a2tools-tray";
+
+/// 2.1.34: a test build – its own identifier ending in ".test".
+pub fn test_instance(app: &tauri::AppHandle) -> bool {
+    is_test_identifier(&app.config().identifier)
+}
+
+pub fn is_test_identifier(id: &str) -> bool {
+    id.ends_with(".test")
+}
+
+/// 2.1.34 (TEST-24: ghost icons by the clock): the icon away before the
+/// app is ended from outside its own quit – the update's installer ends it
+/// at once, which left the icon behind until the mouse passed over it.
+pub fn remove_icon(app: &tauri::AppHandle) {
+    if let Some(t) = app.tray_by_id(TRAY_ID) {
+        let _ = t.set_visible(false);
+    }
+    let _ = app.remove_tray_by_id(TRAY_ID);
 }
 
 /// A window was closed (hidden): the first time, say where the overlay is.
@@ -152,6 +178,13 @@ pub fn set_autostart(_on: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_builds_are_known_by_their_identifier() {
+        assert!(is_test_identifier("gg.loyd.overlay.test"));
+        assert!(!is_test_identifier("gg.loyd.overlay"));
+        assert!(!is_test_identifier("loyd.gg.loyd.gg"), "the Store package");
+    }
 
     #[test]
     fn texts_in_three_languages_and_the_run_command() {
