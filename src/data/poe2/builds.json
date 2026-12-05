@@ -1946,6 +1946,10 @@
     "aszendenz": "/img/poe2/asc/titan.webp"
    },
    "empfohlen": false,
+   "haendler": [
+    "melee",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Nahkämpfer, die gerne große Gruppen zertrümmern",
     "en": "For melee fans who love smashing big packs",
@@ -3609,6 +3613,10 @@
     "aszendenz": "/img/poe2/asc/warbringer.webp"
    },
    "empfohlen": true,
+   "haendler": [
+    "melee",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Einsteiger: günstig, robust, Schild statt teurer Waffe",
     "en": "For beginners: cheap, sturdy, shield over pricey weapons",
@@ -6051,6 +6059,10 @@
     "aszendenz": "/img/poe2/asc/deadeye.webp"
    },
    "empfohlen": true,
+   "haendler": [
+    "projectile",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Einsteiger: Blitze räumen, du bleibst auf Abstand",
     "en": "For beginners: lightning clears, you stay at range",
@@ -7688,6 +7700,10 @@
     "aszendenz": "/img/poe2/asc/pathfinder.webp"
    },
    "empfohlen": false,
+   "haendler": [
+    "projectile",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Erfahrene, die schnell laufen und mit Gift spielen",
     "en": "For experienced players who like speed and poison",
@@ -9963,6 +9979,11 @@
     "aszendenz": "/img/poe2/asc/spirit-walker.webp"
    },
    "empfohlen": true,
+   "haendler": [
+    "projectile",
+    "melee",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für alle, die stark und schnell durch die Kampagne wollen",
     "en": "For anyone who wants a fast, strong campaign",
@@ -12121,6 +12142,10 @@
     "aszendenz": "/img/poe2/asc/amazon.webp"
    },
    "empfohlen": false,
+   "haendler": [
+    "projectile",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für flinke Spieler: am Anfang vorsichtig, später flüssig",
     "en": "For nimble players: careful early, smooth later",
@@ -14750,6 +14775,9 @@
     "aszendenz": "/img/poe2/asc/infernalist.webp"
    },
    "empfohlen": true,
+   "haendler": [
+    "minion"
+   ],
    "fuerWen": {
     "de": "Für Einsteiger: Skelette kämpfen, du bleibst sicher hinten",
     "en": "For beginners: skeletons fight, you stay safe behind",
@@ -14759,7 +14787,7 @@
   {
    "slug": "essence-drain-lich",
    "title": {
-    "de": "Entkräften · Lich",
+    "de": "Entkräften · Nekromantin",
     "en": "Essence Drain · Lich",
     "fr": "Drain d'essence · Liche"
    },
@@ -14767,7 +14795,7 @@
    "cls": "witch",
    "asc": {
     "en": "Lich",
-    "de": "Lich",
+    "de": "Nekromantin",
     "fr": "Liche"
    },
    "alt": [],
@@ -17307,6 +17335,10 @@
     "aszendenz": "/img/poe2/asc/lich.webp"
    },
    "empfohlen": false,
+   "haendler": [
+    "spell",
+    "projectile"
+   ],
    "fuerWen": {
     "de": "Für Zauberer, die Gruppen mit Chaos verseuchen",
     "en": "For casters who spread chaos through packs",
@@ -20349,6 +20381,10 @@
     "aszendenz": "/img/poe2/asc/stormweaver.webp"
    },
    "empfohlen": true,
+   "haendler": [
+    "spell",
+    "projectile"
+   ],
    "fuerWen": {
     "de": "Für Zauberer: Blitzketten aus sicherer Entfernung",
     "en": "For casters: chain lightning from a safe distance",
@@ -22327,6 +22363,10 @@
     "aszendenz": "/img/poe2/asc/disciple-of-varashta.webp"
    },
    "empfohlen": false,
+   "haendler": [
+    "spell",
+    "projectile"
+   ],
    "fuerWen": {
     "de": "Für Erfahrene mit Geduld: zum Ende stark gegen Bosse",
     "en": "For patient veterans: strong against bosses late",
@@ -25178,6 +25218,10 @@
     "aszendenz": "/img/poe2/asc/tactician.webp"
    },
    "empfohlen": true,
+   "haendler": [
+    "projectile",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Einsteiger: Granaten aus der Ferne, auch ohne Handel",
     "en": "For beginners: grenades from range, even without trading",
@@ -26767,6 +26811,10 @@
     "aszendenz": "/img/poe2/asc/witchhunter.webp"
    },
    "empfohlen": false,
+   "haendler": [
+    "projectile",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Einsteiger: eine Fertigkeit von Stufe 1 bis 100",
     "en": "For beginners: one skill from level 1 to 100",
@@ -26778,14 +26826,14 @@
    "title": {
     "de": "Wirbelnder Angriff · Meister der Kampfkunst",
     "en": "Whirling Assault · Martial Artist",
-    "fr": "Assaut tourbillonnant · Artiste martiale"
+    "fr": "Assaut tourbillonnant · Artiste martial"
    },
    "url": "/poe2/starter-builds/whirling-assault-martial-artist",
    "cls": "monk",
    "asc": {
     "en": "Martial Artist",
     "de": "Meister der Kampfkunst",
-    "fr": "Artiste martiale"
+    "fr": "Artiste martial"
    },
    "alt": [],
    "skills": [
@@ -29460,6 +29508,10 @@
     "aszendenz": "/img/poe2/asc/martial-artist.webp"
    },
    "empfohlen": true,
+   "haendler": [
+    "melee",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Erfahrene: der eigentliche Build beginnt nach der Kampagne",
     "en": "For veterans: the real build starts after the campaign",
@@ -31470,6 +31522,10 @@
     "aszendenz": "/img/poe2/asc/invoker.webp"
    },
    "empfohlen": false,
+   "haendler": [
+    "melee",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Erfahrene, die schnelle Nahkampf-Kombos mögen",
     "en": "For veterans who enjoy fast melee combos",
@@ -33318,6 +33374,10 @@
     "aszendenz": "/img/poe2/asc/shaman.webp"
    },
    "empfohlen": true,
+   "haendler": [
+    "melee",
+    "attack"
+   ],
    "fuerWen": {
     "de": "Für Erfahrene, die gern zwischen Formen wechseln",
     "en": "For veterans who like switching forms",
