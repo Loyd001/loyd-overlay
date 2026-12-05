@@ -35,13 +35,29 @@ li .l { font-weight: 600; }
 li .x { color: var(--mute); font-size: 12px; }
 .verdict { margin-top: 9px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); }
 .verdict b { font-size: 14px; }
-.verdict.keep b { color: #6ff0a0; } .verdict.sell b { color: var(--gold); } .verdict.trash b { color: #b7bdd9; } .verdict.identify b { color: var(--accent); }
+.verdict.keep b, .verdict.wear b { color: #6ff0a0; } .verdict.sell b, .verdict.trade b { color: var(--gold); } .verdict.trash b { color: #b7bdd9; } .verdict.identify b { color: var(--accent); }
 .hint { margin-top: 6px; color: var(--mute); font-size: 11px; }
 /* Preis-Check (price.rs): GGG's official trade site, an estimate. */
 .price { margin-top: 7px; padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(240, 200, 105, .55); background: rgba(240, 200, 105, .1); }
 .price b { color: var(--gold); font-size: 14px; }
 .price .m { color: var(--mute); font-size: 11.5px; }
 .price small { display: block; color: var(--mute); font-size: 10.5px; margin-top: 3px; }
+.price .big { font-size: 17px; font-weight: 800; color: var(--gold); }
+.price .cur { border-bottom: 1px dotted var(--gold); cursor: help; }
+.price .curx { display: block; color: #e9dcae; font-size: 11.5px; margin-top: 2px; }
+.fit { margin-top: 7px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line); font-size: 12.5px; }
+.fit b { font-size: 13.5px; }
+.fit.good { border-color: rgba(111, 240, 160, .55); background: rgba(111, 240, 160, .08); }
+.fit.bad { border-color: rgba(255, 120, 140, .5); background: rgba(255, 120, 140, .07); }
+.fit.part { border-color: rgba(240, 200, 105, .45); }
+.cmp { margin-top: 7px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line); font-size: 12.5px; }
+.cmp .sum { font-weight: 800; font-size: 13.5px; }
+.cmp .sum.better { color: #6ff0a0; } .cmp .sum.worse { color: #ff8fa3; } .cmp .sum.same { color: var(--mute); }
+.cmp .d { padding: 1px 0; }
+.wear { margin-top: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.wear button, .fit button { border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 2px 8px; cursor: pointer; }
+.wear.ask button { border-color: var(--accent); box-shadow: 0 0 8px rgba(94, 231, 255, .35); }
+.wear span { color: var(--mute); font-size: 11px; }
 .price button { margin-top: 5px; border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 2px 8px; cursor: pointer; }
 </style>
 </head>
@@ -51,78 +67,163 @@ li .x { color: var(--mute); font-size: 12px; }
   <div class="name" id="name"></div>
   <div class="sub" id="sub"></div>
   <div class="price" id="price" hidden></div>
-  <ul id="mods"></ul>
   <div class="verdict" id="verdict"></div>
+  <div class="fit" id="fit" hidden></div>
+  <div class="cmp" id="cmp" hidden></div>
+  <div class="wear" id="wear" hidden></div>
+  <ul id="mods"></ul>
   <div class="hint" id="hint"></div>
 </div>
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const T = {
-  de: { title: "Item-Check", level: "Gegenstandsstufe", corrupted: "verderbt", unknown: "Noch keine Erklärung für diese Eigenschaft.", none: "Keine Eigenschaften zum Erklären.", simple: "Einfache Einschätzung, ohne deinen Build.", close: "Esc oder Klick ins Spiel schließt.", keep: "Behalten", sell: "Verkaufen", trash: "Weg damit", identify: "Erst identifizieren", unidentified: "Noch nicht identifiziert – mit einer Schriftrolle der Weisheit siehst du, was es kann.", currency: "Währung brauchst du zum Verbessern und Handeln.", gem: "Gemmen: behalten, wenn du die Fertigkeit nutzt oder bald nutzen willst.", unique: "Einzigartiges Item – kann wertvoll sein, Preis auf dem Handelsmarkt prüfen.", other: "Kein Ausrüstungsteil.", normal: "Ohne besondere Eigenschaften.", manyGood: "Mehrere wertvolle Eigenschaften: {list}. Anziehen, wenn es besser ist als dein jetziges Teil.", someGood: "Etwas Wertvolles dabei: {list}. Für dich eher nicht – beim Händler verkaufen.", littleGood: "Kaum etwas, das zählt.", nothingValuable: "–", pLoading: "💰 Preis wird gesucht …", pOk: "💰 ca. {p}", pOffers: "{n} Angebote", pRate: "💰 1 {w} ≈ {r} {h}", pWait: "Kurz warten – Preis in {s} s", pEmpty: "💰 Keine Angebote gefunden", pNoRate: "Kein Kurs auf der Handelsseite – Währung tauscht man im Spiel am Währungstausch.", pError: "Preis gerade nicht abrufbar.", pOpen: "Auf der Handelsseite öffnen ↗", pGuess: "Schätzung – keine Garantie · Liga {l}", pMagic: "Kein Preis für magische und normale Items – lohnt sich selten.", pGem: "Kein Preis für Gemmen.", pUnid: "Erst identifizieren, dann gibt’s einen Preis.", pUnknown: "Für dieses Item gibt es keinen Preis." ,
-    k: { life: "Leben", lifePct: "Leben", es: "Energieschild", fireRes: "Feuerwiderstand", coldRes: "Kältewiderstand", lightningRes: "Blitzwiderstand", allRes: "alle Widerstände", moveSpeed: "Bewegungstempo", spirit: "Wille", addedDamage: "Schaden", physPct: "Schaden", skillLevels: "Fertigkeitsstufen" } },
-  en: { title: "Item check", level: "Item level", corrupted: "corrupted", unknown: "No explanation for this property yet.", none: "No properties to explain.", simple: "Simple rating, without your build.", close: "Esc or a click in the game closes it.", keep: "Keep", sell: "Sell", trash: "Throw away", identify: "Identify first", unidentified: "Not identified yet – a Scroll of Wisdom shows what it does.", currency: "You need currency to improve items and to trade.", gem: "Gems: keep if you use the skill or want to soon.", unique: "Unique item – can be valuable, check the price on the trade market.", other: "Not a piece of gear.", normal: "No special properties.", manyGood: "Several valuable properties: {list}. Wear it if it beats your current item.", someGood: "Something valuable: {list}. Probably not for you – sell it to a vendor.", littleGood: "Hardly anything that counts.", nothingValuable: "–", pLoading: "💰 Looking up the price …", pOk: "💰 about {p}", pOffers: "{n} offers", pRate: "💰 1 {w} ≈ {r} {h}", pWait: "Wait a moment – price in {s} s", pEmpty: "💰 No offers found", pNoRate: "No rate on the trade site – currency is traded in the game's currency exchange.", pError: "Price not available right now.", pOpen: "Open on the trade site ↗", pGuess: "Estimate – no guarantee · league {l}", pMagic: "No price for magic and normal items – rarely worth it.", pGem: "No price for gems.", pUnid: "Identify it first, then there's a price.", pUnknown: "No price for this item." ,
-    k: { life: "life", lifePct: "life", es: "energy shield", fireRes: "fire resistance", coldRes: "cold resistance", lightningRes: "lightning resistance", allRes: "all resistances", moveSpeed: "movement speed", spirit: "spirit", addedDamage: "damage", physPct: "damage", skillLevels: "skill levels" } },
-  fr: { title: "Vérification d’objet", level: "Niveau de l’objet", corrupted: "corrompu", unknown: "Pas encore d’explication pour cette propriété.", none: "Aucune propriété à expliquer.", simple: "Estimation simple, sans ton build.", close: "Échap ou un clic dans le jeu ferme la fenêtre.", keep: "À garder", sell: "À vendre", trash: "À jeter", identify: "D’abord identifier", unidentified: "Pas encore identifié – un Parchemin de sagesse montre ce qu’il fait.", currency: "Les objets monétaires servent à améliorer et à échanger.", gem: "Gemmes : à garder si tu utilises la compétence ou comptes l’utiliser.", unique: "Objet unique – peut valoir cher, vérifie le prix sur le marché.", other: "Pas une pièce d’équipement.", normal: "Aucune propriété particulière.", manyGood: "Plusieurs propriétés précieuses : {list}. À porter s’il est meilleur que ta pièce actuelle.", someGood: "Quelque chose de précieux : {list}. Sans doute pas pour toi – à vendre au marchand.", littleGood: "Presque rien d’utile.", nothingValuable: "–", pLoading: "💰 Recherche du prix …", pOk: "💰 env. {p}", pOffers: "{n} offres", pRate: "💰 1 {w} ≈ {r} {h}", pWait: "Patiente un peu – prix dans {s} s", pEmpty: "💰 Aucune offre trouvée", pNoRate: "Pas de cours sur le site d’échange – la monnaie s’échange en jeu (bureau de change).", pError: "Prix indisponible pour le moment.", pOpen: "Ouvrir sur le site d’échange ↗", pGuess: "Estimation – sans garantie · ligue {l}", pMagic: "Pas de prix pour les objets magiques et normaux – rarement rentable.", pGem: "Pas de prix pour les gemmes.", pUnid: "Identifie-le d’abord, puis il y a un prix.", pUnknown: "Pas de prix pour cet objet." ,
-    k: { life: "vie", lifePct: "vie", es: "bouclier d’énergie", fireRes: "résistance au feu", coldRes: "résistance au froid", lightningRes: "résistance à la foudre", allRes: "toutes les résistances", moveSpeed: "vitesse de déplacement", spirit: "esprit", addedDamage: "dégâts", physPct: "dégâts", skillLevels: "niveaux de compétences" } },
+  de: { title: "Item-Check", level: "Gegenstandsstufe", corrupted: "verderbt", none: "Keine Eigenschaften zum Erklären.", close: "Esc oder Klick ins Spiel schließt.", keep: "Behalten", sell: "Verkaufen", trash: "Weg damit", identify: "Erst identifizieren", wear: "Anziehen!", trade: "💰 Lohnt sich zu verkaufen (Handel)",
+    unidentified: "Noch nicht identifiziert – mit einer Schriftrolle der Weisheit siehst du, was es kann.", currency: "Währung brauchst du zum Verbessern und Handeln.", gem: "Gemmen: behalten, wenn du die Fertigkeit nutzt oder bald nutzen willst.", unique: "Einzigartiges Item – kann wertvoll sein.", other: "Kein Ausrüstungsteil.", normal: "Ohne besondere Eigenschaften.", manyGood: "Mehrere wertvolle Eigenschaften: {list}.", someGood: "Etwas Wertvolles dabei: {list}. Beim Händler verkaufen.", littleGood: "Kaum etwas, das zählt.", nothingValuable: "–",
+    wearWhy: "Besser als dein gemerktes Teil ({slot}) – tauschen lohnt sich.", tradeWhy: "Andere Spieler zahlen dafür – über die Handelsseite verkaufen statt beim Händler.", fitKeep: "Passt zu deinem Build – behalten.", fitSell: "Für deinen Build eher nichts – beim Händler verkaufen.", cheap: "Wenig wert – beim Händler verkaufen.",
+    pLoading: "💰 Preis wird gesucht …", pMost: "meist ~{p}", pSpan: "{r} · {n} Angebote", pRate: "1 {w} ≈ {r} {h}", pWait: "Kurz warten – Preis kommt in {s} s von selbst", pWaitAgain: "Kurz warten – in {s} s nochmal drücken", pEmpty: "💰 Keine Angebote gefunden", pNoRate: "Kein Kurs auf der Handelsseite – Währung tauscht man im Spiel am Währungstausch.", pError: "Preis gerade nicht abrufbar.", pOpen: "Auf der Handelsseite öffnen ↗", pGuess: "Schätzung – keine Garantie · Liga {l}", pMagic: "Kein Preis für magische und normale Items – lohnt sich selten.", pGem: "Kein Preis für Gemmen.", pUnid: "Erst identifizieren, dann gibt’s einen Preis.", pUnknown: "Für dieses Item gibt es keinen Preis.", cur: "Handelswährung zwischen Spielern – kein Gold.",
+    fitGood: "👍 Passt zu dir: {g} – genau richtig für deinen Build ({b}).", fitGoodAll: "👍 Passt: {g} – brauchst du immer.", fitBad: "👎 Nicht für dich: {x}.", fitPart: "😐 Teilweise: {g} ja, {x} eher nicht.", fitPartAll: "😐 Teilweise: {g} hilft, sonst wenig für deinen Build.", fitNone: "👎 Kaum etwas für deinen Build.", noBuild: "Einschätzung ohne deinen Build.", pickBuild: "Build wählen", yourBuild: "deine Klasse",
+    better: "Insgesamt besser für dich", worse: "Eher schlechter als dein Teil", same: "Etwa gleich gut", vs: "Im Vergleich zu deinem gemerkten Teil ({slot}):", onlyNew: "neu", onlyWorn: "fällt weg", wearIt: "📌 Das trage ich", replace: "📌 Gemerktes Teil ersetzen", worn: "✓ Das trägst du gerade.", askWear: "Trägst du so ein Teil? Merk es dir – dann vergleiche ich jedes neue.", saved: "Gemerkt!",
+    def: { armour: "Rüstung", evasion: "Ausweichwert", es: "Energieschild" },
+    k: { life: "Leben", lifePct: "Leben", es: "Energieschild", fireRes: "Feuerwiderstand", coldRes: "Kältewiderstand", lightningRes: "Blitzwiderstand", allRes: "alle Widerstände", moveSpeed: "Bewegungstempo", spirit: "Wille", addedDamage: "Schaden", physPct: "Schaden", skillLevels: "Fertigkeitsstufen" },
+    tag: { life: "Leben", es: "Energieschild", armour: "Rüstung", evasion: "Ausweichen", res: "Widerstände", move: "Bewegungstempo", str: "Stärke", dex: "Geschick", int: "Intelligenz", spirit: "Wille", mana: "Mana", spell: "Zauber", minion: "Diener", projectile: "Projektile", melee: "Nahkampf", attack: "Angriffe", "need:str": "Stärke-Anforderung", "need:dex": "Geschick-Anforderung", "need:int": "Intelligenz-Anforderung" } },
+  en: { title: "Item check", level: "Item level", corrupted: "corrupted", none: "No properties to explain.", close: "Esc or a click in the game closes it.", keep: "Keep", sell: "Sell", trash: "Throw away", identify: "Identify first", wear: "Wear it!", trade: "💰 Worth selling (trade)",
+    unidentified: "Not identified yet – a Scroll of Wisdom shows what it does.", currency: "You need currency to improve items and to trade.", gem: "Gems: keep if you use the skill or want to soon.", unique: "Unique item – can be valuable.", other: "Not a piece of gear.", normal: "No special properties.", manyGood: "Several valuable properties: {list}.", someGood: "Something valuable: {list}. Sell it to a vendor.", littleGood: "Hardly anything that counts.", nothingValuable: "–",
+    wearWhy: "Better than your saved piece ({slot}) – worth swapping.", tradeWhy: "Players pay for this – sell it on the trade site, not to a vendor.", fitKeep: "Fits your build – keep it.", fitSell: "Not much for your build – sell it to a vendor.", cheap: "Not worth much – sell it to a vendor.",
+    pLoading: "💰 Looking up the price …", pMost: "mostly ~{p}", pSpan: "{r} · {n} offers", pRate: "1 {w} ≈ {r} {h}", pWait: "Wait a moment – the price comes by itself in {s} s", pWaitAgain: "Wait a moment – press again in {s} s", pEmpty: "💰 No offers found", pNoRate: "No rate on the trade site – currency is traded in the game's currency exchange.", pError: "Price not available right now.", pOpen: "Open on the trade site ↗", pGuess: "Estimate – no guarantee · league {l}", pMagic: "No price for magic and normal items – rarely worth it.", pGem: "No price for gems.", pUnid: "Identify it first, then there's a price.", pUnknown: "No price for this item.", cur: "Currency players trade with – not gold.",
+    fitGood: "👍 Fits you: {g} – just right for your build ({b}).", fitGoodAll: "👍 Fits: {g} – you always need that.", fitBad: "👎 Not for you: {x}.", fitPart: "😐 Partly: {g} yes, {x} not really.", fitPartAll: "😐 Partly: {g} helps, little else for your build.", fitNone: "👎 Hardly anything for your build.", noBuild: "Rating without your build.", pickBuild: "Pick a build", yourBuild: "your class",
+    better: "Better for you overall", worse: "Rather worse than yours", same: "About the same", vs: "Compared to your saved piece ({slot}):", onlyNew: "new", onlyWorn: "lost", wearIt: "📌 I wear this", replace: "📌 Replace the one saved", worn: "✓ You're wearing this.", askWear: "Wearing one like this? Save it – then I compare every new one.", saved: "Saved!",
+    def: { armour: "Armour", evasion: "Evasion", es: "Energy shield" },
+    k: { life: "life", lifePct: "life", es: "energy shield", fireRes: "fire resistance", coldRes: "cold resistance", lightningRes: "lightning resistance", allRes: "all resistances", moveSpeed: "movement speed", spirit: "spirit", addedDamage: "damage", physPct: "damage", skillLevels: "skill levels" },
+    tag: { life: "life", es: "energy shield", armour: "armour", evasion: "evasion", res: "resistances", move: "movement speed", str: "strength", dex: "dexterity", int: "intelligence", spirit: "spirit", mana: "mana", spell: "spells", minion: "minions", projectile: "projectiles", melee: "melee", attack: "attacks", "need:str": "needs strength", "need:dex": "needs dexterity", "need:int": "needs intelligence" } },
+  fr: { title: "Vérification d’objet", level: "Niveau de l’objet", corrupted: "corrompu", none: "Aucune propriété à expliquer.", close: "Échap ou un clic dans le jeu ferme la fenêtre.", keep: "À garder", sell: "À vendre", trash: "À jeter", identify: "D’abord identifier", wear: "À équiper !", trade: "💰 Vaut le coup de le vendre (échange)",
+    unidentified: "Pas encore identifié – un Parchemin de sagesse montre ce qu’il fait.", currency: "Les objets monétaires servent à améliorer et à échanger.", gem: "Gemmes : à garder si tu utilises la compétence ou comptes l’utiliser.", unique: "Objet unique – peut valoir cher.", other: "Pas une pièce d’équipement.", normal: "Aucune propriété particulière.", manyGood: "Plusieurs propriétés précieuses : {list}.", someGood: "Quelque chose de précieux : {list}. À vendre au marchand.", littleGood: "Presque rien d’utile.", nothingValuable: "–",
+    wearWhy: "Meilleur que ta pièce retenue ({slot}) – à échanger.", tradeWhy: "Des joueurs paient pour ça – vends-le sur le site d’échange, pas au marchand.", fitKeep: "Va avec ton build – à garder.", fitSell: "Pas grand-chose pour ton build – à vendre au marchand.", cheap: "Ne vaut pas grand-chose – à vendre au marchand.",
+    pLoading: "💰 Recherche du prix …", pMost: "souvent ~{p}", pSpan: "{r} · {n} offres", pRate: "1 {w} ≈ {r} {h}", pWait: "Patiente – le prix arrive tout seul dans {s} s", pWaitAgain: "Patiente – réessaie dans {s} s", pEmpty: "💰 Aucune offre trouvée", pNoRate: "Pas de cours sur le site d’échange – la monnaie s’échange en jeu (bureau de change).", pError: "Prix indisponible pour le moment.", pOpen: "Ouvrir sur le site d’échange ↗", pGuess: "Estimation – sans garantie · ligue {l}", pMagic: "Pas de prix pour les objets magiques et normaux – rarement rentable.", pGem: "Pas de prix pour les gemmes.", pUnid: "Identifie-le d’abord, puis il y a un prix.", pUnknown: "Pas de prix pour cet objet.", cur: "Monnaie d’échange entre joueurs – pas de l’or.",
+    fitGood: "👍 Pour toi : {g} – pile ce qu’il faut pour ton build ({b}).", fitGoodAll: "👍 Bien : {g} – toujours utile.", fitBad: "👎 Pas pour toi : {x}.", fitPart: "😐 En partie : {g} oui, {x} plutôt non.", fitPartAll: "😐 En partie : {g} aide, peu d’autre pour ton build.", fitNone: "👎 Presque rien pour ton build.", noBuild: "Estimation sans ton build.", pickBuild: "Choisir un build", yourBuild: "ta classe",
+    better: "Globalement mieux pour toi", worse: "Plutôt moins bien que le tien", same: "À peu près pareil", vs: "Par rapport à ta pièce retenue ({slot}) :", onlyNew: "nouveau", onlyWorn: "perdu", wearIt: "📌 Je porte ça", replace: "📌 Remplacer l’objet retenu", worn: "✓ Tu portes cet objet.", askWear: "Tu portes un objet comme ça ? Retiens-le – je comparerai chaque nouveau.", saved: "Retenu !",
+    def: { armour: "Armure", evasion: "Évasion", es: "Bouclier d’énergie" },
+    k: { life: "vie", lifePct: "vie", es: "bouclier d’énergie", fireRes: "résistance au feu", coldRes: "résistance au froid", lightningRes: "résistance à la foudre", allRes: "toutes les résistances", moveSpeed: "vitesse de déplacement", spirit: "esprit", addedDamage: "dégâts", physPct: "dégâts", skillLevels: "niveaux de compétences" },
+    tag: { life: "vie", es: "bouclier d’énergie", armour: "armure", evasion: "évasion", res: "résistances", move: "vitesse de déplacement", str: "force", dex: "dextérité", int: "intelligence", spirit: "esprit", mana: "mana", spell: "sorts", minion: "créatures", projectile: "projectiles", melee: "mêlée", attack: "attaques", "need:str": "demande de la force", "need:dex": "demande de la dextérité", "need:int": "demande de l’intelligence" } },
 };
 const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
-let seq = -1, lastH = 0;
+const num = (x, lang) => Number(x).toLocaleString(lang, { maximumFractionDigits: Math.abs(x) >= 10 ? 0 : 1 });
+let seq = -1, lastH = 0, curOpen = false;
 function render(s) {
-  const t = T[s.lang] || T.de, it = s.item;
+  const t = T[s.lang] || T.de, it = s.item, L = s.lang || "de";
   $("box").hidden = !it;
   if (!it) return;
   $("title").textContent = t.title;
   $("name").textContent = it.name; $("name").className = `name ${it.rarity}`;
   $("sub").textContent = [it.base, it.level ? `${t.level} ${it.level}` : "", it.corrupted ? t.corrupted : ""].filter(Boolean).join(" · ");
+  drawPrice(s, t);
+  // Passt zu deinem Build?
+  const fit = $("fit"); fit.innerHTML = ""; fit.className = "fit"; fit.hidden = !it.wearable;
+  const tags = (list) => [...new Set((list || []).map((x) => t.tag[x] || x))].join(" + ");
+  if (it.wearable && it.hasBuild && it.fit && it.fit.verdict) {
+    const f = it.fit, b = it.build || t.yourBuild;
+    const g = tags(f.good.length ? f.good : f.all), x = tags(f.bad);
+    let text;
+    if (f.verdict === "good") text = (f.good.length ? t.fitGood : t.fitGoodAll).replace("{g}", g).replace("{b}", b);
+    else if (f.verdict === "part") text = (f.bad.length ? t.fitPart.replace("{x}", x) : t.fitPartAll).replace("{g}", g).replace("{b}", b);
+    else text = f.bad.length ? t.fitBad.replace("{x}", x) : t.fitNone.replace("{b}", b);
+    fit.classList.add(f.verdict); fit.append(el("b", "", text));
+  } else if (it.wearable) {
+    fit.append(el("span", "", t.noBuild + " "));
+    const btn = el("button", "", t.pickBuild); btn.type = "button"; btn.onclick = () => call("/poe2/build?do=picker"); fit.append(btn);
+  }
+  // Das trage ich / Vergleich
+  const cmp = $("cmp"), wear = $("wear"), w = it.worn;
+  cmp.innerHTML = ""; wear.innerHTML = ""; cmp.hidden = !(w && w.compare); wear.hidden = !w; wear.className = "wear";
+  if (w && w.compare) {
+    const c = w.compare;
+    cmp.append(el("div", `sum ${c.verdict}`, `${c.verdict === "better" ? "🟢" : c.verdict === "worse" ? "🔴" : "⚪"} ${t[c.verdict]}`));
+    cmp.append(el("div", "x", t.vs.replace("{slot}", w.slot)));
+    for (const d of c.diffs) {
+      const sh = d.shown, dot = d.w === 0 ? "⚪" : d.up ? "🟢" : "🔴";
+      let text;
+      if (sh.defence) text = `${sh.diff > 0 ? "+" : ""}${num(sh.diff, L)} ${t.def[sh.defence] || sh.defence}`;
+      else if (sh.only) text = `${sh.line} (${sh.only === "new" ? t.onlyNew : t.onlyWorn})`;
+      else text = `${sh.line} (${sh.diff > 0 ? "+" : ""}${num(sh.diff, L)})`;
+      cmp.append(el("div", "d", `${dot} ${text}`));
+    }
+  }
+  if (w) {
+    if (w.same) wear.append(el("span", "", t.worn));
+    else {
+      const btn = el("button", "", w.has ? t.replace : t.wearIt); btn.type = "button";
+      btn.onclick = async () => { await call("/poe2/item/wear"); btn.textContent = t.saved; };
+      wear.append(btn);
+      if (!w.has) { wear.classList.add("ask"); wear.append(el("span", "", t.askWear)); }
+    }
+  }
+  // The properties; a line without an explanation shows no explanation (TEST-17).
   const ul = $("mods"); ul.innerHTML = "";
   for (const m of it.mods) {
-    const li = document.createElement("li");
-    if (m.w === 3) li.className = "w3";
-    const l = document.createElement("div"); l.className = "l"; l.textContent = m.line;
-    const x = document.createElement("div"); x.className = "x"; x.textContent = m.explain || t.unknown;
-    li.append(l, x); ul.append(li);
+    const li = el("li", m.w === 3 ? "w3" : "");
+    li.append(el("div", "l", m.line));
+    if (m.explain) li.append(el("div", "x", m.explain));
+    ul.append(li);
   }
-  if (!it.mods.length && ["rare", "magic", "normal"].includes(it.rarity)) {
-    const li = document.createElement("li"); li.className = "x"; li.textContent = t.none; ul.append(li);
-  }
-  const names = [...new Set((it.valuable || []).map((k) => t.k[k] || k))].join(", ");
-  const v = $("verdict"); v.className = `verdict ${it.verdict}`; v.innerHTML = "";
-  const b = document.createElement("b"); b.textContent = t[it.verdict];
-  const why = document.createElement("div"); why.textContent = (t[it.why] || "").replace("{list}", names || t.nothingValuable);
-  v.append(b, why);
-  $("hint").textContent = `${t.simple} ${t.close}`;
-  drawPrice(s, t);
+  if (!it.mods.length && ["rare", "magic", "normal"].includes(it.rarity)) ul.append(el("li", "x", t.none));
+  drawVerdict(s, t);
+  $("hint").textContent = t.close;
 }
-const num = (x, lang) => Number(x).toLocaleString(lang, { maximumFractionDigits: x >= 10 ? 0 : 1 });
+/** One recommendation: the rating, the build, the item worn and the price together. */
+function drawVerdict(s, t) {
+  const it = s.item, p = s.price, f = it.fit && it.fit.verdict, c = it.worn && it.worn.compare;
+  const names = [...new Set((it.valuable || []).map((k) => t.k[k] || k))].join(", ");
+  let v = it.verdict, why = (t[it.why] || "").replace("{list}", names || t.nothingValuable);
+  if (v !== "identify" && it.wearable) {
+    if (c && c.verdict === "better" && f !== "bad") { v = "wear"; why = t.wearWhy.replace("{slot}", it.worn.slot); }
+    else if (p && p.state === "ok" && p.worth) { v = "trade"; why = t.tradeWhy; }
+    else if (p && p.state === "ok" && !p.worth && it.rarity === "unique") { v = "sell"; why = t.cheap; }
+    else if (f === "good" && v !== "trash") { v = "keep"; why = t.fitKeep; }
+    else if (f === "bad" && v === "keep") { v = "sell"; why = t.fitSell; }
+  }
+  const box = $("verdict"); box.className = `verdict ${v}`; box.innerHTML = "";
+  box.append(el("b", "", t[v]), el("div", "", why));
+}
 function drawPrice(s, t) {
   const p = s.price, box = $("price");
   box.hidden = !p;
   if (!p) return;
   const L = s.lang || "de";
-  let main = "", more = "", open = false;
-  if (p.state === "loading") main = t.pLoading;
+  box.innerHTML = "";
+  let open = false;
+  const curSpan = (amount, name) => { const sp = el("span", "", `${num(amount, L)} `); const c = el("span", "cur", name); c.title = t.cur; c.onclick = () => { curOpen = !curOpen; drawPrice(s, t); }; sp.append(c); return sp; };
+  if (p.state === "loading") box.append(el("b", "", t.pLoading));
   else if (p.state === "ok") {
+    const ty = p.typical || p.lo;
+    const big = el("div", "big", "💰 "); const [pre, post] = t.pMost.split("{p}");
+    big.append(pre, curSpan(ty.amount, ty.name), post); box.append(big);
     const same = p.lo.currency === p.hi.currency;
-    const range = p.lo.amount === p.hi.amount && same ? `${num(p.lo.amount, L)} ${p.lo.name}` : same ? `${num(p.lo.amount, L)}–${num(p.hi.amount, L)} ${p.hi.name}` : `${num(p.lo.amount, L)} ${p.lo.name} – ${num(p.hi.amount, L)} ${p.hi.name}`;
-    main = t.pOk.replace("{p}", range); more = t.pOffers.replace("{n}", p.total); open = true;
-  } else if (p.state === "rate") { main = t.pRate.replace("{w}", p.wantName).replace("{r}", num(p.rate, L)).replace("{h}", p.haveName); open = true; }
-  else if (p.state === "wait") main = t.pWait.replace("{s}", p.secs);
-  else if (p.state === "empty") { main = t.pEmpty; open = true; }
-  else if (p.state === "noRate") { more = t.pNoRate; open = !!p.url; }
-  else if (p.state === "none") more = { magic: t.pMagic, gem: t.pGem, unidentified: t.pUnid }[p.why] || t.pUnknown;
-  else more = t.pError;
-  box.innerHTML = (main ? `<b></b>` : "") + (more ? ` <span class="m"></span>` : "") + (open && p.url ? `<div><button type="button" id="trade"></button></div>` : "") + (p.league ? `<small></small>` : "");
-  if (main) box.querySelector("b").textContent = main;
-  if (more) box.querySelector(".m").textContent = (main ? "· " : "") + more;
-  if (open && p.url) { $("trade").textContent = t.pOpen; $("trade").onclick = () => call("/poe2/item/trade"); }
-  if (p.league) box.querySelector("small").textContent = t.pGuess.replace("{l}", p.league);
+    const range = same ? (p.lo.amount === p.hi.amount ? `${num(p.lo.amount, L)} ${p.lo.name}` : `${num(p.lo.amount, L)}–${num(p.hi.amount, L)} ${p.hi.name}`) : `${num(p.lo.amount, L)} ${p.lo.name} – ${num(p.hi.amount, L)} ${p.hi.name}`;
+    box.append(el("span", "m", t.pSpan.replace("{r}", range).replace("{n}", p.total)));
+    if (curOpen) box.append(el("span", "curx", `${ty.name}: ${t.cur}`));
+    open = true;
+  } else if (p.state === "rate") {
+    const b = el("div", "big", "💰 "); b.append(t.pRate.replace("{w}", p.wantName).replace("{r}", num(p.rate, L)).replace("{h}", p.haveName)); box.append(b);
+    if (curOpen) box.append(el("span", "curx", t.cur));
+    open = true;
+  }
+  else if (p.state === "wait") box.append(el("b", "", (p.auto ? t.pWait : t.pWaitAgain).replace("{s}", p.secs)));
+  else if (p.state === "empty") { box.append(el("b", "", t.pEmpty)); open = true; }
+  else if (p.state === "noRate") { box.append(el("span", "m", t.pNoRate)); open = !!p.url; }
+  else if (p.state === "none") box.append(el("span", "m", { magic: t.pMagic, gem: t.pGem, unidentified: t.pUnid }[p.why] || t.pUnknown));
+  else box.append(el("span", "m", t.pError));
+  if (open && p.url) { const d = el("div"); const btn = el("button", "", t.pOpen); btn.type = "button"; btn.onclick = () => call("/poe2/item/trade"); d.append(btn); box.append(d); }
+  if (p.league) box.append(el("small", "", t.pGuess.replace("{l}", p.league)));
 }
+// The seconds of "Kurz warten" count down by themselves.
+setInterval(() => { const p = last && last.price; if (p && p.state === "wait" && p.secs > 1) { p.secs--; drawPrice(last, T[last.lang] || T.de); } }, 1000);
+let last = null;
 async function poll() {
   let s = null;
   try { s = await (await fetch("/poe2/item/state", { cache: "no-store" })).json(); } catch {}
   if (!s) return;
-  if (s.seq !== seq) { seq = s.seq; render(s); }
+  if (s.seq !== seq) { seq = s.seq; curOpen = false; last = s; render(s); }
   // The whole box and its shadow (the last line was cut off, TEST-9 check).
   const h = Math.ceil($("box").getBoundingClientRect().bottom) + 14;
   if (s.item && h !== lastH) { lastH = h; call(`/poe2/item/size?h=${h}`); }

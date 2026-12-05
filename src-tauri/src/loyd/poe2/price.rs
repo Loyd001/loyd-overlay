@@ -6,7 +6,8 @@
 //!
 //! - One press, one price: a search and one fetch of its first ten offers
 //!   (or one exchange request). Nothing in the background, no live search,
-//!   no buying or whispering. Results are kept five minutes.
+//!   no buying or whispering. Results are kept 30 minutes (the same item
+//!   again: no new request, TEST-17).
 //! - The trade site's limits (X-Rate-Limit-Ip / -State headers) are kept with
 //!   room to spare: at most half of each rule, 1.5 s between requests, and a
 //!   429's Retry-After waited out. When a request would go over: "Kurz
@@ -40,7 +41,7 @@ pub const LEAGUE_KEY: &str = "loyd.poe2.league";
 pub const CONTACT: &str = "loyd@lyaison.com";
 const STATS: &str = include_str!("../../../../src/data/poe2/trade-stats.json");
 const STATIC: &str = include_str!("../../../../src/data/poe2/trade-static.json");
-const KEEP: Duration = Duration::from_secs(5 * 60);
+const KEEP: Duration = Duration::from_secs(30 * 60);
 const GAP: Duration = Duration::from_millis(1500);
 const MAX_FILTERS: usize = 6;
 
@@ -389,8 +390,9 @@ pub fn current_league(list: &Value) -> Option<String> {
 }
 
 /// The price from the first offers: lowest and the fifth (or last) as a
-/// range ("3–5 Exalted"), each in the currency it was asked in.
-pub fn summarize_fetch(fetch: &Value) -> Option<(Value, Value)> {
+/// range ("3–5 Exalted"), each in the currency it was asked in, and what it
+/// mostly goes for ("meist ~2 Erhabene"): the middle of the cheaper half.
+pub fn summarize_fetch(fetch: &Value) -> Option<(Value, Value, Value)> {
     let prices: Vec<(f64, String)> = fetch
         .get("result")?
         .as_array()?
@@ -402,7 +404,37 @@ pub fn summarize_fetch(fetch: &Value) -> Option<(Value, Value)> {
         .collect();
     let lo = prices.first()?;
     let hi = prices.get(4.min(prices.len() - 1))?;
-    Some((json!({ "amount": lo.0, "currency": lo.1 }), json!({ "amount": hi.0, "currency": hi.1 })))
+    let half = prices.len().div_ceil(2);
+    let mid = &prices[(half - 1) / 2];
+    Some((json!({ "amount": lo.0, "currency": lo.1 }), json!({ "amount": hi.0, "currency": hi.1 }), json!({ "amount": mid.0, "currency": mid.1 })))
+}
+
+/// Worth selling to players: mostly at least one Exalted (or a better
+/// currency), and more than two offers (one odd offer is no market).
+pub fn worth(typical: &Value, total: u64) -> bool {
+    let amount = typical["amount"].as_f64().unwrap_or(0.0);
+    let ok = match typical["currency"].as_str().unwrap_or("") {
+        "divine" | "mirror" | "annul" => amount > 0.0,
+        "exalted" | "chaos" => amount >= 1.0,
+        _ => false,
+    };
+    ok && total >= 3
+}
+
+/// How valuable, roughly, to pick the best find of a session (not shown):
+/// the currency's rank, then the amount.
+pub fn rank(typical: &Value) -> f64 {
+    let amount = typical["amount"].as_f64().unwrap_or(0.0);
+    let tier = match typical["currency"].as_str().unwrap_or("") {
+        "mirror" => 6.0,
+        "divine" => 5.0,
+        "annul" => 4.0,
+        "chaos" => 3.0,
+        "exalted" => 2.0,
+        "regal" | "alch" | "vaal" => 1.0,
+        _ => 0.0,
+    };
+    tier * 10_000.0 + amount.min(9_999.0)
 }
 
 /// The exchange's rate: the median of the first offers, how much `have`
@@ -431,7 +463,7 @@ pub fn trade_url_ok(url: &str) -> bool {
 
 /// The currencies' names in the answer, in the app's language.
 pub fn with_names(mut v: Value, lang: &str) -> Value {
-    for k in ["lo", "hi"] {
+    for k in ["lo", "hi", "typical"] {
         if let Some(c) = v[k]["currency"].as_str().map(str::to_string) {
             v[k]["name"] = json!(currency_name(&c, lang));
         }
@@ -560,8 +592,9 @@ fn run(q: &Query, league: &str, ua: &str) -> Result<Value, String> {
             }
             let f = request("fetch", &format!("{site}/api/trade2/fetch/{}?query={}", ids.join(","), enc(&id)), None, ua)?;
             let fv: Value = serde_json::from_str(&f.body).map_err(|e| format!("fetch {}: {e}", f.status))?;
-            let (lo, hi) = summarize_fetch(&fv).ok_or("no prices")?;
-            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "total": total, "url": url }))
+            let (lo, hi, typical) = summarize_fetch(&fv).ok_or("no prices")?;
+            let worth = worth(&typical, total);
+            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "worth": worth, "total": total, "url": url }))
         }
         Query::Exchange { lang, want, have } => {
             let site = host(lang);
@@ -668,7 +701,7 @@ Gegenstandsstufe: 27
         let q = query_for(&parse(easy_en).unwrap(), &w).unwrap();
         let before = checker().lock().policies["search"].ours.len();
         let _ = check(&q, &league, &ua);
-        assert_eq!(checker().lock().policies["search"].ours.len(), before, "kept five minutes");
+        assert_eq!(checker().lock().policies["search"].ours.len(), before, "kept");
         let divine = "Item Class: Stackable Currency
 Rarity: Currency
 Divine Orb
@@ -713,8 +746,12 @@ x
             { "listing": { "price": { "amount": 5, "currency": "exalted" } } },
             { "listing": { "price": { "amount": 5, "currency": "exalted" } } },
             { "listing": { "price": { "amount": 2, "currency": "divine" } } } ] });
-        let (lo, hi) = summarize_fetch(&fetch).unwrap();
+        let (lo, hi, typical) = summarize_fetch(&fetch).unwrap();
         assert_eq!((lo["amount"].as_f64(), hi["amount"].as_f64()), (Some(1.0), Some(5.0)));
+        assert_eq!(typical["amount"].as_f64(), Some(3.0), "six offers: the cheaper three, their middle");
+        assert!(worth(&typical, 22) && !worth(&typical, 2), "one or two offers are no market");
+        assert!(!worth(&json!({ "amount": 0.5, "currency": "exalted" }), 22));
+        assert!(rank(&json!({ "amount": 1, "currency": "divine" })) > rank(&json!({ "amount": 50, "currency": "exalted" })));
         let ex = json!({ "result": { "a": { "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": 330 }, "item": { "currency": "divine", "amount": 2 } }] } },
                                      "b": { "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": 160 }, "item": { "currency": "divine", "amount": 1 } }] } },
                                      "c": { "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": 170 }, "item": { "currency": "divine", "amount": 1 } }] } } } });

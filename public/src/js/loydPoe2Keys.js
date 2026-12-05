@@ -15,6 +15,7 @@
     ["reset", "", "loyd.poe2Keys.reset", "Reset (press twice)"],
     ["glossary", "", "loyd.poe2Keys.glossary", "Term search"],
     ["itemCheck", "Mouse4", "loyd.poe2Keys.itemCheck", "Item check (the item under the mouse)"],
+    ["tree", "F6", "loyd.poe2Keys.tree", "Passive tree window on / off"],
   ];
   // Keys someone else likely uses: [label, note key, note].
   const TAKEN = [

@@ -35,6 +35,8 @@ pub mod run;
 pub mod server;
 pub mod share;
 pub mod tail;
+pub mod trade;
+mod wins;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -137,15 +139,28 @@ pub struct Extra {
     /// The price of the item shown (price.rs) and its trade page.
     pub item_price: Option<serde_json::Value>,
     pub item_item: Option<items::Item>,
+    /// 2.1.26 "Das trage ich": the items worn, per character and place
+    /// (the game's item class), as copied (poe2-worn.json, in the backup).
+    pub worn: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
+    /// The item shown, counted: a price waited for goes to the same one.
+    pub item_no: u64,
+    pub price_tries: u32,
+    /// The passive tree's window: the page it shows (loyd.gg), counted.
+    pub tree_url: Option<String>,
+    pub tree_seq: u64,
+    /// Kaufanfragen (trade.rs), newest first; only in memory.
+    pub trades: Vec<trade::Request>,
+    pub trade_no: u64,
 }
 
 impl Extra {
     fn load(dir: &Path) -> Self {
-        Extra { told: read_json(&dir.join(TOLD)), ..Default::default() }
+        Extra { told: read_json(&dir.join(TOLD)), worn: read_json(&dir.join(WORN)), ..Default::default() }
     }
 }
 
 const TOLD: &str = "poe2-told.json";
+pub const WORN: &str = "poe2-worn.json";
 
 /// The card's look (Settings → Karte anpassen): "compact", "normal", "all";
 /// each part on or off; how see-through (40–100 %).
@@ -312,12 +327,52 @@ impl Poe2 {
     /// Anything else is not looked at further, nothing is kept.
     pub fn note_clipboard(&mut self, text: &str) -> bool {
         let Some(item) = items::parse(text) else { return false };
-        self.item = Some(items::card_json(&item, &self.item_stats, &language(&self.dir)));
         self.x.item_item = Some(item);
+        self.x.item_no += 1;
+        self.x.price_tries = 0;
+        self.item = self.item_card();
         self.x.item_price = None;
         self.item_seq += 1;
         crate::loyd::guide::with(|g| g.used("itemCheck"));
         true
+    }
+
+    /// The item window's content: the item, and with a build "Passt zu
+    /// dir?", with an item worn in its place the comparison.
+    fn item_card(&self) -> Option<serde_json::Value> {
+        let item = self.x.item_item.as_ref()?;
+        let lang = language(&self.dir);
+        let mut card = items::card_json(item, &self.item_stats, &lang);
+        let who = self.run.character.clone().unwrap_or_default();
+        let chosen = self.picks.get(&who).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
+        let values = chosen.map(|b| b.values.clone()).unwrap_or_default();
+        card["hasBuild"] = json!(chosen.is_some());
+        if let Some(b) = chosen {
+            card["build"] = json!(b.asc.get(&lang).or_else(|| b.asc.get("en")));
+            card["fit"] = items::fit(item, &self.item_stats, &values.want, &values.not).unwrap_or_default();
+        }
+        if item.wearable() {
+            let worn = self.x.worn.get(&who).and_then(|m| m.get(&item.slot())).and_then(|t| items::parse(t));
+            let same = worn.as_ref().is_some_and(|w| w.text.trim() == item.text.trim());
+            card["worn"] = json!({
+                "slot": item.class,
+                "has": worn.is_some(),
+                "same": same,
+                "compare": worn.filter(|_| !same).map(|w| items::compare(item, &w, &self.item_stats, &values.want, &values.not)),
+            });
+        }
+        Some(card)
+    }
+
+    /// "📌 Das trage ich": the item shown is the one worn in its place now.
+    pub fn wear_item(&mut self) {
+        let Some(item) = self.x.item_item.as_ref().filter(|i| i.wearable()) else { return };
+        let who = self.run.character.clone().unwrap_or_default();
+        self.x.worn.entry(who).or_default().insert(item.slot(), item.text.clone());
+        let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
+        self.item = self.item_card();
+        self.item_seq += 1;
+        crate::loyd::guide::with(|g| g.used("wornItem"));
     }
 
     /// "Wusstest du schon?": a tip for the card, only in town, if on.
@@ -1005,6 +1060,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         create_window(&app, port, &dir, scale);
         create_callout_window(&app, port);
         create_item_window(&app, port);
+        wins::create_trade_window(&app, port);
         let panel_app = app.clone();
         let _ = crate::loyd::guide::PANEL.set(Box::new(move |p| panel(&panel_app, port, p)));
         let features_app = app.clone();
@@ -1045,6 +1101,10 @@ pub enum WindowOp {
     ItemHeight(f64),
     /// The card's height as its content needs (CSS px, before the scale).
     CardHeight(f64),
+    /// 2.1.26: the tree window ("open" with the url in the state, "drag",
+    /// "resize", "close"); the trade window's height.
+    Tree(&'static str),
+    TradeHeight(f64),
 }
 
 fn window_op(app: &tauri::AppHandle, op: WindowOp) {
@@ -1071,6 +1131,16 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
             let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, WINDOW_SIZE.1 * scale));
         }
         WindowOp::ItemDrag | WindowOp::ItemClose | WindowOp::ItemHeight(_) => item_op(app, op),
+        WindowOp::Tree("open") => {
+            if let Some(state) = STATE.get() {
+                let url = state.lock().x.tree_url.clone();
+                if let Some(u) = url {
+                    wins::tree_open(app, state, &u);
+                }
+            }
+        }
+        WindowOp::Tree(o) => wins::tree_op(app, o),
+        WindowOp::TradeHeight(h) => wins::trade_height(app, h),
         WindowOp::CardHeight(h) => {
             let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
             let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, card_height(h)));
@@ -1133,6 +1203,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut reset_seen: Option<Option<String>> = None;
     let mut open_seen: Option<Option<String>> = None;
     let mut card_panel_seen: Option<Option<String>> = None;
+    let mut trade_test_seen: Option<Option<String>> = None;
     // Only while PoE2 is in front (or one of ours): when it last was.
     let mut only_front = true;
     let mut front_at = Instant::now();
@@ -1182,6 +1253,10 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         // A boss line: a short note when it announces something.
                         if let Some((who, what)) = parser::message(line).and_then(callouts::speech) {
                             s.note_callout(who, what, now);
+                        }
+                        // A buyer's whisper (Handels-Benachrichtigung).
+                        if let Some(r) = parser::message(line).and_then(|m| trade::parse(m, at)) {
+                            s.note_trade(r);
                         }
                         if let Some(e) = parser::parse_line(&patterns, line) {
                             s.collect(&e, at);
@@ -1248,6 +1323,14 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
             }
             card_panel_seen = Some(cp);
+            // Settings → "Beispiel zeigen": a made-up request (no buyer needed).
+            let tt = setting(&dir, trade::TEST_KEY);
+            if trade_test_seen.as_ref().is_some_and(|o| *o != tt) {
+                let mut s = state.lock();
+                let lang = s.x.game_lang.clone().unwrap_or_else(|| language(&dir));
+                s.note_trade(trade::example(&lang, crate::clock::now_ms()));
+            }
+            trade_test_seen = Some(tt);
             // Loyd's act times (the race), every 3 minutes while PoE2 runs.
             if game_running() && setting(&dir, hints::RACE_KEY).as_deref() != Some("false") && race_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(180)) {
                 race_at = Some(Instant::now());
@@ -1324,6 +1407,9 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // The notes' window: while PoE2 is the game shown and they are on.
             let notes = (by_hand || auto) && front && { let s = state.lock(); s.callouts_on() || s.build_on() };
             show_callout_window(&app, notes);
+            // Kaufanfragen: also with PoE2 not in front (a buyer waits).
+            let trades = !state.lock().x.trades.is_empty();
+            wins::show_trade_window(&app, trades);
         }
     }
 }
@@ -1395,6 +1481,26 @@ pub fn open_in_browser(url: &str) {
     if let Some(f) = OPEN_URL.get() {
         f(url);
     }
+}
+
+/// The Discord status line (discord.rs): "Path of Exile 2 · Akt 2 ·
+/// Infernalistin · Stufe 23" (the build's Ascendancy, else the class).
+pub fn presence(lang: &str) -> Option<String> {
+    let s = STATE.get()?.lock();
+    let mut parts = vec!["Path of Exile 2".to_string()];
+    let act = if s.run.act > 10 { s.run.act - 10 } else { s.run.act };
+    if act > 0 {
+        parts.push(format!("{} {act}", match lang { "en" => "Act", "fr" => "Acte", _ => "Akt" }));
+    }
+    let who = s.run.character.clone().unwrap_or_default();
+    let asc = s.picks.get(&who).and_then(|p| p.slug.as_deref()).and_then(|sl| s.builds.get(sl)).and_then(|b| b.asc.get(lang).map(str::to_string));
+    if let Some(c) = asc.or_else(|| s.run.class.clone()) {
+        parts.push(c);
+    }
+    if s.run.level > 0 {
+        parts.push(format!("{} {}", match lang { "en" => "Level", "fr" => "Niveau", _ => "Stufe" }, s.run.level));
+    }
+    Some(parts.join(" · "))
 }
 
 /// The app's folder (set at the start).
@@ -1651,7 +1757,7 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
             }
             s.run.reset();
         }
-        keys::Action::Window | keys::Action::ItemCheck => return false,
+        keys::Action::Window | keys::Action::ItemCheck | keys::Action::Tree => return false,
         keys::Action::Glossary => {
             s.glossary_open = !s.glossary_open;
             return true;
@@ -1665,6 +1771,10 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
 fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
     if action == keys::Action::ItemCheck {
         send_copy();
+        return;
+    }
+    if action == keys::Action::Tree {
+        wins::tree_toggle(app, state);
         return;
     }
     if action == keys::Action::Glossary {
@@ -1727,6 +1837,8 @@ pub struct Session {
     pub milestones: Vec<String>,
     /// Acts done faster than Loyd (the race).
     pub beat_loyd: Vec<u32>,
+    /// 2.1.26: the dearest item priced in the session ("💎 Bester Fund").
+    pub best_find: Option<serde_json::Value>,
 }
 
 const RECAPS: &str = "poe2-recaps.json";
@@ -1806,6 +1918,7 @@ impl Poe2 {
             // Levels an hour, from 20 minutes of play and a level gained.
             "perHour": (played >= 20 * 60_000 && to > from).then(|| ((to - from) as f64 * 3_600_000.0 / played as f64 * 10.0).round() / 10.0),
             "beatLoyd": s.beat_loyd,
+            "bestFind": s.best_find.as_ref().map(|b| json!({ "name": b["name"], "amount": b["amount"], "currency": b["currency"] })),
         }))
     }
 
@@ -1975,6 +2088,48 @@ impl Poe2 {
         hints::vendor_search(&tags, &lang)
     }
 
+    /// The tree for the app's window (`node`: the passive to show).
+    pub fn tree_url_at(&self, node: Option<&str>) -> Option<String> {
+        let who = self.run.character.as_deref()?;
+        let slug = self.picks.get(who)?.slug.as_deref()?;
+        Some(builds::tree_url_app(slug, self.run.level, &language(&self.dir), node))
+    }
+
+    /// A buyer's whisper: on the list (newest first, a few at most).
+    pub fn note_trade(&mut self, mut r: trade::Request) {
+        if setting(&self.dir, trade::KEY).as_deref() == Some("false") {
+            return;
+        }
+        self.x.trade_no += 1;
+        r.id = self.x.trade_no;
+        self.x.trades.insert(0, r);
+        self.x.trades.truncate(trade::MAX);
+    }
+
+    /// The list for the trade window (old ones gone by themselves).
+    pub fn trades_json(&mut self, now: i64) -> serde_json::Value {
+        self.x.trades.retain(|r| now - r.at < trade::KEEP_MS);
+        let on = |k: &str| setting(&self.dir, k).as_deref() != Some("false");
+        json!({
+            "lang": language(&self.dir),
+            "sound": on(trade::SOUND_KEY) && on("loyd.sound"),
+            "vol": self.sound_json()["vol"],
+            "list": self.x.trades.iter().map(|r| json!({
+                "id": r.id, "buyer": r.buyer, "item": r.item, "price": r.price, "league": r.league, "tab": r.tab,
+                "left": r.left, "top": r.top, "text": r.text, "at": r.at,
+                "invite": trade::invite(r), "trade": trade::trade_with(r), "thanks": trade::thanks(r),
+            })).collect::<Vec<_>>(),
+        })
+    }
+
+    pub fn trade_do(&mut self, op: &str, id: u64) {
+        match op {
+            "hide" => self.x.trades.retain(|r| r.id != id),
+            "all" => self.x.trades.clear(),
+            _ => {}
+        }
+    }
+
     /// The build's passive tree on loyd.gg at the level now.
     pub fn tree_url(&self) -> Option<String> {
         let who = self.run.character.as_deref()?;
@@ -1986,7 +2141,7 @@ impl Poe2 {
 /// The price of the item just shown: asked in the background (one press,
 /// one price), shown when it comes, if it is still the same item.
 pub fn start_price(state: &Arc<Mutex<Poe2>>) {
-    let (q, seq, dir, league) = {
+    let (q, seq, dir, league, no) = {
         let mut s = state.lock();
         if setting(&s.dir, price::KEY).as_deref() == Some("false") {
             s.x.item_price = None;
@@ -1997,7 +2152,7 @@ pub fn start_price(state: &Arc<Mutex<Poe2>>) {
         match price::query_for(&item, &|l| stats.weight(l)) {
             Ok(q) => {
                 s.x.item_price = Some(json!({ "state": "loading" }));
-                (q, s.item_seq, s.dir.clone(), setting(&s.dir, price::LEAGUE_KEY))
+                (q, s.item_seq, s.dir.clone(), setting(&s.dir, price::LEAGUE_KEY), s.x.item_no)
             }
             Err(why) => {
                 s.x.item_price = Some(json!({ "state": "none", "why": why }));
@@ -2022,11 +2177,39 @@ pub fn start_price(state: &Arc<Mutex<Poe2>>) {
                     json!({ "state": "error" })
                 }
             };
+            let wait = (v["state"] == "wait").then(|| v["secs"].as_u64().unwrap_or(30));
             let mut s = state.lock();
+            let retry = wait.is_some() && s.x.item_no == no && s.x.price_tries < 2;
             if s.item_seq == seq {
                 let lang = language(&s.dir);
-                s.x.item_price = Some(price::with_names(v, &lang));
+                let mut v = price::with_names(v, &lang);
+                v["auto"] = json!(retry);
+                // "💎 Bester Fund" of the session: the dearest item priced.
+                if v["state"] == "ok" {
+                    let rank = price::rank(&v["typical"]);
+                    let name = s.x.item_item.as_ref().map(|i| i.name.clone()).unwrap_or_default();
+                    if let Some(sess) = s.session.as_mut() {
+                        if sess.best_find.as_ref().is_none_or(|b| b["rank"].as_f64().unwrap_or(0.0) < rank) {
+                            sess.best_find = Some(json!({ "rank": rank, "name": name, "amount": v["typical"]["amount"], "currency": v["typical"]["name"] }));
+                        }
+                    }
+                }
+                s.x.item_price = Some(v);
                 s.item_seq += 1;
+            }
+            // Waited: the price comes by itself into the window still open
+            // for this item (still one request for one press; twice at most).
+            if let Some(secs) = wait.filter(|_| retry) {
+                s.x.price_tries += 1;
+                drop(s);
+                std::thread::sleep(Duration::from_secs(secs + 1));
+                let again = {
+                    let s = state.lock();
+                    s.x.item_no == no && s.item.is_some()
+                };
+                if again {
+                    start_price(&state);
+                }
             }
         })
         .ok();
@@ -2276,6 +2459,125 @@ mod tests {
 
     /// 2.1.25: an act done with ★ rewards not ticked: a warning once per
     /// reward; a death in a boss area opens its box; the card's look.
+    /// For looking at the item window by hand: the states it gets
+    /// (LOYD_DUMP=<folder> cargo test dump_item_states -- --ignored).
+    #[test]
+    #[ignore]
+    fn dump_item_states() {
+        let Ok(out) = std::env::var("LOYD_DUMP") else { return };
+        let mut p = Poe2::for_test();
+        let _ = std::fs::remove_file(p.dir_path().join(WORN));
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.run.character = Some("Me".into());
+        p.picks.insert("Me".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let worn = "Gegenstandsklasse: Helme
+Seltenheit: Selten
+Sturmkrone
+Seidenkapuze
+--------
+Energieschild: 40
+--------
+Erfordert: Stufe 20, 30 Int
+--------
+Gegenstandsstufe: 25
+--------
++30 zu maximalem Energieschild
++15 zu Intelligenz
++20 zu maximalem Leben
++10% zu Kältewiderstand
+";
+        p.note_clipboard(worn);
+        p.wear_item();
+        let new = "Gegenstandsstufe: 30
+--------
++52 zu maximalem Energieschild
++15 zu Intelligenz
++26 zu maximalem Leben
++18% zu Feuerwiderstand
+Kreaturen verursachen 12% erhöhten Schaden
+15% erhöhte Betäubungsschwelle
+";
+        p.note_clipboard(&format!("Gegenstandsklasse: Helme
+Seltenheit: Selten
+Geisterhaube
+Seidenkapuze
+--------
+Energieschild: 61
+--------
+Erfordert: Stufe 28, 40 Int
+--------
+{new}"));
+        p.x.item_price = Some(price::with_names(json!({ "state": "ok", "lo": { "amount": 1, "currency": "exalted" }, "hi": { "amount": 10, "currency": "exalted" }, "typical": { "amount": 2, "currency": "exalted" }, "worth": true, "total": 22, "url": "https://www.pathofexile.com/trade2/search/poe2/Forbidden%20Rites/abc", "league": "Forbidden Rites" }), "de"));
+        std::fs::write(format!("{out}/item-better.json"), p.item_json().to_string()).unwrap();
+        let strh = "Gegenstandsklasse: Helme
+Seltenheit: Selten
+Eisenwille
+Eisenkappe
+--------
+Rüstung: 60
+--------
+Erfordert: Stufe 20, 30 Stä
+--------
+Gegenstandsstufe: 25
+--------
++12 zu Stärke
++40 zu Rüstung
++8% zu Blitzwiderstand
+";
+        p.note_clipboard(strh);
+        p.x.item_price = Some(json!({ "state": "wait", "secs": 12, "auto": true }));
+        std::fs::write(format!("{out}/item-str.json"), p.item_json().to_string()).unwrap();
+        p.picks.clear();
+        p.note_clipboard(strh);
+        std::fs::write(format!("{out}/item-nobuild.json"), p.item_json().to_string()).unwrap();
+        let _ = std::fs::remove_file(p.dir_path().join(WORN));
+    }
+
+    /// 2.1.26: the item window with the build and the piece worn; a buyer's
+    /// whisper on the list; the best find of a session.
+    #[test]
+    fn item_with_build_and_worn_piece_and_buy_requests() {
+        let mut p = Poe2::for_test();
+        let _ = std::fs::remove_file(p.dir_path().join(WORN));
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.run.character = Some("Me".into());
+        p.picks.insert("Me".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let helmet = "Item Class: Helmets
+Rarity: Rare
+Storm Crown
+Silk Hood
+--------
+Energy Shield: 40
+--------
+Requires: Level 20, 30 Int
+--------
+Item Level: 25
+--------
++30 to maximum Energy Shield
++15 to Intelligence
++20 to maximum Life
+";
+        assert!(p.note_clipboard(helmet));
+        let card = p.item.clone().unwrap();
+        assert_eq!(card["fit"]["verdict"], "good", "{card}");
+        assert_eq!((card["hasBuild"].as_bool(), card["worn"]["has"].as_bool()), (Some(true), Some(false)));
+        p.wear_item();
+        assert!(p.item.as_ref().unwrap()["worn"]["same"].as_bool().unwrap(), "the one worn");
+        let better = helmet.replace("+30 to maximum Energy Shield", "+60 to maximum Energy Shield").replace("Storm Crown", "Doom Crown");
+        assert!(p.note_clipboard(&better));
+        assert_eq!(p.item.as_ref().unwrap()["worn"]["compare"]["verdict"], "better");
+        assert!(std::fs::read_to_string(p.dir_path().join(WORN)).unwrap().contains("Storm Crown"), "kept per character");
+        // A buyer.
+        p.note_trade(trade::parse("@From Buyer: Hi, I would like to buy your Doom Crown, Silk Hood listed for 2 exalted in Forbidden Rites (stash tab \"S\"; position: left 1, top 2)", 5).unwrap());
+        let t = p.trades_json(10);
+        assert_eq!(t["list"][0]["invite"], "/invite Buyer");
+        p.trade_do("hide", t["list"][0]["id"].as_u64().unwrap());
+        assert!(p.trades_json(10)["list"].as_array().unwrap().is_empty());
+        let _ = std::fs::remove_file(p.dir_path().join(WORN));
+    }
+
     #[test]
     fn act_end_warning_boss_death_and_the_cards_look() {
         let mut p = Poe2::for_test();
@@ -2501,6 +2803,10 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
             if let (Some(c), Ok(p), Ok(sz)) = (cursor(), w.outer_position(), w.outer_size()) {
                 let rect = (p.x, p.y, p.x + sz.width as i32, p.y + sz.height as i32);
                 let now = crate::clock::now_ms();
+                let pending = state.lock().x.item_price.as_ref().is_some_and(|p| p["state"] == "loading" || p["state"] == "wait");
+                if pending {
+                    touched = now;
+                }
                 if inside_rect(c, rect) {
                     touched = now;
                     anchor = None;

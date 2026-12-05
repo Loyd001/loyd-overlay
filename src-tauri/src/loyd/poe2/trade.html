@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay — Kaufanfragen (trade.rs): buyers' whispers from the game's
+  log, newest first, compact. The buttons copy "/invite Name", "/tradewith
+  Name" or a short thanks; the player pastes them in the game's chat. A soft
+  sound for a new one (can be switched off).
+
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loyd.gg Overlay — Kaufanfragen</title>
+<style>
+:root { --ink: #eef1ff; --mute: #8d96c4; --accent: #5ee7ff; --gold: #f0c869; --line: rgba(150, 170, 255, .25); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; color: var(--ink); font: 12.5px/1.35 Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+#list { padding: 4px; display: grid; gap: 6px; }
+.r { position: relative; padding: 7px 10px 8px; border-radius: 11px; border: 1px solid rgba(240, 200, 105, .6);
+  background: radial-gradient(200px 80px at 100% 0%, rgba(240, 200, 105, .2), transparent 70%), rgba(8, 11, 29, .95); box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
+.r.new { animation: pop .5s ease-out; }
+@keyframes pop { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.top { display: flex; gap: 6px; align-items: baseline; color: var(--mute); font-size: 11px; }
+.top b { color: var(--gold); letter-spacing: .03em; text-transform: uppercase; font-size: 10.5px; }
+.top span { flex: 1; }
+.x { cursor: pointer; border: 0; background: transparent; color: var(--mute); font-size: 15px; line-height: 1; padding: 0 2px; }
+.x:hover { color: #fff; }
+.who { margin-top: 2px; font-weight: 700; font-size: 13.5px; }
+.who em { font-style: normal; color: var(--accent); }
+.item { color: #f5e17a; font-weight: 600; }
+.meta { color: #c9cff5; font-size: 11.5px; margin-top: 1px; }
+.raw { color: #c9cff5; font-size: 11.5px; margin-top: 2px; word-break: break-word; }
+.bb { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+.bb button { cursor: pointer; border: 1px solid var(--line); background: rgba(26, 31, 74, .9); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 3px 8px; }
+.bb button.ok { border-color: #6ff0a0; color: #6ff0a0; }
+.all { text-align: right; }
+.all button { cursor: pointer; border: 0; background: rgba(8, 11, 29, .85); color: var(--mute); border-radius: 6px; font: 600 11px Inter, sans-serif; padding: 2px 8px; }
+</style>
+</head>
+<body>
+<div id="list"></div>
+<script>
+const TOKEN = "__LOYD_TOKEN__";
+const T = {
+  de: { head: "Kaufanfrage", wants: "möchte kaufen:", tab: "Fach „{t}“", pos: "links {l}, oben {o}", invite: "Einladen kopieren", trade: "Handel kopieren", thanks: "Danke kopieren", copied: "Kopiert – im Spiel Enter, Strg+V", hide: "Ausblenden", all: "alle ausblenden", for: "für" },
+  en: { head: "Buy request", wants: "wants to buy:", tab: "tab “{t}”", pos: "left {l}, top {o}", invite: "Copy invite", trade: "Copy trade", thanks: "Copy thanks", copied: "Copied – in the game Enter, Ctrl+V", hide: "Hide", all: "hide all", for: "for" },
+  fr: { head: "Demande d’achat", wants: "veut acheter :", tab: "onglet « {t} »", pos: "gauche {l}, haut {o}", invite: "Copier l’invitation", trade: "Copier l’échange", thanks: "Copier le merci", copied: "Copié – en jeu Entrée, Ctrl+V", hide: "Masquer", all: "tout masquer", for: "pour" },
+};
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+let seen = new Set(), first = true, lastKey = "", lastH = 0, copied = {}, state = null;
+function ding(vol) {
+  try {
+    const ctx = new AudioContext(), g = ctx.createGain();
+    g.gain.value = Math.max(0.02, Math.min(1, vol / 100)) * 0.35;
+    g.connect(ctx.destination);
+    [[880, 0], [1320, 0.13]].forEach(([f, at]) => {
+      const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f;
+      const e = ctx.createGain(); e.gain.setValueAtTime(0, ctx.currentTime + at); e.gain.linearRampToValueAtTime(1, ctx.currentTime + at + 0.02); e.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + at + 0.35);
+      o.connect(e).connect(g); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.4);
+    });
+  } catch {}
+}
+function draw() {
+  const s = state, t = T[s.lang] || T.de;
+  const time = (ms) => new Date(ms).toLocaleTimeString(s.lang || "de", { hour: "2-digit", minute: "2-digit" });
+  $("list").innerHTML = s.list.map((r) => {
+    const where = [r.tab ? t.tab.replace("{t}", r.tab) : "", r.left != null ? t.pos.replace("{l}", r.left).replace("{o}", r.top) : ""].filter(Boolean).join(" · ");
+    const body = r.item
+      ? `<div class="who"><em>${esc(r.buyer)}</em> ${esc(t.wants)} <span class="item">${esc(r.item)}</span></div>` +
+        `<div class="meta">${r.price ? `💰 ${esc(r.price)}` : ""}${where ? ` · 📦 ${esc(where)}` : ""}</div>`
+      : `<div class="who"><em>${esc(r.buyer)}</em></div><div class="raw">${esc(r.text)}</div>`;
+    const btn = (k) => `<button type="button" data-copy="${r.id}" data-k="${k}" class="${copied[r.id] === k ? "ok" : ""}">${esc(copied[r.id] === k ? t.copied : t[k])}</button>`;
+    return `<div class="r${seen.has(r.id) ? "" : " new"}"><div class="top"><b>🔔 ${esc(t.head)}</b><span>${esc(time(r.at))}</span><button class="x" data-hide="${r.id}" title="${esc(t.hide)}">✕</button></div>${body}` +
+      `<div class="bb">${btn("invite")}${btn("trade")}${btn("thanks")}</div></div>`;
+  }).join("") + (s.list.length > 1 ? `<div class="all"><button type="button" id="all">${esc(t.all)}</button></div>` : "");
+}
+async function poll() {
+  let s = null;
+  try { s = await (await fetch("/poe2/trade/state", { cache: "no-store" })).json(); } catch {}
+  if (!s) return;
+  state = s;
+  const key = JSON.stringify(s.list.map((r) => r.id)) + s.lang + JSON.stringify(copied);
+  const fresh = s.list.filter((r) => !seen.has(r.id));
+  if (key !== lastKey) { lastKey = key; draw(); }
+  if (fresh.length && !first && s.sound) ding(s.vol);
+  for (const r of s.list) seen.add(r.id);
+  first = false;
+  const h = Math.ceil($("list").getBoundingClientRect().bottom) + 6;
+  if (s.list.length && h !== lastH) { lastH = h; call(`/poe2/trade/do?op=size&h=${h}`); }
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.hide) { await call(`/poe2/trade/do?op=hide&id=${b.dataset.hide}`); poll(); return; }
+  if (b.id === "all") { await call("/poe2/trade/do?op=all"); poll(); return; }
+  if (b.dataset.copy) {
+    const r = state.list.find((x) => String(x.id) === b.dataset.copy);
+    if (!r) return;
+    try { await navigator.clipboard.writeText(r[b.dataset.k]); copied[r.id] = b.dataset.k; } catch {}
+    draw();
+    // The keyboard back to the game (if it runs): Enter, Ctrl+V there.
+    call("/poe2/trade/do?op=copied");
+  }
+});
+setInterval(poll, 400);
+poll();
+</script>
+</body>
+</html>

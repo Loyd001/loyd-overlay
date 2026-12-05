@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay — the passive tree's window (wins.rs): our frame (move,
+  size, see-through, close) around loyd.gg's tree page. The page runs in a
+  sandboxed frame with no rights of the app; it cannot move this window or
+  leave it. F6 or Esc closes it.
+
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loyd.gg – Passivbaum</title>
+<style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
+:root { --ink: #eef1ff; --mute: #8d96c4; --accent: #5ee7ff; --line: rgba(150, 170, 255, .3); --op: 1; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; user-select: none; font: 13px Inter, "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+.frame { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; opacity: var(--op);
+  border: 1px solid var(--line); background: #080b1d; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
+header { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px; flex: none; cursor: move;
+  background: linear-gradient(90deg, rgba(111, 90, 224, .45), rgba(8, 11, 29, .95)); border-bottom: 1px solid var(--line); }
+header img { width: 20px; height: 20px; border-radius: 5px; }
+header h1 { font: 700 17px "Cormorant Garamond", serif; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header h1 b { color: var(--accent); }
+header label { display: flex; align-items: center; gap: 5px; color: var(--mute); font-size: 11.5px; cursor: default; }
+header input { width: 90px; accent-color: #6f5ae0; }
+header button { cursor: pointer; border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 3px 8px; }
+header button.x { border: 0; background: transparent; font-size: 17px; padding: 0 9px; color: var(--mute); }
+header button.x:hover { background: rgba(255, 61, 110, .85); color: #fff; }
+iframe { flex: 1; border: 0; width: 100%; background: #0b0f24; }
+.note { flex: 1; display: none; place-items: center; text-align: center; padding: 20px; color: #c9cff5; }
+.grip { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, rgba(150, 170, 255, .55) 50%, rgba(150, 170, 255, .55) 60%, transparent 60%, transparent 70%, rgba(150, 170, 255, .55) 70%, rgba(150, 170, 255, .55) 80%, transparent 80%); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <header id="head"><img src="/poe2/logo.png" alt=""><h1 id="title"></h1>
+    <label id="opl"><span id="opt"></span><input type="range" id="op" min="40" max="100"></label>
+    <button type="button" id="browser"></button><button type="button" class="x" id="close">✕</button></header>
+  <iframe id="tree" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="strict-origin"></iframe>
+  <div class="note" id="note"></div>
+</div>
+<div class="grip" id="grip"></div>
+<script>
+const TOKEN = "__LOYD_TOKEN__";
+const T = {
+  de: { title: "Passivbaum", see: "Durchsicht", browser: "Im Browser ↗", hint: "F6 oder Esc schließt", none: "Wähle zuerst deinen Build auf der Karte." },
+  en: { title: "Passive tree", see: "See-through", browser: "In the browser ↗", hint: "F6 or Esc closes it", none: "Pick your build on the card first." },
+  fr: { title: "Arbre passif", see: "Transparence", browser: "Dans le navigateur ↗", hint: "F6 ou Échap ferme", none: "Choisis d’abord ton build sur la carte." },
+};
+const $ = (id) => document.getElementById(id);
+const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+let seq = -1;
+async function poll() {
+  let s = null;
+  try { s = await (await fetch("/poe2/tree/state", { cache: "no-store" })).json(); } catch {}
+  if (!s) return;
+  const t = T[s.lang] || T.de;
+  $("title").innerHTML = `loyd<b>.gg</b> · ${t.title}`;
+  $("title").title = t.hint;
+  $("opt").textContent = t.see; $("browser").textContent = t.browser;
+  if (document.activeElement !== $("op")) $("op").value = s.opacity;
+  document.documentElement.style.setProperty("--op", s.opacity / 100);
+  if (s.seq !== seq) {
+    seq = s.seq;
+    const ok = typeof s.url === "string" && s.url.startsWith("https://loyd.gg/");
+    $("tree").style.display = ok ? "block" : "none";
+    $("note").style.display = ok ? "none" : "grid";
+    $("note").textContent = t.none;
+    if (ok && $("tree").src !== s.url) $("tree").src = s.url;
+  }
+}
+$("head").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button,input,label")) { e.preventDefault(); call("/poe2/tree/do?op=drag"); } });
+$("grip").addEventListener("mousedown", (e) => { e.preventDefault(); call("/poe2/tree/do?op=resize"); });
+$("close").onclick = () => call("/poe2/tree/do?op=close");
+$("browser").onclick = () => call("/poe2/tree/do?op=browser");
+$("op").oninput = () => document.documentElement.style.setProperty("--op", $("op").value / 100);
+$("op").onchange = () => call(`/poe2/tree/do?op=opacity&v=${$("op").value}`);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") call("/poe2/tree/do?op=close"); });
+setInterval(poll, 500);
+poll();
+</script>
+</body>
+</html>

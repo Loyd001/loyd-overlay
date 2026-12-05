@@ -140,6 +140,11 @@ pub fn any_running() -> bool {
     !NOW.lock().running.is_empty()
 }
 
+/// This game runs now.
+pub fn running(id: &str) -> bool {
+    NOW.lock().running.iter().any(|r| *r == id)
+}
+
 /// Hidden in Settings.
 pub fn hidden(id: &str) -> bool {
     NOW.lock().hidden.iter().any(|h| h == id)

@@ -150,6 +150,44 @@ pub struct Build {
     pub asc_steps: Vec<AscStep>,
     /// All passive points the build spends (passivPunkte).
     pub points_total: u32,
+    /// What the build wants on items and what not (item check's "Passt zu
+    /// deinem Build?"): builds.json `werte` (when loyd.gg has it), else our
+    /// own table (builds-extra.json `werte`), else by class.
+    pub values: Values,
+}
+
+/// Item properties a build wants ("wichtig") and does not ("unwichtig"), as
+/// tags: life es armour evasion res move str dex int spirit mana spell
+/// minion projectile melee attack.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Values {
+    pub want: Vec<String>,
+    pub not: Vec<String>,
+}
+
+impl Values {
+    fn read(v: Option<&Value>) -> Option<Values> {
+        let v = v?;
+        let list = |k: &str| v.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>()).unwrap_or_default();
+        let out = Values { want: list("wichtig"), not: list("unwichtig") };
+        (!out.want.is_empty()).then_some(out)
+    }
+
+    /// A class's usual wants (no build, or none in the table).
+    pub fn of_class(cls: &str) -> Values {
+        let (w, n): (&[&str], &[&str]) = match cls {
+            "warrior" => (&["armour", "str", "melee", "attack"], &["int", "spell", "minion", "es"]),
+            "ranger" => (&["evasion", "dex", "projectile", "attack"], &["str", "int", "spell", "minion", "melee"]),
+            "huntress" => (&["evasion", "dex", "projectile", "attack"], &["int", "spell", "minion"]),
+            "mercenary" => (&["armour", "evasion", "str", "dex", "projectile", "attack"], &["int", "spell", "minion"]),
+            "monk" => (&["evasion", "es", "dex", "int", "melee", "attack"], &["str", "spell", "minion"]),
+            "witch" => (&["es", "int", "spell", "minion", "spirit"], &["str", "dex", "attack", "melee", "projectile"]),
+            "sorceress" => (&["es", "int", "spell", "mana"], &["str", "dex", "attack", "melee", "projectile", "minion"]),
+            "druid" => (&["armour", "es", "str", "int", "spell"], &["dex", "projectile", "minion"]),
+            _ => (&[], &[]),
+        };
+        Values { want: w.iter().map(|x| x.to_string()).collect(), not: n.iter().map(|x| x.to_string()).collect() }
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -251,6 +289,9 @@ impl Builds {
                         }
                     },
                     points_total: b.get("passivPunkte").and_then(Value::as_u64).unwrap_or(0) as u32,
+                    values: Values::read(b.get("werte"))
+                        .or_else(|| Values::read(extra.get("werte").and_then(|w| w.get(&slug))))
+                        .unwrap_or_else(|| Values::of_class(pick(b, &f.cls).and_then(Value::as_str).unwrap_or(""))),
                     diff: pick(b, &f.diff).and_then(Value::as_str).unwrap_or("").to_string(),
                     budget: pick(b, &f.budget).and_then(Value::as_str).unwrap_or("").to_string(),
                     tier: pick(b, &f.tier).and_then(Value::as_str).unwrap_or("").to_string(),
@@ -353,6 +394,16 @@ fn read_trials(v: &Value) -> Vec<Trial> {
 }
 
 /// The build's passive tree on loyd.gg at this level, in the app's language.
+/// `app`: the overlay's window (loyd.gg without menu, header, cookie banner
+/// and footer); `node`: the passive to zoom to (LOYDGG-WUENSCHE.md).
+pub fn tree_url_app(slug: &str, level: u32, lang: &str, node: Option<&str>) -> String {
+    let mut u = format!("{}&app=1", tree_url(slug, level, lang));
+    if let Some(n) = node.map(|n| n.chars().filter(char::is_ascii_digit).collect::<String>()).filter(|n| !n.is_empty()) {
+        u.push_str(&format!("&knoten={n}"));
+    }
+    u
+}
+
 pub fn tree_url(slug: &str, level: u32, lang: &str) -> String {
     let prefix = match lang {
         "en" => "/en",

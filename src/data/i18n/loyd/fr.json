@@ -38,7 +38,8 @@
       "takenSteam": "Steam utilise cette touche (capture/overlay)",
       "single": "Remarque : le jeu ne reçoit plus cette touche tant que l’overlay tourne",
       "glossary": "Recherche de termes",
-      "itemCheck": "Vérification d’objet (expliquer l’objet sous la souris)"
+      "itemCheck": "Vérification d’objet (expliquer l’objet sous la souris)",
+      "tree": "Fenêtre de l’arbre passif on / off"
     },
     "meter": {
       "groupDps": "DPS groupe",
@@ -71,7 +72,11 @@
       "league": "Ligue pour le prix",
       "leaguePh": "automatique (ligue actuelle)",
       "streamerKey": "Clé streamer (pour Loyd seulement – laisser vide)",
-      "streamerKeyHint": "Avec une clé, l’appli envoie le temps d’acte de Loyd à loyd.gg en fin d’acte. La clé reste sur ce PC."
+      "streamerKeyHint": "Avec une clé, l’appli envoie le temps d’acte de Loyd à loyd.gg en fin d’acte. La clé reste sur ce PC.",
+      "trade": "Path of Exile 2 : demandes d’achat (le message d’un acheteur en petite carte avec boutons de copie)",
+      "tradeSound": "Path of Exile 2 : son pour une demande d’achat",
+      "discord": "Statut Discord (jeu, acte, niveau dans ton profil Discord) – bientôt",
+      "tradeTest": "Montrer un exemple de demande d’achat"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"

@@ -28,6 +28,9 @@ pub const KEY: &str = "loyd.poe2.itemCheck";
 pub struct Entry {
     pub key: String,
     pub w: u8,
+    /// What it is about beyond its words ("attack" for weapon damage).
+    #[serde(default)]
+    pub tags: Vec<String>,
     pub texts: std::collections::BTreeMap<String, Vec<String>>,
     pub explain: std::collections::BTreeMap<String, String>,
 }
@@ -40,11 +43,27 @@ pub struct SkillLevels {
     pub explain: std::collections::BTreeMap<String, String>,
 }
 
+/// Words in a line → a short explanation, when no official text fits
+/// (first match wins; no match: no explanation).
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct Family {
+    pub key: String,
+    pub w: u8,
+    #[serde(rename = "match")]
+    pub words: std::collections::BTreeMap<String, Vec<String>>,
+    pub explain: std::collections::BTreeMap<String, String>,
+}
+
 #[derive(Debug, Clone, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Stats {
     pub entries: Vec<Entry>,
     pub skill_levels: SkillLevels,
+    #[serde(default)]
+    pub families: Vec<Family>,
+    /// Tag → words per language (what a line is about, for the build check).
+    #[serde(default)]
+    pub tag_words: std::collections::BTreeMap<String, serde_json::Value>,
     /// Normalized official text → entry index.
     #[serde(skip)]
     index: std::collections::HashMap<String, usize>,
@@ -69,19 +88,50 @@ impl Stats {
             .unwrap_or_default()
     }
 
-    /// How much a property line counts (0 unknown .. 3).
+    /// How much a property line counts (0 unknown .. 3); official texts only.
     pub fn weight(&self, line: &str) -> u8 {
-        self.explain(line, "en").map_or(0, |(_, _, w)| w)
+        self.exact(line, "en").map_or(0, |(_, _, w)| w)
     }
 
-    /// The explanation and weight of one property line, in `lang`.
-    fn explain(&self, line: &str, lang: &str) -> Option<(String, String, u8)> {
+    /// An official text or skill levels: key, explanation in `lang`, weight.
+    fn exact(&self, line: &str, lang: &str) -> Option<(String, String, u8)> {
         let n = norm(line);
         if let Some(e) = self.index.get(&n).map(|&i| &self.entries[i]) {
             return Some((e.key.clone(), pick(&e.explain, lang), e.w));
         }
         let sl = &self.skill_levels;
         sl.contains.values().flatten().any(|c| n.contains(c.as_str())).then(|| ("skillLevels".to_string(), pick(&sl.explain, lang), sl.w))
+    }
+
+    /// The explanation and weight of one property line (in the game's
+    /// language `game`), in `lang`: the official text's, else a family's
+    /// by its words; None: nothing fits (no explanation shown, TEST-17).
+    pub fn explain(&self, line: &str, game: &str, lang: &str) -> Option<(String, String, u8)> {
+        if let Some(x) = self.exact(line, lang) {
+            return Some(x);
+        }
+        let n = norm(line);
+        self.families
+            .iter()
+            .find(|f| f.words.get(game).into_iter().flatten().any(|w| n.contains(w.as_str())))
+            .map(|f| (f.key.clone(), pick(&f.explain, lang), f.w))
+    }
+
+    /// What a line is about ("life", "es", "spell" …), by its words in the
+    /// game's language; a minion line is only about minions.
+    pub fn tags(&self, line: &str, game: &str) -> Vec<String> {
+        let n = norm(line);
+        let mut out: Vec<String> = self.index.get(&n).map(|&i| self.entries[i].tags.clone()).unwrap_or_default();
+        for (tag, words) in &self.tag_words {
+            let hit = words.get(game).and_then(serde_json::Value::as_array).into_iter().flatten().filter_map(serde_json::Value::as_str).any(|w| n.contains(w));
+            if hit && !out.contains(tag) {
+                out.push(tag.clone());
+            }
+        }
+        if out.iter().any(|t| t == "minion") {
+            out.retain(|t| t == "minion");
+        }
+        out
     }
 }
 
@@ -171,6 +221,24 @@ pub struct Item {
     pub mods: Vec<String>,
     /// The game's language, by the text's labels ("en", "de", "fr").
     pub lang: String,
+    /// The attributes it needs ("str", "dex", "int").
+    pub needs: Vec<String>,
+    /// Its own defence ("armour", "evasion", "es") and how much.
+    pub defence: Vec<(String, f64)>,
+    /// The text as copied (kept for "Das trage ich").
+    pub text: String,
+}
+
+impl Item {
+    /// A piece of gear one wears (the comparison and the build check).
+    pub fn wearable(&self) -> bool {
+        matches!(self.rarity, Rarity::Normal | Rarity::Magic | Rarity::Rare | Rarity::Unique) && !self.unidentified
+    }
+
+    /// Its place ("Stiefel"): the game's own item class, in its language.
+    pub fn slot(&self) -> String {
+        self.class.to_lowercase()
+    }
 }
 
 const CLASS: [&str; 3] = ["item class", "gegenstandsklasse", "classe d'objet"];
@@ -178,6 +246,28 @@ const RARITY: [&str; 3] = ["rarity", "seltenheit", "rareté"];
 const ITEM_LEVEL: [&str; 3] = ["item level", "gegenstandsstufe", "niveau de l'objet"];
 const UNIDENTIFIED: [&str; 3] = ["unidentified", "nicht identifiziert", "non identifié"];
 const CORRUPTED: [&str; 3] = ["corrupted", "verderbt", "corrompu"];
+const REQUIRES: [&str; 6] = ["requires", "requirements", "erfordert", "anforderungen", "prérequis", "requis"];
+const ARMOUR: [&str; 3] = ["armour", "rüstung", "armure"];
+const EVASION: [&str; 3] = ["evasion rating", "ausweichwert", "évasion"];
+const ES: [&str; 3] = ["energy shield", "energieschild", "bouclier d'énergie"];
+
+/// The attribute a word of the requirements names ("31 Dex", "Stä: 20").
+fn attribute(word: &str) -> Option<&'static str> {
+    let w = word.trim_matches(|c: char| !c.is_alphabetic()).to_lowercase();
+    match w.as_str() {
+        "str" | "stä" | "stär" | "stärke" | "strength" | "for" | "force" => Some("str"),
+        "dex" | "ges" | "geschick" | "dexterity" | "dextérité" => Some("dex"),
+        "int" | "intelligence" | "intelligenz" => Some("int"),
+        _ => None,
+    }
+}
+
+/// The first number in a text ("72 (augmented)" → 72).
+fn first_number(v: &str) -> Option<f64> {
+    let start = v.find(|c: char| c.is_ascii_digit())?;
+    let num: String = v[start..].chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+    num.parse().ok()
+}
 
 /// "Label: value" with a label of `labels` (any case, NBSP/space before ':').
 fn labelled<'a>(line: &'a str, labels: &[&str]) -> Option<&'a str> {
@@ -213,8 +303,30 @@ pub fn parse(text: &str) -> Option<Item> {
     let mut unidentified = false;
     let mut corrupted = false;
     let mut after_level = None;
+    let mut needs: Vec<String> = Vec::new();
+    let mut defence: Vec<(String, f64)> = Vec::new();
     for (i, sec) in sections.iter().enumerate().skip(1) {
+        let req = sec.first().is_some_and(|l| {
+            let low = l.to_lowercase();
+            REQUIRES.iter().any(|r| low.starts_with(r))
+        });
+        if req && after_level.is_none() {
+            for word in sec.iter().flat_map(|l| l.split([' ', ',', ':'])) {
+                if let Some(a) = attribute(word) {
+                    if !needs.iter().any(|n| n == a) {
+                        needs.push(a.to_string());
+                    }
+                }
+            }
+        }
         for l in sec {
+            if after_level.is_none() {
+                for (key, labels) in [("armour", &ARMOUR), ("evasion", &EVASION), ("es", &ES)] {
+                    if let Some(v) = labelled(l, labels).and_then(first_number) {
+                        defence.push((key.to_string(), v));
+                    }
+                }
+            }
             if let Some(v) = labelled(l, &ITEM_LEVEL) {
                 level = v.split_whitespace().next().and_then(|n| n.parse().ok());
                 after_level = Some(i + 1);
@@ -239,19 +351,21 @@ pub fn parse(text: &str) -> Option<Item> {
                 .collect()
         })
         .unwrap_or_default();
-    Some(Item { class, rarity, name, base, level, unidentified, corrupted, mods, lang })
+    Some(Item { class, rarity, name, base, level, unidentified, corrupted, mods, lang, needs, defence, text: text.to_string() })
 }
 
 /// What the window shows, in `lang` (the overlay's language): the item, each
 /// property with its explanation, the rating and its reason.
 pub fn card_json(item: &Item, stats: &Stats, lang: &str) -> Value {
-    let mods: Vec<(String, Option<(String, String, u8)>)> = item.mods.iter().map(|m| (m.clone(), stats.explain(m, lang))).collect();
-    let score: f32 = mods.iter().filter_map(|(_, e)| e.as_ref()).map(|(_, _, w)| match w {
+    let mods: Vec<(String, Option<(String, String, u8)>)> = item.mods.iter().map(|m| (m.clone(), stats.explain(m, &item.lang, lang))).collect();
+    // The rating counts official texts only (a family's words are a guess).
+    let exact: Vec<(String, String, u8)> = item.mods.iter().filter_map(|m| stats.exact(m, lang)).collect();
+    let score: f32 = exact.iter().map(|(_, _, w)| match w {
         3 => 1.0,
         2 => 0.5,
         _ => 0.0,
     }).sum();
-    let best: Vec<String> = mods.iter().filter_map(|(_, e)| e.as_ref()).filter(|(_, _, w)| *w >= 3).map(|(k, _, _)| k.clone()).collect();
+    let best: Vec<String> = exact.iter().filter(|(_, _, w)| *w >= 3).map(|(k, _, _)| k.clone()).collect();
     let (verdict, why) = rate(item, score);
     json!({
         "name": item.name,
@@ -260,15 +374,139 @@ pub fn card_json(item: &Item, stats: &Stats, lang: &str) -> Value {
         "rarity": item.rarity.key(),
         "level": item.level,
         "corrupted": item.corrupted,
+        "wearable": item.wearable(),
         "mods": mods.iter().map(|(line, e)| json!({
             "line": line,
-            "explain": e.as_ref().map(|(_, x, _)| x),
+            "explain": e.as_ref().map(|(_, x, _)| x).filter(|x| !x.is_empty()),
             "w": e.as_ref().map(|(_, _, w)| *w),
         })).collect::<Vec<_>>(),
         "verdict": verdict,
         "why": why,
         "valuable": best,
     })
+}
+
+// ------------------------------------------------- "Passt zu deinem Build?"
+
+/// Everyone wants these (not a reason for "passt zu dir" alone).
+const FOR_ALL: [&str; 3] = ["life", "res", "move"];
+
+/// The item against what the build wants: "good" (👍), "part" (😐), "bad"
+/// (👎), with the tags that speak for and against it. Only wearable items.
+pub fn fit(item: &Item, stats: &Stats, want: &[String], not: &[String]) -> Option<Value> {
+    if !item.wearable() || want.is_empty() {
+        return None;
+    }
+    let (mut good, mut bad, mut all): (Vec<String>, Vec<String>, Vec<String>) = (vec![], vec![], vec![]);
+    let add = |v: &mut Vec<String>, t: &str| {
+        if !v.iter().any(|x| x == t) {
+            v.push(t.to_string());
+        }
+    };
+    for m in &item.mods {
+        let tags = stats.tags(m, &item.lang);
+        if let Some(t) = tags.iter().find(|t| not.contains(t)) {
+            add(&mut bad, t);
+        } else if let Some(t) = tags.iter().find(|t| want.contains(t) && !FOR_ALL.contains(&t.as_str())) {
+            add(&mut good, t);
+        } else if let Some(t) = tags.iter().find(|t| FOR_ALL.contains(&t.as_str())) {
+            add(&mut all, t);
+        }
+    }
+    for (d, _) in &item.defence {
+        if want.contains(d) {
+            add(&mut good, d);
+        }
+    }
+    // It needs an attribute the build does not raise (a Str helmet for a witch).
+    let raises: Vec<&String> = want.iter().filter(|t| ["str", "dex", "int"].contains(&t.as_str())).collect();
+    if !item.needs.is_empty() && !raises.is_empty() && !item.needs.iter().any(|n| raises.contains(&n)) {
+        for n in &item.needs {
+            // "Stärke" already said: not "Stärke + Stärke-Anforderung".
+            if !bad.contains(n) {
+                add(&mut bad, &format!("need:{n}"));
+            }
+        }
+    }
+    let verdict = match (good.is_empty(), bad.is_empty()) {
+        (false, true) => "good",
+        (false, false) => "part",
+        (true, false) => "bad",
+        (true, true) if all.len() >= 2 => "good",
+        (true, true) if all.len() == 1 => "part",
+        _ => "bad",
+    };
+    Some(json!({ "verdict": verdict, "good": good, "bad": bad, "all": all }))
+}
+
+// ------------------------------------------------------- "Das trage ich"
+
+/// A line's value for comparing: one number, or the middle of "3 to 7".
+fn line_value(line: &str) -> f64 {
+    let nums: Vec<f64> = line
+        .split(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .filter_map(|x| x.trim_matches('.').parse::<f64>().ok())
+        .collect();
+    match nums.len() {
+        0 => 1.0,
+        1 => nums[0],
+        _ => (nums[0] + nums[1]) / 2.0,
+    }
+}
+
+/// The new item against the one worn in its place: only what differs, each
+/// with its line and up (🟢) or down (🔴), and in all "better", "worse" or
+/// "same" (the build's wants count more, its "not" not at all).
+pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[String]) -> Value {
+    type Lines = std::collections::BTreeMap<String, (f64, String)>;
+    let lines = |it: &Item| -> Lines {
+        let mut m = Lines::new();
+        for l in &it.mods {
+            let e = m.entry(norm(l)).or_insert((0.0, l.clone()));
+            e.0 += line_value(l);
+        }
+        for (k, v) in &it.defence {
+            m.insert(format!("defence:{k}"), (*v, k.clone()));
+        }
+        m
+    };
+    let (a, b) = (lines(new), lines(worn));
+    let weight = |key: &str, line: &str, it: &Item| -> f64 {
+        if let Some(k) = key.strip_prefix("defence:") {
+            return if want.iter().any(|w| w == k) { 3.0 } else { 1.0 };
+        }
+        let tags = stats.tags(line, &it.lang);
+        if tags.iter().any(|t| not.contains(t)) {
+            return 0.0;
+        }
+        let w = stats.explain(line, &it.lang, "en").map_or(1, |(_, _, w)| w.max(1)) as f64;
+        if tags.iter().any(|t| want.contains(t)) { w * 1.5 } else { w }
+    };
+    let mut diffs: Vec<(f64, Value)> = Vec::new();
+    let mut score = 0.0;
+    let keys: std::collections::BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+    for k in keys {
+        let (va, la) = a.get(k).cloned().unwrap_or((0.0, String::new()));
+        let (vb, lb) = b.get(k).cloned().unwrap_or((0.0, String::new()));
+        let d = va - vb;
+        if d.abs() < 1e-9 {
+            continue;
+        }
+        let (line, it) = if la.is_empty() { (&lb, worn) } else { (&la, new) };
+        let w = weight(k, line, it);
+        let share = if va > 0.0 && vb > 0.0 { d / va.max(vb) } else { d.signum() };
+        score += w * share;
+        let shown = match k.strip_prefix("defence:") {
+            Some(def) => json!({ "defence": def, "diff": d.round() }),
+            None if va > 0.0 && vb > 0.0 => json!({ "line": la, "was": lb, "diff": (d * 10.0).round() / 10.0 }),
+            None => json!({ "line": line, "only": if va > 0.0 { "new" } else { "worn" } }),
+        };
+        diffs.push((w * share.abs(), json!({ "up": d > 0.0, "shown": shown, "w": w })));
+    }
+    // The ones that count most first, at most eight.
+    diffs.sort_by(|x, y| y.0.total_cmp(&x.0));
+    let verdict = if score >= 0.8 { "better" } else if score <= -0.8 { "worse" } else { "same" };
+    json!({ "verdict": verdict, "score": (score * 10.0).round() / 10.0, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>() })
 }
 
 /// The simple rating: "keep", "sell", "trash" or "identify", and why (a
@@ -366,5 +604,170 @@ mod tests {
                 assert!(e.texts.get(l).is_some_and(|x| !x.is_empty()), "{} {l}: official text", e.key);
             }
         }
+    }
+
+    /// TEST-17: no "Noch keine Erklärung" – common lines get a family's
+    /// words, the rest no explanation at all.
+    #[test]
+    fn common_lines_are_explained_and_others_left_alone() {
+        let s = stats();
+        for (line, game, key) in [
+            ("Minions deal 20% increased Damage", "en", "minion"),
+            ("Kreaturen haben 15% erhöhtes maximales Leben", "de", "minion"),
+            ("+5% to Chaos Resistance", "en", "chaosRes"),
+            ("12% erhöhter Feuerschaden", "de", "elemDamage"),
+            ("30% increased Stun Threshold", "en", "threshold"),
+            ("15% d'Augmentation de l'Armure et de l'Évasion", "fr", "hybridDef"),
+            ("+1 au Niveau de toutes les Aptitudes de Créatures", "fr", "skillLevels"),
+            ("8% erhöhte Angriffsgeschwindigkeit mit Bögen", "de", "attackSpeed"),
+            ("Recover 3% of maximum Life on Kill", "en", "life"),
+            ("+12 de Force", "fr", "str"),
+            ("+12% d'Augmentation de la Force", "fr", "attr"),
+            ("20% increased Rarity of Items found", "en", "rarity"),
+        ] {
+            let (k, x, _) = s.explain(line, game, "de").unwrap_or_else(|| panic!("{line}: explained"));
+            assert_eq!(k, key, "{line}");
+            assert!(!x.is_empty() && x.split_whitespace().count() <= 12, "{line}: short: {x}");
+        }
+        assert!(s.explain("Has 2 Sockets", "en", "de").is_none(), "nothing fits: no explanation");
+        for f in &s.families {
+            for l in ["de", "en", "fr"] {
+                assert!(f.explain.get(l).is_some_and(|x| !x.is_empty() && x.split_whitespace().count() <= 12), "{} {l}", f.key);
+                assert!(f.words.get(l).is_some_and(|w| !w.is_empty()), "{} {l}: words", f.key);
+            }
+        }
+        let card = card_json(&parse("Item Class: Rings
+Rarity: Magic
+Ruby Ring of X
+--------
+Item Level: 20
+--------
+Has 2 Sockets
++10% to Fire Resistance
+").unwrap(), &s, "de");
+        assert!(card["mods"][0]["explain"].is_null() && card["mods"][1]["explain"].is_string());
+    }
+
+    #[test]
+    fn needs_defence_and_tags() {
+        let s = stats();
+        let b = parse(BOOTS_DE).unwrap();
+        assert_eq!(b.needs, vec!["dex".to_string()]);
+        assert_eq!(b.defence, vec![("evasion".to_string(), 72.0)]);
+        assert_eq!(parse(BOOTS_FR).unwrap().needs, vec!["dex".to_string()]);
+        assert_eq!(b.slot(), "stiefel");
+        assert!(s.tags("+11 zu Geschick", "de").contains(&"dex".to_string()));
+        assert_eq!(s.tags("Minions have 10% increased maximum Life", "en"), vec!["minion".to_string()]);
+        assert!(s.tags("12% increased Spell Damage", "en").contains(&"spell".to_string()));
+        assert!(s.tags("Adds 3 to 7 Physical Damage", "en").contains(&"attack".to_string()));
+    }
+
+    const HELMET_INT: &str = "Item Class: Helmets
+Rarity: Rare
+Storm Crown
+Silk Hood
+--------
+Energy Shield: 40 (augmented)
+--------
+Requires: Level 20, 30 Int
+--------
+Item Level: 25
+--------
++30 to maximum Energy Shield
++15 to Intelligence
++20 to maximum Life
+";
+    const HELMET_STR: &str = "Item Class: Helmets
+Rarity: Rare
+Iron Will
+Iron Cap
+--------
+Armour: 60
+--------
+Requires: Level 20, 30 Str
+--------
+Item Level: 25
+--------
++12 to Strength
++40 to Armour
+";
+
+    #[test]
+    fn fits_the_build_or_not() {
+        let s = stats();
+        let v = |w: &[&str]| w.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let (want, not) = (v(&["es", "int", "minion", "spirit"]), v(&["str", "dex", "attack", "melee", "projectile"]));
+        let good = fit(&parse(HELMET_INT).unwrap(), &s, &want, &not).unwrap();
+        assert_eq!(good["verdict"], "good", "{good}");
+        assert!(good["good"].as_array().unwrap().iter().any(|t| t == "es") && good["good"].as_array().unwrap().iter().any(|t| t == "int"));
+        let bad = fit(&parse(HELMET_STR).unwrap(), &s, &want, &not).unwrap();
+        assert_eq!(bad["verdict"], "bad", "{bad}");
+        assert!(bad["bad"].as_array().unwrap().iter().any(|t| t == "str"));
+        assert!(bad["bad"].as_array().unwrap().iter().all(|t| t != "need:str"), "Stärke once, not twice");
+        let req_only = parse(&HELMET_STR.replace("+12 to Strength\n", "")).unwrap();
+        assert!(fit(&req_only, &s, &want, &not).unwrap()["bad"].as_array().unwrap().iter().any(|t| t == "need:str"), "a Str helmet for a witch");
+        // Life and resistances only: good for everyone.
+        let ring = parse("Item Class: Rings
+Rarity: Rare
+X
+Ruby Ring
+--------
+Item Level: 20
+--------
++30 to maximum Life
++20% to Fire Resistance
+").unwrap();
+        assert_eq!(fit(&ring, &s, &want, &not).unwrap()["verdict"], "good");
+        assert!(fit(&parse("Item Class: Stackable Currency
+Rarity: Currency
+Exalted Orb
+--------
+Stack Size: 1/20
+").unwrap(), &s, &want, &not).is_none());
+    }
+
+    #[test]
+    fn compared_with_the_one_worn() {
+        let s = stats();
+        let v = |w: &[&str]| w.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let (want, not) = (v(&["evasion", "dex", "projectile", "attack"]), v(&["str", "int", "spell", "minion"]));
+        let worn = parse(BOOTS_EN).unwrap();
+        let better = parse("Item Class: Boots
+Rarity: Rare
+Gale Step
+Laced Boots
+--------
+Evasion Rating: 90
+--------
+Requires: Level 22, 31 Dex
+--------
+Item Level: 30
+--------
++34 to maximum Life
++24% to Cold Resistance
+30% increased Movement Speed
++11 to Dexterity
+").unwrap();
+        let c = compare(&better, &worn, &s, &want, &not);
+        assert_eq!(c["verdict"], "better", "{c}");
+        let diffs = c["diffs"].as_array().unwrap();
+        assert!(diffs.iter().any(|d| d["shown"]["line"] == "+34 to maximum Life" && d["shown"]["diff"] == 6.0 && d["up"] == true), "{c}");
+        assert!(diffs.iter().all(|d| d["shown"]["line"] != "+24% to Cold Resistance"), "the same: not shown");
+        let worse = compare(&worn, &better, &s, &want, &not);
+        assert_eq!(worse["verdict"], "worse");
+        let lost = parse("Item Class: Boots
+Rarity: Rare
+No Speed
+Laced Boots
+--------
+Item Level: 30
+--------
++28 to maximum Life
++24% to Cold Resistance
++11 to Dexterity
++20% to Fire Resistance
+").unwrap();
+        let l = compare(&lost, &worn, &s, &want, &not);
+        assert!(l["diffs"].as_array().unwrap().iter().any(|d| d["shown"]["only"] == "worn" && d["up"] == false), "{l}");
     }
 }

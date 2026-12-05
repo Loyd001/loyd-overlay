@@ -12,6 +12,7 @@
 pub mod aion_keys;
 pub mod backup;
 pub mod diag;
+pub mod discord;
 pub mod games;
 pub mod guide;
 #[cfg(test)]
@@ -47,6 +48,7 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
         })
         .ok();
     update::start(app.clone());
+    discord::start(app_data_dir.clone());
     poe2::start(app, app_data_dir);
     diag::line("loyd start: done");
 }

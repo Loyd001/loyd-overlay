@@ -50,6 +50,9 @@
     ["loyd.poe2.loydRace", true, "loyd.games.loydRace", "Path of Exile 2: show the comparison with Loyd (race against Loyd)"],
     ["loyd.poe2.onlyInFront", true, "loyd.games.onlyInFront", "Path of Exile 2: only show the card while PoE2 is in front"],
     ["loyd.poe2.tips", true, "loyd.games.tips", "Path of Exile 2: tips at the bottom of the card (only in town)"],
+    ["loyd.poe2.trade", true, "loyd.games.trade", "Path of Exile 2: buy requests (a buyer's whisper as a small card with copy buttons)"],
+    ["loyd.poe2.tradeSound", true, "loyd.games.tradeSound", "Path of Exile 2: sound for a buy request"],
+    ["loyd.discord", true, "loyd.games.discord", "Discord status (game, act, level in your Discord profile) – coming soon"],
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (a note on the card, one click to install – otherwise when you close the game)"],
     ["loyd.sound", true, "loyd.sound.on", "Sounds (level up, dodge notes, milestones, update ready)"],
   ];
@@ -232,7 +235,15 @@
     card.dataset.i18n = "loyd.games.cardLook";
     card.textContent = t("loyd.games.cardLook", "Customize the card");
     card.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.cardPanel", String(Date.now())));
-    row.append(card);
+    // Kaufanfragen: an example card, no real buyer needed (TEST-18).
+    const example = document.createElement("button");
+    example.type = "button";
+    example.className = "settingsAction";
+    example.dataset.i18n = "loyd.games.tradeTest";
+    example.textContent = t("loyd.games.tradeTest", "Show an example buy request");
+    example.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.poe2.tradeTest", String(Date.now())));
+    row.append(card, example);
+    row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
     box.append(row);
     const field = (key, labelKey, label, type, phKey, ph) => {
       const r = document.createElement("label");

@@ -21,6 +21,8 @@ const PAGE: &str = include_str!("page.html");
 /// The "Jetzt ausweichen" notes' window (callouts.rs).
 const CALLOUT: &str = include_str!("callout.html");
 const ITEM: &str = include_str!("item.html");
+const TREE: &str = include_str!("tree.html");
+const TRADE: &str = include_str!("trade.html");
 const PANEL: &str = include_str!("../panel.html");
 const RECAP_JS: &str = include_str!("../recap.js");
 /// The start page without a game (`crate::loyd::games`).
@@ -194,6 +196,27 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         "/poe2/callout" => respond(&mut stream, "200 OK", "text/html; charset=utf-8", CALLOUT.as_bytes()),
+        // 2.1.26: the passive tree's window (its frame) and the buyers' list.
+        "/poe2/tree" => {
+            let page = TREE.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/poe2/tree/state" => {
+            let json = {
+                let s = state.lock();
+                let opacity = super::setting(s.dir_path(), super::wins::TREE_OPACITY_KEY).and_then(|v| v.parse::<u32>().ok()).unwrap_or(100).clamp(40, 100);
+                serde_json::json!({ "seq": s.x.tree_seq, "url": s.x.tree_url, "opacity": opacity, "lang": super::language(s.dir_path()) }).to_string()
+            };
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
+        "/poe2/trade" => {
+            let page = TRADE.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/poe2/trade/state" => {
+            let json = state.lock().trades_json(crate::clock::now_ms()).to_string();
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
         "/poe2/callout/state" => {
             let json = state.lock().callout_json(crate::clock::now_ms()).to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
@@ -226,7 +249,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/cardset" | "/poe2/cardpanel" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -260,6 +283,33 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
                 // "Nichts vergessen": one reward (×) or all gone.
                 "/poe2/missed" => s.missed_do(&param("do").unwrap_or_default(), &param("id").unwrap_or_default()),
+                // The tree window's frame: move, size, close, how see-through,
+                // or the page in the browser instead.
+                "/poe2/tree/do" => match param("op").as_deref() {
+                    Some("drag") => ops.push(super::WindowOp::Tree("drag")),
+                    Some("resize") => ops.push(super::WindowOp::Tree("resize")),
+                    Some("close") => ops.push(super::WindowOp::Tree("close")),
+                    Some("opacity") => {
+                        if let Some(v) = param("v").and_then(|v| v.parse::<u32>().ok()).filter(|v| (40..=100).contains(v)) {
+                            super::set_setting(super::wins::TREE_OPACITY_KEY, &v.to_string());
+                        }
+                    }
+                    Some("browser") => {
+                        if let Some(u) = s.x.tree_url.clone().filter(|u| super::wins::tree_url_ok(u)) {
+                            super::open_in_browser(&u.replace("&app=1", ""));
+                        }
+                    }
+                    _ => {}
+                },
+                // Kaufanfragen: one away, all away, a text copied (the page
+                // copies it; then the keyboard back to the game), its height.
+                "/poe2/trade/do" => match param("op").as_deref() {
+                    Some("size") => ops.push(super::WindowOp::TradeHeight(param("h").and_then(|h| h.parse().ok()).unwrap_or(160.0))),
+                    Some(op) => s.trade_do(op, param("id").and_then(|i| i.parse().ok()).unwrap_or(0)),
+                    None => {}
+                },
+                // "📌 Das trage ich" (the item shown is the one worn).
+                "/poe2/item/wear" => s.wear_item(),
                 // The price's trade page (GGG's official trade site only).
                 "/poe2/item/trade" => {
                     if let Some(url) = s.x.item_price.as_ref().and_then(|p| p["url"].as_str()).filter(|u| super::price::trade_url_ok(u)) {
@@ -319,9 +369,11 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                             super::open_in_browser(&url);
                         }
                     } else if what == "tree" {
-                        if let Some(url) = s.tree_url() {
-                            crate::loyd::guide::with(|g| g.used("tree"));
-                            super::open_in_browser(&url);
+                        // The app's own window (2.1.26), at the node clicked ("Nächster Punkt").
+                        let node = param("arg").filter(|a| !a.is_empty());
+                        if let Some(url) = s.tree_url_at(node.as_deref()) {
+                            s.x.tree_url = Some(url);
+                            ops.push(super::WindowOp::Tree("open"));
                         }
                     } else {
                         s.build_do(&what, &param("arg").unwrap_or_default());
@@ -348,7 +400,9 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             }
             // The guide or the tree opened in the browser: it keeps the keyboard.
             let opened = path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"));
-            give_focus(state, if opened { "/poe2/build/open" } else { path });
+            // The tree's frame keeps the keyboard while open (Esc / × close it).
+            let own = (path == "/poe2/tree/do" && param("op").as_deref() != Some("close")) || (path == "/poe2/trade/do" && param("op").as_deref() == Some("size"));
+            give_focus(state, if opened || own { "/poe2/build/open" } else { path });
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/start" => {

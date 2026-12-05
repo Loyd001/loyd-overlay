@@ -86,7 +86,7 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .cl input[type=range] { width: 100%; accent-color: #6f5ae0; }
 .pv { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; height: 430px; background: repeating-linear-gradient(45deg, #1a2238 0 12px, #141b2e 12px 24px); position: relative; }
 .pv iframe { border: 0; width: 330px; height: 560px; transform: scale(.75); transform-origin: 0 0; pointer-events: none; position: absolute; left: 4px; top: 4px; }
-.pv span { position: absolute; bottom: 6px; right: 8px; font-size: 11px; color: var(--mute); }
+.pvh { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px 2px; }
 .note ul { list-style: none; margin-top: 4px; } .note li { padding: 5px 0; font-size: 15px; color: var(--ink); }
 .recap h2 { font: 700 26px "Cormorant Garamond", serif; margin-bottom: 10px; }
 .recap .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -107,9 +107,9 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const CT = {
-  de: { title: "Karte anpassen", compact: "Kompakt", compactT: "Gebiet, nächster Schritt, Boss nur im Boss-Gebiet", normal: "Normal", normalT: "Das Wichtigste, Build und Zeiten als eine Zeile", all: "Alles", allT: "Alles offen, wie früher", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗" },
-  en: { title: "Customize the card", compact: "Compact", compactT: "Area, next step, boss only in boss areas", normal: "Normal", normalT: "The essentials, build and times as one line", all: "Everything", allT: "Everything open, like before", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗" },
-  fr: { title: "Personnaliser la carte", compact: "Compacte", compactT: "Zone, prochaine étape, boss seulement dans sa zone", normal: "Normale", normalT: "L’essentiel, build et temps sur une ligne", all: "Tout", allT: "Tout ouvert, comme avant", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗" },
+  de: { title: "Karte anpassen", compact: "Kompakt", compactT: "Gebiet, nächster Schritt, Boss nur im Boss-Gebiet", normal: "Normal", normalT: "Das Wichtigste, Build und Zeiten als eine Zeile", all: "Alles", allT: "Alles offen, wie früher", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗", frontYes: "Ja, ausblenden", frontYesT: "Karte weg, sobald du aus dem Spiel wechselst", frontNo: "Nein, immer zeigen", frontNoT: "Karte bleibt auch über Discord & Co." },
+  en: { title: "Customize the card", compact: "Compact", compactT: "Area, next step, boss only in boss areas", normal: "Normal", normalT: "The essentials, build and times as one line", all: "Everything", allT: "Everything open, like before", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗", frontYes: "Yes, hide it", frontYesT: "The card goes as soon as you leave the game", frontNo: "No, always show", frontNoT: "The card stays over Discord & co." },
+  fr: { title: "Personnaliser la carte", compact: "Compacte", compactT: "Zone, prochaine étape, boss seulement dans sa zone", normal: "Normale", normalT: "L’essentiel, build et temps sur une ligne", all: "Tout", allT: "Tout ouvert, comme avant", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗", frontYes: "Oui, la masquer", frontYesT: "La carte part dès que tu quittes le jeu", frontNo: "Non, toujours afficher", frontNoT: "La carte reste au-dessus de Discord & co." },
 };
 const PARTS = ["route", "boss", "build", "times", "buttons", "tips"];
 const T = {
@@ -126,6 +126,13 @@ const done = () => call(mode === "features" ? "/panel/fclose" : mode === "intro"
 $("x").addEventListener("click", done);
 $("head").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button")) { e.preventDefault(); call(mode === "features" ? "/panel/fdrag" : "/panel/drag"); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") done(); });
+
+/** The window as tall as what it shows: header, content, buttons (never a scroll bar, no empty half). */
+function contentHeight() {
+  const m = $("main"), c = m.firstElementChild, st = getComputedStyle(m);
+  return Math.ceil($("head").offsetHeight + (c ? c.offsetHeight : 0) + parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) + $("foot").offsetHeight + 4);
+}
+function fit(min) { call(`/panel/size?h=${Math.max(min || 0, contentHeight())}`); }
 
 async function load() {
   const s = await (await fetch(`/panel/state?mode=${mode}&g=${game}`, { cache: "no-store" })).json();
@@ -164,7 +171,7 @@ async function load() {
         `<h3>${esc(c.see)}</h3><input type="range" id="op" min="40" max="100" value="${card.opacity}">` +
         `<div class="parts" style="margin-top:8px"><label><input type="checkbox" id="front" ${st.front ? "checked" : ""}>${esc(c.front)}</label></div>` +
         `<div class="hint">${esc(c.key.replace("{k}", st.keys || "–"))}</div><div class="hint">${esc(c.fold)}</div></div>` +
-        `<div><div class="pv"><iframe id="pv" src="/poe2?view=overlay&preview=1"></iframe><span>${esc(c.preview)}</span></div></div></div>`;
+        `<div><div class="pvh">${esc(c.preview)}</div><div class="pv"><iframe id="pv" src="/poe2?view=overlay&preview=1"></iframe></div></div></div>`;
       for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => set("loyd.poe2.cardMode", b.dataset.mode);
       for (const b of document.querySelectorAll("[data-part]")) b.onchange = () => set(`loyd.poe2.card.${b.dataset.part}`, b.checked ? "true" : "false");
       $("op").onchange = () => set("loyd.poe2.cardOpacity", $("op").value);
@@ -187,11 +194,8 @@ async function load() {
     $("main").innerHTML = `<div class="note"><h2>${esc(s.title)}</h2>${list}</div>`;
     $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok">${esc(t.ok)}</button>`;
     $("ok").addEventListener("click", done);
-    // The window as tall as the text (TEST-10: much empty space under it).
-    requestAnimationFrame(() => {
-      const h = Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 16);
-      call(`/panel/size?h=${h}`);
-    });
+    // The window as tall as the text (TEST-10, TEST-17: half of it was empty).
+    requestAnimationFrame(fit);
   } else if (mode === "features") {
     document.body.classList.add("features");
     document.body.style.overflow = "auto";
@@ -209,23 +213,35 @@ async function load() {
     };
     show();
   } else {
-    let i = 0, picked = "normal";
+    let i = 0, picked = "normal", front = s.front === false ? "false" : "true", tallest = 0;
     const cards = s.cards;
-    const show = () => {
-      const c = cards[i], last = i === cards.length - 1;
-      $("main").innerHTML = c.soon
+    const C = CT[s.lang] || CT.de;
+    const choice = (c) => c.choice === "cardMode"
+      ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>`
+      : c.choice === "front"
+      ? `<div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`
+      : "";
+    const html = (c) => c.soon
         ? `<div class="card"><div class="pic">${esc(c.icon)}</div><h2>${esc(t.soonTitle)}</h2><div class="soon">` +
           c.soon.map((x) => `<div><i>${esc(x.icon)}</i><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`).join("") + `</div></div>`
         : `<div class="card"><div class="pic">${esc(c.icon)}</div><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p>` +
-          (c.choice === "cardMode" ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}">${esc((CT[s.lang] || CT.de)[m])}<small>${esc((CT[s.lang] || CT.de)[m + "T"])}</small></button>`).join("")}</div>` : "") + `</div>`;
+          choice(c) + `</div>`;
+    const show = () => {
+      const c = cards[i], last = i === cards.length - 1;
+      $("main").innerHTML = html(c);
       for (const b of document.querySelectorAll("[data-cm]")) b.onclick = async () => { picked = b.dataset.cm; await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${picked}`); show(); };
+      for (const b of document.querySelectorAll("[data-front]")) b.onclick = async () => { front = b.dataset.front; await call(`/poe2/cardset?k=loyd.poe2.onlyInFront&v=${front}`); show(); };
       $("foot").innerHTML = `<span class="dots">${cards.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>` +
         (last ? "" : `<button class="b" id="skip">${esc(t.skip)}</button>`) +
         `<button class="b p" id="next">${esc(last ? t.go : t.next)}</button>`;
       $("next").addEventListener("click", () => { if (last) done(); else { i++; show(); } });
       if (!last) $("skip").addEventListener("click", done);
     };
+    // As tall as the tallest card, once (the window does not jump between cards).
+    $("foot").innerHTML = `<button class="b p">x</button>`;
+    for (const c of cards) { $("main").innerHTML = html(c); tallest = Math.max(tallest, contentHeight()); }
     show();
+    call(`/panel/size?h=${tallest}`);
   }
 }
 load();

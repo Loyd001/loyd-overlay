@@ -39,6 +39,26 @@
       }
     },
     {
+      "id": "altTab",
+      "game": "poe2",
+      "icon": "👀",
+      "status": "ok",
+      "since": "2.1.26",
+      "intro": true,
+      "title": {
+        "de": "Karte beim Alt-Tab ausblenden?",
+        "en": "Hide the card on Alt-Tab?",
+        "fr": "Masquer la carte avec Alt-Tab ?"
+      },
+      "text": {
+        "de": "Wechselst du zu Discord oder in den Browser, verschwindet die Karte – und kommt mit dem Spiel zurück.",
+        "en": "Switch to Discord or your browser and the card goes – it comes back with the game.",
+        "fr": "Passe sur Discord ou ton navigateur et la carte disparaît – elle revient avec le jeu."
+      },
+      "list": false,
+      "choice": "front"
+    },
+    {
       "id": "buildGuide",
       "game": "poe2",
       "icon": "🧙",
@@ -443,17 +463,35 @@
       "game": "poe2",
       "icon": "🌳",
       "status": "ok",
-      "since": "2.1.25",
-      "intro": false,
+      "since": "2.1.26",
+      "intro": true,
       "title": {
-        "de": "🌳 Passivbaum",
-        "en": "🌳 Passive tree",
-        "fr": "🌳 Arbre passif"
+        "de": "🌳 Passivbaum-Fenster",
+        "en": "🌳 Passive tree window",
+        "fr": "🌳 Fenêtre de l’arbre passif"
       },
       "text": {
-        "de": "Im Build-Block: dein Passivbaum auf loyd.gg – genau für deine Stufe.",
-        "en": "In the build block: your passive tree on loyd.gg – right for your level.",
-        "fr": "Dans le bloc build : ton arbre passif sur loyd.gg – pile pour ton niveau."
+        "de": "Mit F6 oder dem Knopf im Build-Block: dein Passivbaum von loyd.gg im eigenen Fenster über dem Spiel. Klick auf „Nächster Punkt“ zeigt genau diesen Knoten.",
+        "en": "With F6 or the button in the build block: your passive tree from loyd.gg in its own window over the game. Click “Next point” to see exactly that node.",
+        "fr": "Avec F6 ou le bouton du bloc build : ton arbre passif de loyd.gg dans sa propre fenêtre par-dessus le jeu. Clique sur « Prochain point » pour voir ce nœud."
+      }
+    },
+    {
+      "id": "bestFind",
+      "game": "poe2",
+      "icon": "💎",
+      "status": "ok",
+      "since": "2.1.26",
+      "intro": false,
+      "title": {
+        "de": "💎 Bester Fund",
+        "en": "💎 Best find",
+        "fr": "💎 Meilleure trouvaille"
+      },
+      "text": {
+        "de": "Der Rückblick zeigt das wertvollste Item, dessen Preis du geprüft hast.",
+        "en": "The recap shows the most valuable item you price-checked.",
+        "fr": "Le bilan montre l’objet le plus précieux dont tu as vérifié le prix."
       }
     },
     {
@@ -472,6 +510,78 @@
         "de": "Seitentaste oder Strg+C über einem Item: was es auf der offiziellen Handelsseite ungefähr kostet. Ein Druck, eine Abfrage – Schätzung, keine Garantie.",
         "en": "Side button or Ctrl+C over an item: roughly what it costs on the official trade site. One press, one lookup – an estimate, no guarantee.",
         "fr": "Bouton latéral ou Ctrl+C sur un objet : son prix approximatif sur le site d’échange officiel. Une pression, une recherche – estimation, sans garantie."
+      }
+    },
+    {
+      "id": "buildFit",
+      "game": "poe2",
+      "icon": "👍",
+      "status": "ok",
+      "since": "2.1.26",
+      "intro": true,
+      "title": {
+        "de": "👍 Passt zu deinem Build?",
+        "en": "👍 Fits your build?",
+        "fr": "👍 Pour ton build ?"
+      },
+      "text": {
+        "de": "Der Item-Check vergleicht jedes Item mit deinem Build: 👍 passt, 😐 teilweise, 👎 nicht für dich – mit Preis und klarer Empfehlung.",
+        "en": "The item check compares every item with your build: 👍 fits, 😐 partly, 👎 not for you – with a price and a clear tip.",
+        "fr": "La vérification compare chaque objet à ton build : 👍 ça colle, 😐 en partie, 👎 pas pour toi – avec prix et conseil clair."
+      }
+    },
+    {
+      "id": "wornItem",
+      "game": "poe2",
+      "icon": "📌",
+      "status": "ok",
+      "since": "2.1.26",
+      "intro": true,
+      "title": {
+        "de": "📌 Das trage ich",
+        "en": "📌 I wear this",
+        "fr": "📌 Je porte ça"
+      },
+      "text": {
+        "de": "Merk dir im Item-Fenster dein angelegtes Teil – jedes neue zeigt dann sofort, was besser 🟢 oder schlechter 🔴 ist.",
+        "en": "Save the piece you wear in the item window – every new one then shows what's better 🟢 or worse 🔴.",
+        "fr": "Retiens ta pièce portée dans la fenêtre d’objet – chaque nouvelle montre ce qui est mieux 🟢 ou moins bien 🔴."
+      }
+    },
+    {
+      "id": "tradeNotify",
+      "game": "poe2",
+      "icon": "🔔",
+      "status": "ok",
+      "since": "2.1.26",
+      "intro": true,
+      "title": {
+        "de": "🔔 Kaufanfragen",
+        "en": "🔔 Buy requests",
+        "fr": "🔔 Demandes d’achat"
+      },
+      "text": {
+        "de": "Will jemand etwas von dir kaufen, kommt eine kleine Karte: Käufer, Item, Preis, Fach. Einladen, Handel und Danke kopierst du mit einem Klick.",
+        "en": "When someone wants to buy from you, a small card shows buyer, item, price and tab. Copy invite, trade and thanks with one click.",
+        "fr": "Quand quelqu’un veut t’acheter un objet, une petite carte montre acheteur, objet, prix et onglet. Invitation, échange et merci en un clic."
+      }
+    },
+    {
+      "id": "discord",
+      "game": "all",
+      "icon": "🎮",
+      "status": "bald",
+      "since": "2.1.26",
+      "intro": false,
+      "title": {
+        "de": "🎮 Discord-Status",
+        "en": "🎮 Discord status",
+        "fr": "🎮 Statut Discord"
+      },
+      "text": {
+        "de": "Zeig deinen Freunden Spiel, Akt, Klasse und Stufe – direkt in deinem Discord-Profil.",
+        "en": "Show your friends game, act, class and level – right in your Discord profile.",
+        "fr": "Montre à tes amis jeu, acte, classe et niveau – directement dans ton profil Discord."
       }
     }
   ]

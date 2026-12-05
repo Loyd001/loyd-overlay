@@ -37,7 +37,8 @@
       "takenSteam": "Steam uses this key (screenshot/overlay)",
       "single": "Note: the game no longer gets this key while the overlay runs",
       "glossary": "Term search",
-      "itemCheck": "Item check (explain the item under the mouse)"
+      "itemCheck": "Item check (explain the item under the mouse)",
+      "tree": "Passive tree window on / off"
     },
     "meter": {
       "groupDps": "Group DPS",
@@ -70,7 +71,11 @@
       "league": "League for the price check",
       "leaguePh": "automatic (current league)",
       "streamerKey": "Streamer key (for Loyd only – leave empty)",
-      "streamerKeyHint": "With a key, the app sends Loyd's act time to loyd.gg at the end of an act. The key stays on this PC only."
+      "streamerKeyHint": "With a key, the app sends Loyd's act time to loyd.gg at the end of an act. The key stays on this PC only.",
+      "trade": "Path of Exile 2: buy requests (a buyer's whisper as a small card with copy buttons)",
+      "tradeSound": "Path of Exile 2: sound for a buy request",
+      "discord": "Discord status (game, act, level in your Discord profile) – coming soon",
+      "tradeTest": "Show an example buy request"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"

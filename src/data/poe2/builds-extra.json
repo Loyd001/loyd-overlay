@@ -413,5 +413,238 @@
     "walking-calamity-shaman": [
       "spell"
     ]
+  },
+  "werte": {
+    "_comment": "Passt zu deinem Build? (items.rs): our own guess per build until builds.json has werte (LOYDGG-WUENSCHE.md). Tags: life es armour evasion res move str dex int spirit mana spell minion projectile melee attack.",
+    "boneshatter-titan": {
+      "wichtig": [
+        "armour",
+        "str",
+        "melee",
+        "attack",
+        "life"
+      ],
+      "unwichtig": [
+        "int",
+        "spell",
+        "minion",
+        "es",
+        "projectile"
+      ]
+    },
+    "shield-wall-warbringer": {
+      "wichtig": [
+        "armour",
+        "str",
+        "melee",
+        "attack",
+        "life"
+      ],
+      "unwichtig": [
+        "int",
+        "spell",
+        "minion",
+        "es",
+        "projectile"
+      ]
+    },
+    "lightning-arrow-deadeye": {
+      "wichtig": [
+        "evasion",
+        "dex",
+        "projectile",
+        "attack"
+      ],
+      "unwichtig": [
+        "str",
+        "int",
+        "spell",
+        "minion",
+        "melee"
+      ]
+    },
+    "poisonburst-arrow-pathfinder": {
+      "wichtig": [
+        "evasion",
+        "dex",
+        "projectile",
+        "attack"
+      ],
+      "unwichtig": [
+        "str",
+        "int",
+        "spell",
+        "minion",
+        "melee"
+      ]
+    },
+    "twister-spirit-walker": {
+      "wichtig": [
+        "evasion",
+        "dex",
+        "projectile",
+        "attack"
+      ],
+      "unwichtig": [
+        "int",
+        "spell",
+        "minion"
+      ]
+    },
+    "lightning-spear-amazon": {
+      "wichtig": [
+        "evasion",
+        "dex",
+        "projectile",
+        "attack"
+      ],
+      "unwichtig": [
+        "int",
+        "spell",
+        "minion"
+      ]
+    },
+    "minion-army-infernalist": {
+      "wichtig": [
+        "es",
+        "int",
+        "minion",
+        "spirit"
+      ],
+      "unwichtig": [
+        "str",
+        "dex",
+        "attack",
+        "melee",
+        "projectile"
+      ]
+    },
+    "essence-drain-lich": {
+      "wichtig": [
+        "es",
+        "int",
+        "spell",
+        "mana"
+      ],
+      "unwichtig": [
+        "str",
+        "dex",
+        "attack",
+        "melee",
+        "projectile",
+        "minion"
+      ]
+    },
+    "arc-stormweaver": {
+      "wichtig": [
+        "es",
+        "int",
+        "spell",
+        "mana"
+      ],
+      "unwichtig": [
+        "str",
+        "dex",
+        "attack",
+        "melee",
+        "projectile",
+        "minion"
+      ]
+    },
+    "frostbolt-comet-disciple-of-varashta": {
+      "wichtig": [
+        "es",
+        "int",
+        "spell",
+        "mana"
+      ],
+      "unwichtig": [
+        "str",
+        "dex",
+        "attack",
+        "melee",
+        "projectile",
+        "minion"
+      ]
+    },
+    "grenade-mercenary": {
+      "wichtig": [
+        "armour",
+        "evasion",
+        "str",
+        "dex",
+        "projectile",
+        "attack"
+      ],
+      "unwichtig": [
+        "int",
+        "spell",
+        "minion",
+        "melee"
+      ]
+    },
+    "permafrost-bolts-witchhunter": {
+      "wichtig": [
+        "armour",
+        "evasion",
+        "str",
+        "dex",
+        "projectile",
+        "attack"
+      ],
+      "unwichtig": [
+        "int",
+        "spell",
+        "minion",
+        "melee"
+      ]
+    },
+    "whirling-assault-martial-artist": {
+      "wichtig": [
+        "evasion",
+        "es",
+        "dex",
+        "int",
+        "melee",
+        "attack"
+      ],
+      "unwichtig": [
+        "str",
+        "spell",
+        "minion",
+        "projectile"
+      ]
+    },
+    "ice-strike-invoker": {
+      "wichtig": [
+        "evasion",
+        "es",
+        "dex",
+        "int",
+        "melee",
+        "attack"
+      ],
+      "unwichtig": [
+        "str",
+        "spell",
+        "minion",
+        "projectile"
+      ]
+    },
+    "walking-calamity-shaman": {
+      "wichtig": [
+        "armour",
+        "es",
+        "str",
+        "int",
+        "spell"
+      ],
+      "unwichtig": [
+        "dex",
+        "attack",
+        "projectile",
+        "minion"
+      ]
+    }
   }
 }

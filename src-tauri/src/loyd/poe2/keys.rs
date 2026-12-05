@@ -31,10 +31,13 @@ pub enum Action {
     /// Item-Check: sends Ctrl+C to PoE2 (the game copies the item under the
     /// mouse); one press, one copy, only with PoE2 in front.
     ItemCheck,
+    /// 2.1.26: the passive tree's window (open / close), F6 by default
+    /// (not among PoE2's known default keys either).
+    Tree,
 }
 
 impl Action {
-    pub const ALL: [Action; 6] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck];
+    pub const ALL: [Action; 7] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck, Action::Tree];
 
     /// The settings key.
     pub fn key(self) -> &'static str {
@@ -45,6 +48,7 @@ impl Action {
             Action::Window => "loyd.poe2.key.window",
             Action::Glossary => "loyd.poe2.key.glossary",
             Action::ItemCheck => "loyd.poe2.key.itemCheck",
+            Action::Tree => "loyd.poe2.key.tree",
         }
     }
 
@@ -53,6 +57,7 @@ impl Action {
         match self {
             Action::Window => "F7",
             Action::ItemCheck => "Mouse4",
+            Action::Tree => "F6",
             _ => "",
         }
     }
