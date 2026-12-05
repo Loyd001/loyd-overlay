@@ -412,7 +412,7 @@
     btn.addEventListener("click", () => { window.javaBridge?.setSetting?.("loyd.poe2.dataCheck", String(Date.now())); line.textContent = t("loyd.games.dataChecking", "Checking …"); setTimeout(show, 6000); });
     about.append(h, line, btn);
     show();
-    setInterval(() => { if (!about.hidden) show(); }, 5000);
+    setInterval(() => { if (!about.hidden) show(); }, 1500);
   };
   // 2.1.32: a Mini-Info on each of our settings (loyd.tips.<part>.<name>).
   const addTips = () => {

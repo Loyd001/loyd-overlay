@@ -1493,8 +1493,10 @@ pub fn beside(card: (i32, i32, i32, i32), size: (i32, i32), screen: (i32, i32, i
 fn place_beside_card(app: &tauri::AppHandle, w: &tauri::WebviewWindow) {
     use tauri::Manager;
     let Some(card) = app.get_webview_window(WINDOW_LABEL).filter(|c| c.is_visible().unwrap_or(false)) else { return };
-    let (Ok(p), Ok(size), Ok(f)) = (card.outer_position(), w.outer_size(), card.scale_factor()) else { return };
-    let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
+    let (Ok(p), Ok(size), Ok(f), Ok(cs)) = (card.outer_position(), w.outer_size(), card.scale_factor(), card.outer_size()) else { return };
+    // The card's zoom from its own window width – never the module's state:
+    // this runs while the server holds it (2.1.34: taking it here hung the card).
+    let scale = (cs.width as f64 / (WINDOW_SIZE.0 * f)).clamp(0.5, 2.0);
     // The card itself: 6 px margin, 300 px wide plus its border, zoomed.
     let px = |v: f64| (v * scale * f).round() as i32;
     let rect = (p.x + px(6.0), p.y + px(6.0), px(302.0), px(200.0));
@@ -3537,6 +3539,18 @@ Item Level: 25
         assert!(!closes_on_game_click(false, true), "the card had it: nothing to close");
         assert!(give_back(true, false, false), "the card, the mouse gone: back to the game");
         assert!(!give_back(true, true, false), "many clicks on the card: stays (2.1.33)");
+    }
+
+    /// 2.1.34: what runs while the server holds the module's state (opening a
+    /// window from the card) never takes it again – that hung the card.
+    #[test]
+    fn opening_a_window_never_takes_the_state_again() {
+        let src = include_str!("mod.rs");
+        for f in ["fn place_beside_card(", "fn features_window(", "fn panel(app"] {
+            let at = src.find(f).unwrap_or_else(|| panic!("{f}"));
+            let body = &src[at..at + src[at..].find("\n}\n").unwrap()];
+            assert!(!body.contains("STATE.get()") && !body.contains("state.lock()"), "{f} takes the state");
+        }
     }
 
     /// 2.1.34 (TEST-24, step 8): Settings → Über shows the file the route reads:

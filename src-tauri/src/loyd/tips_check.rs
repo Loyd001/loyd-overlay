@@ -128,3 +128,16 @@ fn every_setting_of_ours_has_a_mini_info() {
     }
     assert!(seen > 30, "our settings found: {seen}");
 }
+
+/// 2.1.34 (TEST-23/24): A2Tools hides `.settingsHint` unless a section shows
+/// them; "Über" (the PoE2 log line, the credits) and our game settings must.
+#[test]
+fn hints_in_about_and_our_settings_are_visible() {
+    let upstream = include_str!("../../../src/styles.css");
+    assert!(upstream.contains(".settingsHint {\n  display: none;") || upstream.contains(".settingsHint {\r\n  display: none;"), "A2Tools still hides them by default");
+    let theme = include_str!("../../../src/loyd/theme.css");
+    assert!(theme.contains("#settingsSection-about .settingsHint,\n.loydGames .settingsHint { display: block;") || theme.contains("#settingsSection-about .settingsHint,\r\n.loydGames .settingsHint { display: block;"));
+    // The line itself is made there, from the module's own answer.
+    let js = include_str!("../../../public/src/js/loydGames.js");
+    assert!(js.contains("invoke(\"loyd_poe2_log\")") && js.contains("logLine.className = \"settingsHint\""));
+}

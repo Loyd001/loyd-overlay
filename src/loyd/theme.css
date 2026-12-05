@@ -296,3 +296,11 @@ html.settingsWindow .settingsPanel {
 :root[data-theme="loyd"] .list .item.isUser {
   box-shadow: inset 3px 0 0 var(--class-fill, #f0c869), inset 0 0 0 1px rgba(240, 200, 105, 0.45);
 }
+
+/* 2.1.34 (TEST-23/24): A2Tools hides every .settingsHint unless its section
+   shows them; "Über" and our game settings never did – the line "PoE2-Log: …",
+   the credits and the data stand were there but invisible. */
+#settingsSection-about .settingsHint,
+.loydGames .settingsHint { display: block; max-width: none; }
+#settingsSection-about .settingsHint:empty,
+.loydGames .settingsHint:empty { display: none; }
