@@ -151,7 +151,9 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 // 2.1.37 Baukasten: the knob's menu.
                 Some("layout") => {
                     let s = state.lock();
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS }))
+                    // 2.1.37e: the Discord switch in the knob's menu.
+                    let discord = crate::loyd::discord::Mode::from(super::setting(s.dir_path(), crate::loyd::discord::KEY).as_deref()) != crate::loyd::discord::Mode::Off;
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
@@ -335,7 +337,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -411,6 +413,16 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     _ => {}
                 },
                 "/poe2/restart" => s.restart_progress(),
+                // 2.1.37e: Discord-Status on/off from the knob's menu (the mode from Settings kept).
+                "/poe2/discord" => {
+                    let now = super::setting(s.dir_path(), crate::loyd::discord::KEY);
+                    let before = super::setting(s.dir_path(), crate::loyd::discord::BEFORE_KEY);
+                    let (v, keep) = crate::loyd::discord::switch(param("on").as_deref() == Some("1"), now.as_deref(), before.as_deref());
+                    if let Some(k) = keep {
+                        super::set_setting(crate::loyd::discord::BEFORE_KEY, &k);
+                    }
+                    super::set_setting(crate::loyd::discord::KEY, &v);
+                }
                 "/poe2/check" => {
                     if let Some(step) = param("step") {
                         s.check(&step, param("on").as_deref() != Some("0"));

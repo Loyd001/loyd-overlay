@@ -310,7 +310,19 @@
     dSel.value = dNow === "false" || dNow === "off" ? "off" : dNow === "playing" ? "playing" : "always";
     dSel.addEventListener("change", () => window.javaBridge?.setSetting?.("loyd.discord", dSel.value));
     dRow.append(dLabel, dSel);
-    box.append(dRow);
+    // 2.1.37e (Loyd did not find it): its own point at the top of the settings.
+    const dHead = document.createElement("div");
+    dHead.className = "settingsLabel";
+    dHead.style.cssText = "font-weight:700;margin-top:2px;";
+    dHead.dataset.i18n = "loyd.games.discordTitle";
+    dHead.textContent = t("loyd.games.discordTitle", "Discord status");
+    const dHint = document.createElement("div");
+    dHint.className = "settingsHint";
+    dHint.dataset.i18n = "loyd.games.discordHint";
+    dHint.textContent = t("loyd.games.discordHint", "Discord shows the game first, e.g. \"Path of Exile 2 · Act 1 · Clearfell\", with \"with loyd.gg\" small below. Off: no status from the app.");
+    const dSep = document.createElement("div");
+    dSep.style.cssText = "height:1px;background:rgba(255,255,255,.08);margin:8px 0;";
+    box.prepend(dHead, dHint, dRow, dSep);
     const field = (key, labelKey, label, type, phKey, ph) => {
       const r = document.createElement("label");
       r.className = "settingsRow loydRow";

@@ -31,6 +31,22 @@ const TICK: Duration = Duration::from_secs(5);
 const MIN_GAP: Duration = Duration::from_secs(15);
 const RESEND: Duration = Duration::from_secs(90);
 
+/// 2.1.37e: the switch in the knob's menu: off keeps the mode chosen before (in
+/// `BEFORE_KEY`), on brings it back ("always" when none) – a choice made in
+/// Settings is never overwritten by the switch.
+pub const BEFORE_KEY: &str = "loyd.discordBefore";
+
+/// What to write for the switch: (`KEY`'s new value, `BEFORE_KEY`'s new value or None).
+pub fn switch(on: bool, now: Option<&str>, before: Option<&str>) -> (String, Option<String>) {
+    let mode_now = Mode::from(now);
+    match (on, mode_now) {
+        (false, Mode::Off) => ("off".into(), None),
+        (false, _) => ("off".into(), Some(now.unwrap_or("always").to_string())),
+        (true, Mode::Off) => (before.filter(|b| Mode::from(Some(b)) != Mode::Off).unwrap_or("always").to_string(), None),
+        (true, _) => (now.unwrap_or("always").to_string(), None),
+    }
+}
+
 pub fn ready() -> bool {
     APP_ID.chars().all(|c| c.is_ascii_digit()) && APP_ID.len() >= 15
 }
@@ -64,10 +80,11 @@ pub enum Now {
 /// The two lines (details, state) for the mode and the game, or None (no
 /// status). The second line never has a character name.
 pub fn lines(mode: Mode, now: &Now, lang: &str) -> Option<(String, String)> {
+    // 2.1.37e: small, under the game.
     let app = match lang {
-        "en" => "with the loyd.gg app",
-        "fr" => "avec l’appli loyd.gg",
-        _ => "mit der loyd.gg App",
+        "en" => "with loyd.gg",
+        "fr" => "avec loyd.gg",
+        _ => "mit loyd.gg",
     };
     match (mode, now) {
         (Mode::Off, _) => None,
@@ -102,14 +119,24 @@ pub fn frame(op: u32, body: &Value) -> Vec<u8> {
 }
 
 /// What the profile shows: the line (details), the second line (state).
-pub fn activity(details: &str, state: &str, started: i64) -> Value {
-    json!({
+/// 2.1.37e (Loyd: "loyd.gg" pushed "spielt Path of Exile 2" away): while a game
+/// runs, Discord's status line shows the first line – "Path of Exile 2 · Akt 1 ·
+/// Lichtfall" – instead of the application's name ("status_display_type": 2 =
+/// details); "mit loyd.gg" stays small below and on the picture. Discord itself
+/// decides which of several activities leads; an application's own name can not
+/// be changed from here. `plain`: without the field (a Discord that refused it).
+pub fn activity(details: &str, state: &str, started: i64, game_first: bool, plain: bool) -> Value {
+    let mut a = json!({
         "details": details.chars().take(120).collect::<String>(),
         "state": state.chars().take(120).collect::<String>(),
         "timestamps": { "start": started / 1000 },
-        "assets": { "large_image": "logo", "large_text": "loyd.gg" },
+        "assets": { "large_image": "logo", "large_text": state.chars().take(120).collect::<String>() },
         "buttons": [{ "label": "loyd.gg", "url": BUTTON_URL }],
-    })
+    });
+    if game_first && !plain {
+        a["status_display_type"] = json!(2);
+    }
+    a
 }
 
 struct Pipe(std::fs::File);
@@ -153,6 +180,9 @@ pub fn start(dir: PathBuf) {
         .name("loyd-discord".into())
         .spawn(move || {
             let mut pipe: Option<Pipe> = None;
+            // 2.1.37e: a Discord that refused "status_display_type" gets the status without it.
+            let mut plain = false;
+            let mut refused_once = false;
             let mut shown: Option<(String, String)> = None;
             let mut sent_at: Option<Instant> = None;
             let mut game: Option<&'static str> = None;
@@ -203,7 +233,8 @@ pub fn start(dir: PathBuf) {
                     tell("connected");
                 }
                 let Some(p) = pipe.as_mut() else { continue };
-                let act = want.as_ref().map(|(d, s)| activity(d, s, started));
+                let game_first = !matches!(now, Now::Nothing);
+                let act = want.as_ref().map(|(d, s)| activity(d, s, started, game_first, plain));
                 let body = json!({ "cmd": "SET_ACTIVITY", "args": { "pid": std::process::id(), "activity": act }, "nonce": format!("{}", crate::clock::now_ms()) });
                 sent_at = Some(Instant::now());
                 match p.send(1, &body) {
@@ -211,9 +242,16 @@ pub fn start(dir: PathBuf) {
                         tell(if want.is_some() { "status shown" } else { "status cleared" });
                         shown = want;
                     }
-                    // Discord closed: again later.
+                    // Discord closed (or refused the status): again later – a second refusal
+                    // with the game-first field: from then on without it.
                     Err(_) => {
                         tell("connection lost, again later");
+                        if game_first && !plain {
+                            if refused_once {
+                                plain = true;
+                            }
+                            refused_once = true;
+                        }
                         pipe = None;
                         shown = None;
                     }
@@ -232,11 +270,27 @@ mod tests {
         let f = frame(1, &json!({ "a": 1 }));
         assert_eq!(&f[..4], &1u32.to_le_bytes());
         assert_eq!(u32::from_le_bytes([f[4], f[5], f[6], f[7]]) as usize, f.len() - 8);
-        let a = activity("Path of Exile 2 · Akt 2 · Stufe 16", "mit der loyd.gg App", 1_700_000_000_000);
+        let a = activity("Path of Exile 2 · Akt 1 · Lichtfall", "mit loyd.gg", 1_700_000_000_000, true, false);
         assert_eq!(a["buttons"][0]["url"], "https://loyd.gg/app");
         assert_eq!(a["assets"]["large_image"], "logo");
         assert_eq!(a["timestamps"]["start"], 1_700_000_000);
+        // 2.1.37e: the game in Discord's status line, "mit loyd.gg" small.
+        assert_eq!(a["status_display_type"], 2);
+        assert_eq!(a["assets"]["large_text"], "mit loyd.gg");
+        assert!(activity("Bereit", "x", 0, false, false).get("status_display_type").is_none(), "no game: the app's name");
+        assert!(activity("Path of Exile 2", "x", 0, true, true).get("status_display_type").is_none(), "a Discord that refused it");
         assert!(ready(), "loyd.gg's application id is set");
+    }
+
+    /// 2.1.37e: the knob's switch keeps a choice made in Settings ("nur beim Spielen").
+    #[test]
+    fn the_switch_keeps_the_choice_from_settings() {
+        assert_eq!(switch(false, Some("playing"), None), ("off".to_string(), Some("playing".to_string())));
+        assert_eq!(switch(true, Some("off"), Some("playing")), ("playing".to_string(), None));
+        assert_eq!(switch(true, Some("off"), None), ("always".to_string(), None));
+        assert_eq!(switch(true, None, None), ("always".to_string(), None), "never set: on as before");
+        assert_eq!(switch(false, Some("false"), None), ("off".to_string(), None), "already off: nothing kept");
+        assert_eq!(switch(true, Some("playing"), None), ("playing".to_string(), None), "on stays as chosen");
     }
 
     /// 2.1.33: three settings; the first line the game or "Bereit für PoE2 1.0";
@@ -249,7 +303,7 @@ mod tests {
         assert_eq!(Mode::from(Some("playing")), Mode::Playing);
         let poe = Now::Poe2("Path of Exile 2 · Akt 2 · Stufe 16".into());
         for m in [Mode::Always, Mode::Playing] {
-            assert_eq!(lines(m, &poe, "de"), Some(("Path of Exile 2 · Akt 2 · Stufe 16".into(), "mit der loyd.gg App".into())));
+            assert_eq!(lines(m, &poe, "de"), Some(("Path of Exile 2 · Akt 2 · Stufe 16".into(), "mit loyd.gg".into())));
             assert_eq!(lines(m, &Now::Aion2, "en").unwrap().0, "Aion 2 · DPS-Meter");
         }
         assert_eq!(lines(Mode::Always, &Now::Nothing, "de").unwrap().0, "Bereit für PoE2 1.0 · loyd.gg");

@@ -159,6 +159,7 @@
       "gearOpen": "Meine Ausrüstung · alles ansehen und ändern",
       "pnPreset": "Voreinstellung · Einfach, Profi oder eine Karte",
       "pnLock": "Fixieren · Fenster lassen sich nicht verschieben",
+      "pnDiscord": "Discord-Status ein/aus · deine Wahl aus den Einstellungen bleibt",
       "pnReset": "Anordnung zurücksetzen · alle Fenster an ihren Startplatz",
       "itFit": "Passt das Item zu deinem gewählten Build? · Antwort zuerst"
     },
@@ -313,6 +314,7 @@
       "gearOpen": "My gear · see and change everything",
       "pnPreset": "Preset · Simple, Pro or one card",
       "pnLock": "Lock · windows can’t be moved",
+      "pnDiscord": "Discord status on/off · your choice in Settings stays",
       "pnReset": "Reset the layout · every window to its start place",
       "itFit": "Does the item fit your chosen build? · the answer first"
     },
@@ -467,6 +469,7 @@
       "gearOpen": "Mon équipement · tout voir et modifier",
       "pnPreset": "Préréglage · Simple, Pro ou une carte",
       "pnLock": "Verrouiller · les fenêtres ne bougent plus",
+      "pnDiscord": "Statut Discord oui/non · ton choix dans les paramètres reste",
       "pnReset": "Réinitialiser · chaque fenêtre à sa place de départ",
       "itFit": "L’objet va-t-il à ton build ? · la réponse d’abord"
     }

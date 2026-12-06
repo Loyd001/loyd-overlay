@@ -102,6 +102,8 @@
       "discordAlways": "Immer, wenn die App offen ist",
       "discordPlaying": "Nur beim Spielen von PoE2 / Aion 2",
       "discordOff": "Aus",
+      "discordTitle": "Discord-Status",
+      "discordHint": "Discord zeigt zuerst das Spiel, z. B. „Path of Exile 2 · Akt 1 · Lichtfall“, darunter klein „mit loyd.gg“. Aus: kein Status von der App.",
       "logChange": "📁 Ordner ändern",
       "guideBtn": "Path of Exile 2: Knopf „❓ Anleitung“ auf der Karte"
     },
@@ -149,6 +151,8 @@
         "craft": "Crafting-Tipps · im Item-Fenster an/aus",
         "dataCheck": "Daten von loyd.gg · jetzt neu laden",
         "discord": "Discord-Status · Spiel, Akt und Stufe im Profil, kein Name",
+        "discordTitle": "Discord-Status · was Discord über dich zeigt",
+        "discordHint": "Discord-Status · Spiel zuerst, „mit loyd.gg“ klein",
         "filterInstall": "Loot-Filter · nur unsere eigene Datei schreiben",
         "filterSounds": "Filter-Töne · an/aus",
         "filterTier": "Filter-Stufe · wie viel ausgeblendet wird",

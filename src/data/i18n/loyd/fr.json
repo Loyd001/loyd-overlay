@@ -99,6 +99,8 @@
       "discordAlways": "Toujours quand l’appli est ouverte",
       "discordPlaying": "Seulement en jouant à PoE2 / Aion 2",
       "discordOff": "Désactivé",
+      "discordTitle": "Statut Discord",
+      "discordHint": "Discord affiche d’abord le jeu, p. ex. « Path of Exile 2 · Acte 1 · La Clairière », avec « avec loyd.gg » en petit dessous. Désactivé : aucun statut de l’appli.",
       "logChange": "📁 Changer de dossier",
       "guideBtn": "Path of Exile 2 : bouton « ❓ Guide » sur la carte"
     },
@@ -146,6 +148,8 @@
         "craft": "Astuces craft · on/off dans la fenêtre d’objet",
         "dataCheck": "Données de loyd.gg · recharger maintenant",
         "discord": "Statut Discord · jeu, acte et niveau dans ton profil, sans nom",
+        "discordTitle": "Statut Discord · ce que Discord montre de toi",
+        "discordHint": "Statut Discord · le jeu d’abord, « avec loyd.gg » en petit",
         "filterInstall": "Filtre à butin · écrit seulement notre fichier",
         "filterSounds": "Sons du filtre · on/off",
         "filterTier": "Niveau du filtre · ce qui est masqué",

@@ -228,19 +228,19 @@ const LT = {
   de: { title: "Deine Fenster", pSimple: "Einfach", pSimpleT: "Ort, Quest, Boss – je ein kleines Fenster", pPro: "Profi", pProT: "Alle Teile als eigene Fenster", pCard: "Alles in einer Karte", pCardT: "Eine Karte wie bisher", parts: "Was du siehst (Regler: Durchsichtigkeit)", see: "Durchsichtigkeit",
     n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", item: "Item-Fenster" },
     w: { info: "Gebiet, Akt, Stufe, Uhr", boss: "nur wenn hier ein Boss kommt", endgame: "nur im Endgame", bar: "Funktionen, Lexikon, Sprache, Hilfe", item: "nach Strg+C, wie bisher", map: "Ziel, Weg, was sich lohnt – mit Skizze" },
-    lock: "Fixieren (nichts verrutscht)", reset: "Anordnung zurücksetzen", size: "Größe", feat: "Funktionen", allSettings: "Alle Einstellungen", guide: "Anleitung", bug: "Fehler melden",
+    lock: "Fixieren (nichts verrutscht)", reset: "Anordnung zurücksetzen", size: "Größe", feat: "Funktionen", allSettings: "Alle Einstellungen", discord: "Discord-Status (Spiel in deinem Discord-Profil)", guide: "Anleitung", bug: "Fehler melden",
     cardHint: "Alles steht in einer Karte. Welche Teile die Karte zeigt, stellst du unter „Karte anpassen“ ein.", cardLook: "Karte anpassen",
     knobHint: "Klick auf den loyd.gg-Knopf klappt alles ein und aus. Rechtsklick oder Zahnrad: dieses Menü. Fenster ziehst du mit der Maus, wohin du willst." },
   en: { title: "Your windows", pSimple: "Simple", pSimpleT: "Place, quest, boss – one small window each", pPro: "Pro", pProT: "Every part as its own window", pCard: "All in one card", pCardT: "One card as before", parts: "What you see (slider: see-through)", see: "See-through",
     n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", item: "Item window" },
     w: { info: "area, act, level, clock", boss: "only when a boss is here", endgame: "only in the endgame", bar: "features, glossary, language, help", item: "after Ctrl+C, as before", map: "goal, way, what's worth it – with a sketch" },
-    lock: "Lock (nothing slips)", reset: "Reset the layout", size: "Size", feat: "Features", allSettings: "All settings", guide: "Guide", bug: "Report a bug",
+    lock: "Lock (nothing slips)", reset: "Reset the layout", size: "Size", feat: "Features", allSettings: "All settings", discord: "Discord status (the game in your Discord profile)", guide: "Guide", bug: "Report a bug",
     cardHint: "Everything is in one card. Which parts it shows you set under “Customize the card”.", cardLook: "Customize the card",
     knobHint: "Click the loyd.gg knob to fold everything in and out. Right click or the cog: this menu. Drag windows wherever you like." },
   fr: { title: "Tes fenêtres", pSimple: "Simple", pSimpleT: "Lieu, quête, boss – une petite fenêtre chacun", pPro: "Pro", pProT: "Chaque partie dans sa fenêtre", pCard: "Tout dans une carte", pCardT: "Une carte comme avant", parts: "Ce que tu vois (curseur : transparence)", see: "Transparence",
     n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", item: "Fenêtre d’objet" },
     w: { info: "zone, acte, niveau, chrono", boss: "seulement quand un boss est là", endgame: "seulement en fin de jeu", bar: "fonctions, lexique, langue, aide", item: "après Ctrl+C, comme avant", map: "objectif, chemin, ce qui vaut le coup – avec croquis" },
-    lock: "Verrouiller (rien ne bouge)", reset: "Réinitialiser la disposition", size: "Taille", feat: "Fonctions", allSettings: "Tous les paramètres", guide: "Guide", bug: "Signaler un bug",
+    lock: "Verrouiller (rien ne bouge)", reset: "Réinitialiser la disposition", size: "Taille", feat: "Fonctions", allSettings: "Tous les paramètres", discord: "Statut Discord (le jeu dans ton profil Discord)", guide: "Guide", bug: "Signaler un bug",
     cardHint: "Tout est dans une carte. Les parties affichées se règlent dans « Personnaliser la carte ».", cardLook: "Personnaliser la carte",
     knobHint: "Un clic sur le bouton loyd.gg replie ou déplie tout. Clic droit ou roue : ce menu. Fais glisser les fenêtres où tu veux." },
 };
@@ -561,6 +561,8 @@ async function load() {
       } else {
         h += `<div class="hint" style="margin-top:10px">${esc(L.cardHint)}</div><div style="margin-top:8px"><button class="b" id="cardLook" data-tip="gear">${ico("settings")} ${esc(L.cardLook)}</button> <button class="b" id="lreset" data-tip="pnReset">${ico("reset")} ${esc(L.reset)}</button></div>`;
       }
+      // 2.1.37e: Discord-Status on/off (the mode from Settings kept).
+      h += `<div class="lrow"><label class="fopt"><input type="checkbox" id="ldiscord" ${st.discord ? "checked" : ""} data-tip="pnDiscord">${ico("globe")}${esc(L.discord)}</label></div>`;
       h += `<div class="lrow"><span>${esc(L.size)}</span><button class="b" data-lsize="-1" data-tip="smaller">${ico("minus")}</button><button class="b" data-lsize="1" data-tip="bigger">${ico("plus")}</button><span class="sp"></span>` +
         // 2.1.37b: the app's big settings (Alt-Tab, updates, Discord, games) from here too.
         `<button class="b p" data-go="settings" data-tip="pnAll">${ico("settings")} ${esc(L.allSettings)}</button>` +
@@ -571,6 +573,7 @@ async function load() {
       for (const b of document.querySelectorAll("[data-lpart]")) b.onchange = () => act(`/poe2/layout?do=part&v=${b.dataset.lpart}&on=${b.checked ? 1 : 0}`);
       for (const r of document.querySelectorAll("[data-lop]")) r.onchange = () => act(`/poe2/layout?do=opacity&v=${r.dataset.lop}&n=${r.value}`);
       if ($("lock")) $("lock").onchange = () => act(`/poe2/layout?do=lock&on=${$("lock").checked ? 1 : 0}`);
+      $("ldiscord").onchange = () => act(`/poe2/discord?on=${$("ldiscord").checked ? 1 : 0}`);
       $("lreset").onclick = () => act("/poe2/layout?do=reset");
       if ($("cardLook")) $("cardLook").onclick = () => call("/poe2/cardpanel");
       for (const b of document.querySelectorAll("[data-lsize]")) b.onclick = () => act(`/poe2/scale?d=${b.dataset.lsize}`);

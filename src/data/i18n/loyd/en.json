@@ -98,6 +98,8 @@
       "discordAlways": "Always while the app is open",
       "discordPlaying": "Only while playing PoE2 / Aion 2",
       "discordOff": "Off",
+      "discordTitle": "Discord status",
+      "discordHint": "Discord shows the game first, e.g. “Path of Exile 2 · Act 1 · Clearfell”, with “with loyd.gg” small below. Off: no status from the app.",
       "logChange": "📁 Change the folder",
       "guideBtn": "Path of Exile 2: “❓ Guide” button on the card"
     },
@@ -145,6 +147,8 @@
         "craft": "Crafting tips · on/off in the item window",
         "dataCheck": "Data from loyd.gg · load again now",
         "discord": "Discord status · game, act and level in your profile, no name",
+        "discordTitle": "Discord status · what Discord shows about you",
+        "discordHint": "Discord status · the game first, “with loyd.gg” small",
         "filterInstall": "Loot filter · writes only our own file",
         "filterSounds": "Filter sounds · on/off",
         "filterTier": "Filter step · how much is hidden",

@@ -1566,6 +1566,13 @@ impl Poe2 {
 
 /// Whose log it is, from the log written before the overlay started: the
 /// name that levelled up most there (party members level up in it too).
+/// 2.1.37e: whether a change of the game (running or not) means the login: a game
+/// started or ended while the app runs – not the app starting with the game already
+/// there (then the log read at the start says where you are).
+pub fn login_after_game_change(first_look: bool, running: bool) -> bool {
+    !(first_look && running)
+}
+
 /// 2.1.37c: who plays now, as the log says.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Found {
@@ -2201,6 +2208,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut patterns_stamp = None;
     let mut key_labels = keys::labels(&dir);
     let mut held: Vec<(keys::Action, String)> = Vec::new();
+    // 2.1.37e: the first look at the game (the app starting) is no game start.
+    let mut first_look = true;
     let mut reset_seen: Option<Option<String>> = None;
     let mut open_seen: Option<Option<String>> = None;
     let mut card_panel_seen: Option<Option<String>> = None;
@@ -2592,10 +2601,16 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
         }
         let (show, hidden) = {
             let mut s = state.lock();
+            let first = std::mem::replace(&mut first_look, false);
             if s.game_running != running {
                 s.game_running = running;
                 // 2.1.37c: a game (re)started is at its login until the log shows an area.
-                s.x.in_menu = true;
+                // 2.1.37e (TEST-32: the app started while already in Clearfell showed only
+                // the knob): the app starting with the game running is no game start – the
+                // log read at the start decides.
+                if login_after_game_change(first, running) {
+                    s.x.in_menu = true;
+                }
                 if running {
                     s.start_session();
                 } else if let Some(r) = s.end_session() {
@@ -2731,8 +2746,12 @@ pub fn presence(lang: &str) -> Option<String> {
     } else if act > 0 {
         parts.push(format!("{} {act}", match lang { "en" => "Act", "fr" => "Acte", _ => "Akt" }));
     }
-    if s.run.level > 0 {
-        parts.push(format!("{} {}", match lang { "en" => "Level", "fr" => "Niveau", _ => "Stufe" }, s.run.level));
+    // 2.1.37e: the area where you are ("Path of Exile 2 · Akt 1 · Lichtfall"), else the level.
+    let area = s.area_json();
+    match area["name"].as_str().filter(|n| !n.is_empty() && area["hideout"] != true) {
+        Some(n) => parts.push(n.to_string()),
+        None if s.run.level > 0 => parts.push(format!("{} {}", match lang { "en" => "Level", "fr" => "Niveau", _ => "Stufe" }, s.run.level)),
+        None => {}
     }
     Some(parts.join(" · "))
 }
@@ -4060,6 +4079,54 @@ mod tests {
         p.progress.set("", "x1_grelwood-s1", true);
         p.switch_to(Some("Lyra"));
         assert!(p.progress.done("Lyra", "x1_grelwood-s1"), "kept for the one playing");
+    }
+
+    /// TEST-32: a build picked is still there after the app starts again (kept in
+    /// poe2-build.json in the app's folder, read at the start).
+    #[test]
+    fn a_picked_build_stays_after_a_restart() {
+        let mut p = Poe2::for_test();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        let slug = p.builds.builds[0].slug.clone();
+        p.run.character = Some("Lyra".into());
+        p.run.class = Some(p.builds.builds[0].cls.clone());
+        p.build_do("pick", &slug);
+        // As the start reads it (`start`: poe2-build.json, then each pick migrated).
+        let mut again: builds::Picks = read_json(&p.dir_path().join(builds::FILE));
+        again.values_mut().for_each(builds::Pick::migrate);
+        assert_eq!(again.get("Lyra").and_then(|x| x.slug.clone()), Some(slug), "the build after a restart");
+        let _ = std::fs::remove_file(p.dir_path().join(builds::FILE));
+    }
+
+    /// TEST-32: the app started while the player already stands in Clearfell showed only
+    /// the knob until the next area. The log read at the start decides; only a game
+    /// started (or ended) while the app runs means the login.
+    #[test]
+    fn the_app_starting_while_in_an_area_shows_the_windows_at_once() {
+        // The start: the replay begins "at the login" and the log's last events decide.
+        let start = |events: &[parser::Event]| {
+            let mut p = Poe2::for_test();
+            p.x.in_menu = true;
+            for e in events {
+                p.apply_event(e, 1_000, false);
+            }
+            // Then the first look at the game: already running.
+            if login_after_game_change(true, true) {
+                p.x.in_menu = true;
+            }
+            p.x.in_menu
+        };
+        let area = parser::Event::Area { id: "G1_2".into(), level: 2 };
+        let open = parser::Event::CharSelect;
+        assert!(!start(&[open.clone(), open.clone(), area.clone()]), "in an area: the windows at once");
+        assert!(start(&[area.clone(), open.clone()]), "at the login (the game just started): only the knob");
+        assert!(start(&[area.clone(), parser::Event::CharSelect]), "at the character selection: only the knob");
+        assert!(start(&[]), "nothing in the log yet: only the knob until an area");
+        // While the app runs: a game started or ended means the login.
+        assert!(login_after_game_change(false, true));
+        assert!(login_after_game_change(false, false));
+        assert!(login_after_game_change(true, false), "PoE2 off at the start: nothing shows anyway");
+        assert!(!login_after_game_change(true, true));
     }
 
     /// TEST-29: at the character selection only the knob; an area brings all back.
