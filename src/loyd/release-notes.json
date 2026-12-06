@@ -114,5 +114,10 @@
     "de": "✅ „Deine Meldung wurde behoben“ direkt auf der Karte, wenn loyd.gg einen 🐞-Fehler erledigt hat\n⚔️ Waffen-Sets ganz: Haupthand und Nebenhand nebeneinander, Zweihänder belegen beide\n📝 „Über“ beschreibt die App neu",
     "en": "✅ “Your report was fixed” right on the card when loyd.gg has fixed a 🐞 report\n⚔️ Whole weapon sets: main hand and off hand side by side, two-handers take both\n📝 “About” describes the app anew",
     "fr": "✅ « Ton signalement a été corrigé » directement sur la carte quand loyd.gg a réglé un 🐞\n⚔️ Sets d’armes complets : main principale et secondaire côte à côte, les armes à deux mains prennent les deux\n📝 « À propos » décrit l’appli à nouveau"
+  },
+  "2.1.36": {
+    "de": "✨ Neues Karten-Design: klare Kästen für Quest, Boss, Build und Zeiten, eigene Symbole, Gold-und-Glut-Farben\n🟢 „Einfach“ und „Profi“ – oben auf der Karte umschalten\n⚡ Jeder Quest-Schritt zeigt, ob er sich selbst abhakt; Klick auf einen Schritt: Tipp\n🌐 Sprache direkt auf der Karte, im Startfenster und beim ersten Start",
+    "en": "✨ New card design: clear boxes for quest, boss, build and times, our own icons, gold-and-ember colours\n🟢 “Simple” and “Pro” – switch at the top of the card\n⚡ Every quest step shows whether it ticks itself; click a step for a tip\n🌐 Language right on the card, in the start window and at the first start",
+    "fr": "✨ Nouveau design de la carte : des cadres clairs pour quête, boss, build et temps, nos propres icônes, couleurs or et braise\n🟢 « Simple » et « Pro » – à basculer en haut de la carte\n⚡ Chaque étape de quête indique si elle se coche seule ; clic sur une étape : une astuce\n🌐 La langue directement sur la carte, dans la fenêtre de démarrage et au premier lancement"
   }
 }

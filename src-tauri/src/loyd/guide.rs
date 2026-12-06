@@ -28,6 +28,8 @@ pub const TIPS_KEY: &str = "loyd.poe2.tips";
 /// The version before the guide existed (players updating from it see
 /// what came after as NEU).
 const BEFORE_GUIDE: &str = "2.1.17";
+/// 2.1.36: files only a player who used the app has (a run, ticks, a meter's bests).
+const PLAYED: [&str; 4] = ["poe2-run.json", "poe2-progress.json", "personal_bests.json", "character_sheets.json"];
 /// A tip: this long on the card, then a pause; at most this often each.
 const TIP_SHOWN_MS: i64 = 25_000;
 const TIP_PAUSE_MS: i64 = 8 * 60_000;
@@ -45,6 +47,9 @@ pub struct Feature {
     pub since: String,
     pub intro: bool,
     pub mark: Option<String>,
+    /// 2.1.36: its section in "Was kann die App?" (campaign, trade, endgame,
+    /// help, meter).
+    pub cat: Option<String>,
     /// false: not in the overview (only its NEU mark).
     pub list: Option<bool>,
     pub title: BTreeMap<String, String>,
@@ -80,6 +85,9 @@ pub struct Saved {
     pub version_now: String,
     /// 2.1.32: "Erster Start in 20 Sekunden" on the card, until done or skipped.
     pub coach: bool,
+    /// 2.1.36: the first start's three questions (language, game, Einfach or
+    /// Profi) still to ask – a new install only.
+    pub setup: bool,
     /// "🆕 X neue Funktionen – ansehen": closed for this version.
     pub strip_closed: String,
 }
@@ -119,9 +127,13 @@ impl Guide {
         if file.is_none() {
             // A player updating from before the guide: what came after is NEU;
             // a new install: nothing is.
-            let existing = dir.is_some_and(|d| d.join("settings.json").exists());
+            // 2.1.36: a player from before has played (the settings file alone is
+            // written by the app's own start, also on a new install – TEST: a fresh
+            // folder had it before this ran).
+            let existing = dir.is_some_and(|d| PLAYED.iter().any(|f| d.join(f).exists()));
             saved.version_now = if existing { BEFORE_GUIDE.into() } else { version.into() };
             saved.version_before = saved.version_now.clone();
+            saved.setup = !existing;
         }
         if saved.version_now != version {
             saved.version_before = std::mem::replace(&mut saved.version_now, version.into());
@@ -176,6 +188,20 @@ impl Guide {
         self.saved.coach
     }
 
+    /// 2.1.36: the first start's questions are still to come.
+    pub fn setup_due(&self) -> bool {
+        self.saved.setup
+    }
+
+    /// The questions answered or skipped (`again`: asked once more, from
+    /// "Was kann die App?").
+    pub fn set_setup(&mut self, due: bool) {
+        if self.saved.setup != due {
+            self.saved.setup = due;
+            self.save();
+        }
+    }
+
     pub fn coach_done(&mut self) {
         if self.saved.coach {
             self.saved.coach = false;
@@ -210,7 +236,7 @@ impl Guide {
     pub fn features_json(&self, lang: &str) -> Value {
         let item = |f: &Feature| {
             json!({
-                "id": f.id, "game": f.game, "icon": f.icon,
+                "id": f.id, "game": f.game, "cat": f.cat, "icon": f.icon,
                 "title": tr(&f.title, lang), "text": tr(&f.text, lang),
                 "badge": if f.status == "bald" { Some("bald") } else if self.is_new(f) { Some("neu") } else { None },
             })
@@ -321,6 +347,18 @@ pub fn close_panel() {
     }
 }
 
+/// 2.1.36: the first start's three questions in our panel window.
+pub fn open_setup() -> bool {
+    match PANEL.get() {
+        Some(open) => {
+            crate::loyd::diag::line("guide: first start questions");
+            open(Some("/panel?mode=setup"));
+            true
+        }
+        None => false,
+    }
+}
+
 /// The introduction for `game` ("poe2" or "aion2").
 pub fn open_intro(game: &str) {
     if let Some(open) = PANEL.get() {
@@ -344,6 +382,7 @@ mod tests {
         std::fs::remove_file(dir.join(FILE)).unwrap();
         // Updated from 2.1.17 (settings there, no guide file yet).
         std::fs::write(dir.join("settings.json"), "{}").unwrap();
+        std::fs::write(dir.join("poe2-run.json"), "{}").unwrap();
         let mut g = Guide::new(Some(&dir), "2.1.18");
         assert_eq!(g.marks(), vec!["features".to_string()], "the start page's button is NEU");
         let list = g.features_json("de");
@@ -386,6 +425,26 @@ mod tests {
         let mut g = Guide::new(Some(&dir), "2.1.32");
         g.start_coach();
         assert!(Guide::new(Some(&dir), "2.1.32").coach_due(), "kept until done");
+        // 2.1.36: the three questions: a new install only, until answered.
+        assert!(g.setup_due(), "a new install asks");
+        g.set_setup(false);
+        assert!(!Guide::new(Some(&dir), "2.1.36").setup_due(), "answered: not again");
+        // An update (settings there, no guide file yet): not asked.
+        let upd = std::env::temp_dir().join(format!("loyd-guide-setup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&upd);
+        std::fs::create_dir_all(&upd).unwrap();
+        std::fs::write(upd.join("settings.json"), "{}").unwrap();
+        // Only the settings file (the app writes it at every start): still a new install.
+        assert!(Guide::new(Some(&upd), "2.1.36").setup_due(), "settings alone: new");
+        std::fs::remove_file(upd.join(FILE)).unwrap();
+        std::fs::write(upd.join("poe2-run.json"), "{}").unwrap();
+        assert!(!Guide::new(Some(&upd), "2.1.36").setup_due());
+        let _ = std::fs::remove_dir_all(&upd);
+        // Every function in the overview has its section.
+        let list = Guide::new(None, "2.1.36").features_json("de");
+        for f in list["features"].as_array().unwrap() {
+            assert!(["campaign", "trade", "endgame", "help", "meter"].contains(&f["cat"].as_str().unwrap_or("")), "{}", f["id"]);
+        }
         g.coach_done();
         assert!(!Guide::new(Some(&dir), "2.1.32").coach_due());
         let _ = std::fs::remove_dir_all(&dir);

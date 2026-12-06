@@ -6,23 +6,24 @@
   Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
   Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 -->
-<html lang="de">
+<html lang="de" data-game="poe2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>loyd.gg Overlay</title>
+<link rel="stylesheet" href="/poe2/ui.css">
 <style>
 @font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
-:root { --ink: #eef1ff; --mute: #8d96c4; --accent: #5ee7ff; --violet: #6f5ae0; --line: rgba(150, 170, 255, .22); }
+:root { }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
-body { background: radial-gradient(120% 90% at 0% 0%, rgba(111, 90, 224, .28), transparent 60%), #080b1d; color: var(--ink);
+body { background: var(--page-bg); color: var(--ink);
   font: 14px/1.35 Inter, "Segoe UI", system-ui, sans-serif; padding: 0 20px 16px; user-select: none; overflow-x: hidden; overflow-y: auto;
   border: 1px solid var(--line); }
 header { display: flex; align-items: center; gap: 10px; height: 52px; margin: 0 -20px 0; padding: 0 8px 0 20px; cursor: move; }
 header h1 { flex: 1; }
 #gear { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); font: 17px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
-#gear:hover { background: rgba(94, 231, 255, .18); color: var(--ink); }
+#gear:hover { background: rgba(var(--accent-rgb), .18); color: var(--ink); }
 #close { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute);
   font: 18px/1 "Segoe UI", sans-serif; }
 #close:hover { background: rgba(255, 61, 110, .85); color: #fff; }
@@ -32,18 +33,26 @@ h1 b { color: var(--accent); }
 .lead { color: var(--mute); margin: 2px 0 14px; font-size: 13px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .tile { text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 14px; cursor: pointer; color: var(--ink);
-  background: linear-gradient(160deg, rgba(26, 31, 74, .9), rgba(10, 13, 34, .9)); font: inherit; min-height: 128px;
+  background: var(--glass); font: inherit; min-height: 128px;
   display: flex; flex-direction: column; gap: 6px; transition: border-color .15s, transform .15s; }
 .tile:hover { border-color: var(--accent); transform: translateY(-1px); }
 .tile.open { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .tile h2 { font: 700 20px "Cormorant Garamond", serif; }
+/* 2.1.36: each tile in its game's colours; a click colours the window. */
+.tile .band { height: 46px; margin: -14px -14px 4px; border-radius: 12px 12px 0 0; }
+.tile[data-g="poe2"] .band { background: radial-gradient(160px 50px at 25% 20%, rgba(255, 123, 58, .5), transparent 70%), radial-gradient(160px 60px at 85% 90%, rgba(242, 183, 91, .35), transparent 70%), #17100b; }
+.tile[data-g="aion2"] .band { background: radial-gradient(160px 50px at 75% 20%, rgba(143, 216, 255, .55), transparent 70%), radial-gradient(160px 60px at 15% 90%, rgba(199, 214, 232, .3), transparent 70%), #0c1a30; }
+.tile.pick { border-color: var(--accent); }
+.hbtn .ico { width: 16px; height: 16px; }
+#langSeg { margin-right: 4px; }
 .tile p { color: var(--mute); font-size: 12.5px; flex: 1; }
 .tile span { color: var(--accent); font-size: 12px; font-weight: 600; }
 footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
-#feat { cursor: pointer; margin: 0 0 12px; padding: 9px 16px; border: 0; border-radius: 9px; font: 700 14px Inter, "Segoe UI", sans-serif; color: #fff;
-  background: linear-gradient(90deg, #6f5ae0, #5546c4); box-shadow: 0 6px 18px rgba(111, 90, 224, .35); }
+#feat { cursor: pointer; margin: 0 0 12px; padding: 9px 16px; border: 0; border-radius: 9px; font: 700 14px Inter, "Segoe UI", sans-serif; color: var(--prim-ink);
+  background: var(--prim); box-shadow: 0 6px 18px var(--glow); display: inline-flex; align-items: center; gap: 7px; }
+#feat .ico { width: 16px; height: 16px; }
 #feat:hover { filter: brightness(1.12); }
-#feat b { margin-left: 8px; padding: 0 6px; border-radius: 5px; background: var(--accent); color: #080b1d; font-size: 10.5px; }
+#feat b { margin-left: 8px; padding: 0 6px; border-radius: 5px; background: var(--accent); color: var(--prim-ink); font-size: 11px; }
 .upd { margin: 0 0 12px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--accent); display: flex; gap: 10px; align-items: center; font-size: 13px; }
 .upd span { flex: 1; }
 .upd[hidden] { display: none; }
@@ -51,13 +60,13 @@ footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
 .live { margin: 0 0 10px; padding: 7px 11px; border-radius: 9px; border: 1px solid rgba(255, 61, 110, .65); background: rgba(255, 61, 110, .12); cursor: pointer; font-weight: 700; font-size: 13.5px; display: block; width: 100%; text-align: left; color: var(--ink); }
 .live[hidden], .launch[hidden] { display: none; }
 .launch { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(240, 200, 105, .6); background: linear-gradient(90deg, rgba(240, 200, 105, .14), rgba(111, 90, 224, .14)); }
-.launch b { color: #f0c869; font-size: 15px; } .launch div { color: #c9cff5; font-size: 12.5px; margin-top: 2px; }
+.launch b { color: #f0c869; font-size: 15px; } .launch div { color: var(--soft); font-size: 12.5px; margin-top: 2px; }
 .tile em { font-style: normal; color: #f0c869; font-size: 12px; font-weight: 700; }
-.upd button { cursor: pointer; border: 0; border-radius: 7px; padding: 6px 12px; font: 700 13px Inter, sans-serif; color: #080b1d; background: var(--accent); }
+.upd button { cursor: pointer; border: 0; border-radius: 7px; padding: 6px 12px; font: 700 13px Inter, sans-serif; color: var(--prim-ink); background: var(--accent); }
 </style>
 </head>
 <body>
-<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><button id="gear" class="hbtn" type="button">⚙</button><button id="close" class="hbtn" type="button">✕</button></header>
+<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><span class="seg hbtn" id="langSeg"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button></span><button id="gear" class="hbtn" type="button"></button><button id="close" class="hbtn" type="button"></button></header>
 <p class="lead" id="lead"></p>
 <button id="feat" type="button"></button>
 <div class="upd" id="remote" hidden><span id="remoteT"></span><button id="remoteUp" type="button" hidden></button></div>
@@ -66,29 +75,42 @@ footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
 <div class="upd" id="upd" hidden><span id="updText"></span><button id="updNow" type="button"></button></div>
 <div class="tiles" id="tiles"></div>
 <footer id="foot"></footer>
+<script src="/poe2/icons.js"></script>
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const T = {
   de: { lead: "Kein Spiel erkannt. Starte ein Spiel: Das Overlay erscheint von selbst. Oder öffne es hier, um es vorher einzustellen.",
-        feat: "✨ Was kann die App?", neu: "NEU", updReady: "Update {v} ist bereit.", updNow: "Jetzt installieren", updSure: "Ein Spiel läuft – das Overlay startet neu. Nochmal klicken",
+        feat: "Was kann die App?", neu: "NEU", updReady: "Update {v} ist bereit.", updNow: "Jetzt installieren", updSure: "Ein Spiel läuft – das Overlay startet neu. Nochmal klicken",
         mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", live: "🔴 Loyd ist live – Zuschauen ↗", launchIn: "Path of Exile 2 1.0 in {d} T {h} Std", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 ist heute da!", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d} T", tileToday: "1.0 heute!",
         open: "Öffnen", close: "Schließen", foot: "Einstellungen (Spiele ausblenden, Updates): Zahnrad ⚙ oben rechts → Spiele & Verbindung.", settings: "Einstellungen" },
   en: { lead: "No game found. Start a game: the overlay appears by itself. Or open it here to set it up first.",
-        feat: "✨ What can the app do?", neu: "NEW", updReady: "Update {v} is ready.", updNow: "Install now", updSure: "A game is running – the overlay restarts. Click again",
+        feat: "What can the app do?", neu: "NEW", updReady: "Update {v} is ready.", updNow: "Install now", updSure: "A game is running – the overlay restarts. Click again",
         mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", live: "🔴 Loyd is live – watch ↗", launchIn: "Path of Exile 2 1.0 in {d} d {h} h", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 is out today!", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d} d", tileToday: "1.0 today!",
         open: "Open", close: "Close", foot: "Settings (hide a game, updates): gear ⚙ at the top right → Games & Connection.", settings: "Settings" },
   fr: { lead: "Aucun jeu détecté. Lance un jeu : l’overlay apparaît tout seul. Ou ouvre-le ici pour le régler avant.",
-        feat: "✨ Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "La mise à jour {v} est prête.", updNow: "Installer maintenant", updSure: "Un jeu tourne – l’overlay redémarre. Clique encore",
+        feat: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "La mise à jour {v} est prête.", updNow: "Installer maintenant", updSure: "Un jeu tourne – l’overlay redémarre. Clique encore",
         mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", live: "🔴 Loyd est en live – regarder ↗", launchIn: "Path of Exile 2 1.0 dans {d} j {h} h", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui !", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d} j", tileToday: "1.0 aujourd’hui !",
         open: "Ouvrir", close: "Fermer", foot: "Paramètres (masquer un jeu, mises à jour) : roue dentée ⚙ en haut à droite → Jeux & connexion.", settings: "Paramètres" },
 };
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let last = "", updArmed = false, gameRunning = false;
+// 2.1.36: the window in the colours of the game picked last (gold and embers, or sky and silver).
+let picked = null;
+try { picked = localStorage.getItem("loyd.start.game"); } catch {}
+// ?g=aion2: in that game’s colours (for pictures of the window).
+if (new URLSearchParams(location.search).get("g")) picked = new URLSearchParams(location.search).get("g");
+const ico = (n) => (window.LoydIco ? LoydIco(n) : "");
+document.getElementById("gear").innerHTML = ico("settings");
+document.getElementById("close").innerHTML = ico("close");
 async function poll() {
   let s;
   try { s = await (await fetch("/start/state", { cache: "no-store" })).json(); } catch { return; }
   const t = T[s.lang] || T.de;
-  const html = s.games.map((g) => `<button class="tile${g.open ? " open" : ""}" data-g="${esc(g.id)}"><h2>${esc(g.name)}</h2>` +
+  const open = s.games.find((g) => g.open);
+  const theme = picked || (open && open.id) || "poe2";
+  document.documentElement.dataset.game = theme === "aion2" ? "aion2" : "poe2";
+  for (const b of document.querySelectorAll("[data-lang]")) b.classList.toggle("on", b.dataset.lang === s.lang);
+  const html = s.games.map((g) => `<button class="tile${g.open ? " open" : ""}${g.id === theme ? " pick" : ""}" data-g="${esc(g.id)}"><i class="band"></i><h2>${esc(g.name)}</h2>` +
     `<p>${esc(g.line)}</p>${g.id === "poe2" && s.launch && s.launch.days != null ? `<em>⏳ ${esc(s.launch.today ? t.tileToday : t.tileSoon.replace("{d}", s.launch.days))}</em>` : ""}<span>${g.open ? t.close : t.open} →</span></button>`).join("");
   const key = s.lang + html + (s.marks || []).join() + s.updateReady + updArmed + JSON.stringify(s.live) + JSON.stringify(s.launch) + JSON.stringify(s.remote);
   if (key === last) return;
@@ -99,7 +121,7 @@ async function poll() {
   document.getElementById("gear").title = t.settings;
   document.getElementById("tiles").innerHTML = html;
   const feat = document.getElementById("feat");
-  feat.textContent = t.feat;
+  feat.innerHTML = ico("features") + `<span>${esc(t.feat)}</span>`;
   if ((s.marks || []).includes("features")) { const b = document.createElement("b"); b.textContent = t.neu; feat.append(b); }
   document.getElementById("upd").hidden = !s.updateReady;
   if (s.updateReady) {
@@ -143,8 +165,14 @@ document.getElementById("updNow").addEventListener("click", () => {
 });
 document.getElementById("gear").addEventListener("click", () => fetch(`/start/settings?t=${TOKEN}`, { cache: "no-store" }));
 document.addEventListener("click", async (e) => {
+  // 2.1.36: the language, at once for the whole app.
+  const lb = e.target.closest("[data-lang]");
+  if (lb) { await fetch(`/poe2/lang?v=${lb.dataset.lang}&t=${TOKEN}`, { cache: "no-store" }); last = ""; setTimeout(poll, 300); return; }
   const tile = e.target.closest(".tile");
   if (!tile) return;
+  picked = tile.dataset.g;
+  try { localStorage.setItem("loyd.start.game", picked); } catch {}
+  document.documentElement.dataset.game = picked === "aion2" ? "aion2" : "poe2";
   await fetch(`/start/open?g=${encodeURIComponent(tile.dataset.g)}&t=${TOKEN}`, { cache: "no-store" });
   poll();
 });

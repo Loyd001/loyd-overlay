@@ -1,0 +1,84 @@
+/*
+  loyd.gg Overlay: the shared look (2.1.36) – one spacing grid, fixed type
+  steps (never below 11 px), glass boxes, our icons, a colour world per game:
+  Path of Exile 2 dark with gold and embers, AION 2 sky blue and silver.
+  <html data-game="poe2|aion2"> picks it. Every window loads this first and
+  keeps only what is its own.
+
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+*/
+:root, html[data-game="poe2"] {
+  /* Spacing: 4 px steps. */
+  --g1: 4px; --g2: 8px; --g3: 12px; --g4: 16px; --g5: 24px;
+  /* Type: six steps; 11 px is the smallest text anywhere. */
+  --t-xs: 11px; --t-s: 12px; --t-m: 13px; --t-b: 14px; --t-l: 16px; --t-xl: 21px;
+  --r-box: 12px; --r-btn: 8px;
+  /* PoE2: night, gold, embers. */
+  --bg: 15, 11, 9;
+  --ink: #f5eee3; --mute: #b3a48e; --soft: #ddd1bf;
+  --accent: #f2b75b; --accent-rgb: 242, 183, 91; --ember: #ff7b3a;
+  --gold: #f2c86e; --crim: #ff5d52; --good: #79e2a0;
+  --violet: #c98a34;
+  --line: rgba(242, 183, 91, .22); --line-soft: rgba(242, 183, 91, .12);
+  --glass: linear-gradient(180deg, rgba(255, 233, 200, .065), rgba(255, 233, 200, .02));
+  --btn: rgba(46, 34, 24, .92); --btn-hi: rgba(70, 50, 30, .95);
+  --prim: linear-gradient(90deg, #e9a646, #d9782e); --prim-ink: #1a1007;
+  --glow: rgba(242, 160, 70, .45);
+  --card-bg: radial-gradient(240px 110px at 100% -20%, rgba(255, 123, 58, .28), transparent 70%), radial-gradient(220px 140px at -10% 115%, rgba(242, 183, 91, .14), transparent 70%);
+  --page-bg: radial-gradient(120% 90% at 0% 0%, rgba(255, 123, 58, .16), transparent 60%), radial-gradient(90% 70% at 100% 100%, rgba(242, 183, 91, .10), transparent 60%), #0f0b09;
+}
+html[data-game="aion2"] {
+  /* AION 2: sky, silver, light. */
+  --bg: 10, 19, 36;
+  --ink: #eef5ff; --mute: #9db1ca; --soft: #cfdcec;
+  --accent: #8fd8ff; --accent-rgb: 143, 216, 255; --ember: #c7d6e8;
+  --gold: #e8dca8; --crim: #ff6f86; --good: #7fe8c0;
+  --violet: #5aa8e0;
+  --line: rgba(160, 205, 245, .26); --line-soft: rgba(160, 205, 245, .13);
+  --glass: linear-gradient(180deg, rgba(225, 240, 255, .075), rgba(225, 240, 255, .022));
+  --btn: rgba(22, 38, 66, .92); --btn-hi: rgba(34, 58, 96, .95);
+  --prim: linear-gradient(90deg, #6cc6f5, #4c8fe0); --prim-ink: #061325;
+  --glow: rgba(120, 200, 255, .45);
+  --card-bg: radial-gradient(240px 110px at 100% -20%, rgba(143, 216, 255, .26), transparent 70%), radial-gradient(220px 140px at -10% 115%, rgba(200, 215, 235, .14), transparent 70%);
+  --page-bg: radial-gradient(120% 90% at 0% 0%, rgba(143, 216, 255, .18), transparent 60%), radial-gradient(90% 70% at 100% 100%, rgba(199, 214, 232, .10), transparent 60%), #0a1324;
+}
+
+/* Our icons: the size of the text they stand in. */
+.ico { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+.ico.big { width: 18px; height: 18px; }
+
+/* Buttons: one shape everywhere; .prim for the one thing to do. */
+.btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--btn); color: var(--ink);
+  font: 600 var(--t-s)/1.2 Inter, "Segoe UI", system-ui, sans-serif; padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); background: var(--btn-hi); }
+.btn.prim { border-color: transparent; background: var(--prim); color: var(--prim-ink); }
+.btn.prim:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--mute); }
+.btn.ghost:hover { color: var(--ink); border-color: var(--line); }
+.btn.icon { padding: 3px; width: 24px; height: 24px; justify-content: center; }
+.btn .ico { width: 14px; height: 14px; }
+.btn.icon .ico { width: 15px; height: 15px; }
+
+/* Segmented switch (Einfach | Profi, DE | EN | FR). */
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 999px; border: 1px solid var(--line); background: rgba(0, 0, 0, .28); }
+.seg button { border: 0; border-radius: 999px; padding: 3px 9px; background: transparent; color: var(--mute); cursor: pointer;
+  font: 700 var(--t-xs)/1.2 Inter, "Segoe UI", sans-serif; letter-spacing: .02em; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--prim); color: var(--prim-ink); }
+
+/* A glass box with its heading: icon, words, then what it has on the right. */
+.box { margin-top: var(--g2); padding: 9px 10px 10px; border-radius: var(--r-box); background: var(--glass); border: 1px solid var(--line-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
+.bxh { display: flex; align-items: center; gap: 6px; margin: -1px 0 6px; color: var(--accent); font: 800 var(--t-xs)/1.2 Inter, "Segoe UI", sans-serif; letter-spacing: .07em; text-transform: uppercase; }
+.bxh .ico { width: 15px; height: 15px; }
+.bxh .bt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bxh .rt { color: var(--mute); font-weight: 600; letter-spacing: 0; text-transform: none; font-size: var(--t-xs); white-space: nowrap; }
+.bxh .chev { color: var(--mute); display: inline-flex; }
+.bxh .chev .ico { width: 14px; height: 14px; }
+.box.folded .bxh { margin-bottom: 0; }
+
+/* Small tags (type labels, "automatisch"). */
+.tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 999px; font: 700 var(--t-xs)/1.6 Inter, sans-serif; background: rgba(var(--accent-rgb), .14); color: var(--accent); white-space: nowrap; }
+.tag.mute { background: rgba(255, 255, 255, .07); color: var(--mute); }
+.tag .ico { width: 11px; height: 11px; }

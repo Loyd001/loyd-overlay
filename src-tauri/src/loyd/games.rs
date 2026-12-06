@@ -141,6 +141,11 @@ pub fn any_running() -> bool {
 }
 
 /// This game runs now.
+/// 2.1.36: the game running now, if any (the first start's question picks it).
+pub fn running_now() -> Option<&'static str> {
+    NOW.lock().active
+}
+
 pub fn running(id: &str) -> bool {
     NOW.lock().running.iter().any(|r| *r == id)
 }
@@ -214,6 +219,14 @@ pub fn open(id: &str) {
         if let Some(show) = SHOW_METER.get() {
             show();
         }
+    }
+}
+
+/// 2.1.36: a game's view open (after the first start's questions), not toggled.
+pub fn show(id: &str) {
+    let shown = NOW.lock().manual == Some(id);
+    if !shown {
+        open(id);
     }
 }
 
@@ -333,7 +346,12 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             let mut intro_asked: Vec<&'static str> = Vec::new();
             let mut intro_again: Option<String> = None;
             let mut open_features_seen: Option<String> = None;
+            // 2.1.36: a new install's first start asks three questions first.
+            let mut setup_asked = false;
             loop {
+                if !setup_asked && crate::loyd::guide::with(|g| g.setup_due()).unwrap_or(false) {
+                    setup_asked = crate::loyd::guide::open_setup();
+                }
                 if last_settings.elapsed() >= Duration::from_secs(2) {
                     last_settings = Instant::now();
                     NOW.lock().hidden = hidden_in(&dir);
@@ -364,7 +382,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                     .collect();
                 // A game seen for the first time with the app: its introduction.
                 for (id, running, _) in &seen {
-                    if *running && !intro_asked.contains(id) && crate::loyd::guide::with(|g| !g.intro_seen(id)).unwrap_or(false) {
+                    // While the first start's questions are open, they lead on to it.
+                    let asking = crate::loyd::guide::with(|g| g.setup_due()).unwrap_or(false);
+                    if *running && !asking && !intro_asked.contains(id) && crate::loyd::guide::with(|g| !g.intro_seen(id)).unwrap_or(false) {
                         intro_asked.push(id);
                         start_intro(id);
                     }

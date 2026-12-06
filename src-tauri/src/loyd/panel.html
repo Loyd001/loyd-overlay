@@ -8,17 +8,18 @@
   Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
   Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 -->
-<html lang="de">
+<html lang="de" data-game="poe2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>loyd.gg Overlay</title>
+<link rel="stylesheet" href="/poe2/ui.css">
 <style>
 @font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
-:root { --ink: #eef1ff; --mute: #8d96c4; --accent: #5ee7ff; --violet: #6f5ae0; --gold: #f0c869; --line: rgba(150, 170, 255, .22); }
+:root { }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
-body { background: radial-gradient(120% 90% at 0% 0%, rgba(111, 90, 224, .3), transparent 60%), #080b1d; color: var(--ink);
+body { background: var(--page-bg); color: var(--ink);
   font: 14px/1.45 Inter, "Segoe UI", system-ui, sans-serif; border: 1px solid var(--line); display: flex; flex-direction: column; user-select: none; overflow: hidden; }
 header { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 8px 0 18px; flex: none; }
 header img { width: 28px; height: 28px; border-radius: 7px; }
@@ -29,38 +30,38 @@ header h1 b { color: var(--accent); }
 main { flex: 1; padding: 6px 26px 10px; overflow: auto; }
 .card { text-align: center; padding-top: 6px; }
 .pic { width: 108px; height: 108px; margin: 4px auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 54px;
-  background: radial-gradient(circle at 30% 25%, rgba(94, 231, 255, .35), rgba(111, 90, 224, .45) 60%, rgba(26, 31, 74, .9));
-  box-shadow: 0 0 0 1px rgba(94, 231, 255, .45), 0 10px 30px rgba(111, 90, 224, .45); }
+  background: radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), .35), rgba(var(--bg), .9) 70%);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .45), 0 10px 30px var(--glow); }
 .card h2 { font: 700 26px/1.15 "Cormorant Garamond", serif; margin-bottom: 8px; }
-.card p { color: #c9cff5; font-size: 15px; max-width: 430px; margin: 0 auto; }
+.card p { color: var(--soft); font-size: 15px; max-width: 430px; margin: 0 auto; }
 .soon { text-align: left; max-width: 440px; margin: 6px auto 0; display: grid; gap: 8px; }
 .soon div { display: grid; grid-template-columns: 30px 1fr; gap: 2px 10px; }
 .soon i { font-style: normal; font-size: 22px; grid-row: span 2; }
 .soon b { font-size: 14px; } .soon span { color: var(--mute); font-size: 12.5px; }
 footer { display: flex; align-items: center; gap: 10px; padding: 12px 18px 16px; flex: none; }
 .dots { flex: 1; display: flex; gap: 6px; }
-.dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(150, 170, 255, .25); }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .dots i.on { background: var(--accent); }
-button.b { cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; font: 700 14px Inter, "Segoe UI", sans-serif; color: var(--ink); background: rgba(26, 31, 74, .9); }
-button.p { border: 0; background: linear-gradient(90deg, #6f5ae0, #5546c4); }
+button.b { cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; font: 700 14px Inter, "Segoe UI", sans-serif; color: var(--ink); background: var(--btn); }
+button.p { border: 0; background: var(--prim); color: var(--prim-ink); }
 button.b:hover { filter: brightness(1.15); }
-.note { white-space: pre-wrap; color: #c9cff5; font-size: 14.5px; }
+.note { white-space: pre-wrap; color: var(--soft); font-size: 14.5px; }
 .note h2 { color: var(--ink); font: 700 24px "Cormorant Garamond", serif; margin-bottom: 10px; white-space: normal; }
 .feat h3 { font: 700 19px "Cormorant Garamond", serif; color: var(--accent); margin: 12px 0 6px; }
-.feat .f { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid rgba(150, 170, 255, .1); }
+.feat .f { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
 .feat .f i { font-style: normal; font-size: 22px; grid-row: span 2; }
 .feat .f b { font-size: 14px; } .feat .f span { color: var(--mute); font-size: 12.5px; }
 /* "Was kann die App?" in its own window (title bar of Windows): tabs, tiles. */
 body.features header { cursor: move; }
-#again { display: none; cursor: pointer; margin-right: 6px; border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font: 600 12.5px Inter, sans-serif; color: var(--ink); background: rgba(26, 31, 74, .9); }
+#again { display: none; cursor: pointer; margin-right: 6px; border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font: 600 12.5px Inter, sans-serif; color: var(--ink); background: var(--btn); }
 body.features #again { display: inline-block; }
 body.features main { padding: 18px 26px 10px; }
 body.features footer { display: none; }
 .tabs { display: flex; gap: 8px; margin: 4px 0 16px; }
-.tabs button { cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 7px 18px; font: 700 14px Inter, "Segoe UI", sans-serif; color: var(--mute); background: rgba(26, 31, 74, .6); }
-.tabs button.on { color: #fff; border-color: transparent; background: linear-gradient(90deg, #6f5ae0, #5546c4); }
+.tabs button { cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 7px 18px; font: 700 14px Inter, "Segoe UI", sans-serif; color: var(--mute); background: var(--btn); }
+.tabs button.on { color: var(--prim-ink); border-color: transparent; background: var(--prim); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: linear-gradient(160deg, rgba(26, 31, 74, .9), rgba(10, 13, 34, .9)); }
+.tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--glass); }
 .tile .ic { font-size: 34px; line-height: 1; margin-bottom: 8px; }
 .tile h4 { font: 700 18px/1.2 "Cormorant Garamond", serif; margin-bottom: 4px; }
 .tile p { color: var(--mute); font-size: 13px; }
@@ -75,9 +76,9 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 /* "Karte anpassen": three looks, the parts, how see-through, a live preview. */
 .cl { display: grid; grid-template-columns: 1fr 250px; gap: 18px; }
 .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-.modes button, .choice button { cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; color: var(--ink); background: rgba(26, 31, 74, .7); font: 700 15px Inter, "Segoe UI", sans-serif; }
+.modes button, .choice button { cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; color: var(--ink); background: var(--btn); font: 700 15px Inter, "Segoe UI", sans-serif; }
 .modes button small, .choice button small { display: block; font: 500 11.5px/1.35 Inter, sans-serif; color: var(--mute); margin-top: 3px; }
-.modes button.on, .choice button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 14px rgba(94, 231, 255, .35); }
+.modes button.on, .choice button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 14px var(--glow); }
 .fres { text-align: left; max-width: 440px; margin: 12px auto 0; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(111, 240, 160, .5); background: rgba(111, 240, 160, .08); font-size: 13.5px; }
 .fres.bad { border-color: rgba(255, 120, 140, .6); background: rgba(255, 120, 140, .08); }
 .fres b { color: #6ff0a0; font-size: 15px; } .fres ol { margin: 6px 0 4px 20px; } .fres li { padding: 2px 0; }
@@ -100,22 +101,22 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .beam.green { background: linear-gradient(to top, rgba(90, 255, 120, .85), transparent); height: 30px; }
 .ground .gone { font-size: 11px; color: rgba(255, 255, 255, .45); margin-top: 2px; }
 .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 6px; }
-.tiers button { cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; color: var(--ink); background: rgba(26, 31, 74, .7); font: 700 14px Inter, "Segoe UI", sans-serif; }
+.tiers button { cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; color: var(--ink); background: var(--btn); font: 700 14px Inter, "Segoe UI", sans-serif; }
 .tiers button small { display: block; font: 500 11px/1.3 Inter, sans-serif; color: var(--mute); margin-top: 2px; }
-.tiers button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 12px rgba(94, 231, 255, .35); }
+.tiers button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 12px var(--glow); }
 .fopt { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 4px 0; cursor: pointer; }
-.fopt input { width: 16px; height: 16px; accent-color: #6f5ae0; }
-.ftip { font-size: 12px; color: #c9cff5; margin-top: 3px; } .fsaved { font-size: 12.5px; color: #6ff0a0; margin-top: 4px; font-weight: 700; }
+.fopt input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ftip { font-size: 12px; color: var(--soft); margin-top: 3px; } .fsaved { font-size: 12.5px; color: #6ff0a0; margin-top: 4px; font-weight: 700; }
 .beam.red { background: linear-gradient(to top, rgba(255, 40, 40, .9), transparent); } .beam.cyan { background: linear-gradient(to top, rgba(20, 240, 240, .9), transparent); }
 .own { font-size: 11.5px; color: var(--mute); margin-top: 6px; }
 .tile .fbtn { margin-top: 8px; padding: 6px 12px; font-size: 13px; }
 .cq { margin: 14px auto 0; font-weight: 700; font-size: 14px; color: var(--ink); }
 .choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 470px; margin: 14px auto 0; }
 .parts label { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 13.5px; cursor: pointer; }
-.parts input { width: 16px; height: 16px; accent-color: #6f5ae0; }
+.parts input { width: 16px; height: 16px; accent-color: var(--accent); }
 .cl h3 { font: 700 17px "Cormorant Garamond", serif; color: var(--accent); margin: 8px 0 4px; }
 .cl .hint { font-size: 12px; color: var(--mute); margin-top: 6px; }
-.cl input[type=range] { width: 100%; accent-color: #6f5ae0; }
+.cl input[type=range] { width: 100%; accent-color: var(--accent); }
 .pv { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; height: 430px; background: repeating-linear-gradient(45deg, #1a2238 0 12px, #141b2e 12px 24px); position: relative; }
 .pv iframe { border: 0; width: 330px; height: 560px; transform: scale(.75); transform-origin: 0 0; pointer-events: none; position: absolute; left: 4px; top: 4px; }
 .pvh { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px 2px; }
@@ -128,20 +129,69 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .note ul { list-style: none; margin-top: 4px; } .note li { padding: 5px 0; font-size: 15px; color: var(--ink); }
 .recap h2 { font: 700 26px "Cormorant Garamond", serif; margin-bottom: 10px; }
 .recap .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.recap .st { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: rgba(26, 31, 74, .6); }
+.recap .st { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--btn); }
 .recap .st b { display: block; font: 700 22px "Cormorant Garamond", serif; color: var(--accent); }
 .recap .st span { font-size: 12px; color: var(--mute); }
 .recap ul { list-style: none; margin-top: 10px; font-size: 13.5px; }
 .recap .msg { margin-top: 8px; color: var(--accent); font-size: 13px; }
-.badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font: 800 10.5px/1.6 Inter, sans-serif; letter-spacing: .04em; vertical-align: 2px; }
-.badge.neu { background: var(--accent); color: #080b1d; } .badge.bald { background: rgba(240, 200, 105, .2); color: var(--gold); border: 1px solid rgba(240, 200, 105, .5); }
+.badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font: 800 11px/1.6 Inter, sans-serif; letter-spacing: .04em; vertical-align: 2px; }
+.badge.neu { background: var(--accent); color: var(--prim-ink); } .badge.bald { background: rgba(240, 200, 105, .2); color: var(--gold); border: 1px solid rgba(240, 200, 105, .5); }
 /* 2.1.32: "Meine Ausrüstung" – every kept piece with ×, "Alles leeren". */
 .gear h3 { font: 700 18px "Cormorant Garamond", serif; color: var(--accent); margin: 12px 0 4px; }
-.gear .g { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(150, 170, 255, .1); font-size: 13.5px; }
+.gear .g { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
 .gear .g span { flex: 1; min-width: 0; } .gear .g small { display: block; color: var(--mute); font-size: 11.5px; }
 .gear .g button { padding: 3px 10px; }
 .gear .none { color: var(--mute); margin-top: 8px; }
-.tile.isnew { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 16px rgba(94, 231, 255, .35); }
+.tile.isnew { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 16px var(--glow); }
+/* 2.1.36: "Was kann die App?" – the game, a search, the sections; our icons. */
+.ftop { display: flex; gap: 10px; align-items: center; margin: 2px 0 10px; flex-wrap: wrap; }
+.ftop .tabs { margin: 0; flex: 1; }
+.find { width: 260px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--ink); font: 14px Inter, "Segoe UI", sans-serif; }
+.find:focus { outline: none; border-color: var(--accent); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; }
+.chips button { cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; font: 700 12.5px Inter, "Segoe UI", sans-serif; color: var(--soft); background: transparent; }
+.chips button.on { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb), .1); }
+.fsec { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font: 700 20px "Cormorant Garamond", serif; color: var(--accent); }
+.fsec .ico { width: 20px; height: 20px; }
+.fsec small { font: 600 12px Inter, sans-serif; color: var(--mute); }
+.tile .ic2 { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 9px; color: var(--accent); background: rgba(var(--accent-rgb), .12); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .3); }
+.tile .ic2 .ico { width: 21px; height: 21px; }
+.none { color: var(--mute); padding: 20px 4px; }
+/* 2.1.36: the first start – three questions with large tiles. */
+.setup { text-align: center; padding-top: 4px; }
+.setup .hi { color: var(--mute); font-size: 13px; margin-bottom: 4px; }
+.setup h2 { font: 700 27px/1.15 "Cormorant Garamond", serif; margin-bottom: 14px; }
+.setup .sub { color: var(--mute); font-size: 12.5px; margin-top: 10px; }
+.big { display: grid; gap: 10px; }
+.big.c3 { grid-template-columns: repeat(3, 1fr); } .big.c2 { grid-template-columns: repeat(2, 1fr); }
+.big button { cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 14px; color: var(--ink); background: var(--glass); font: 700 16px Inter, "Segoe UI", sans-serif; display: flex; flex-direction: column; gap: 6px; }
+.big button:hover { border-color: var(--accent); }
+.big button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 18px var(--glow); }
+.big button small { font: 500 12px/1.35 Inter, sans-serif; color: var(--mute); }
+.big .code { font: 700 26px "Cormorant Garamond", serif; color: var(--accent); }
+.big .gm { height: 54px; border-radius: 10px; display: grid; place-items: center; font: 700 19px "Cormorant Garamond", serif; }
+.big .gm.poe2 { color: #f2c86e; background: radial-gradient(120px 50px at 30% 30%, rgba(255, 123, 58, .45), transparent 70%), #17100b; box-shadow: inset 0 0 0 1px rgba(242, 183, 91, .45); }
+.big .gm.aion2 { color: #dff3ff; background: radial-gradient(120px 50px at 70% 30%, rgba(143, 216, 255, .5), transparent 70%), #0c1a30; box-shadow: inset 0 0 0 1px rgba(160, 205, 245, .5); }
+/* A tiny card per look: its boxes. */
+.mini-card { display: grid; gap: 4px; padding: 8px; border-radius: 10px; background: rgba(var(--bg), .9); border: 1px solid var(--line-soft); }
+.mini-card i { display: block; height: 10px; border-radius: 4px; background: rgba(var(--accent-rgb), .25); }
+.mini-card i.t { height: 16px; background: rgba(var(--accent-rgb), .45); }
+.mini-card i.s { width: 60%; background: rgba(255, 255, 255, .12); }
+/* 2.1.36: the loot filter – three large tiles with what you see. */
+.ftiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.ftiles button { min-width: 0; cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 10px; color: var(--ink); background: var(--glass); font: 700 15px Inter, "Segoe UI", sans-serif; position: relative; display: flex; flex-direction: column; gap: 6px; }
+.ftiles button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 18px var(--glow); }
+.ftiles button small { font: 500 11.5px/1.3 Inter, sans-serif; color: var(--mute); }
+.ftiles .recb { position: absolute; top: -9px; right: 10px; padding: 0 7px; border-radius: 999px; font: 800 11px/1.7 Inter, sans-serif; background: var(--prim); color: var(--prim-ink); }
+.ftiles .ground { min-height: 0; padding: 8px 6px; gap: 5px; }
+.ftiles .lb { font-size: 11px !important; padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ftiles .lb.off { opacity: .35; text-decoration: line-through; }
+.fsteps { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.fsteps span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
+.fsteps b { color: var(--accent); margin-right: 4px; }
+details.more { margin-top: 12px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+details.more summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 13.5px; }
+.msgrow { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -149,15 +199,20 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 <main id="main"></main>
 <footer id="foot"></footer>
 <script src="/panel/recap.js"></script>
+<script src="/poe2/icons.js"></script>
 <script src="/poe2/tips.js"></script>
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const CT = {
-  de: { title: "Karte anpassen", compact: "Kompakt", compactT: "Gebiet, nächster Schritt, Boss nur im Boss-Gebiet", normal: "Normal", normalT: "Das Wichtigste, Build und Zeiten als eine Zeile", all: "Alles", allT: "Alles offen, wie früher", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", keys: "Tasten-Leiste unten (F7 Karte · Strg+C Item prüfen …)", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗", frontYes: "Ja, ausblenden", frontYesT: "Karte weg, sobald du aus dem Spiel wechselst", frontNo: "Nein, immer zeigen", frontNoT: "Karte bleibt auch über Discord & Co.", frontQ: "Karte beim Alt-Tab ausblenden?" },
-  en: { title: "Customize the card", compact: "Compact", compactT: "Area, next step, boss only in boss areas", normal: "Normal", normalT: "The essentials, build and times as one line", all: "Everything", allT: "Everything open, like before", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", keys: "Key bar at the bottom (F7 card · Ctrl+C check item …)", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗", frontYes: "Yes, hide it", frontYesT: "The card goes as soon as you leave the game", frontNo: "No, always show", frontNoT: "The card stays over Discord & co.", frontQ: "Hide the card on Alt-Tab?" },
-  fr: { title: "Personnaliser la carte", compact: "Compacte", compactT: "Zone, prochaine étape, boss seulement dans sa zone", normal: "Normale", normalT: "L’essentiel, build et temps sur une ligne", all: "Tout", allT: "Tout ouvert, comme avant", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", keys: "Barre des touches en bas (F7 carte · Ctrl+C vérifier un objet …)", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗", frontYes: "Oui, la masquer", frontYesT: "La carte part dès que tu quittes le jeu", frontNo: "Non, toujours afficher", frontNoT: "La carte reste au-dessus de Discord & co.", frontQ: "Masquer la carte avec Alt-Tab ?" },
+  de: { simple: "Einfach", simpleT: "Nur das Wichtigste: nächster Schritt, Boss, Build als eine Zeile", pro: "Profi", proT: "Alles: alle Schritte, Belohnungen, Build, Zeiten, Tasten", title: "Karte anpassen", parts: "Was die Karte zeigt", route: "Route (Schritte, nächstes Gebiet)", boss: "Boss-Tipps", build: "Build-Begleiter", times: "Akt-Zeiten und Uhr", buttons: "Knopfleiste", tips: "Tipps", keys: "Tasten-Leiste unten (F7 Karte · Strg+C Item prüfen …)", see: "Durchsichtigkeit", front: "Nur zeigen, wenn PoE2 vorne ist (Alt-Tab blendet sie aus)", key: "Taste für Karte ein/aus: {k} (änderbar unter Einstellungen → Tastenbelegung)", fold: "Tipp: Ein Klick auf eine Überschrift auf der Karte klappt den Bereich ein und aus.", preview: "Vorschau", allSettings: "Alle Einstellungen ↗", frontYes: "Ja, ausblenden", frontYesT: "Karte weg, sobald du aus dem Spiel wechselst", frontNo: "Nein, immer zeigen", frontNoT: "Karte bleibt auch über Discord & Co.", frontQ: "Karte beim Alt-Tab ausblenden?" },
+  en: { simple: "Simple", simpleT: "Only what matters: next step, boss, build as one line", pro: "Pro", proT: "Everything: all steps, rewards, build, times, keys", title: "Customize the card", parts: "What the card shows", route: "Route (steps, next area)", boss: "Boss tips", build: "Build companion", times: "Act times and clock", buttons: "Button bar", tips: "Tips", keys: "Key bar at the bottom (F7 card · Ctrl+C check item …)", see: "See-through", front: "Only show while PoE2 is in front (Alt-Tab hides it)", key: "Key for the card on/off: {k} (change under Settings → Keybinds)", fold: "Tip: click a heading on the card to fold that part in and out.", preview: "Preview", allSettings: "All settings ↗", frontYes: "Yes, hide it", frontYesT: "The card goes as soon as you leave the game", frontNo: "No, always show", frontNoT: "The card stays over Discord & co.", frontQ: "Hide the card on Alt-Tab?" },
+  fr: { simple: "Simple", simpleT: "L’essentiel : prochaine étape, boss, build sur une ligne", pro: "Pro", proT: "Tout : toutes les étapes, récompenses, build, temps, touches", title: "Personnaliser la carte", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", keys: "Barre des touches en bas (F7 carte · Ctrl+C vérifier un objet …)", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗", frontYes: "Oui, la masquer", frontYesT: "La carte part dès que tu quittes le jeu", frontNo: "Non, toujours afficher", frontNoT: "La carte reste au-dessus de Discord & co.", frontQ: "Masquer la carte avec Alt-Tab ?" },
 };
 const PARTS = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
+// 2.1.36: the two looks (older words read as theirs).
+const LOOKS = ["simple", "pro"];
+const lookOf = (m) => (m === "pro" || m === "normal" || m === "all" ? "pro" : "simple");
+const ico = (n) => (window.LoydIco ? LoydIco(n) : "");
 // 2.1.32: "Meine Ausrüstung", "Erster Start nochmal".
 const GT = {
   de: { title: "🎒 Meine Ausrüstung", how: "Was du mit „📌 Das trage ich“ gemerkt hast. Jedes neue Item wird damit verglichen. Ausgezogen? Hier mit × entfernen.", none: "Noch nichts gemerkt – im Item-Fenster „📌 Das trage ich“ drücken.", clear: "Alles leeren", sure: "Wirklich alles leeren? Nochmal klicken", now: "spielst du gerade", ringL: "links", ringR: "rechts", set: "Waffen-Set {n}", mainH: "Haupthand", offH: "Nebenhand", coachAgain: "▶ Erster Start nochmal", coachDone: "✓ Hinweise auf der Karte" },
@@ -166,19 +221,19 @@ const GT = {
 };
 // The loot filter (filter.rs): install, then three steps in the game.
 const FT = {
-  de: { ready: "🧹 Dein Loot-Filter ist bereit!", readyT: "Wichtiges leuchtet auf, nichts wird versteckt. Einmal im Spiel auswählen:", readyHide: "Wichtiges leuchtet auf, unpassender Kram verschwindet (Alt zeigt ihn trotzdem). Einmal im Spiel auswählen:", before: "ohne Filter", after: "mit loyd.gg-Filter", doneB: "Erledigt ✓", laterB: "Später erinnern", own: "Die App ändert keine Spieleinstellungen – nur ihre eigene Filter-Datei. Auswählen machst du im Spiel.", items: ["Göttliche Sphäre", "Ungeschliffene Fertigkeitsgemme", "Sturmkrone", "Großes Lebensfläschchen", "Rostiges Schwert"],
+  de: { ready: "Dein Loot-Filter ist bereit!", readyT: "Wichtiges leuchtet auf, nichts wird versteckt. Einmal im Spiel auswählen:", readyHide: "Wichtiges leuchtet auf, unpassender Kram verschwindet (Alt zeigt ihn trotzdem). Einmal im Spiel auswählen:", before: "ohne Filter", after: "mit loyd.gg-Filter", doneB: "Erledigt ✓", laterB: "Später erinnern", own: "Die App ändert keine Spieleinstellungen – nur ihre eigene Filter-Datei. Auswählen machst du im Spiel.", items: ["Göttliche Sphäre", "Ungeschliffene Fertigkeitsgemme", "Sturmkrone", "Großes Lebensfläschchen", "Rostiges Schwert"],
         prev: { cur: "Göttliche Sphäre", gem: "Ungeschliffene Fertigkeitsgemme", rare: "Sturmkrone", flask: "Großes Lebensfläschchen", build: "Seidenrobe", old: "Geringeres Manafläschchen", junk: ["Holzknüppel", "Lederweste", "Rostiges Schwert", "Grobe Stiefel"] },
-        tierQ: "Wie streng soll der Filter sein?", tiers: { gentle: ["Sanft", "Nichts ausblenden"], normal: ["Normal", "Unpassender Kram weg ab Akt 2"], strict: ["Streng", "Nur Wertvolles und was passt"] },
+        tierQ: "Wie streng soll der Filter sein?", tiers: { gentle: ["Wenig", "Nichts ausblenden"], normal: ["Normal", "Unpassender Kram weg ab Akt 2"], strict: ["Streng", "Nur Wertvolles und was passt"] }, more: "Mehr Einstellungen", rec: "Empfohlen",
         sounds: "🔔 Filter-Töne (eigene loyd.gg-Töne)", alt: "Ausgeblendetes siehst du trotzdem, solange du Alt hältst.", z: "Tipp: Namen dauerhaft sehen – Taste Z (Standard, im Spiel unter Optionen → Eingabe änderbar).", saved: "Gespeichert – im Spiel einmal neu laden (↻ neben dem Filter).", hidden: "ausgeblendet",
         install: "🧹 Leveling-Filter installieren", done: "✅ Filter installiert", where: "Datei: {p}", steps: ["Im Spiel Esc → Optionen", "Reiter „Spiel“ → „Gegenstandsfilter“", "„loydgg-leveling“ wählen – fertig!"], build: "Passend zu deinem Build: {b}", reload: "Ändert sich dein Build, schreibt die App den Filter neu – dann im Spiel einmal neu laden.", fail: "Konnte den Filter nicht schreiben: {e}", title: "Leveling-Filter" },
-  en: { ready: "🧹 Your loot filter is ready!", readyT: "What matters lights up, nothing is hidden. Pick it once in the game:", readyHide: "What matters lights up, junk that doesn't fit goes (Alt still shows it). Pick it once in the game:", before: "without filter", after: "with the loyd.gg filter", doneB: "Done ✓", laterB: "Remind me later", own: "The app changes no game settings – only its own filter file. You pick it in the game.", items: ["Divine Orb", "Uncut Skill Gem", "Storm Crown", "Greater Life Flask", "Rusted Sword"],
+  en: { ready: "Your loot filter is ready!", readyT: "What matters lights up, nothing is hidden. Pick it once in the game:", readyHide: "What matters lights up, junk that doesn't fit goes (Alt still shows it). Pick it once in the game:", before: "without filter", after: "with the loyd.gg filter", doneB: "Done ✓", laterB: "Remind me later", own: "The app changes no game settings – only its own filter file. You pick it in the game.", items: ["Divine Orb", "Uncut Skill Gem", "Storm Crown", "Greater Life Flask", "Rusted Sword"],
         prev: { cur: "Divine Orb", gem: "Uncut Skill Gem", rare: "Storm Crown", flask: "Greater Life Flask", build: "Silk Robe", old: "Lesser Mana Flask", junk: ["Wooden Club", "Leather Vest", "Rusted Sword", "Rough Boots"] },
-        tierQ: "How strict should the filter be?", tiers: { gentle: ["Gentle", "Hide nothing"], normal: ["Normal", "Junk that doesn't fit goes from act 2"], strict: ["Strict", "Only valuables and what fits"] },
+        tierQ: "How strict should the filter be?", tiers: { gentle: ["Light", "Hide nothing"], normal: ["Normal", "Junk that doesn't fit goes from act 2"], strict: ["Strict", "Only valuables and what fits"] }, more: "More settings", rec: "Recommended",
         sounds: "🔔 Filter sounds (own loyd.gg sounds)", alt: "You still see hidden items while you hold Alt.", z: "Tip: see names all the time – key Z (default, change it in the game under Options → Input).", saved: "Saved – reload it once in the game (↻ next to the filter).", hidden: "hidden",
         install: "🧹 Install the leveling filter", done: "✅ Filter installed", where: "File: {p}", steps: ["In the game Esc → Options", "Tab “Game” → “Item filter”", "Pick “loydgg-leveling” – done!"], build: "Made for your build: {b}", reload: "When your build changes, the app rewrites the filter – then reload it once in the game.", fail: "Could not write the filter: {e}", title: "Leveling filter" },
-  fr: { ready: "🧹 Ton filtre de butin est prêt !", readyT: "L’important ressort, rien n’est caché. Choisis-le une fois en jeu :", readyHide: "L’important ressort, le bric-à-brac inutile disparaît (Alt le montre quand même). Choisis-le une fois en jeu :", before: "sans filtre", after: "avec le filtre loyd.gg", doneB: "C’est fait ✓", laterB: "Me le rappeler plus tard", own: "L’appli ne change aucun réglage du jeu – seulement son propre fichier de filtre. Tu le choisis en jeu.", items: ["Orbe divin", "Gemme de compétence non taillée", "Couronne d’orage", "Grand flacon de vie", "Épée rouillée"],
+  fr: { ready: "Ton filtre de butin est prêt !", readyT: "L’important ressort, rien n’est caché. Choisis-le une fois en jeu :", readyHide: "L’important ressort, le bric-à-brac inutile disparaît (Alt le montre quand même). Choisis-le une fois en jeu :", before: "sans filtre", after: "avec le filtre loyd.gg", doneB: "C’est fait ✓", laterB: "Me le rappeler plus tard", own: "L’appli ne change aucun réglage du jeu – seulement son propre fichier de filtre. Tu le choisis en jeu.", items: ["Orbe divin", "Gemme de compétence non taillée", "Couronne d’orage", "Grand flacon de vie", "Épée rouillée"],
         prev: { cur: "Orbe divin", gem: "Gemme de compétence non taillée", rare: "Couronne d’orage", flask: "Grand flacon de vie", build: "Robe de soie", old: "Petit flacon de mana", junk: ["Gourdin en bois", "Veste en cuir", "Épée rouillée", "Bottes grossières"] },
-        tierQ: "À quel point le filtre doit-il trier ?", tiers: { gentle: ["Doux", "Ne rien masquer"], normal: ["Normal", "Le bric-à-brac inutile part dès l’acte 2"], strict: ["Strict", "Seulement le précieux et ce qui va"] },
+        tierQ: "À quel point le filtre doit-il trier ?", tiers: { gentle: ["Léger", "Ne rien masquer"], normal: ["Normal", "Le bric-à-brac inutile part dès l’acte 2"], strict: ["Strict", "Seulement le précieux et ce qui va"] }, more: "Plus de réglages", rec: "Recommandé",
         sounds: "🔔 Sons du filtre (sons loyd.gg)", alt: "Tu vois quand même ce qui est masqué en tenant Alt.", z: "Astuce : voir les noms en permanence – touche Z (par défaut, modifiable en jeu dans Options → Contrôles).", saved: "Enregistré – recharge-le une fois en jeu (↻ à côté du filtre).", hidden: "masqué",
         install: "🧹 Installer le filtre de leveling", done: "✅ Filtre installé", where: "Fichier : {p}", steps: ["En jeu Échap → Options", "Onglet « Jeu » → « Filtre d’objets »", "Choisis « loydgg-leveling » – c’est fait !"], build: "Adapté à ton build : {b}", reload: "Quand ton build change, l’appli réécrit le filtre – recharge-le une fois en jeu.", fail: "Impossible d’écrire le filtre : {e}", title: "Filtre de leveling" },
 };
@@ -204,6 +259,13 @@ const filterPreview = (L, tier) => {
   return `<div class="fpv"><div><div class="fcap">${esc(x.before)}</div><div class="ground">${plain}</div></div>` +
     `<div><div class="fcap">${esc(x.after)}</div><div class="ground">${right}${gone ? `<div class="gone">– ${esc(x.hidden)}: ${tier === "strict" ? 5 : 4} –</div>` : ""}</div></div></div>`;
 };
+/** 2.1.36: one tile's ground for a step – what shows, what goes (struck through). */
+const tierGround = (L, tier) => {
+  const P = (FT[L] || FT.de).prev, off = (x) => x ? " off" : "";
+  const junk = tier !== "gentle", old = tier === "strict";
+  return `<div class="ground"><div class="lb cur">${esc(P.cur)}</div><div class="lb gem">${esc(P.gem)}</div><div class="lb rare">${esc(P.rare)}</div>` +
+    `<div class="lb junk${off(old)}">${esc(P.old)}</div><div class="lb junk${off(junk)}">${esc(P.junk[0])}</div><div class="lb junk${off(junk)}">${esc(P.junk[2])}</div></div>`;
+};
 const filterHtml = (f, L) => {
   const x = FT[L] || FT.de;
   if (!f) return "";
@@ -211,12 +273,14 @@ const filterHtml = (f, L) => {
   return `<div class="fres"><b>${esc(x.done)}</b>${f.build ? `<div>${esc(x.build.replace("{b}", f.build))}</div>` : ""}<ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol><small>${esc(x.reload)}</small><small class="path">${esc(x.where.replace("{p}", f.path))}</small></div>`;
 };
 const T = {
-  de: { rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen (TikTok)", rShareD: "Teilen (Discord)", rCopied: "Bild kopiert – einfach in Discord/TikTok einfügen.", rSaved: "Gespeichert in Dokumente\\loyd.gg\\Rückblicke.", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
-  en: { rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share (TikTok)", rShareD: "Share (Discord)", rCopied: "Picture copied – just paste it into Discord/TikTok.", rSaved: "Saved in Documents\\loyd.gg\\Rückblicke.", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
-  fr: { rTitle: "Ton bilan", rTime: "Temps de jeu", rLevel: "Niveau", rAreas: "Zones", rBoss: "Zones de boss", rDeaths: "Morts", rAct: "Acte {n}", rBest: "Record !", rShare: "📷 Partager (TikTok)", rShareD: "Partager (Discord)", rCopied: "Image copiée – colle-la dans Discord/TikTok.", rSaved: "Enregistrée dans Documents\\loyd.gg\\Rückblicke.", rNone: "Pas encore de bilan – joue une partie de PoE2.", rMin: "min", again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
+  de: { catAll: "Alle", catCampaign: "Kampagne", catTrade: "Handel & Items", catEndgame: "Endgame", catHelp: "Einstellungen & Hilfe", catMeter: "DPS-Meter", findPh: "Funktion suchen …", findNone: "Nichts gefunden – ein anderes Wort?", setupHi: "Willkommen! Drei kurze Fragen.", qLang: "Welche Sprache?", qGame: "Welches Spiel spielst du?", qLook: "Einfach oder Profi?", qLookT: "Das kannst du jederzeit oben auf der Karte umschalten.", gPoe2T: "Begleiter: Route, Boss, Build, Item-Check", gAionT: "DPS-Meter: dein Schaden in Kämpfen", lSimple: "Einfach", lSimpleT: "Nur das Wichtigste: nächster Schritt, Boss, Build als eine Zeile", lPro: "Profi", lProT: "Alles: alle Schritte, Belohnungen, Build, Zeiten, Tasten", rec: "Empfohlen", folder: "Ordner öffnen", rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen (TikTok)", rShareD: "Teilen (Discord)", rCopied: "Bild kopiert – mit Strg+V z. B. in Discord einfügen.", rSaved: "Gespeichert in: Dokumente\\loyd.gg\\Rückblicke", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
+  en: { catAll: "All", catCampaign: "Campaign", catTrade: "Trade & items", catEndgame: "Endgame", catHelp: "Settings & help", catMeter: "DPS meter", findPh: "Find a feature …", findNone: "Nothing found – another word?", setupHi: "Welcome! Three quick questions.", qLang: "Which language?", qGame: "Which game do you play?", qLook: "Simple or Pro?", qLookT: "You can switch any time at the top of the card.", gPoe2T: "Companion: route, boss, build, item check", gAionT: "DPS meter: your damage in fights", lSimple: "Simple", lSimpleT: "Only what matters: next step, boss, build as one line", lPro: "Pro", lProT: "Everything: all steps, rewards, build, times, keys", rec: "Recommended", folder: "Open folder", rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share (TikTok)", rShareD: "Share (Discord)", rCopied: "Picture copied – paste it with Ctrl+V, e.g. into Discord.", rSaved: "Saved in: Documents\\loyd.gg\\Rückblicke", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
+  fr: { catAll: "Tout", catCampaign: "Campagne", catTrade: "Commerce & objets", catEndgame: "Fin de jeu", catHelp: "Réglages & aide", catMeter: "Compteur DPS", findPh: "Chercher une fonction …", findNone: "Rien trouvé – un autre mot ?", setupHi: "Bienvenue ! Trois petites questions.", qLang: "Quelle langue ?", qGame: "À quel jeu joues-tu ?", qLook: "Simple ou Pro ?", qLookT: "Tu peux changer à tout moment en haut de la carte.", gPoe2T: "Compagnon : route, boss, build, vérif d’objets", gAionT: "Compteur DPS : tes dégâts en combat", lSimple: "Simple", lSimpleT: "L’essentiel : prochaine étape, boss, build sur une ligne", lPro: "Pro", lProT: "Tout : toutes les étapes, récompenses, build, temps, touches", rec: "Recommandé", folder: "Ouvrir le dossier", rTitle: "Ton bilan", rTime: "Temps de jeu", rLevel: "Niveau", rAreas: "Zones", rBoss: "Zones de boss", rDeaths: "Morts", rAct: "Acte {n}", rBest: "Record !", rShare: "📷 Partager (TikTok)", rShareD: "Partager (Discord)", rCopied: "Image copiée – colle-la avec Ctrl+V, par ex. dans Discord.", rSaved: "Enregistrée dans : Documents\\loyd.gg\\Rückblicke", rNone: "Pas encore de bilan – joue une partie de PoE2.", rMin: "min", again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
 };
 const q = new URLSearchParams(location.search);
 const mode = q.get("mode") || "note", game = q.get("g") || "poe2";
+// 2.1.36: the window in its game's colours (gold and embers, or sky and silver).
+document.documentElement.dataset.game = game === "aion2" ? "aion2" : "poe2";
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
@@ -255,10 +319,12 @@ async function load() {
     const share = async (fmt) => {
       const c = fmt === "story" ? canvas : await window.LoydRecap.draw(r, s.lang, fmt);
       const blob = await new Promise((res) => c.toBlob(res, "image/png"));
-      let msg = "";
+      let msg = "", saved = false;
       try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); msg = t.rCopied; } catch {}
-      try { const res = await fetch(`/poe2/recap/save?t=${TOKEN}`, { method: "POST", body: blob }); if (res.ok) msg += (msg ? " " : "") + t.rSaved; } catch {}
-      $("msg").textContent = msg;
+      try { const res = await fetch(`/poe2/recap/save?t=${TOKEN}`, { method: "POST", body: blob }); saved = res.ok; } catch {}
+      // 2.1.36: copied, where it is, "Ordner öffnen".
+      $("msg").innerHTML = `<div class="msgrow"><span>${esc(msg)}${saved ? " " + esc(t.rSaved) : ""}</span>${saved ? `<button class="b" id="folder" data-tip="openFolder">${ico("folder")} ${esc(t.folder)}</button>` : ""}</div>`;
+      if ($("folder")) $("folder").onclick = () => call("/poe2/shareFolder?which=recap");
     };
     $("share").onclick = () => share("story");
     $("shareD").onclick = () => share("discord");
@@ -310,18 +376,24 @@ async function load() {
     // "Dein Loot-Filter ist bereit!": the step (Sanft/Normal/Streng), sounds,
     // before/after for that step, the three steps in the game, done or later.
     const x = FT[s.lang] || FT.de, f = s.filter;
-    let tier = s.tier || "normal", sounds = s.sounds !== false, saved = false;
+    let tier = s.tier || "normal", sounds = s.sounds !== false, saved = false, moreOpen = false;
+    // 2.1.36: three large tiles (Wenig · Normal · Streng) with what you see, the
+    // three steps in the game as one line, the rest under "Mehr Einstellungen".
     const draw = () => {
       $("main").innerHTML = f && f.ok
-        ? `<div class="note"><h2>${esc(x.ready)}</h2><div>${esc(tier === "gentle" ? x.readyT : x.readyHide)}</div></div>` +
-          `<div class="cq" style="margin-top:8px">${esc(x.tierQ)}</div><div class="tiers">${["gentle", "normal", "strict"].map((k) => `<button data-tier="${k}" class="${k === tier ? "on" : ""}" data-tip="pnTier">${esc(x.tiers[k][0])}<small>${esc(x.tiers[k][1])}</small></button>`).join("")}</div>` +
+        ? `<div class="note" style="text-align:center"><h2>${ico("filter")} ${esc(x.ready)}</h2></div>` +
+          `<div class="ftiles">${["gentle", "normal", "strict"].map((k) => `<button data-tier="${k}" class="${k === tier ? "on" : ""}" data-tip="pnTile">${k === "normal" ? `<span class="recb">${esc(x.rec)}</span>` : ""}<span>${esc(x.tiers[k][0])}</span>${tierGround(s.lang, k)}<small>${esc(x.tiers[k][1])}</small></button>`).join("")}</div>` +
+          (saved ? `<div class="fsaved" style="text-align:center">${esc(x.saved)}</div>` : "") +
+          `<div class="fsteps">${x.steps.map((st, i) => `<span><b>${i + 1}</b>${esc(st)}</span>`).join("")}</div>` +
+          `<details class="more"${moreOpen ? " open" : ""}><summary data-tip="pnMore">${esc(x.more)}</summary>` +
           `<label class="fopt"><input type="checkbox" id="fsnd" ${sounds ? "checked" : ""} data-tip="pnSounds">${esc(x.sounds)}</label>` +
-          (saved ? `<div class="fsaved">${esc(x.saved)}</div>` : "") +
-          filterPreview(s.lang, tier) + `<div class="ftip">${esc(x.alt)}</div><div class="ftip">💡 ${esc(x.z)}</div>` +
-          `<div class="fres"><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>${f.build ? `<small>${esc(x.build.replace("{b}", f.build))}</small>` : ""}<small>${esc(x.reload)}</small></div><div class="own">${esc(x.own)}</div>`
-        : `<div class="note"><h2>🧹 ${esc(x.title)}</h2></div>` + filterHtml(f, s.lang);
+          filterPreview(s.lang, tier) + `<div class="ftip">${esc(x.alt)}</div><div class="ftip">${esc(x.z)}</div>` +
+          `<div class="fres">${f.build ? `<small>${esc(x.build.replace("{b}", f.build))}</small>` : ""}<small>${esc(x.reload)}</small></div><div class="own">${esc(x.own)}</div></details>`
+        : `<div class="note"><h2>${esc(x.title)}</h2></div>` + filterHtml(f, s.lang);
       for (const b of document.querySelectorAll("[data-tier]")) b.onclick = async () => { tier = b.dataset.tier; saved = true; await call(`/poe2/filter?do=tier&v=${tier}`); draw(); };
       if ($("fsnd")) $("fsnd").onchange = async () => { sounds = $("fsnd").checked; saved = true; await call(`/poe2/filter?do=sounds&v=${sounds}`); draw(); };
+      const det = document.querySelector("details.more");
+      if (det) det.ontoggle = () => { moreOpen = det.open; requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + contentHeightAll() + $("foot").offsetHeight)}`)); };
     };
     draw();
     $("foot").innerHTML = `<span class="dots"></span><button class="b" id="later" data-tip="pnLater">${esc(x.laterB)}</button><button class="b p" id="ok" data-tip="pnDone">${esc(x.doneB)}</button>`;
@@ -333,7 +405,7 @@ async function load() {
     const show = (st) => {
       const card = st.card;
       $("main").innerHTML = `<h2 style="font:700 24px 'Cormorant Garamond',serif;margin-bottom:10px">${esc(c.title)}</h2><div class="cl"><div>` +
-        `<div class="modes">${["compact", "normal", "all"].map((m) => `<button data-mode="${m}" class="${card.mode === m ? "on" : ""}" data-tip="pnMode">${esc(c[m])}<small>${esc(c[m + "T"])}</small></button>`).join("")}</div>` +
+        `<div class="modes" style="grid-template-columns:1fr 1fr">${LOOKS.map((m) => `<button data-mode="${m}" class="${lookOf(card.mode) === m ? "on" : ""}" data-tip="pnMode">${esc(c[m])}<small>${esc(c[m + "T"])}</small></button>`).join("")}</div>` +
         `<h3>${esc(c.parts)}</h3><div class="parts">${PARTS.map((p) => `<label><input type="checkbox" data-part="${p}" ${card.off.includes(p) ? "" : "checked"} data-tip="pnPart">${esc(c[p])}</label>`).join("")}</div>` +
         `<h3>${esc(c.see)}</h3><input type="range" id="op" min="40" max="100" value="${card.opacity}" data-tip="pnOpacity">` +
         `<div class="parts" style="margin-top:8px"><label><input type="checkbox" id="front" ${st.front ? "checked" : ""} data-tip="pnFront">${esc(c.front)}</label></div>` +
@@ -378,14 +450,24 @@ async function load() {
     document.body.style.overflow = "auto";
     let tab = game === "aion2" ? "aion2" : "poe2";
     const gx = GT[s.lang] || GT.de;
-    // PoE2: "Erster Start nochmal" (the three boxes on the card, 2.1.32); AION 2: its introduction.
+    // PoE2: "Erster Start nochmal" (2.1.36: the three questions, then the boxes on the card); AION 2: its introduction.
     const againText = () => (tab === "poe2" ? gx.coachAgain : t.again);
     $("again").textContent = againText();
     $("again").onclick = async () => {
-      if (tab === "poe2") { await call("/poe2/coach?do=again"); $("again").textContent = gx.coachDone; setTimeout(() => ($("again").textContent = againText()), 4000); }
+      if (tab === "poe2") { await call("/panel/setup?do=again"); $("again").textContent = gx.coachDone; setTimeout(() => ($("again").textContent = againText()), 4000); }
       else call(`/panel/intro?g=${tab}`);
     };
-    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}"><div class="ic">${esc(f.icon)}</div><h4>${esc(f.title)}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p>` +
+    // 2.1.36: our own icon per function (the emoji stays in features.json for the other places).
+    const FICO = { whatNow: "quest", cardLook: "settings", altTab: "settings", buildGuide: "build", vendor: "vendor", phone: "phone", bosses: "boss", warnings: "warn", itemCheck: "item", bestTimes: "times",
+      loydRace: "flag", share: "share", glossary: "book", milestones: "star", recap: "recap", sounds: "info", tips: "info", meter: "recap", f9: "key", total: "recap", dummy: "boss", npcap: "globe",
+      backup: "folder", updates: "reset", passiveTree: "tree", bestFind: "star", priceCheck: "item", lootFilter: "filter", loydLive: "play", buildFit: "check", wornItem: "pin", tradeNotify: "info",
+      waystoneCheck: "endgame", mapTracker: "map", endgamePlan: "flag", craftCoach: "build", searchTexts: "search", discord: "globe", antivirus: "warn", miniInfos: "info", keyBar: "key",
+      firstStart: "play", myGear: "gear", reportAnswer: "check", features: "features" };
+    const CATS = { poe2: ["campaign", "trade", "endgame", "help"], aion2: ["meter", "help"] };
+    const CICO = { campaign: "quest", trade: "item", endgame: "endgame", help: "help", meter: "recap" };
+    const catName = (c) => t["cat" + c[0].toUpperCase() + c.slice(1)] || c;
+    let cat = "all", find = "";
+    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p>` +
       (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1" data-tip="pnFilter">${esc((FT[s.lang] || FT.de).install)}</button>` : "") +
       (EXAMPLES[f.id] ? `<button class="b fbtn" data-example="${EXAMPLES[f.id]}" data-tip="pnExample">${esc(EXT[s.lang] || EXT.de)}</button>` : "") + `</div>`;
     document.addEventListener("click", (e) => {
@@ -394,31 +476,84 @@ async function load() {
       const ex = e.target.closest("[data-example]");
       if (ex) { call(`/poe2/example?what=${ex.dataset.example}`); ex.textContent = (EXD[s.lang] || EXD.de)[ex.dataset.example] || ex.textContent; }
     });
-    const show = () => {
+    // 2.1.36: sections (Kampagne · Handel & Items · Endgame · Einstellungen & Hilfe), a search on top.
+    const list = () => {
       const mine = s.features.filter((f) => f.game === tab || f.game === "all");
-      const now = mine.filter((f) => f.badge !== "bald"), soon = mine.filter((f) => f.badge === "bald");
-      // New ones first (2.1.32: "🆕 X neue Funktionen – ansehen" lands there).
-      const sorted = [...now.filter((f) => f.badge === "neu"), ...now.filter((f) => f.badge !== "neu")];
-      $("main").innerHTML = `<div class="tabs"><button data-tab="poe2" class="${tab === "poe2" ? "on" : ""}" data-tip="pnTab">${esc(t.poe2)}</button><button data-tab="aion2" class="${tab === "aion2" ? "on" : ""}" data-tip="pnTab">${esc(t.aion2)}</button></div>` +
-        `<div class="tiles">${sorted.map(tile).join("")}</div>` +
-        (soon.length ? `<div class="soonbox"><h3>🚀 ${esc(t.soonTitle)}</h3><div class="tiles">${soon.map(tile).join("")}</div></div>` : "");
+      const k = find.trim().toLowerCase();
+      const hit = (f) => !k || `${f.title} ${f.text}`.toLowerCase().includes(k);
+      const now = mine.filter((f) => f.badge !== "bald" && hit(f)), soon = mine.filter((f) => f.badge === "bald" && hit(f));
+      const cats = CATS[tab];
+      const inCat = (c) => now.filter((f) => f.cat === c || (c === "help" && !cats.includes(f.cat)));
+      // New ones first (2.1.32: "X neue Funktionen – ansehen" lands there).
+      const sorted = (l) => [...l.filter((f) => f.badge === "neu"), ...l.filter((f) => f.badge !== "neu")];
+      const secs = (cat === "all" || k ? cats : [cat]).map((c) => [c, sorted(inCat(c))]).filter(([, l]) => l.length);
+      $("flist").innerHTML = (secs.length ? secs.map(([c, l]) => `<h3 class="fsec">${ico(CICO[c])}${esc(catName(c))}<small>${l.length}</small></h3><div class="tiles">${l.map(tile).join("")}</div>`).join("") : `<div class="none">${esc(t.findNone)}</div>`) +
+        (soon.length && !k ? `<div class="soonbox"><h3>${esc(t.soonTitle)}</h3><div class="tiles">${soon.map(tile).join("")}</div></div>` : "");
+    };
+    const show = () => {
+      document.documentElement.dataset.game = tab;
+      $("main").innerHTML = `<div class="ftop"><div class="tabs"><button data-tab="poe2" class="${tab === "poe2" ? "on" : ""}" data-tip="pnTab">${esc(t.poe2)}</button><button data-tab="aion2" class="${tab === "aion2" ? "on" : ""}" data-tip="pnTab">${esc(t.aion2)}</button></div>` +
+        `<input class="find" id="find" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(t.findPh)}" value="${esc(find)}" data-tip="pnSearch"></div>` +
+        `<div class="chips">${["all", ...CATS[tab]].map((c) => `<button data-cat="${c}" class="${c === cat ? "on" : ""}" data-tip="pnCat">${esc(c === "all" ? t.catAll : catName(c))}</button>`).join("")}</div><div id="flist"></div>`;
+      list();
       $("again").textContent = againText();
-      for (const b of document.querySelectorAll("[data-tab]")) b.addEventListener("click", () => { tab = b.dataset.tab; show(); });
+      for (const b of document.querySelectorAll("[data-tab]")) b.addEventListener("click", () => { tab = b.dataset.tab; cat = "all"; show(); });
+      for (const b of document.querySelectorAll("[data-cat]")) b.addEventListener("click", () => { cat = b.dataset.cat; for (const x of document.querySelectorAll("[data-cat]")) x.classList.toggle("on", x === b); list(); });
+      $("find").addEventListener("input", () => { find = $("find").value; list(); });
     };
     show();
     if (q.get("focus") === "new") { const n = document.querySelector(".tile.isnew"); if (n) n.scrollIntoView({ block: "start" }); }
+  } else if (mode === "setup") {
+    // 2.1.36: the first start – Sprache · Welches Spiel? · Einfach oder Profi?
+    // (AION 2: the first two; its introduction follows). Then the boxes on the card.
+    let i = 0, lang = s.lang || "de", g = s.game === "aion2" ? "aion2" : "poe2", look = lookOf(s.card && s.card.mode), tallest = 0;
+    // ?step=2: opens at that question (for pictures of the window).
+    i = Math.max(0, Math.min(2, +(q.get("step") || 0)));
+    const LANGS = [["de", "Deutsch"], ["en", "English"], ["fr", "Français"]];
+    const steps = () => (g === "aion2" ? ["lang", "game"] : ["lang", "game", "look"]);
+    const mini = (n) => `<div class="mini-card"><i class="t"></i>${Array.from({ length: n }, (_, k) => `<i${k % 2 ? ' class="s"' : ""}></i>`).join("")}</div>`;
+    const body = (st, x) => st === "lang"
+      ? `<h2>${esc(x.qLang)}</h2><div class="big c3">${LANGS.map(([k, n]) => `<button data-sl="${k}" class="${k === lang ? "on" : ""}" data-tip="pnLang"><span class="code">${k.toUpperCase()}</span>${esc(n)}</button>`).join("")}</div>`
+      : st === "game"
+      ? `<h2>${esc(x.qGame)}</h2><div class="big c2">${[["poe2", "Path of Exile 2", x.gPoe2T], ["aion2", "AION 2", x.gAionT]].map(([k, n, d]) => `<button data-sg="${k}" class="${k === g ? "on" : ""}" data-tip="pnGame"><span class="gm ${k}">${esc(n)}</span><small>${esc(d)}</small></button>`).join("")}</div>`
+      : `<h2>${esc(x.qLook)}</h2><div class="big c2">${[["simple", x.lSimple, x.lSimpleT, 3], ["pro", x.lPro, x.lProT, 7]].map(([k, n, d, m]) => `<button data-sk="${k}" class="${k === look ? "on" : ""}" data-tip="pnMode">${mini(m)}${esc(n)}<small>${esc(d)}</small></button>`).join("")}</div><div class="sub">${esc(x.qLookT)}</div>`;
+    const html = (st, x) => `<div class="setup"><div class="hi">${esc(x.setupHi)}</div>${body(st, x)}</div>`;
+    const show = () => {
+      const x = T[lang] || T.de, list = steps(), st = list[Math.min(i, list.length - 1)], last = i >= list.length - 1;
+      document.documentElement.lang = lang;
+      document.documentElement.dataset.game = g;
+      if (window.LoydTips) LoydTips.setLang(lang);
+      $("main").innerHTML = html(st, x);
+      $("foot").innerHTML = `<span class="dots">${list.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>` +
+        `<button class="b" id="skip" data-tip="pnSkip">${esc(x.skip)}</button><button class="b p" id="next" data-tip="pnNext">${esc(last ? x.go : x.next)}</button>`;
+      for (const b of document.querySelectorAll("[data-sl]")) b.onclick = async () => { lang = b.dataset.sl; await call(`/poe2/lang?v=${lang}`); show(); };
+      for (const b of document.querySelectorAll("[data-sg]")) b.onclick = () => { g = b.dataset.sg; show(); };
+      for (const b of document.querySelectorAll("[data-sk]")) b.onclick = async () => { look = b.dataset.sk; await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${look}`); show(); };
+      $("skip").onclick = () => call("/panel/setup?do=skip");
+      $("next").onclick = async () => {
+        if (!last) { i++; show(); return; }
+        if (g === "poe2") await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${look}`);
+        call(`/panel/setup?do=done&g=${g}`);
+      };
+    };
+    // As tall as the tallest question, once (the window does not jump).
+    $("foot").innerHTML = `<button class="b p" data-tip="pnNext">x</button>`;
+    for (const st of ["lang", "game", "look"]) { $("main").innerHTML = html(st, T[lang] || T.de); tallest = Math.max(tallest, contentHeight()); }
+    show();
+    call(`/panel/size?h=${tallest}`);
   } else {
-    let i = 0, picked = (s.card && s.card.mode) || "normal", front = s.front === false ? "false" : "true", tallest = 0;
+    let i = 0, picked = (s.card && s.card.mode) || "simple", front = s.front === false ? "false" : "true", tallest = 0;
     const cards = s.cards;
     const C = CT[s.lang] || CT.de;
     const frontChoice = () => `<div class="cq">${esc(C.frontQ)}</div><div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px;margin-top:6px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}" data-tip="pnFront">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`;
     let filterRes = null;
+    picked = lookOf(picked);
     const choice = (c) => c.choice === "filter"
       ? (filterRes ? filterHtml(filterRes, s.lang) : `<button class="b p fbtn" data-filter="1" data-tip="pnFilter">${esc((FT[s.lang] || FT.de).install)}</button>`)
       : c.choice === "look"
-      ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}" data-tip="pnMode">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>` + frontChoice()
+      ? `<div class="choice" style="grid-template-columns:1fr 1fr">${LOOKS.map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}" data-tip="pnMode">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>` + frontChoice()
       : c.choice === "cardMode"
-      ? `<div class="choice">${["compact", "normal", "all"].map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}" data-tip="pnMode">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>`
+      ? `<div class="choice" style="grid-template-columns:1fr 1fr">${LOOKS.map((m) => `<button data-cm="${m}" class="${m === picked ? "on" : ""}" data-tip="pnMode">${esc(C[m])}<small>${esc(C[m + "T"])}</small></button>`).join("")}</div>`
       : c.choice === "front"
       ? `<div class="choice" style="grid-template-columns:1fr 1fr;max-width:400px">${[["true", "frontYes"], ["false", "frontNo"]].map(([v, k]) => `<button data-front="${v}" class="${v === front ? "on" : ""}" data-tip="pnFront">${esc(C[k])}<small>${esc(C[k + "T"])}</small></button>`).join("")}</div>`
       : "";

@@ -9,15 +9,25 @@ use std::path::{Path, PathBuf};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
 
+/// 2.1.36: where shared pictures go (Pictures\loyd.gg), for "Ordner öffnen".
+pub fn share_dir() -> Option<PathBuf> {
+    pictures().map(|p| p.join("loyd.gg"))
+}
+
+/// 2.1.36: where the recaps go (Dokumente\loyd.gg\Rückblicke).
+pub fn recap_dir() -> Option<PathBuf> {
+    crate::loyd::documents_dir().map(|d| d.join("loyd.gg").join("Rückblicke"))
+}
+
 /// Save `png` as `<name>-<date>.png` in Pictures\loyd.gg.
 pub fn save_png(png: &[u8], name: &str) -> Result<PathBuf, String> {
-    let dir = pictures().ok_or("no Pictures folder")?.join("loyd.gg");
+    let dir = share_dir().ok_or("no Pictures folder")?;
     save_in(&dir, png, name, &chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string())
 }
 
 /// A session recap's picture: Dokumente\loyd.gg\Rückblicke, the last 20 kept.
 pub fn save_recap(png: &[u8]) -> Result<PathBuf, String> {
-    let dir = crate::loyd::documents_dir().ok_or("no Documents folder")?.join("loyd.gg").join("Rückblicke");
+    let dir = recap_dir().ok_or("no Documents folder")?;
     let path = save_in(&dir, png, "rueckblick", &chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string())?;
     let mut all: Vec<PathBuf> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "png")).collect();
     all.sort();

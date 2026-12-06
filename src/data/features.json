@@ -1,9 +1,10 @@
 {
-  "_comment": "loyd.gg Overlay: what the app can do. One entry per function: game (poe2, aion2, all), icon, status (ok or bald = planned), since (version it came in: NEU after an update), intro (a card in the first-time introduction), mark (a button that shows NEU until used: share, search on the PoE2 card; features on the start page). list: false keeps an entry out of the overview (its NEU mark still works). Icons: emoji Windows 10 shows (Emoji 11 or older). Add a line here, no code needed.",
+  "_comment": "loyd.gg Overlay: what the app can do. One entry per function: game (poe2, aion2, all), cat (2.1.36: the section in \"Was kann die App?\": campaign, trade, endgame, help, meter), icon, status (ok or bald = planned), since (version it came in: NEU after an update), intro (a card in the first-time introduction), mark (a button that shows NEU until used: share, search on the PoE2 card; features on the start page). list: false keeps an entry out of the overview (its NEU mark still works). Icons: emoji Windows 10 shows (Emoji 11 or older). Add a line here, no code needed.",
   "features": [
     {
       "id": "whatNow",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "🧭",
       "status": "ok",
       "since": "2.1.12",
@@ -33,6 +34,7 @@
     {
       "id": "cardLook",
       "game": "poe2",
+      "cat": "help",
       "icon": "⚙️",
       "status": "ok",
       "since": "2.1.25",
@@ -58,6 +60,7 @@
     {
       "id": "altTab",
       "game": "poe2",
+      "cat": "help",
       "icon": "👀",
       "status": "ok",
       "since": "2.1.26",
@@ -78,6 +81,7 @@
     {
       "id": "buildGuide",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "🧙",
       "status": "ok",
       "since": "2.1.23",
@@ -97,6 +101,7 @@
     {
       "id": "vendor",
       "game": "poe2",
+      "cat": "trade",
       "icon": "🔎",
       "status": "ok",
       "since": "2.1.25",
@@ -115,6 +120,7 @@
     {
       "id": "phone",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "📱",
       "status": "ok",
       "since": "2.1.24",
@@ -133,6 +139,7 @@
     {
       "id": "bosses",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "⚔️",
       "status": "ok",
       "since": "2.1.15",
@@ -151,6 +158,7 @@
     {
       "id": "warnings",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "⚠️",
       "status": "ok",
       "since": "2.1.25",
@@ -169,6 +177,7 @@
     {
       "id": "itemCheck",
       "game": "poe2",
+      "cat": "trade",
       "icon": "🔍",
       "status": "ok",
       "since": "2.1.17",
@@ -187,6 +196,7 @@
     {
       "id": "bestTimes",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "⏱️",
       "status": "ok",
       "since": "2.1.13",
@@ -205,6 +215,7 @@
     {
       "id": "loydRace",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "🔥",
       "status": "ok",
       "since": "2.1.25",
@@ -223,6 +234,7 @@
     {
       "id": "share",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "📷",
       "status": "ok",
       "since": "2.1.13",
@@ -242,6 +254,7 @@
     {
       "id": "glossary",
       "game": "poe2",
+      "cat": "help",
       "icon": "📖",
       "status": "ok",
       "since": "2.1.12",
@@ -261,6 +274,7 @@
     {
       "id": "milestones",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "🏆",
       "status": "ok",
       "since": "2.1.23",
@@ -279,6 +293,7 @@
     {
       "id": "recap",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "📊",
       "status": "ok",
       "since": "2.1.24",
@@ -308,6 +323,7 @@
     {
       "id": "sounds",
       "game": "all",
+      "cat": "help",
       "icon": "🔔",
       "status": "ok",
       "since": "2.1.23",
@@ -326,6 +342,7 @@
     {
       "id": "tips",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "💡",
       "status": "ok",
       "since": "2.1.18",
@@ -344,6 +361,7 @@
     {
       "id": "meter",
       "game": "aion2",
+      "cat": "meter",
       "icon": "📊",
       "status": "ok",
       "since": "2.1.12",
@@ -363,6 +381,7 @@
     {
       "id": "f9",
       "game": "aion2",
+      "cat": "meter",
       "icon": "⌨️",
       "status": "ok",
       "since": "2.1.12",
@@ -382,6 +401,7 @@
     {
       "id": "total",
       "game": "aion2",
+      "cat": "meter",
       "icon": "💥",
       "status": "ok",
       "since": "2.1.12",
@@ -401,6 +421,7 @@
     {
       "id": "dummy",
       "game": "aion2",
+      "cat": "meter",
       "icon": "🎯",
       "status": "ok",
       "since": "2.1.12",
@@ -420,6 +441,7 @@
     {
       "id": "npcap",
       "game": "aion2",
+      "cat": "meter",
       "icon": "🔌",
       "status": "ok",
       "since": "2.1.17",
@@ -439,6 +461,7 @@
     {
       "id": "backup",
       "game": "all",
+      "cat": "help",
       "icon": "💾",
       "status": "ok",
       "since": "2.1.16",
@@ -457,6 +480,7 @@
     {
       "id": "updates",
       "game": "all",
+      "cat": "help",
       "icon": "🔄",
       "status": "ok",
       "since": "2.1.18",
@@ -475,6 +499,7 @@
     {
       "id": "features",
       "game": "all",
+      "cat": "help",
       "icon": "📋",
       "status": "ok",
       "since": "2.1.18",
@@ -495,6 +520,7 @@
     {
       "id": "passiveTree",
       "game": "poe2",
+      "cat": "campaign",
       "icon": "🌳",
       "status": "ok",
       "since": "2.1.26",
@@ -524,6 +550,7 @@
     {
       "id": "bestFind",
       "game": "poe2",
+      "cat": "trade",
       "icon": "💎",
       "status": "ok",
       "since": "2.1.26",
@@ -542,6 +569,7 @@
     {
       "id": "priceCheck",
       "game": "poe2",
+      "cat": "trade",
       "icon": "💰",
       "status": "ok",
       "since": "2.1.25",
@@ -572,6 +600,7 @@
     {
       "id": "lootFilter",
       "game": "poe2",
+      "cat": "trade",
       "icon": "🧹",
       "status": "ok",
       "since": "2.1.29",
@@ -590,6 +619,7 @@
     {
       "id": "loydLive",
       "game": "all",
+      "cat": "help",
       "icon": "🔴",
       "status": "ok",
       "since": "2.1.27",
@@ -608,6 +638,7 @@
     {
       "id": "buildFit",
       "game": "poe2",
+      "cat": "trade",
       "icon": "👍",
       "status": "ok",
       "since": "2.1.26",
@@ -626,6 +657,7 @@
     {
       "id": "wornItem",
       "game": "poe2",
+      "cat": "trade",
       "icon": "📌",
       "status": "ok",
       "since": "2.1.26",
@@ -644,6 +676,7 @@
     {
       "id": "tradeNotify",
       "game": "poe2",
+      "cat": "trade",
       "icon": "🔔",
       "status": "ok",
       "since": "2.1.26",
@@ -662,6 +695,7 @@
     {
       "id": "waystoneCheck",
       "game": "poe2",
+      "cat": "endgame",
       "icon": "🌀",
       "status": "ok",
       "since": "2.1.31",
@@ -680,6 +714,7 @@
     {
       "id": "mapTracker",
       "game": "poe2",
+      "cat": "endgame",
       "icon": "🗺️",
       "status": "ok",
       "since": "2.1.31",
@@ -698,6 +733,7 @@
     {
       "id": "endgamePlan",
       "game": "poe2",
+      "cat": "endgame",
       "icon": "🎉",
       "status": "ok",
       "since": "2.1.31",
@@ -716,6 +752,7 @@
     {
       "id": "craftCoach",
       "game": "poe2",
+      "cat": "trade",
       "icon": "🔧",
       "status": "ok",
       "since": "2.1.31",
@@ -734,6 +771,7 @@
     {
       "id": "searchTexts",
       "game": "poe2",
+      "cat": "trade",
       "icon": "🔎",
       "status": "ok",
       "since": "2.1.31",
@@ -752,6 +790,7 @@
     {
       "id": "discord",
       "game": "all",
+      "cat": "help",
       "icon": "🎮",
       "status": "ok",
       "since": "2.1.33",
@@ -770,6 +809,7 @@
     {
       "id": "antivirus",
       "game": "all",
+      "cat": "help",
       "icon": "🛡️",
       "status": "ok",
       "since": "2.1.31",
@@ -788,6 +828,7 @@
     {
       "id": "miniInfos",
       "game": "poe2",
+      "cat": "help",
       "icon": "💬",
       "status": "ok",
       "since": "2.1.32",
@@ -806,6 +847,7 @@
     {
       "id": "keyBar",
       "game": "poe2",
+      "cat": "help",
       "icon": "⌨️",
       "status": "ok",
       "since": "2.1.32",
@@ -824,6 +866,7 @@
     {
       "id": "firstStart",
       "game": "poe2",
+      "cat": "help",
       "icon": "🚀",
       "status": "ok",
       "since": "2.1.32",
@@ -842,6 +885,7 @@
     {
       "id": "myGear",
       "game": "poe2",
+      "cat": "trade",
       "icon": "🎒",
       "status": "ok",
       "since": "2.1.32",
@@ -860,6 +904,7 @@
     {
       "id": "reportAnswer",
       "game": "all",
+      "cat": "help",
       "icon": "✅",
       "status": "ok",
       "since": "2.1.35",
@@ -873,6 +918,44 @@
         "de": "Hast du mit 🐞 einen Fehler gemeldet und loyd.gg hat ihn behoben, steht es einmal oben auf der Karte – mit der Antwort.",
         "en": "Reported a bug with 🐞 and loyd.gg fixed it? It shows once at the top of the card – with the answer.",
         "fr": "Tu as signalé un bug avec 🐞 et loyd.gg l’a corrigé ? Ça s’affiche une fois en haut de la carte – avec la réponse."
+      }
+    },
+    {
+      "id": "cardViews",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "🟢",
+      "status": "ok",
+      "since": "2.1.36",
+      "intro": false,
+      "title": {
+        "de": "Einfach oder Profi",
+        "en": "Simple or Pro",
+        "fr": "Simple ou Pro"
+      },
+      "text": {
+        "de": "Oben auf der Karte umschalten: Einfach zeigt nur den nächsten Schritt, den Boss und deinen Build als eine Zeile – Profi zeigt alles.",
+        "en": "Switch at the top of the card: Simple shows only the next step, the boss and your build as one line – Pro shows everything.",
+        "fr": "À basculer en haut de la carte : Simple montre seulement la prochaine étape, le boss et ton build sur une ligne – Pro montre tout."
+      }
+    },
+    {
+      "id": "questMarks",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "⚡",
+      "status": "ok",
+      "since": "2.1.36",
+      "intro": false,
+      "title": {
+        "de": "Hakt sich selbst ab?",
+        "en": "Ticks itself?",
+        "fr": "Se coche toute seule ?"
+      },
+      "text": {
+        "de": "Schritte mit Blitz hakt die App ab, sobald du ins nächste Gebiet gehst; Kästchen hakst du selbst ab. Klick auf einen Schritt zeigt Weg und Boss-Tipps.",
+        "en": "Steps with a bolt are ticked by the app once you go on to the next area; tick the boxes yourself. Click a step for the way and boss tips.",
+        "fr": "Les étapes avec un éclair sont cochées par l’appli dès que tu passes à la zone suivante ; coche les cases toi-même. Clic sur une étape : le chemin et les astuces de boss."
       }
     }
   ]

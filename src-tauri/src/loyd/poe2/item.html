@@ -8,25 +8,26 @@
   Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
   Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 -->
-<html lang="de">
+<html lang="de" data-game="poe2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>loyd.gg Overlay — Item-Check</title>
+<link rel="stylesheet" href="/poe2/ui.css">
 <style>
 @font-face { font-family: "Cormorant Garamond"; src: url("/poe2/font.woff2") format("woff2"); font-weight: 700; }
-:root { --ink: #eef1ff; --mute: #8d96c4; --accent: #5ee7ff; --gold: #f0c869; --line: rgba(150, 170, 255, .22); }
+:root { }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: transparent; color: var(--ink); font: 13px/1.35 Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
 .box { margin: 4px; padding: 9px 12px 10px; border-radius: 12px; border: 1px solid var(--line);
-  background: radial-gradient(220px 100px at 95% -30%, rgba(111, 90, 224, .5), transparent 70%), rgba(8, 11, 29, .94);
+  background: var(--card-bg), rgba(var(--bg), .95);
   box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
 .top { display: flex; align-items: center; gap: 6px; color: var(--mute); font-size: 11px; }
 .top .t { flex: 1; letter-spacing: .04em; text-transform: uppercase; }
-.top button { border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11px Inter, sans-serif; padding: 1px 6px; cursor: pointer; }
+.top button { border: 1px solid var(--line); background: var(--btn); color: var(--ink); border-radius: 6px; font: 600 11px Inter, sans-serif; padding: 1px 6px; cursor: pointer; }
 #grip { cursor: move; }
 .name { font: 700 19px/1.15 "Cormorant Garamond", Georgia, serif; margin-top: 4px; }
-.name.magic { color: #8ea8ff; } .name.rare { color: #f5e17a; } .name.unique { color: #e0975a; } .name.currency, .name.gem { color: #c9cff5; }
+.name.magic { color: #8ea8ff; } .name.rare { color: #f5e17a; } .name.unique { color: #e0975a; } .name.currency, .name.gem { color: var(--soft); }
 .sub { color: var(--mute); font-size: 12px; }
 ul { list-style: none; margin: 8px 0 0; padding: 0; }
 li { padding: 4px 0 4px 8px; border-left: 2px solid transparent; }
@@ -41,7 +42,7 @@ li .x { color: var(--mute); font-size: 12px; }
 .price { margin-top: 7px; padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(240, 200, 105, .55); background: rgba(240, 200, 105, .1); }
 .price b { color: var(--gold); font-size: 14px; }
 .price .m { color: var(--mute); font-size: 11.5px; }
-.price small { display: block; color: var(--mute); font-size: 10.5px; margin-top: 3px; }
+.price small { display: block; color: var(--mute); font-size: 11px; margin-top: 3px; }
 .price .big { font-size: 17px; font-weight: 800; color: var(--gold); }
 .price .cur { border-bottom: 1px dotted var(--gold); cursor: help; }
 .price .curx { display: block; color: #e9dcae; font-size: 11.5px; margin-top: 2px; }
@@ -58,9 +59,9 @@ li .x { color: var(--mute); font-size: 12px; }
 .verdict .why2 { color: var(--mute); font-size: 12px; margin-top: 2px; }
 .price .rng { color: var(--mute); font-size: 12px; margin-left: 4px; }
 .wear { margin-top: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.wear button, .fit button { border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 2px 8px; cursor: pointer; }
-.wear button.sug { border-color: var(--accent); box-shadow: 0 0 8px rgba(94, 231, 255, .35); }
-.wear.ask button { border-color: var(--accent); box-shadow: 0 0 8px rgba(94, 231, 255, .35); }
+.wear button, .fit button { border: 1px solid var(--line); background: var(--btn); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 2px 8px; cursor: pointer; }
+.wear button.sug { border-color: var(--accent); box-shadow: 0 0 8px var(--glow); }
+.wear.ask button { border-color: var(--accent); box-shadow: 0 0 8px var(--glow); }
 .wear span { color: var(--mute); font-size: 11px; }
 /* Wegstein-Check (waystone.rs, 2.1.31). */
 li.s3 { border-left-color: #ff6b81; } li.s2 { border-left-color: var(--gold); } li.s1 { border-left-color: var(--line); }
@@ -68,12 +69,12 @@ li.s3 .l { color: #ffb3bf; }
 .verdict.danger { border-color: rgba(255, 107, 129, .6); background: rgba(255, 107, 129, .1); } .verdict.danger b { color: #ff8fa3; }
 .verdict.careful { border-color: rgba(240, 200, 105, .5); } .verdict.careful b { color: var(--gold); }
 .verdict.safe b { color: #6ff0a0; }
-.verdict button { margin-top: 5px; border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 2px 8px; cursor: pointer; }
+.verdict button { margin-top: 5px; border: 1px solid var(--line); background: var(--btn); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 2px 8px; cursor: pointer; }
 .craft { margin-top: 7px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line); font-size: 12px; }
 .craft b { font-size: 12.5px; display: block; margin-bottom: 2px; }
 .craft .c { color: #e9dcae; }
 .gain { margin-top: 6px; color: #e9dcae; font-size: 12px; }
-.price button { margin-top: 5px; border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 2px 8px; cursor: pointer; }
+.price button { margin-top: 5px; border: 1px solid var(--line); background: var(--btn); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 2px 8px; cursor: pointer; }
 /* 2.1.32: each kept place with its item and × (TEST-23: a kept piece could not be removed). */
 .wear .pl { display: flex; align-items: center; gap: 5px; width: 100%; }
 .wear .pl .nm { color: var(--ink); font-size: 11.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

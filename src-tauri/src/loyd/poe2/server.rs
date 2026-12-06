@@ -26,6 +26,9 @@ const TRADE: &str = include_str!("trade.html");
 const PANEL: &str = include_str!("../panel.html");
 const RECAP_JS: &str = include_str!("../recap.js");
 const TIPS_JS: &str = include_str!("../tips.js");
+/// 2.1.36: the shared look (spacing, type steps, a colour world per game) and our icons.
+const UI_CSS: &str = include_str!("../ui.css");
+const ICONS_JS: &str = include_str!("../icons.js");
 /// The start page without a game (`crate::loyd::games`).
 const START: &str = include_str!("../start.html");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
@@ -104,6 +107,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         "/panel/recap.js" => respond(&mut stream, "200 OK", "text/javascript; charset=utf-8", RECAP_JS.as_bytes()),
         // 2.1.32: the Mini-Infos (tooltips) of every window, one file.
         "/poe2/tips.js" => respond(&mut stream, "200 OK", "text/javascript; charset=utf-8", TIPS_JS.as_bytes()),
+        "/poe2/ui.css" => respond(&mut stream, "200 OK", "text/css; charset=utf-8", UI_CSS.as_bytes()),
+        "/poe2/icons.js" => respond(&mut stream, "200 OK", "text/javascript; charset=utf-8", ICONS_JS.as_bytes()),
         "/panel" => {
             let page = PANEL.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
@@ -143,6 +148,12 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     let on = |k: &str| super::setting(s.dir_path(), k).as_deref() != Some("false");
                     Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "front": on(super::FRONT_KEY), "keys": super::keys::labels(s.dir_path()).into_iter().find(|(a, _)| *a == super::keys::Action::Window).map(|(_, l)| l), "gear": s.x.worn.values().map(|m| m.len()).sum::<usize>() }))
                 }
+                // 2.1.36: the first start's questions: what is set now.
+                Some("setup") => {
+                    let s = state.lock();
+                    let running = crate::loyd::games::running_now();
+                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running }))
+                }
                 Some("features") => crate::loyd::guide::with(|x| {
                     x.used("features");
                     x.features_json(&lang)
@@ -156,7 +167,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             .unwrap_or_else(|| serde_json::json!({ "lang": lang, "cards": [], "features": [] }));
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.to_string().as_bytes())
         }
-        "/panel/done" | "/panel/close" | "/panel/drag" | "/panel/size" | "/panel/intro" | "/panel/fdrag" | "/panel/fclose" | "/update/install" => {
+        "/panel/done" | "/panel/close" | "/panel/drag" | "/panel/size" | "/panel/intro" | "/panel/fdrag" | "/panel/fclose" | "/panel/setup" | "/update/install" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -170,6 +181,35 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     crate::loyd::guide::close_panel();
                 }
                 "/panel/close" => crate::loyd::guide::close_panel(),
+                // 2.1.36: the first start's questions answered ("done", with the
+                // game), skipped, or asked again from "Was kann die App?".
+                "/panel/setup" => match param("do").as_deref() {
+                    Some("again") => {
+                        crate::loyd::guide::with(|x| x.set_setup(true));
+                        crate::loyd::guide::open_setup();
+                    }
+                    Some("skip") => {
+                        crate::loyd::guide::with(|x| {
+                            x.set_setup(false);
+                            x.set_intro_seen("poe2");
+                            x.set_intro_seen("aion2");
+                        });
+                        crate::loyd::guide::close_panel();
+                    }
+                    Some("done") => {
+                        let g = if param("g").as_deref() == Some("aion2") { "aion2" } else { "poe2" };
+                        crate::loyd::guide::with(|x| x.set_setup(false));
+                        if g == "poe2" {
+                            // Its card with the boxes and arrows ("Anleitung").
+                            crate::loyd::guide::close_panel();
+                            crate::loyd::games::start_intro("poe2");
+                            crate::loyd::games::show("poe2");
+                        } else {
+                            crate::loyd::games::start_intro("aion2");
+                        }
+                    }
+                    _ => {}
+                },
                 // From the overview: the introduction again (of its tab's game).
                 "/panel/intro" => {
                     let g = param("g").unwrap_or_else(|| "poe2".into());
@@ -277,7 +317,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -436,6 +476,17 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
                 // "✅ Deine Meldung wurde behoben": × (2.1.35).
                 "/poe2/reportok" => s.report_seen(),
+                // 2.1.36: the language from the card's head or the first start.
+                "/poe2/lang" => super::set_language(&param("v").unwrap_or_default()),
+                // 2.1.36: "Ordner öffnen" after sharing: only our own folders.
+                "/poe2/shareFolder" => {
+                    let dir = if param("which").as_deref() == Some("recap") { super::share::recap_dir() } else { super::share::share_dir() };
+                    if let Some(d) = dir.filter(|d| d.is_dir()) {
+                        if let Err(e) = tauri_plugin_opener::open_path(d.display().to_string(), None::<&str>) {
+                            crate::loyd::diag::line(&format!("share folder not opened: {e}"));
+                        }
+                    }
+                }
                 // "Erster Start in 20 Sekunden": done / skipped, or again.
                 "/poe2/coach" => match param("do").as_deref() {
                     Some("again") => crate::loyd::guide::with(|g| g.start_coach()).unwrap_or(()),
@@ -463,7 +514,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 "/poe2/cardset" => {
                     let (k, v) = (param("k").unwrap_or_default(), param("v").unwrap_or_default());
                     let ok = match k.as_str() {
-                        super::CARD_MODE_KEY => ["compact", "normal", "all"].contains(&v.as_str()),
+                        super::CARD_MODE_KEY => super::CARD_MODES.contains(&v.as_str()),
                         super::CARD_OPACITY_KEY => v.parse::<u32>().is_ok_and(|o| (40..=100).contains(&o)),
                         super::FRONT_KEY => v == "true" || v == "false",
                         super::CARD_FOLD_KEY => super::fold_ok(&v),
@@ -645,7 +696,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let q = query.split('&').find_map(|kv| kv.strip_prefix("q=")).map(decode).unwrap_or_default();
             let s = state.lock();
-            let json = serde_json::to_string(&s.glossary.search(&q, 8)).unwrap_or_else(|_| "[]".into());
+            let lang = super::language(s.dir_path());
+            let json = s.glossary.search_json(&q, 8, &lang).to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         "/poe2/logo.png" => respond(&mut stream, "200 OK", "image/png", LOGO),
@@ -677,6 +729,13 @@ mod tests {
         let st = get(port, "/poe2/state");
         assert!(st.contains("\"deaths\":3"), "{st}");
         assert!(get(port, "/elsewhere").starts_with("HTTP/1.1 404"));
+        // 2.1.36: the shared look, our icons; the language and the share folder
+        // are routes of their own (with the page's token, else 403 – never 404).
+        assert!(get(port, "/poe2/ui.css").contains("data-game=\"aion2\""));
+        assert!(get(port, "/poe2/icons.js").contains("LoydIco"));
+        for p in ["/poe2/lang?v=en", "/poe2/shareFolder", "/panel/setup?do=skip"] {
+            assert!(get(port, p).starts_with("HTTP/1.1 403"), "{p}");
+        }
     }
 
     /// TEST-10: × on the item window locked the whole app (the window code

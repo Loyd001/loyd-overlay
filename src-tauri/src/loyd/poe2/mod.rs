@@ -180,6 +180,8 @@ pub struct Extra {
     /// "Beispiel zeigen" (Was kann die App?): the card shows made-up maps
     /// and the plan until then (nothing is kept).
     pub example_until: i64,
+    /// 2.1.36: steps ticked by the app on entering an area further on (count, when).
+    pub auto_tick: Option<(usize, i64)>,
     /// 2.1.35: the numbers of reports sent from here; one loyd.gg answered "erledigt".
     pub reports: Vec<String>,
     pub report_done: Option<(String, String)>,
@@ -246,9 +248,78 @@ impl Extra {
 const TOLD: &str = "poe2-told.json";
 pub const WORN: &str = "poe2-worn.json";
 
-/// The card's look (Settings → Karte anpassen): "compact", "normal", "all";
-/// each part on or off; how see-through (40–100 %).
+/// The card's look (Settings → Karte anpassen): 2.1.36 "simple" (Einfach)
+/// or "pro" (Profi), before "compact", "normal", "all"; each part on or off;
+/// how see-through (40–100 %).
 pub const CARD_MODE_KEY: &str = "loyd.poe2.cardMode";
+pub const CARD_MODES: [&str; 2] = ["simple", "pro"];
+
+/// 2.1.36: the look as it is now. The old ones map over: "compact" →
+/// Einfach, "normal" and "all" → Profi (what the card showed them). Not set:
+/// a player from before (a run kept) saw "normal" – Profi; a new install
+/// starts with Einfach.
+pub fn card_mode_from(stored: Option<&str>, played_before: bool) -> &'static str {
+    match stored {
+        Some("simple" | "compact") => "simple",
+        Some("pro" | "normal" | "all") => "pro",
+        _ if played_before => "pro",
+        _ => "simple",
+    }
+}
+
+/// 2.1.36: folds kept per old look ("normal:build") moved to Profi
+/// ("pro:build"); "normal" wins over "all", Kompakt's are dropped. None when
+/// there was nothing old.
+pub fn fold_moved(fold: &str) -> Option<String> {
+    let m: serde_json::Map<String, serde_json::Value> = serde_json::from_str(fold).ok()?;
+    if !m.keys().any(|k| k.starts_with("normal:") || k.starts_with("all:") || k.starts_with("compact:")) {
+        return None;
+    }
+    let mut out = serde_json::Map::new();
+    for prefix in ["all:", "normal:"] {
+        for (k, v) in m.iter().filter(|(k, _)| k.starts_with(prefix)) {
+            out.insert(format!("pro:{}", &k[prefix.len()..]), v.clone());
+        }
+    }
+    for (k, v) in m.iter().filter(|(k, _)| k.starts_with("pro:") || k.starts_with("simple:")) {
+        out.insert(k.clone(), v.clone());
+    }
+    Some(serde_json::Value::Object(out).to_string())
+}
+
+/// Once at the start: the look and its folds in the 2.1.36 words.
+fn migrate_card_look(dir: &Path) {
+    let stored = setting(dir, CARD_MODE_KEY);
+    let now = card_mode_from(stored.as_deref(), dir.join("poe2-run.json").exists());
+    if stored.as_deref() != Some(now) {
+        crate::loyd::diag::line(&format!("poe2 card look: {} -> {now}", stored.as_deref().unwrap_or("(none)")));
+        set_setting(CARD_MODE_KEY, now);
+    }
+    if let Some(f) = setting(dir, CARD_FOLD_KEY).and_then(|f| fold_moved(&f)) {
+        set_setting(CARD_FOLD_KEY, &f);
+    }
+}
+
+/// 2.1.36: the language from the card or the first start, as Settings sets it
+/// (the meter, the tray and the plugins follow).
+pub fn set_language(lang: &str) {
+    if !["de", "en", "fr"].contains(&lang) {
+        return;
+    }
+    set_setting("dpsMeter.language", lang);
+    if cfg!(test) {
+        return;
+    }
+    use tauri::Manager;
+    let Some(app) = APP.get() else { return };
+    if let Some(state) = app.try_state::<crate::app::AppState>() {
+        if let Some(d) = state.i18n_data_dir.as_ref() {
+            crate::i18n::lookup::load_language(&state.skill_lookup, &state.npc_lookup, d, lang);
+        }
+    }
+    crate::tray::relabel(app);
+    crate::plugins::broadcast(app, "language", serde_json::Value::String(lang.to_string()));
+}
 /// 2.1.32: "keys", the key bar at the card's foot ("F7 Karte · …").
 pub const CARD_PARTS: [&str; 7] = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
 pub const CARD_OPACITY_KEY: &str = "loyd.poe2.cardOpacity";
@@ -422,6 +493,8 @@ impl Poe2 {
         v["guideBtn"] = json!(self.on(GUIDE_BTN_KEY));
         // 2.1.35: "✅ Deine Meldung wurde behoben: <antwort>".
         v["reportDone"] = json!(self.x.report_done.as_ref().map(|(_, a)| a));
+        // 2.1.36: steps the app just ticked by itself (shown about 3 seconds).
+        v["autoTick"] = json!(self.x.auto_tick.filter(|(_, at)| now - at < 3_500).map(|(n, _)| n));
         v
     }
 
@@ -929,6 +1002,9 @@ impl Poe2 {
             "text": s.text.get(&lang),
             "done": self.progress.done(who, &s.id),
             "optional": s.optional,
+            // 2.1.36: ticked by the app once you are further on in the route
+            // (`Progress::catch_up`); optional ones and rewards stay yours.
+            "auto": !s.optional,
             "actBoss": s.act_boss,
             "reward": s.reward.as_ref().map(|r| json!({ "kind": r.kind, "permanent": r.permanent, "text": r.text.get(&lang) })),
         })).collect();
@@ -967,7 +1043,23 @@ impl Poe2 {
                 &a.steps.iter().flat_map(|s| std::iter::once(s.id.as_str()).chain(s.earlier.iter().map(String::as_str))).collect::<Vec<_>>(),
                 &lang,
             ),
+            // 2.1.36: the boss box also when the next area has one.
+            "nextBoss": self.next_boss(a, &lang),
         })
+    }
+
+    /// 2.1.36: the next area on the route (its `next`, else the one after)
+    /// when it has a boss: its name and boss box.
+    fn next_boss(&self, a: &route::Area, lang: &str) -> serde_json::Value {
+        let pos = self.route.areas.iter().position(|x| x.id == a.id);
+        let next = a.next_area.as_deref().and_then(|id| self.route.area(id)).or_else(|| pos.and_then(|i| self.route.areas.get(i + 1)));
+        let Some(n) = next.filter(|n| n.boss && n.id != a.id) else { return serde_json::Value::Null };
+        let ids: Vec<&str> = n.steps.iter().flat_map(|s| std::iter::once(s.id.as_str()).chain(s.earlier.iter().map(String::as_str))).collect();
+        let list = self.bosses.card_json(&ids, lang);
+        if list.is_empty() {
+            return serde_json::Value::Null;
+        }
+        json!({ "area": n.name.get(lang).unwrap_or(&n.id), "bosses": list })
     }
 
     /// The area changed: when the one left has a permanent reward not ticked
@@ -976,8 +1068,13 @@ impl Poe2 {
     pub fn note_area(&mut self, live: bool) {
         // Everything required before this area is done (TEST-14: "0 von 81"
         // in Ogham); never undone when going back.
-        if self.run.character.is_some() && self.catch_up() > 0 {
+        let ticked = if self.run.character.is_some() { self.catch_up() } else { 0 };
+        if ticked > 0 {
             crate::loyd::diag::line("poe2 route: caught up to the current area");
+            // 2.1.36: "✓ automatisch erkannt" on the card for a moment.
+            if live {
+                self.x.auto_tick = Some((ticked, crate::clock::now_ms()));
+            }
         }
         let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).map(|a| a.id.clone());
         if here == self.last_route_area || (here.is_none() && self.run.area_name.is_none() && self.last_route_area.is_none()) {
@@ -1320,7 +1417,7 @@ fn settings_now(dir: &Path) -> serde_json::Value {
 }
 
 /// The app's language (Settings), for the page: de, en or fr.
-fn language(dir: &Path) -> String {
+pub(crate) fn language(dir: &Path) -> String {
     let lang = setting(dir, "dpsMeter.language").unwrap_or_else(|| "de".into());
     if ["de", "en", "fr"].contains(&lang.as_str()) { lang } else { "de".into() }
 }
@@ -1401,6 +1498,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     }));
     let _ = DIR.set(dir.clone());
     let _ = APP.set(app.clone());
+    migrate_card_look(&dir);
     let _ = OPEN_URL.set(Box::new(|url: &str| {
         if let Err(e) = tauri_plugin_opener::open_url(url, None::<&str>) {
             crate::loyd::diag::line(&format!("guide not opened: {e}"));
@@ -2676,7 +2774,8 @@ impl Poe2 {
 impl Poe2 {
     /// The card's look as set (Karte anpassen).
     pub fn card_json(&self) -> serde_json::Value {
-        let mode = setting(&self.dir, CARD_MODE_KEY).filter(|m| ["compact", "normal", "all"].contains(&m.as_str())).unwrap_or_else(|| "normal".into());
+        // Moved over at the start (`migrate_card_look`); an old word still reads right.
+        let mode = card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false);
         let off: Vec<&str> = CARD_PARTS.iter().copied().filter(|p| setting(&self.dir, &format!("loyd.poe2.card.{p}")).as_deref() == Some("false")).collect();
         let opacity = setting(&self.dir, CARD_OPACITY_KEY).and_then(|o| o.parse::<u32>().ok()).unwrap_or(88).clamp(40, 100);
         let fold = setting(&self.dir, CARD_FOLD_KEY).filter(|v| fold_ok(v)).and_then(|v| serde_json::from_str::<serde_json::Value>(&v).ok()).unwrap_or_else(|| json!({}));
@@ -3366,14 +3465,15 @@ mod tests {
         let old = r#"{"dpsMeter.language":"de","loyd.poe2.cardMode":"normal","loyd.poe2.card.build":"false","loyd.poe2.card.tips":"true","loyd.poe2.cardOpacity":"70","loyd.poe2.onlyInFront":"false","loyd.poe2.cardFold":"{\"normal:times\":false,\"all:route\":true}"}"#;
         std::fs::write(p.dir_path().join("settings.json"), old).unwrap();
         let c = p.card_json();
-        assert_eq!(c["mode"], "normal");
+        // 2.1.36: "normal" reads as Profi (moved over at the start).
+        assert_eq!(c["mode"], "pro");
         assert_eq!(c["off"], json!(["build"]));
         assert_eq!(c["opacity"], 70);
         assert_eq!(c["fold"], json!({ "normal:times": false, "all:route": true }));
         assert_eq!(setting(p.dir_path(), FRONT_KEY).as_deref(), Some("false"));
         // 2.1.26's file had no fold key: nothing lost, the page brings its own.
         std::fs::write(p.dir_path().join("settings.json"), r#"{"loyd.poe2.cardMode":"compact"}"#).unwrap();
-        assert_eq!((p.card_json()["mode"].clone(), p.card_json()["fold"].clone()), (json!("compact"), json!({})));
+        assert_eq!((p.card_json()["mode"].clone(), p.card_json()["fold"].clone()), (json!("simple"), json!({})));
         // Rubbish in the fold key is not taken.
         assert!(fold_ok(r#"{"normal:build":true}"#) && !fold_ok(r#"{"x":"<script>"}"#) && !fold_ok("[1,2]"));
         for f in ["poe2-window.json", "poe2-tree-window.json", "poe2-trade-window.json", "settings.json", "poe2-worn.json"] {
@@ -3528,7 +3628,7 @@ Item Level: 25
         p.run.area_id = Some(p.route.areas.iter().find(|a| !a.boss && a.id != boss.id).unwrap().id.clone());
         p.note_new_area(3_000);
         assert_eq!(p.x.boss_deaths, None, "a new area: counted anew");
-        assert_eq!(p.card_json(), json!({ "mode": "normal", "off": [], "opacity": 88, "fold": {} }));
+        assert_eq!(p.card_json(), json!({ "mode": "simple", "off": [], "opacity": 88, "fold": {} }));
         // The race: no times from loyd.gg, no line; with them, a note.
         p.x.loyd.insert(1, (45 * 60_000, 45 * 60_000));
         p.run.splits.push(run::Split { act: 1, at: 40 * 60_000 });
@@ -3611,6 +3711,77 @@ Item Level: 25
         assert_eq!(focus_after("/poe2/check", false), Some(WindowOp::GameFocus));
         assert_eq!(focus_after("/poe2/ui", false), None, "the page reporting its buttons moves nothing");
         assert_eq!(focus_after("/poe2/drag", false), None);
+    }
+
+    /// 2.1.36: the card writes a part only when it changed, by what it wrote
+    /// last – the browser gives our SVG icons back in its own words, so a
+    /// compare with innerHTML rewrote every button 4× a second (a click
+    /// between press and release could be lost, and it cost CPU).
+    #[test]
+    fn the_card_writes_only_what_changed() {
+        let page = include_str!("page.html");
+        assert!(page.contains("const setHtml = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };"));
+        for id in ["steps", "bossBox", "eplan", "areaRow", "deaths", "emap"] {
+            assert!(!page.contains(&format!("$(\"{id}\").innerHTML !==")), "{id}");
+        }
+    }
+
+    /// 2.1.36: "Einfach" and "Profi". Old looks map over (a player keeps what
+    /// the card showed), a new install starts with Einfach; folds move to Profi.
+    #[test]
+    fn card_looks_simple_and_pro() {
+        for (old, played, now) in [
+            (Some("compact"), true, "simple"), (Some("normal"), true, "pro"), (Some("all"), false, "pro"),
+            (Some("simple"), true, "simple"), (Some("pro"), false, "pro"),
+            (None, true, "pro"), (None, false, "simple"), (Some("rubbish"), false, "simple"),
+        ] {
+            assert_eq!(card_mode_from(old, played), now, "{old:?} played {played}");
+        }
+        let moved: serde_json::Value = serde_json::from_str(&fold_moved(r#"{"normal:build":false,"all:build":true,"all:times":true,"compact:route":true}"#).unwrap()).unwrap();
+        assert_eq!(moved, json!({ "pro:build": false, "pro:times": true }), "normal wins, Kompakt's dropped");
+        assert_eq!(fold_moved(r#"{"pro:build":true}"#), None, "nothing old: left alone");
+        assert!(fold_ok(&fold_moved(r#"{"normal:route":true}"#).unwrap()));
+    }
+
+    /// 2.1.36: each step says how it gets ticked (the app on going further:
+    /// required ones; you: optional ones), the boss box looks one area ahead,
+    /// "✓ automatisch erkannt" shows for a moment after the app ticked.
+    #[test]
+    fn steps_say_how_they_get_ticked() {
+        let mut p = Poe2::for_test();
+        let r = route::Route::from_json(route::BUILT_IN_ROUTE, &p.fields).unwrap();
+        p.set_route(r, "built-in");
+        p.run.character = Some("Lyra".into());
+        // Every step: required ones say "auto", optional ones not.
+        let mut kinds = (0, 0);
+        for a in p.route.areas.clone() {
+            p.run.area_id = Some(a.id.clone());
+            for s in p.area_json()["steps"].as_array().cloned().unwrap_or_default() {
+                let opt = s["optional"].as_bool().unwrap();
+                assert_eq!(s["auto"].as_bool(), Some(!opt), "{s}");
+                if opt { kinds.1 += 1 } else { kinds.0 += 1 }
+            }
+        }
+        assert!(kinds.0 > 0, "required steps say auto: {kinds:?}");
+        let (i, a) = p.route.areas.iter().enumerate().find(|(i, a)| a.steps.iter().any(|s| !s.optional) && *i + 1 < p.route.areas.len()).map(|(i, a)| (i, a.clone())).expect("an area with a required step");
+        // An area before a boss area: its boss box comes as the next one's.
+        let before = p.route.areas.windows(2).find(|w| !w[0].boss && w[1].boss && w[0].next_area.is_none()).map(|w| w[0].clone());
+        if let Some(b) = before.filter(|b| !p.bosses.card_json(&p.route.areas[p.route.areas.iter().position(|x| x.id == b.id).unwrap() + 1].steps.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), "de").is_empty()) {
+            p.run.area_id = Some(b.id.clone());
+            assert!(p.area_json()["nextBoss"]["bosses"].as_array().is_some_and(|l| !l.is_empty()), "{}", b.id);
+        }
+        // Going on from the area: its required steps ticked, told for a moment.
+        p.run.area_id = Some(a.id.clone());
+        p.note_area(true);
+        let next = p.route.areas[i + 1..].iter().find(|x| x.id != a.id).unwrap().id.clone();
+        p.run.area_id = Some(next);
+        p.note_area(true);
+        let now = crate::clock::now_ms();
+        assert!(p.state_json(now)["autoTick"].as_u64().is_some_and(|n| n >= 1));
+        assert!(p.state_json(now + 10_000)["autoTick"].is_null(), "only for a moment");
+        let who = "Lyra";
+        assert!(a.steps.iter().filter(|s| !s.optional).all(|s| p.progress.done(who, &s.id)));
+        assert!(a.steps.iter().filter(|s| s.optional).all(|s| !p.progress.done(who, &s.id)), "optional ones stay yours");
     }
 
     /// 2.1.35: a weapon set whole – main hand and off hand side by side, the

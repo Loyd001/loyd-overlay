@@ -38,6 +38,22 @@ pub struct Term {
 #[derive(Debug, Clone, Default)]
 pub struct Glossary {
     pub terms: Vec<Term>,
+    /// 2.1.36: the categories' names per language (`cats`), for the label
+    /// that tells "Wille (Werte)" from "Wille-Gemme (Gegenstände)".
+    pub cats: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
+}
+
+/// A category's name when the list brings none.
+fn cat_fallback(id: &str, lang: &str) -> Option<&'static str> {
+    let names: [(&str, [&str; 3]); 5] = [
+        ("waehrung", ["Währung", "Currency", "Monnaie"]),
+        ("gegenstand", ["Gegenstände", "Items", "Objets"]),
+        ("werte", ["Werte", "Stats", "Statistiques"]),
+        ("mechanik", ["Mechaniken", "Mechanics", "Mécaniques"]),
+        ("endgame", ["Endgame", "Endgame", "Fin de jeu"]),
+    ];
+    let i = match lang { "en" => 1, "fr" => 2, _ => 0 };
+    names.iter().find(|(k, _)| *k == id).map(|(_, n)| n[i])
 }
 
 impl Term {
@@ -64,7 +80,42 @@ impl Glossary {
     pub fn parse(text: &str) -> Option<Self> {
         let v: Value = serde_json::from_str(text).ok()?;
         let terms = v.get("terms")?.as_array()?.iter().filter_map(Term::from).collect();
-        Some(Glossary { terms })
+        let cats = v
+            .get("cats")
+            .and_then(Value::as_object)
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, n)| {
+                        let names: std::collections::BTreeMap<String, String> = n.as_object()?.iter().filter_map(|(l, t)| Some((l.clone(), t.as_str()?.to_string()))).collect();
+                        Some((k.clone(), names))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Some(Glossary { terms, cats })
+    }
+
+    /// The label of a term's category in `lang` ("Werte"), if it has one.
+    pub fn cat_name(&self, cat: Option<&str>, lang: &str) -> Option<String> {
+        let id = cat?;
+        self.cats
+            .get(id)
+            .and_then(|n| n.get(lang).or_else(|| n.get("de")).cloned())
+            .or_else(|| cat_fallback(id, lang).map(str::to_string))
+    }
+
+    /// The search for the card: each term with its category's label.
+    pub fn search_json(&self, query: &str, max: usize, lang: &str) -> Value {
+        Value::Array(
+            self.search(query, max)
+                .into_iter()
+                .map(|t| {
+                    let mut v = serde_json::to_value(t).unwrap_or(Value::Null);
+                    v["catName"] = self.cat_name(t.cat.as_deref(), lang).map_or(Value::Null, Value::String);
+                    v
+                })
+                .collect(),
+        )
     }
 
     pub fn load(dir: &Path) -> Self {
@@ -133,6 +184,24 @@ mod tests {
         assert_eq!(es.explain.get("de").cloned().flatten().as_deref(), Some("Schützt vor dem Leben."));
         assert!(g.search("armour", 5)[0].de_checked);
         assert_eq!(g.search("bouclier", 5).len(), 1, "French too");
+    }
+
+    /// 2.1.36: terms of the same or a like name told apart by their
+    /// category's label ("Wille · Werte" and "Wille-Gemme · Gegenstände").
+    #[test]
+    fn same_names_get_a_type_label() {
+        let g = Glossary::parse(r#"{ "cats": { "werte": { "de": "Werte", "en": "Stats" } }, "terms": [
+          { "id": "spirit", "cat": "werte", "name": { "de": "Wille", "en": "Spirit" } },
+          { "id": "spirit-gem", "cat": "gegenstand", "name": { "de": "Wille-Gemme", "en": "Spirit Gem" } },
+          { "id": "x", "name": { "de": "Willenskraft" } } ] }"#).unwrap();
+        let hits = g.search_json("wille", 5, "de");
+        let label = |name: &str| hits.as_array().unwrap().iter().find(|h| h["de"] == name).unwrap()["catName"].clone();
+        assert_eq!(label("Wille"), "Werte");
+        assert_eq!(label("Wille-Gemme"), "Gegenstände", "from the built-in names");
+        assert_eq!(label("Willenskraft"), Value::Null);
+        assert_eq!(g.search_json("spirit", 5, "en")[0]["catName"], "Stats");
+        // The test list's empty array of categories: no label, no failure.
+        assert!(Glossary::parse(r#"{ "cats": [], "terms": [ { "de": "A" } ] }"#).unwrap().cats.is_empty());
     }
 
     /// The real list (`A2_POE2_GLOSSARY=<glossary.json> cargo test … real_glossary -- --ignored --nocapture`).
