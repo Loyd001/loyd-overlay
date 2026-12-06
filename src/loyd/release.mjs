@@ -6,6 +6,9 @@
 //   node src/loyd/release.mjs                      (a release: dry run)
 //   node src/loyd/release.mjs --wirklich           (a release: for real)
 //   node src/loyd/release.mjs --anlegen --wirklich (the repository: for real)
+//   node src/loyd/release.mjs --entwurf [--probe]  (2.1.37b: in GitHub Actions –
+//        a DRAFT release only; Loyd publishes it with one click, also from his
+//        phone. --probe: a test draft, never meant to be published)
 //
 // A release: branch `loyd` and the tag `overlay-v<version>` pushed to
 // `origin`, then a GitHub release with the setup.exe, its .sig and
@@ -70,32 +73,74 @@ function createRepo() {
   step("GitHub Actions aus (A2Tools-Workflows)", "gh", ["api", "-X", "PUT", `repos/${FULL}/actions/permissions`, "-F", "enabled=false"]);
 }
 
+/** The files of a release and the checks on latest.json (`needSig` false: a
+ *  probe without the key – the setup alone). */
+function releaseFiles(version, tag, needSig = true) {
+  const dir = join(process.env.CARGO_TARGET_DIR || "src-tauri/target-loyd", "release", "bundle", "nsis");
+  const names = [`loyd-overlay_${version}_x64-setup.exe`, `loyd-overlay_${version}_x64-setup.exe.sig`, "latest.json"];
+  const files = names.map((f) => join(dir, f)).filter((f, i) => needSig || i === 0 || existsSync(f));
+  for (const f of files) if (!existsSync(f)) stop(`Fehlt: ${f} (npm run build:loyd)`);
+  if (files.length === 3) {
+    const latest = JSON.parse(readFileSync(files[2], "utf8"));
+    if (latest.version !== version) stop(`latest.json ist für ${latest.version}, nicht ${version}`);
+    const url = latest.platforms?.["windows-x86_64"]?.url || "";
+    if (!url.startsWith(`https://github.com/${FULL}/releases/download/${tag}/`)) stop(`latest.json zeigt auf ${url}`);
+  }
+  return files;
+}
+
+/** The release text (DE/EN/FR, the checksum, where it comes from). */
+function releaseBody(version, setupFile) {
+  const notes = JSON.parse(readFileSync("src/loyd/release-notes.json", "utf8"))[version] || {};
+  return [`**Was ist neu?** ${notes.de || ""}`, "", `**What's new?** ${notes.en || ""}`, "", `**Quoi de neuf ?** ${notes.fr || ""}`, "",
+    "Installieren: `" + `loyd-overlay_${version}_x64-setup.exe` + "` herunterladen und starten (nur für dich, keine Windows-Abfrage). Npcap wird für AION 2 gebraucht und separat installiert.",
+    // 2.1.31: the setup's checksum (antivirus question: is it the real one?).
+    "", "SHA-256 (setup.exe): `" + createHash("sha256").update(readFileSync(setupFile)).digest("hex") + "`",
+    "", "Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu, GPL-3.0-or-later. Nicht von NCSOFT, GGG oder A2Tools herausgegeben."].join("\n");
+}
+
 function release() {
   const version = JSON.parse(readFileSync("package.json", "utf8")).version;
   const tag = `overlay-v${version}`;
-  const dir = join(process.env.CARGO_TARGET_DIR || "src-tauri/target-loyd", "release", "bundle", "nsis");
-  const files = [`loyd-overlay_${version}_x64-setup.exe`, `loyd-overlay_${version}_x64-setup.exe.sig`, "latest.json"].map((f) => join(dir, f));
-  for (const f of files) if (!existsSync(f)) stop(`Fehlt: ${f} (npm run build:loyd)`);
-  const latest = JSON.parse(readFileSync(files[2], "utf8"));
-  if (latest.version !== version) stop(`latest.json ist für ${latest.version}, nicht ${version}`);
-  const url = latest.platforms?.["windows-x86_64"]?.url || "";
-  if (!url.startsWith(`https://github.com/${FULL}/releases/download/${tag}/`)) stop(`latest.json zeigt auf ${url}`);
+  const files = releaseFiles(version, tag);
   if (!tryRun("gh", ["repo", "view", FULL, "--json", "name"])) stop(`${FULL} gibt es noch nicht (erst --anlegen)`);
   if (tryRun("gh", ["release", "view", tag, "--repo", FULL])) stop(`Release ${tag} gibt es schon`);
-  const notes = JSON.parse(readFileSync("src/loyd/release-notes.json", "utf8"))[version] || {};
-  const body = [`**Was ist neu?** ${notes.de || ""}`, "", `**What's new?** ${notes.en || ""}`, "", `**Quoi de neuf ?** ${notes.fr || ""}`, "",
-    "Installieren: `" + `loyd-overlay_${version}_x64-setup.exe` + "` herunterladen und starten (nur für dich, keine Windows-Abfrage). Npcap wird für AION 2 gebraucht und separat installiert.",
-    // 2.1.31: the setup's checksum (antivirus question: is it the real one?).
-    "", "SHA-256 (setup.exe): `" + createHash("sha256").update(readFileSync(files[0])).digest("hex") + "`",
-    "", "Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu, GPL-3.0-or-later. Nicht von NCSOFT, GGG oder A2Tools herausgegeben."].join("\n");
+  const body = releaseBody(version, files[0]);
   if (!tryRun("git", ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) step(`Tag ${tag}`, "git", ["tag", "-a", tag, "-m", `loyd.gg Overlay ${version}`]);
   step("Branch und Tag hochladen", "git", ["push", "origin", "loyd", `refs/tags/${tag}`]);
   step(`Release ${tag} mit setup.exe, .sig, latest.json`, "gh", ["release", "create", tag, ...files, "--repo", FULL,
     "--title", `loyd.gg Overlay ${version}`, "--notes", body, "--latest"]);
 }
 
+/** 2.1.37b, GitHub Actions: a DRAFT release – never published here. The app's
+ *  updater reads the latest PUBLISHED release only, so a draft reaches nobody;
+ *  Loyd publishes it on github.com with one click (also from his phone).
+ *  --probe: a test draft under its own tag name "probe-…" (setup alone when the
+ *  key is not in the repository's secrets yet); delete it after looking. */
+function draft() {
+  if (!process.env.GITHUB_ACTIONS) stop("--entwurf nur in GitHub Actions");
+  const probe = process.argv.includes("--probe");
+  const version = JSON.parse(readFileSync("package.json", "utf8")).version;
+  const tag = probe ? `probe-${version}-${process.env.GITHUB_RUN_NUMBER || "0"}` : `overlay-v${version}`;
+  const bad = forbidden(run("git", ["ls-files"]).split("\n"));
+  if (bad.length) stop(`Diese Dateien dürfen nie öffentlich werden: ${bad.join(", ")}`);
+  const files = releaseFiles(version, `overlay-v${version}`, !probe);
+  if (tryRun("gh", ["release", "view", tag, "--repo", FULL])) stop(`Release ${tag} gibt es schon (auch als Entwurf)`);
+  const head = probe
+    ? "⚠️ **PROBELAUF – nicht veröffentlichen.** Nur ein Test der Update-Automatik; nach dem Ansehen löschen.\n\n"
+    : "Entwurf aus GitHub Actions. **Publish release** (unten) gibt das Update für alle frei – vorher in Ruhe prüfen.\n\n";
+  const title = probe ? `PROBELAUF ${version} – nicht veröffentlichen` : `loyd.gg Overlay ${version}`;
+  execFileSync("gh", ["release", "create", tag, ...files, "--repo", FULL, "--draft", "--target", process.env.GITHUB_SHA || "loyd",
+    "--title", title, "--notes", head + releaseBody(version, files[0])], { stdio: "inherit" });
+  console.log(`Entwurf ${tag} angelegt (${files.length} Dateien). Nichts veröffentlicht.`);
+}
+
 if (process.argv[1] && process.argv[1].endsWith("release.mjs")) {
-  console.log(real ? "ECHT: wird ausgeführt.\n" : "Probelauf: es passiert nichts (echt nur mit --wirklich).\n");
-  checks();
-  if (create) createRepo(); else release();
+  if (process.argv.includes("--entwurf")) {
+    draft();
+  } else {
+    console.log(real ? "ECHT: wird ausgeführt.\n" : "Probelauf: es passiert nichts (echt nur mit --wirklich).\n");
+    checks();
+    if (create) createRepo(); else release();
+  }
 }

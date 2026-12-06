@@ -35,8 +35,9 @@ pub const PRESETS: [&str; 3] = ["simple", "pro", "card"];
 pub const FILE: &str = "poe2-layout.json";
 /// Well readable, not too see-through (the slider goes 40–100 %).
 pub const DEFAULT_OPACITY: u8 = 92;
-/// A part window's width at scale 1 (the card's, logical px).
-pub const WIDTH: f64 = 326.0;
+/// A part window's width at scale 1 (logical px). 2.1.37b: narrower than the
+/// card (326) – three columns fit beside the game's controls on Full HD (TEST-29).
+pub const WIDTH: f64 = 290.0;
 const KNOB_SIZE: f64 = 64.0;
 
 /// What is on in each preset ("card": the one card, no part windows).
@@ -166,26 +167,132 @@ pub fn known(part: &str) -> Option<&'static str> {
     PARTS.iter().chain([KNOB].iter()).copied().find(|x| *x == part)
 }
 
-/// Where a part starts (logical px from the screen's top left, the screen
-/// `w`×`h` logical): the knob and the quest on the left, under the place the
-/// card had; the area map, the build and the times on the right below the
-/// game's minimap; the keys and the bar low on the left. Never off the screen.
-pub fn home(part: &str, w: f64, h: f64) -> (f64, f64) {
-    let right = (w - WIDTH - 24.0).max(40.0);
-    let (x, y) = match part {
-        KNOB => (40.0, 96.0),
-        "info" => (40.0, 160.0),
-        "quest" => (40.0, 250.0),
-        "boss" => (40.0, 600.0),
-        "endgame" => (40.0, 250.0),
-        "map" => (right, 330.0),
-        "build" => (right, 600.0),
-        "times" => (right, h - 300.0),
-        "gear" => (right, 160.0),
-        "bar" => (40.0, h - 250.0),
-        "keys" => (40.0, h - 170.0),
-        _ => (40.0, 160.0),
-    };
+/// 2.1.37b (TEST-29: at 2560×1440 windows lay over the game's quest tracker,
+/// both orbs, the flasks, the skill bar and the inventory's heading): the
+/// game's own controls, as parts of the screen (x, y, w, h – fractions of its
+/// width and height, PoE2 at 16:9 and 16:10). Nothing of ours starts there.
+pub const GAME_ZONES: [(&str, f64, f64, f64, f64); 8] = [
+    ("Buffs", 0.0, 0.0, 0.26, 0.065),
+    ("Boss-Leben", 0.33, 0.0, 0.34, 0.065),
+    ("Minikarte", 0.80, 0.0, 0.20, 0.30),
+    ("Quest-Anzeige", 0.76, 0.25, 0.24, 0.42),
+    ("Inventar (rechte Hälfte)", 0.5, 0.0, 0.5, 1.0),
+    ("Lebenskugel + Tränke", 0.0, 0.79, 0.31, 0.21),
+    ("Erfahrung + Menü", 0.31, 0.92, 0.31, 0.08),
+    ("Fertigkeiten + Manakugel", 0.62, 0.79, 0.38, 0.21),
+];
+
+/// How far down a window at `x` (`ww` wide) that starts at `y` may reach before
+/// the first of the game's controls below it (logical px; the screen `w`×`h`).
+pub fn free_below(x: f64, ww: f64, y: f64, w: f64, h: f64) -> f64 {
+    GAME_ZONES
+        .iter()
+        .filter(|(_, zx, _, zw, _)| x < (zx + zw) * w && x + ww > zx * w)
+        .map(|(_, _, zy, _, _)| zy * h)
+        .filter(|zy| *zy > y + 1.0)
+        .fold(h, f64::min)
+}
+
+/// How tall each part usually is (logical px at zoom 1), to lay them out.
+fn usual_height(part: &str) -> f64 {
+    match part {
+        KNOB => KNOB_SIZE,
+        "info" => 96.0,
+        "quest" | "endgame" => 270.0,
+        "boss" => 230.0,
+        "build" => 380.0,
+        "map" => 400.0,
+        "times" => 110.0,
+        "keys" => 90.0,
+        "bar" => 70.0,
+        "gear" => 220.0,
+        _ => 120.0,
+    }
+}
+
+/// Where each part starts on a screen `w`×`h` (logical px) with the card's zoom
+/// `scale`, for the parts `on`: all on the left edge and at the top towards the
+/// middle (left of it), narrow, never over the game's controls (`GAME_ZONES`):
+/// the knob top left below the buffs, then column by column from the left
+/// (mini infos, quest, boss; build, guide, …), the small ones (times, keys, bar)
+/// at the top beside the middle when there is room for a third column.
+pub fn plan(on: &[&str], w: f64, h: f64, scale: f64) -> BTreeMap<&'static str, (f64, f64)> {
+    let s = scale.clamp(0.5, 2.0);
+    plan_with(on, w, h, scale, &|p| usual_height(p) * s)
+}
+
+/// `plan` with each part's real height (logical px) where its window knows it.
+pub fn plan_with(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str) -> f64) -> BTreeMap<&'static str, (f64, f64)> {
+    let scale = scale.clamp(0.5, 2.0);
+    let (ww, gap) = (WIDTH * scale, 8.0_f64.max(w * 0.004));
+    let left = (w * 0.012).max(8.0);
+    let top = h * 0.075;
+    // Each column ends where the game's controls begin below it (the life orb, the
+    // flasks; further right the experience bar).
+    let room = |x: f64| free_below(x, ww, top, w, h) - gap;
+    let half = w * 0.5 - gap;
+    let mut out = BTreeMap::new();
+    out.insert(KNOB, (left, top));
+    // Columns: x and how far down they are filled.
+    let mut cols: Vec<(f64, f64)> = Vec::new();
+    let mut x = left;
+    while x + ww <= half {
+        cols.push((x, top));
+        x += ww + gap;
+    }
+    if cols.is_empty() {
+        cols.push((left, top));
+    }
+    // The first column starts below the knob.
+    cols[0].1 = top + KNOB_SIZE * scale + gap;
+    // A third column (or more) is the top beside the middle: its last one, right-aligned.
+    let top_mid = cols.len() >= 3;
+    if top_mid {
+        let last = cols.len() - 1;
+        cols[last].0 = half - ww;
+    }
+    let order: [(&'static str, &[usize]); 10] = [
+        ("info", &[0, 1]),
+        ("quest", &[0, 1]),
+        ("boss", &[0, 1, 2]),
+        ("times", &[9, 1, 0]),
+        ("keys", &[9, 1, 0]),
+        ("bar", &[9, 1, 0]),
+        ("build", &[1, 2, 0]),
+        ("map", &[1, 2, 0]),
+        ("gear", &[2, 1, 0]),
+        ("endgame", &[0, 1]),
+    ];
+    for (part, prefer) in order {
+        if !on.contains(&part) {
+            continue;
+        }
+        // The endgame shows where the quest is (never both: the campaign or the endgame).
+        if part == "endgame" {
+            if let Some(q) = out.get("quest").copied() {
+                out.insert(part, q);
+                continue;
+            }
+        }
+        let tall = height(part);
+        let last = cols.len() - 1;
+        // Where it fits; else where the most room is left (its window gets shorter and scrolls).
+        let pick = prefer
+            .iter()
+            .map(|&i| if i == 9 { if top_mid { last } else { usize::MAX } } else { i })
+            .filter(|&i| i < cols.len())
+            .find(|&i| cols[i].1 + tall <= room(cols[i].0))
+            .unwrap_or_else(|| (0..cols.len()).max_by(|&a, &b| (room(cols[a].0) - cols[a].1).total_cmp(&(room(cols[b].0) - cols[b].1))).unwrap_or(0));
+        let (cx, cy) = cols[pick];
+        out.insert(part, (cx, cy));
+        cols[pick].1 = cy + tall + gap;
+    }
+    out
+}
+
+/// Where a part starts (see `plan`), never off the screen.
+pub fn home(part: &str, on: &[&str], w: f64, h: f64, scale: f64) -> (f64, f64) {
+    let (x, y) = plan(on, w, h, scale).get(part).copied().unwrap_or((w * 0.012, h * 0.2));
     (x.clamp(0.0, (w - 80.0).max(0.0)), y.clamp(0.0, (h - 60.0).max(0.0)))
 }
 
@@ -208,14 +315,33 @@ fn screens(w: &tauri::WebviewWindow) -> Vec<(i32, i32, i32, i32)> {
     w.available_monitors().unwrap_or_default().iter().map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32)).collect()
 }
 
-/// The home place in physical px on the primary screen (the game's).
-fn home_physical(w: &tauri::WebviewWindow, part: &str) -> (i32, i32) {
-    let m = w.primary_monitor().ok().flatten().or_else(|| w.current_monitor().ok().flatten());
-    match m {
+/// The parts that are on (their windows), for the layout.
+fn on_parts(lay: &Layout) -> Vec<&'static str> {
+    PARTS.iter().copied().filter(|p| lay.is_on(p)).collect()
+}
+
+/// The screen the game is on (its window's middle), else the primary one.
+fn game_monitor(w: &tauri::WebviewWindow) -> Option<tauri::Monitor> {
+    let mons = w.available_monitors().unwrap_or_default();
+    if let Some((gx, gy)) = crate::loyd::games::poe2_center() {
+        if let Some(m) = mons.iter().find(|m| {
+            let (p, s) = (m.position(), m.size());
+            gx >= p.x && gx < p.x + s.width as i32 && gy >= p.y && gy < p.y + s.height as i32
+        }) {
+            return Some(m.clone());
+        }
+    }
+    w.primary_monitor().ok().flatten().or_else(|| w.current_monitor().ok().flatten())
+}
+
+/// The home place in physical px on the game's screen (2.1.37b: laid out for
+/// that screen's size and the parts that are on).
+fn home_physical(w: &tauri::WebviewWindow, part: &str, lay: &Layout, scale: f64) -> (i32, i32) {
+    match game_monitor(w) {
         Some(m) => {
             let f = m.scale_factor().max(0.5);
             let (lw, lh) = (m.size().width as f64 / f, m.size().height as f64 / f);
-            let (x, y) = home(part, lw, lh);
+            let (x, y) = home(part, &on_parts(lay), lw, lh, scale);
             (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32)
         }
         None => (40, 160),
@@ -223,7 +349,8 @@ fn home_physical(w: &tauri::WebviewWindow, part: &str) -> (i32, i32) {
 }
 
 /// The window of `part`, built when first needed (like the card).
-fn ensure(app: &tauri::AppHandle, port: u16, part: &str, place: Option<(i32, i32)>, scale: f64) -> Option<tauri::WebviewWindow> {
+fn ensure(app: &tauri::AppHandle, port: u16, part: &str, lay: &Layout, scale: f64) -> Option<tauri::WebviewWindow> {
+    let place = lay.places.get(part).copied();
     use tauri::Manager;
     let l = label(part);
     if let Some(w) = app.get_webview_window(&l) {
@@ -249,7 +376,7 @@ fn ensure(app: &tauri::AppHandle, port: u16, part: &str, place: Option<(i32, i32
     match built {
         Ok(w) => {
             let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((326, 120));
-            let at = place.filter(|p| reachable(*p, size, &screens(&w))).unwrap_or_else(|| home_physical(&w, part));
+            let at = place.filter(|p| reachable(*p, size, &screens(&w))).unwrap_or_else(|| home_physical(&w, part, lay, scale));
             let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
             let _ = w.set_ignore_cursor_events(true);
             crate::loyd::diag::line(&format!("part window built: {part}"));
@@ -266,12 +393,13 @@ fn ensure(app: &tauri::AppHandle, port: u16, part: &str, place: Option<(i32, i32
 /// overlay shows at all (PoE2 the game shown and in front, not hidden by F7).
 pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool) {
     use tauri::Manager;
-    let (lay, port, scale) = {
+    let (lay, port, scale, in_menu) = {
         let s = state.lock();
-        (s.x.layout.clone(), s.port, s.scale)
+        (s.x.layout.clone(), s.port, s.scale, s.x.in_menu)
     };
     let Some(port) = port else { return };
-    let parts_on = all && lay.windows() && !lay.collapsed;
+    // 2.1.37b: at the character selection only the knob shows.
+    let parts_on = all && lay.windows() && !lay.collapsed && !in_menu;
     // Only the parts that are on are asked whether they have something to show.
     let relevant: Vec<bool> = {
         let s = state.lock();
@@ -296,7 +424,7 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool) {
                 shown.insert(l, want);
             }
             None if want => {
-                if let Some(w) = ensure(app, port, part, lay.places.get(*part).copied(), scale) {
+                if let Some(w) = ensure(app, port, part, &lay, scale) {
                     let _ = w.show();
                     let _ = w.set_ignore_cursor_events(true);
                     shown.insert(l, true);
@@ -328,6 +456,59 @@ pub fn size(app: &tauri::AppHandle, part: &str, h: f64, scale: f64) {
     let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, h.clamp(30.0, 1600.0).min(max)));
 }
 
+/// 2.1.37b (TEST-29: the mini infos grew over the quest window – the old card
+/// "shimmered through"): the windows at their home place laid out again with
+/// their real heights, so none lies over another. Moved by hand: stays.
+pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
+    use tauri::Manager;
+    // Never while a window is being dragged (it is not kept yet: it would jump back).
+    if DRAGGING.load(std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let (lay, scale) = { let s = state.lock(); (s.x.layout.clone(), s.scale) };
+    if !lay.windows() {
+        return;
+    }
+    let Some(any) = PARTS.iter().chain([KNOB].iter()).find_map(|p| app.get_webview_window(&label(p))) else { return };
+    let Some(m) = game_monitor(&any) else { return };
+    let f = m.scale_factor().max(0.5);
+    let (lw, lh) = (m.size().width as f64 / f, m.size().height as f64 / f);
+    let s = scale.clamp(0.5, 2.0);
+    let heights: BTreeMap<&str, f64> = PARTS
+        .iter()
+        .map(|p| {
+            let real = app.get_webview_window(&label(p)).and_then(|w| w.outer_size().ok()).map(|z| z.height as f64 / f).filter(|h| *h > 40.0);
+            (*p, real.unwrap_or(usual_height(p) * s))
+        })
+        .collect();
+    let plan = plan_with(&on_parts(&lay), lw, lh, scale, &|p| heights.get(p).copied().unwrap_or(usual_height(p) * s));
+    // How tall each may be at its home place (down to the game's controls); moved by hand: the screen.
+    let max: BTreeMap<String, f64> = plan
+        .iter()
+        .filter(|(p, _)| **p != KNOB && !lay.places.contains_key(**p))
+        .map(|(p, (x, y))| (p.to_string(), (free_below(*x, WIDTH * s, *y, lw, lh) - y - 6.0).max(80.0)))
+        .collect();
+    {
+        let mut st = state.lock();
+        if st.x.part_max != max {
+            st.x.part_max = max;
+            st.dirty = true;
+        }
+    }
+    for (part, (x, y)) in plan {
+        if lay.places.contains_key(part) {
+            continue;
+        }
+        let Some(w) = app.get_webview_window(&label(part)) else { continue };
+        let at = (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32);
+        if let Ok(p) = w.outer_position() {
+            if (p.x - at.0).abs() > 2 || (p.y - at.1).abs() > 2 {
+                let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
+            }
+        }
+    }
+}
+
 /// Moved with the pointer while the button is held (not while "Fixieren"),
 /// then its place kept.
 pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
@@ -338,8 +519,10 @@ pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
     let l = if part == ITEM { super::ITEM_LABEL.to_string() } else { label(part) };
     let Some(w) = app.get_webview_window(&l) else { return };
     let (state, part) = (state.clone(), part.to_string());
+    DRAGGING.store(true, std::sync::atomic::Ordering::SeqCst);
     std::thread::spawn(move || {
         super::drag_follow(&w, None);
+        DRAGGING.store(false, std::sync::atomic::Ordering::SeqCst);
         if let Ok(p) = w.outer_position() {
             let mut s = state.lock();
             s.x.layout.places.insert(part, (p.x, p.y));
@@ -349,21 +532,27 @@ pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
     });
 }
 
+/// 2.1.37b: a part window is being dragged now (no layout meanwhile).
+static DRAGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Every window back where it starts ("Anordnung zurücksetzen").
 pub fn reset(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     use tauri::Manager;
-    {
+    let (lay, scale) = {
         let mut s = state.lock();
         s.x.layout.places.clear();
         let dir = s.dir_path().to_path_buf();
         s.x.layout.save(&dir);
-    }
+        (s.x.layout.clone(), s.scale)
+    };
     for part in PARTS.iter().chain([KNOB].iter()) {
         if let Some(w) = app.get_webview_window(&label(part)) {
-            let at = home_physical(&w, part);
+            let at = home_physical(&w, part, &lay, scale);
             let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
         }
     }
+    // With their real heights at once (none over another).
+    relayout(app, state);
     crate::loyd::diag::line("parts: places reset");
 }
 
@@ -371,6 +560,7 @@ pub fn reset(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
 /// back to their home place. Every 2 seconds while they show.
 pub fn rescue(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     use tauri::Manager;
+    let (lay, scale) = { let s = state.lock(); (s.x.layout.clone(), s.scale) };
     let mut moved = Vec::new();
     for part in PARTS.iter().chain([KNOB].iter()) {
         let Some(w) = app.get_webview_window(&label(part)) else { continue };
@@ -380,7 +570,7 @@ pub fn rescue(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         let (Ok(p), Ok(sz)) = (w.outer_position(), w.outer_size()) else { continue };
         let sc = screens(&w);
         if !sc.is_empty() && !reachable((p.x, p.y), (sz.width as i32, sz.height as i32), &sc) {
-            let at = home_physical(&w, part);
+            let at = home_physical(&w, part, &lay, scale);
             let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
             moved.push(*part);
         }
@@ -487,9 +677,111 @@ mod tests {
         let two = [(0, 0, 1920, 1080), (1920, 0, 2560, 1440)];
         assert!(reachable((2100, 200), (326, 300), &two));
         for p in PARTS.iter().chain([KNOB].iter()) {
-            let (x, y) = home(p, 1366.0, 768.0);
+            let (x, y) = home(p, &PARTS, 1366.0, 768.0, 1.0);
             assert!(reachable((x as i32, y as i32), (326, 60), &[(0, 0, 1366, 768)]), "{p} starts in sight on a small screen");
         }
+    }
+
+    /// TEST-29: every part starts beside the game's controls – on the left edge and at
+    /// the top left of the middle; the right half (inventory), both orbs, the flasks,
+    /// the skill bar, the minimap and the quest tracker stay free. Full HD, WQHD,
+    /// 4K (100 % and 150 % Windows scaling), 2048×1152 (WQHD at 125 %), 1920×1200; Einfach and Profi; zoom 1 and 1.2.
+    #[test]
+    fn the_layout_keeps_the_games_controls_free() {
+        let simple: Vec<&str> = preset_parts("simple").iter().copied().filter(|p| PARTS.contains(p)).collect();
+        let pro: Vec<&str> = preset_parts("pro").iter().copied().filter(|p| PARTS.contains(p)).collect();
+        let everything: Vec<&str> = PARTS.to_vec();
+        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0), (3840.0, 2160.0), (2048.0, 1152.0), (1920.0, 1200.0)] {
+            // Zoom 1.2 (bigger text) from WQHD on: on Full HD the parts would not fit beside the controls.
+            for scale in if h >= 1400.0 { vec![1.0, 1.2] } else { vec![1.0] } {
+                for on in [&simple, &pro, &everything] {
+                    let p = plan(on, w, h, scale);
+                    let rects: Vec<(&str, f64, f64, f64, f64)> = p.iter().map(|(part, (x, y))| {
+                        let (pw, ph) = if *part == KNOB { (KNOB_SIZE * scale, KNOB_SIZE * scale) } else { (WIDTH * scale, usual_height(part) * scale) };
+                        (*part, *x, *y, pw, ph)
+                    }).collect();
+                    for (part, x, y, pw, ph) in &rects {
+                        // A window gets no taller than the room down to the game's controls.
+                        let full = *ph;
+                        let ph = &(if *part == KNOB { *ph } else { ph.min(free_below(*x, *pw, *y, w, h) - y - 6.0) });
+                        assert!(*ph >= full.min(80.0), "{part} keeps room on {w}×{h}");
+                        let at = format!("{part} at {x:.0},{y:.0} on {w}×{h} zoom {scale}");
+                        assert!(*x >= 0.0 && *y >= 0.0 && x + pw <= w && y + ph <= h, "on the screen: {at}");
+                        for (zone, zx, zy, zw, zh) in GAME_ZONES {
+                            let (zx, zy, zw, zh) = (zx * w, zy * h, zw * w, zh * h);
+                            let hit = *x < zx + zw && x + pw > zx && *y < zy + zh && y + ph > zy;
+                            // Smaller screens (1366, zoom 1.2 with every part): may run long, never right.
+                            assert!(!hit, "{at} lies over {zone}");
+                        }
+                        for (other, ox, oy, ow, oh) in &rects {
+                            if other == part || [*part, *other].iter().all(|p| ["quest", "endgame"].contains(p)) {
+                                continue;
+                            }
+                            let hit = x < &(ox + ow) && x + pw > *ox && y < &(oy + oh) && y + ph > *oy;
+                            assert!(!hit, "{at} lies over {other}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The real heights from the test instance (mini infos with notes, the times with
+    /// their act list, a long build): on Full HD Profi does not fit whole – the last
+    /// windows get shorter and scroll, none reaches over the game's controls or another.
+    #[test]
+    fn real_heights_on_full_hd_stay_beside_the_controls() {
+        let real = |p: &str| match p {
+            "info" => 219.0,
+            "quest" => 199.0,
+            "boss" => 242.0,
+            "build" => 507.0,
+            "times" => 292.0,
+            "keys" => 88.0,
+            "bar" => 119.0,
+            "map" => 407.0,
+            _ => usual_height(p),
+        };
+        let pro: Vec<&str> = preset_parts("pro").iter().copied().filter(|p| PARTS.contains(p)).collect();
+        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0)] {
+            let p = plan_with(&pro, w, h, 1.0, &real);
+            let rects: Vec<(&str, f64, f64, f64)> = p
+                .iter()
+                .filter(|(k, _)| **k != KNOB && **k != "endgame")
+                .map(|(k, (x, y))| (*k, *x, *y, real(k).min(free_below(*x, WIDTH, *y, w, h) - y - 6.0)))
+                .collect();
+            for (k, x, y, ph) in &rects {
+                assert!(*ph >= real(k).min(80.0), "{k} keeps room on {w}×{h}: {ph}");
+                for (zone, zx, zy, zw, zh) in GAME_ZONES {
+                    assert!(!(*x < (zx + zw) * w && x + WIDTH > zx * w && *y < (zy + zh) * h && y + ph > zy * h), "{k} over {zone} on {w}×{h}");
+                }
+                for (o, ox, oy, oh) in &rects {
+                    assert!(o == k || !(x < &(ox + WIDTH) && x + WIDTH > *ox && y < &(oy + oh) && y + ph > *oy), "{k} over {o} on {w}×{h}");
+                }
+            }
+        }
+    }
+
+    /// For the pictures (design-2.1.37b): the layout at three screen sizes as JSON.
+    /// `LOYD_PLAN_OUT=<folder> cargo test --lib write_the_layouts -- --ignored`
+    #[test]
+    #[ignore]
+    fn write_the_layouts() {
+        let Some(out) = std::env::var_os("LOYD_PLAN_OUT") else { return };
+        let mut all = serde_json::Map::new();
+        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0), (3840.0, 2160.0)] {
+            for preset in ["simple", "pro"] {
+                let on: Vec<&str> = preset_parts(preset).iter().copied().filter(|p| PARTS.contains(p)).collect();
+                let p = plan(&on, w, h, 1.0);
+                let v: serde_json::Map<String, serde_json::Value> = p.iter().map(|(k, (x, y))| {
+                    let (pw, ph) = if *k == KNOB { (KNOB_SIZE, KNOB_SIZE) } else { (WIDTH, usual_height(k)) };
+                    (k.to_string(), json!([x.round(), y.round(), pw, ph]))
+                }).collect();
+                all.insert(format!("{w}x{h}-{preset}"), serde_json::Value::Object(v));
+            }
+        }
+        all.insert("zones".into(), json!(GAME_ZONES.iter().map(|(n, x, y, w, h)| json!([n, x, y, w, h])).collect::<Vec<_>>()));
+        std::fs::write(std::path::Path::new(&out).join("plan.json"), serde_json::to_string_pretty(&all).unwrap()).unwrap();
     }
 
     #[test]

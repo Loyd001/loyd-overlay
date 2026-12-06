@@ -219,7 +219,9 @@ impl Run {
     pub fn apply(&mut self, patterns: &Patterns, event: &Event, now: i64, live: bool) -> bool {
         let before = self.clone();
         if live {
-            self.auto_start(now);
+            if !matches!(event, Event::CharSelect) {
+                self.auto_start(now);
+            }
             self.touch(now);
         }
         match event {
@@ -294,6 +296,8 @@ impl Run {
                     self.deaths += 1;
                 }
             }
+            // 2.1.37b: at the character selection nothing counts.
+            Event::CharSelect => self.idle(),
         }
         *self != before
     }

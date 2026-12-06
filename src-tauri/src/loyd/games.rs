@@ -348,6 +348,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             let mut open_features_seen: Option<String> = None;
             // 2.1.36: a new install's first start asks three questions first.
             let mut setup_asked = false;
+            let mut was_running: Vec<&'static str> = Vec::new();
             loop {
                 if !setup_asked && crate::loyd::guide::with(|g| g.setup_due()).unwrap_or(false) {
                     setup_asked = crate::loyd::guide::open_setup();
@@ -380,6 +381,13 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                         (g.id, running, running && (g.in_front)())
                     })
                     .collect();
+                // 2.1.37b: a game started (the notes for new things count these).
+                for (id, running, _) in &seen {
+                    if *running && !was_running.contains(id) {
+                        crate::loyd::guide::with(|g| g.game_started());
+                    }
+                }
+                was_running = seen.iter().filter(|(_, r, _)| *r).map(|(id, _, _)| *id).collect();
                 // A game seen for the first time with the app: its introduction.
                 for (id, running, _) in &seen {
                     // While the first start's questions are open, they lead on to it.
@@ -568,6 +576,24 @@ pub fn poe2_in_front() -> bool {
 #[cfg(not(windows))]
 fn poe2_in_front() -> bool {
     false
+}
+
+/// 2.1.37b: the middle of the game's window (screen px), to lay the overlay's
+/// windows out on the screen it is on. Only where the window is – nothing of it is read.
+#[cfg(windows)]
+pub fn poe2_center() -> Option<(i32, i32)> {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowRect};
+    use windows::core::w;
+    let h = unsafe { FindWindowW(None, w!("Path of Exile 2")) }.ok().filter(|h| !h.0.is_null())?;
+    let mut r = RECT::default();
+    unsafe { GetWindowRect(h, &mut r) }.ok()?;
+    Some(((r.left + r.right) / 2, (r.top + r.bottom) / 2))
+}
+
+#[cfg(not(windows))]
+pub fn poe2_center() -> Option<(i32, i32)> {
+    None
 }
 
 #[cfg(test)]

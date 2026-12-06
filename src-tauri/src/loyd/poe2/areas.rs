@@ -200,7 +200,7 @@ pub fn export(c: &Collector, route: &Route, version: &str) -> Value {
 
 /// Documents\loyd.gg (where Windows has the Documents folder).
 pub fn export_dir() -> Option<PathBuf> {
-    crate::loyd::documents_dir().map(|d| d.join("loyd.gg"))
+    crate::loyd::own_documents_dir().map(|d| d.join("loyd.gg"))
 }
 
 pub const EXPORT_FILE: &str = "gebiete-gesammelt.json";

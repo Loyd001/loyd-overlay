@@ -483,6 +483,28 @@ pub fn card_json(item: &Item, stats: &Stats, lang: &str) -> Value {
 
 // ------------------------------------------------- "Passt zu deinem Build?"
 
+/// 2.1.37b: the resistance a property gives, from its words in the game's three
+/// languages: "fire", "cold", "lightning", "chaos", or "all" (all elemental).
+pub fn res_kind(line: &str) -> Option<&'static str> {
+    let l = line.to_lowercase();
+    if !["resist", "widerst", "résist"].iter().any(|w| l.contains(w)) {
+        return None;
+    }
+    let kinds: [(&str, &[&str]); 5] = [
+        ("all", &["all elemental", "allen elementar", "alle elementar", "toutes les résistances élémentaires", "résistance à tous les éléments"]),
+        ("fire", &["fire", "feuer", "feu"]),
+        ("cold", &["cold", "kälte", "froid"]),
+        ("lightning", &["lightning", "blitz", "foudre"]),
+        ("chaos", &["chaos"]),
+    ];
+    let found: Vec<&str> = kinds.iter().filter(|(_, ws)| ws.iter().any(|w| l.contains(w))).map(|(k, _)| *k).collect();
+    match found.as_slice() {
+        ["all", ..] => Some("all"),
+        [one] => Some(one),
+        _ => None,
+    }
+}
+
 /// Everyone wants these (not a reason for "passt zu dir" alone).
 const FOR_ALL: [&str; 3] = ["life", "res", "move"];
 
@@ -505,7 +527,9 @@ pub fn fit(item: &Item, stats: &Stats, want: &[String], not: &[String]) -> Optio
         } else if let Some(t) = tags.iter().find(|t| want.contains(t) && !FOR_ALL.contains(&t.as_str())) {
             add(&mut good, t);
         } else if let Some(t) = tags.iter().find(|t| FOR_ALL.contains(&t.as_str())) {
-            add(&mut all, t);
+            // 2.1.37b: which resistance ("Feuerwiderstand hilft", not "Widerstände").
+            let t = if t == "res" { res_kind(m).map_or_else(|| t.clone(), |k| format!("res:{k}")) } else { t.clone() };
+            add(&mut all, &t);
         }
     }
     for (d, _) in &item.defence {
@@ -628,6 +652,73 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
 
 /// The simple rating: "keep", "sell", "trash" or "identify", and why (a
 /// key the window words in its language).
+/// 2.1.37b: ONE recommendation that never contradicts the answer on top
+/// ("Passt zu deinem Build?") – TEST-29: a piece worn ("Das trägst du gerade")
+/// got "Weg damit". From the card (`card_json` plus the build's fit, the worn
+/// piece, boots in the campaign) and the price. Returns the recommendation
+/// (`v`: wear, keep, keepWorn, keepSpare, trade, sell, trash, identify, or the
+/// card's own), the text keys of its head and reason, whether the build's words
+/// follow (`fits`), whether the price is said (`price`), and the answer on top
+/// (`top`: good, part, bad; null without a build).
+pub fn recommend(card: &Value, price: &Value) -> Value {
+    let s = |k: &str| card.get(k).and_then(Value::as_str);
+    let b = |k: &str| card.get(k).and_then(Value::as_bool).unwrap_or(false);
+    let base = s("verdict").unwrap_or("keep");
+    let mut top = if b("wearable") && b("hasBuild") { card["fit"]["verdict"].as_str() } else { None };
+    let fit = top.unwrap_or("");
+    let worn = &card["worn"];
+    let same = worn["same"].as_bool().unwrap_or(false);
+    let cmp = worn["compare"]["verdict"].as_str();
+    let mv = &worn["compare"]["move"];
+    let move_gain = mv.is_object() && !mv["lost"].as_bool().unwrap_or(false);
+    let move_boots = b("boots") && b("campaign") && card["valuable"].as_array().is_some_and(|v| v.iter().any(|x| x == "moveSpeed"));
+    let price_ok = price["state"] == "ok";
+    let worth = price_ok && price["worth"].as_bool().unwrap_or(false);
+    let unique = s("rarity") == Some("unique");
+    let not_worse = cmp != Some("worse");
+    // (recommendation, head, reason, the build's words after it, the price in the head)
+    let (v, head, why, fits, with_price): (&str, &str, &str, bool, bool) = if base == "identify" || !b("wearable") {
+        (base, base, s("why").unwrap_or(""), false, false)
+    } else if same {
+        // Worn now: kept until something better comes – never sold or thrown away.
+        ("keepWorn", "keepWorn", "worn", true, false)
+    } else if move_gain {
+        // More movement speed in the campaign wins; it counts for every build.
+        if top == Some("bad") {
+            top = Some("part");
+        }
+        ("wear", "wear", "moveWins", true, false)
+    } else if cmp == Some("better") && fit != "bad" {
+        ("wear", "wear", "wearBetter", true, true)
+    } else if move_boots && not_worse {
+        if top == Some("bad") {
+            top = Some("part");
+        }
+        ("keep", if fit == "good" { "keepFit" } else { "keep" }, "moveKeep", true, false)
+    } else if fit == "good" && not_worse {
+        ("keep", "keepFit", "fitKeep", false, true)
+    } else if worth {
+        // Others pay for it: the trade site (for the build or not – said why).
+        ("trade", "trade", if fit == "good" { "tradeWhyWorn" } else if b("hasBuild") { "tradeWhyNo" } else { "tradeWhy" }, true, true)
+    } else if fit == "good" {
+        // Fits, but yours is better and nobody pays: a spare, or the vendor.
+        ("keepSpare", "keepSpare", "keepSpareWhy", true, false)
+    } else if price_ok && fit == "bad" {
+        ("trash", "trash", "trashWhy", true, false)
+    } else if price_ok && cmp == Some("worse") && fit != "part" {
+        ("trash", "trash", "trashWorse", true, false)
+    } else if price_ok && unique {
+        ("sell", "sell", "cheap", false, false)
+    } else if fit == "bad" || fit == "part" && base == "trash" {
+        ("sell", "sell", "fitSell", true, false)
+    } else if fit == "part" && cmp == Some("worse") {
+        ("sell", "sell", "partWorse", true, false)
+    } else {
+        (base, base, s("why").unwrap_or(""), top.is_some(), false)
+    };
+    json!({ "v": v, "head": head, "why": why, "fits": fits, "price": with_price, "top": top })
+}
+
 pub fn rate(item: &Item, score: f32) -> (&'static str, &'static str) {
     if item.unidentified {
         return ("identify", "unidentified");
@@ -660,6 +751,72 @@ mod tests {
     const BOOTS_EN: &str = "Item Class: Boots\r\nRarity: Rare\r\nDread Trail\r\nLaced Boots\r\n--------\r\nEvasion Rating: 72 (augmented)\r\n--------\r\nRequires: Level 22, 31 Dex\r\n--------\r\nItem Level: 27\r\n--------\r\n+28 to maximum Life\r\n+24% to Cold Resistance\r\n20% increased Movement Speed\r\n+11 to Dexterity\r\n";
     const BOOTS_DE: &str = "Gegenstandsklasse: Stiefel\nSeltenheit: Selten\nGrabes Pfad\nGeschnürte Stiefel\n--------\nAusweichwert: 72 (augmentiert)\n--------\nErfordert: Stufe 22, 31 Ges\n--------\nGegenstandsstufe: 27\n--------\n+28 zu maximalem Leben\n+24% zu Kältewiderstand\n20% erhöhte Bewegungsgeschwindigkeit\n+11 zu Geschick\n";
     const BOOTS_FR: &str = "Classe d'objet: Bottes\nRareté: Rare\nSentier funeste\nBottes lacées\n--------\nÉvasion: 72 (augmenté)\n--------\nPrérequis: Niveau 22, 31 Dex\n--------\nNiveau de l'objet: 27\n--------\n+28 de Vie maximale\n+24% à la Résistance au froid\n20% d'Augmentation de la Vitesse de déplacement\n+11 de Dextérité\n";
+
+    /// TEST-29: "Feuerwiderstand hilft", not "Widerstände hilft".
+    #[test]
+    fn resistances_are_named_one_by_one() {
+        assert_eq!(res_kind("+24% to Cold Resistance"), Some("cold"));
+        assert_eq!(res_kind("+24% zu Kältewiderstand"), Some("cold"));
+        assert_eq!(res_kind("+12 % de résistance au feu"), Some("fire"));
+        assert_eq!(res_kind("+10% to all Elemental Resistances"), Some("all"));
+        assert_eq!(res_kind("+15% to Fire and Lightning Resistances"), None, "two: the general word");
+        assert_eq!(res_kind("+28 to maximum Life"), None);
+        let s = stats();
+        let boots = parse(BOOTS_DE).unwrap();
+        let f = fit(&boots, &s, &["int".to_string()], &[]).unwrap();
+        assert!(f["all"].as_array().unwrap().iter().any(|t| t == "res:cold"), "{f}");
+    }
+
+    /// TEST-29: the answer on top and the one recommendation always agree – every
+    /// combination of fit, worn piece, comparison, movement speed and price.
+    #[test]
+    fn the_recommendation_never_contradicts_the_answer_on_top() {
+        let fits = [None, Some("good"), Some("part"), Some("bad")];
+        let cmps = [None, Some("better"), Some("same"), Some("worse")];
+        let prices = [json!(null), json!({ "state": "ok", "worth": true }), json!({ "state": "ok", "worth": false }), json!({ "state": "wait" })];
+        let mut n = 0;
+        for base in ["keep", "trash"] {
+            for fit in fits {
+                for same in [false, true] {
+                    for cmp in cmps {
+                        for mv in [None, Some(true), Some(false)] {
+                            for boots in [false, true] {
+                                for unique in [false, true] {
+                                    for price in &prices {
+                                        let card = json!({
+                                            "verdict": base, "why": "littleGood", "wearable": true, "hasBuild": fit.is_some(), "rarity": if unique { "unique" } else { "rare" },
+                                            "fit": { "verdict": fit }, "boots": boots, "campaign": true, "valuable": if boots { json!(["moveSpeed"]) } else { json!([]) },
+                                            "worn": { "same": same, "compare": cmp.map(|c| json!({ "verdict": c, "move": mv.map(|m| json!({ "lost": !m })) })) },
+                                        });
+                                        let r = recommend(&card, price);
+                                        let (v, top) = (r["v"].as_str().unwrap(), r["top"].as_str());
+                                        let case = format!("{card} {price} → {r}");
+                                        if same {
+                                            assert_eq!(v, "keepWorn", "worn now: kept until something better – {case}");
+                                        }
+                                        match top {
+                                            Some("good") => assert!(!["trash", "sell"].contains(&v), "fits: never away or to a vendor – {case}"),
+                                            Some("part") => assert!(v != "trash", "fits in part: never away – {case}"),
+                                            Some("bad") => assert!(!["keep", "wear"].contains(&v), "does not fit: never keep or wear – {case}"),
+                                            _ => {}
+                                        }
+                                        if v == "wear" {
+                                            assert!(top != Some("bad"), "{case}");
+                                        }
+                                        n += 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(n > 1000);
+        // Not wearable, or not identified: the card's own word.
+        assert_eq!(recommend(&json!({ "verdict": "identify", "why": "unidentified", "wearable": true }), &json!(null))["v"], "identify");
+        assert_eq!(recommend(&json!({ "verdict": "keep", "why": "currency", "wearable": false }), &json!(null))["why"], "currency");
+    }
 
     #[test]
     fn the_same_boots_in_three_languages() {

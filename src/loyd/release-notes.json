@@ -121,8 +121,8 @@
     "fr": "✨ Nouveau design de la carte : des cadres clairs pour quête, boss, build et temps, nos propres icônes, couleurs or et braise\n🟢 « Simple » et « Pro » – à basculer en haut de la carte\n⚡ Chaque étape de quête indique si elle se coche seule ; clic sur une étape : une astuce\n🌐 La langue directement sur la carte, dans la fenêtre de démarrage et au premier lancement"
   },
   "2.1.37": {
-    "de": "Neu: der Baukasten – Quest, Boss, Build, Gebietskarte und mehr als kleine Fenster, frei verschiebbar; der loyd.gg-Knopf klappt alles ein. Die Gebietskarte zeigt eine eigene Skizze jedes Gebiets. Jeder Charakter hat seinen eigenen Fortschritt.",
-    "en": "New: building blocks – quest, boss, build, area map and more as small windows you can move; the loyd.gg knob folds it all in. The area map shows our own sketch of each area. Every character keeps its own progress.",
-    "fr": "Nouveau : les modules – quête, boss, build, carte de zone et plus dans de petites fenêtres déplaçables ; le bouton loyd.gg replie tout. La carte de zone montre notre croquis de chaque zone. Chaque personnage garde sa progression."
+    "de": "Neu: der Baukasten – Quest, Boss, Build, Gebiets-Guide und mehr als kleine Fenster am linken Rand, frei verschiebbar; der loyd.gg-Knopf klappt alles ein. Der Gebiets-Guide sagt, was im Gebiet zu tun ist, was sich lohnt und was du auslassen kannst. Jeder Charakter hat seinen eigenen Fortschritt; in der Charakterauswahl bleibt nur der Knopf.",
+    "en": "New: building blocks – quest, boss, build, area guide and more as small windows on the left edge you can move; the loyd.gg knob folds it all in. The area guide says what to do in the area, what is worth it and what you can skip. Every character keeps its own progress; at the character selection only the knob stays.",
+    "fr": "Nouveau : les modules – quête, boss, build, guide de zone et plus dans de petites fenêtres sur le bord gauche, déplaçables ; le bouton loyd.gg replie tout. Le guide de zone dit quoi faire, ce qui vaut le coup et ce qu’on peut sauter. Chaque personnage garde sa progression ; à la sélection du personnage, seul le bouton reste."
   }
 }

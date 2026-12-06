@@ -399,8 +399,15 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
                 // 2.1.37: who plays (one of yours, or "new"), and "↻ Neu starten".
                 "/poe2/char" => match param("name").as_deref() {
-                    Some("new") => s.switch_to(None),
-                    Some(n) if s.own_characters().iter().any(|c| c == n) && s.run.character.as_deref() != Some(n) => s.switch_to(Some(n)),
+                    Some("new") => {
+                        s.switch_to(None);
+                        s.x.unconfirmed = true;
+                    }
+                    // 2.1.37b: picked by hand – its clock waits until the log shows it playing.
+                    Some(n) if s.own_characters().iter().any(|c| c == n) && s.run.character.as_deref() != Some(n) => {
+                        s.switch_to(Some(n));
+                        s.x.unconfirmed = true;
+                    }
                     _ => {}
                 },
                 "/poe2/restart" => s.restart_progress(),
@@ -558,6 +565,9 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     _ => crate::loyd::guide::with(|g| g.coach_done()).unwrap_or(()),
                 },
                 // "🆕 X neue Funktionen": × closes it; "ansehen" opens the overview at the new ones.
+                "/poe2/strip" if param("do").as_deref() == Some("tipoff") => {
+                    crate::loyd::guide::with(|g| g.close_tips());
+                }
                 "/poe2/strip" => {
                     crate::loyd::guide::with(|g| g.close_strip());
                     if param("do").as_deref() == Some("open") {

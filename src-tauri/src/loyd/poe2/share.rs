@@ -16,7 +16,7 @@ pub fn share_dir() -> Option<PathBuf> {
 
 /// 2.1.36: where the recaps go (Dokumente\loyd.gg\Rückblicke).
 pub fn recap_dir() -> Option<PathBuf> {
-    crate::loyd::documents_dir().map(|d| d.join("loyd.gg").join("Rückblicke"))
+    crate::loyd::own_documents_dir().map(|d| d.join("loyd.gg").join("Rückblicke"))
 }
 
 /// Save `png` as `<name>-<date>.png` in Pictures\loyd.gg.

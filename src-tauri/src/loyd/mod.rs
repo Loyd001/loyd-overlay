@@ -39,6 +39,7 @@ use crate::i18n::lookup::NpcLookup;
 /// Started once the storage exists (app.rs).
 pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStorage>, npcs: Arc<NpcLookup>) {
     diag::init(&app_data_dir);
+    note_app_dir(&app_data_dir);
     backup::start(app_data_dir.clone());
     guide::init(&app_data_dir, &app.package_info().version.to_string());
     let dir = app_data_dir.clone();
@@ -70,6 +71,48 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
     live::start(app_data_dir.clone());
     poe2::start(app, app_data_dir);
     diag::line("loyd start: done");
+}
+
+/// 2.1.37b (TEST-29: the test build, started by hand, took the player's own
+/// safety copy from Dokumenteloyd.ggSicherung – no first-start questions, the
+/// player's data in the test): a test build (its folder ends in ".test") keeps
+/// what it would put in Dokumenteloyd.gg in its own folder instead.
+static TEST_DOCS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Called with the app's folder before anything uses Dokumenteloyd.gg.
+pub fn note_app_dir(app_dir: &std::path::Path) {
+    if let Some(d) = test_docs_for(app_dir, std::env::var_os("LOYD_DOCS_DIR").is_some()) {
+        let _ = TEST_DOCS.set(d);
+    }
+}
+
+/// A test build's own stand-in for Dokumente (its folder ends in ".test"); none
+/// for the real app, or when a test run names one itself (`LOYD_DOCS_DIR`).
+pub fn test_docs_for(app_dir: &std::path::Path, env_set: bool) -> Option<PathBuf> {
+    let test = app_dir.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".test"));
+    (test && !env_set).then(|| app_dir.join("Dokumente-Test"))
+}
+
+#[cfg(test)]
+mod docs_tests {
+    /// TEST-29: the test build took the player's own safety copy – never again.
+    #[test]
+    fn a_test_build_never_uses_the_players_documents() {
+        let test = std::path::Path::new("C:/Users/x/AppData/Roaming/gg.loyd.overlay.test");
+        assert_eq!(super::test_docs_for(test, false), Some(test.join("Dokumente-Test")));
+        assert_eq!(super::test_docs_for(test, true), None, "the test run names its own folder");
+        assert_eq!(super::test_docs_for(std::path::Path::new("C:/Users/x/AppData/Roaming/gg.loyd.overlay"), false), None, "the real app: the real Documents");
+        assert_eq!(super::test_docs_for(std::path::Path::new("C:/Users/x/AppData/Local/Packages/loyd.gg_x/LocalCache/Roaming/loyd.gg.loyd.gg"), false), None, "the Store package");
+    }
+}
+
+/// Where Dokumenteloyd.gg's files go (safety copies, recaps, the area file):
+/// the player's Documents folder – a test build's own folder (`note_app_dir`).
+pub fn own_documents_dir() -> Option<PathBuf> {
+    match TEST_DOCS.get() {
+        Some(d) => Some(d.clone()),
+        None => documents_dir(),
+    }
 }
 
 /// The player's Documents folder (Dokumente): the launch-day area file and

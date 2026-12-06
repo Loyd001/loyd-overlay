@@ -66,7 +66,7 @@ pub const OWN: [&str; 23] = [
 
 /// `Dokumente\loyd.gg\Sicherung`.
 pub fn default_root() -> Option<PathBuf> {
-    crate::loyd::documents_dir().map(|d| d.join("loyd.gg").join("Sicherung"))
+    crate::loyd::own_documents_dir().map(|d| d.join("loyd.gg").join("Sicherung"))
 }
 
 /// A settings key that holds a secret (the words A2Tools' supporter
@@ -239,6 +239,8 @@ pub fn restored_note(lang: &str, r: &Restored) -> (String, String) {
 /// At the start (app.rs, before the settings are read): bring back what was
 /// lost, then say so once the app runs.
 pub fn at_start(app_dir: &Path) {
+    // 2.1.37b: a test build never reads the player's own copies.
+    crate::loyd::note_app_dir(app_dir);
     let Some(root) = default_root() else { return };
     let r = restore_if_lost(app_dir, &root);
     if r.files.is_empty() {

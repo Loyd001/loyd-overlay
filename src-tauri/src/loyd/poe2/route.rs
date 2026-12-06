@@ -256,7 +256,7 @@ pub struct Route {
 
 impl Route {
     pub fn from_json(text: &str, f: &Fields) -> Option<Self> {
-        let v: Value = serde_json::from_str(text).ok()?;
+        let v: Value = super::names::fill_text(text)?; // 2.1.37b: the game's German and French names
         let mut areas = Vec::new();
         for act in pick(&v, &f.acts)?.as_array()? {
             let n = pick(act, &f.act).and_then(Value::as_u64).unwrap_or(0) as u32;
@@ -592,7 +592,8 @@ mod tests {
         let r = Route::from_json(SAMPLE, &fields()).unwrap();
         assert_eq!(r.version, 3);
         let a = r.area("G1_1").unwrap();
-        assert_eq!(a.name.get("fr"), Some("Lichtung"), "French missing: German");
+        // 2.1.37b: French missing – the game's French name (names.rs), else German.
+        assert_eq!(a.name.get("fr"), Some("La Clairière"), "French missing: the game's");
         assert_eq!(a.name.get("en"), Some("Clearfell"));
         let reward = a.steps[0].reward.as_ref().unwrap();
         assert!(reward.permanent && reward.kind == "passive");

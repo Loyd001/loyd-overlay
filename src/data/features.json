@@ -953,9 +953,9 @@
         "fr": "Modules : tes fenêtres"
       },
       "text": {
-        "de": "Quest, Boss, Build, Gebietskarte … jeder Teil als kleines Fenster, frei verschiebbar. Der loyd.gg-Knopf klappt alles ein; Rechtsklick öffnet das Menü.",
-        "en": "Quest, boss, build, area map … each part as a small window you can move. The loyd.gg knob folds it all in; right click opens the menu.",
-        "fr": "Quête, boss, build, carte de zone … chaque partie dans une petite fenêtre déplaçable. Le bouton loyd.gg replie tout ; clic droit ouvre le menu."
+        "de": "Quest, Boss, Build, Gebiets-Guide … jeder Teil als kleines Fenster, frei verschiebbar. Der loyd.gg-Knopf klappt alles ein; Rechtsklick öffnet das Menü.",
+        "en": "Quest, boss, build, area guide … each part as a small window you can move. The loyd.gg knob folds it all in; right click opens the menu.",
+        "fr": "Quête, boss, build, guide de zone … chaque partie dans une petite fenêtre déplaçable. Le bouton loyd.gg replie tout ; clic droit ouvre le menu."
       }
     },
     {
@@ -967,14 +967,14 @@
       "since": "2.1.37",
       "intro": false,
       "title": {
-        "de": "Gebietskarte",
-        "en": "Area map",
-        "fr": "Carte de zone"
+        "de": "Gebiets-Guide",
+        "en": "Area guide",
+        "fr": "Guide de zone"
       },
       "text": {
-        "de": "Eine eigene Skizze des Gebiets: Grundform, Weg zum Ausgang, Wegpunkt, Boss, Ziel – plus ein Satz, wohin es geht.",
-        "en": "Our own sketch of the area: its shape, the way to the exit, waypoint, boss, goal – plus one sentence where to go.",
-        "fr": "Notre croquis de la zone : sa forme, le chemin vers la sortie, point de passage, boss, objectif – et une phrase pour s’orienter."
+        "de": "Was du im Gebiet tun musst, woran du dich orientierst, was sich lohnt und was du auslassen kannst – dazu eine große Skizze mit Nummern 1-2-3 zu den Zeilen.",
+        "en": "What to do in the area, how to find your way, what is worth it and what you can skip – with a large sketch whose numbers 1-2-3 match the lines.",
+        "fr": "Ce qu’il faut faire dans la zone, comment s’orienter, ce qui vaut le coup et ce qu’on peut sauter – avec un grand croquis numéroté 1-2-3 selon les lignes."
       }
     },
     {

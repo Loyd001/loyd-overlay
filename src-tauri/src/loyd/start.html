@@ -107,15 +107,15 @@ const BAND = {
 const T = {
   de: { lead: "Kein Spiel erkannt. Starte ein Spiel: Das Overlay erscheint von selbst. Oder öffne es hier, um es vorher einzustellen.",
         feat: "Was kann die App?", neu: "NEU", updReady: "Update {v} ist bereit.", updNow: "Jetzt installieren", updSure: "Ein Spiel läuft – das Overlay startet neu. Nochmal klicken",
-        mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", live: "🔴 Loyd ist live – Zuschauen ↗", launchIn: "Path of Exile 2 1.0 in {d} T {h} Std", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 ist heute da!", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d} T", tileToday: "1.0 heute!",
+        mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", live: "🔴 Loyd ist live – Zuschauen ↗", launchIn: "Path of Exile 2 1.0 in {d}, {h} Std.", day1: "{n} Tag", dayN: "{n} Tagen", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 ist heute da!", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d}", tileToday: "1.0 heute!",
         open: "Öffnen", close: "Schließen", foot: "Einstellungen (Spiele ausblenden, Updates): Zahnrad ⚙ oben rechts → Spiele & Verbindung.", settings: "Einstellungen" },
   en: { lead: "No game found. Start a game: the overlay appears by itself. Or open it here to set it up first.",
         feat: "What can the app do?", neu: "NEW", updReady: "Update {v} is ready.", updNow: "Install now", updSure: "A game is running – the overlay restarts. Click again",
-        mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", live: "🔴 Loyd is live – watch ↗", launchIn: "Path of Exile 2 1.0 in {d} d {h} h", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 is out today!", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d} d", tileToday: "1.0 today!",
+        mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", live: "🔴 Loyd is live – watch ↗", launchIn: "Path of Exile 2 1.0 in {d}, {h} h", day1: "{n} day", dayN: "{n} days", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 is out today!", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d}", tileToday: "1.0 today!",
         open: "Open", close: "Close", foot: "Settings (hide a game, updates): gear ⚙ at the top right → Games & Connection.", settings: "Settings" },
   fr: { lead: "Aucun jeu détecté. Lance un jeu : l’overlay apparaît tout seul. Ou ouvre-le ici pour le régler avant.",
         feat: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "La mise à jour {v} est prête.", updNow: "Installer maintenant", updSure: "Un jeu tourne – l’overlay redémarre. Clique encore",
-        mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", live: "🔴 Loyd est en live – regarder ↗", launchIn: "Path of Exile 2 1.0 dans {d} j {h} h", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui !", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d} j", tileToday: "1.0 aujourd’hui !",
+        mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", live: "🔴 Loyd est en live – regarder ↗", launchIn: "Path of Exile 2 1.0 dans {d}, {h} h", day1: "{n} jour", dayN: "{n} jours", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui !", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d}", tileToday: "1.0 aujourd’hui !",
         open: "Ouvrir", close: "Fermer", foot: "Paramètres (masquer un jeu, mises à jour) : roue dentée ⚙ en haut à droite → Jeux & connexion.", settings: "Paramètres" },
 };
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -137,7 +137,7 @@ async function poll() {
   document.documentElement.dataset.game = theme === "aion2" ? "aion2" : "poe2";
   for (const b of document.querySelectorAll("[data-lang]")) b.classList.toggle("on", b.dataset.lang === s.lang);
   const html = s.games.map((g) => `<button class="tile${g.open ? " open" : ""}${g.id === theme ? " pick" : ""}" data-g="${esc(g.id)}"><i class="band">${BAND[g.id] || ""}</i><h2>${esc(g.name)}</h2>` +
-    `<p>${esc(g.line)}</p>${g.id === "poe2" && s.launch && s.launch.days != null ? `<em>⏳ ${esc(s.launch.today ? t.tileToday : t.tileSoon.replace("{d}", s.launch.days))}</em>` : ""}<span>${g.open ? t.close : t.open} →</span></button>`).join("");
+    `<p>${esc(g.line)}</p>${g.id === "poe2" && s.launch && s.launch.days != null ? `<em>⏳ ${esc(s.launch.today ? t.tileToday : t.tileSoon.replace("{d}", (s.launch.days === 1 ? t.day1 : t.dayN).replace("{n}", s.launch.days)))}</em>` : ""}<span>${g.open ? t.close : t.open} →</span></button>`).join("");
   const key = s.lang + html + (s.marks || []).join() + s.updateReady + updArmed + JSON.stringify(s.live) + JSON.stringify(s.launch) + JSON.stringify(s.remote);
   if (key === last) return;
   last = key;
@@ -166,7 +166,7 @@ async function poll() {
   const L = s.launch, lb = document.getElementById("launch");
   lb.hidden = !(L && L.days != null);
   if (L && L.days != null) {
-    document.getElementById("launchT").textContent = "⏳ " + (L.today ? t.launchToday : L.timeKnown ? t.launchIn.replace("{d}", L.days).replace("{h}", L.hours) : L.days === 1 ? t.launchDay1 : t.launchDays.replace("{d}", L.days).replace("{date}", L.date || ""));
+    document.getElementById("launchT").textContent = "⏳ " + (L.today ? t.launchToday : L.timeKnown ? t.launchIn.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)).replace("{h}", L.hours) : L.days === 1 ? t.launchDay1 : t.launchDays.replace("{d}", L.days).replace("{date}", L.date || ""));
     document.getElementById("launchL").textContent = t.launchLine;
   }
 }

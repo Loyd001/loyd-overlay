@@ -38,7 +38,10 @@ body.overlay .drag, body.overlay .hero { cursor: move; }
 .brand b { color: var(--accent); font-weight: 700; }
 .tools { display: none; gap: 3px; align-items: center; }
 body.overlay .tools { display: flex; }
-.tools .btn.icon { width: 22px; height: 22px; }
+/* 2.1.37b: −, + and the cog – the same round size, each icon in the middle. */
+.tools .btn.icon { width: 22px; height: 22px; padding: 0; gap: 0; border-radius: 50%; display: inline-grid; place-items: center; }
+.tools .btn.icon .ico { width: 13px; height: 13px; display: block; }
+.tools .btn.icon span:empty { display: none; }
 #modeSeg { display: none; }
 body.overlay #modeSeg { display: inline-flex; }
 /* Where you are: the area large, act and area level under it, the act's progress. */
@@ -292,7 +295,7 @@ body.part .card > [data-p]:not(.pon) { display: none !important; }
 body.part .card > .box.pon { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 body.part .card > .pon ~ .pon { margin-top: 8px; }
 body.part.empty .card { display: none !important; }
-body.part .card { padding: 9px 10px 10px; }
+body.part .card { padding: 9px 10px 10px; width: 264px; }
 body.part .card > .hero.pon { margin-top: 0; }
 body.part .card > .bar.pon { margin-top: 0; }
 body.part .card > .keybar.pon { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -317,18 +320,43 @@ body.knob #knobWrap { display: block; position: fixed; left: 6px; top: 6px; }
 .charMenu button { text-align: left; }
 .charMenu small { color: var(--mute); font-size: var(--t-xs); }
 .infoLine { display: none; margin-top: 6px; }
+/* 2.1.37b: the mini infos' head in full (TEST-29: "Akt 1 · Gebi…", "Name kommt mit …"). */
+body.part .hero .aname { white-space: normal; overflow: visible; }
+body.part .hero .asub { flex-wrap: wrap; row-gap: 1px; }
+body.part .hero .asub .am { flex: 0 1 auto; white-space: nowrap; overflow: visible; }
+body.part .hero .who, body.part .hero .who.unnamed { white-space: normal; overflow: visible; max-width: none; }
+/* A tip: closed with × for good. */
+.tipline { display: flex; gap: 6px; align-items: flex-start; }
+.tipline[hidden] { display: none !important; }
+.tipline .tx { flex: 1; min-width: 0; }
+.tipline .mini.x { font-style: normal; padding: 0 6px; }
+/* A new character without a build: a small "Build wählen". */
+.build .blater { margin-top: 4px; font-size: var(--t-xs); color: var(--mute); }
+/* The clock waits for the character picked by hand. */
+.tline .wait, .infoLine .wait { color: var(--gold); font-size: var(--t-xs); }
 body.part .infoLine { display: flex; }
 .restart { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: flex-end; font-size: var(--t-xs); color: var(--soft); }
 .restart .ask { flex: 1 1 100%; color: var(--ink); }
 .restart .btn { padding: 2px 8px; font-size: var(--t-xs); }
-/* The area map (own sketches): the shape, where things are, one sentence. */
-.amap svg.sk { display: block; width: 100%; height: auto; margin-top: 2px; }
+/* 2.1.37b Gebiets-Guide: the lines first (goal, way, worth it, skip), each with its
+   number on the sketch below; the sketch large and in strong contrast. */
+.amap .gl { margin-top: 2px; }
+.amap .gk { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-top: 7px; line-height: 1.25; }
+.amap .gk:first-child { margin-top: 2px; }
+.amap .gt + .gt { margin-top: 3px; }
+.amap .gt { margin-top: 2px; }
+.amap .gk.ziel { color: #ff8a7a; } .amap .gk.weg { color: var(--accent); } .amap .gk.lohnt { color: var(--gold); } .amap .gk.skip { color: var(--mute); }
+.amap .gt { font-size: var(--t-s); color: var(--ink); line-height: 1.3; display: flex; gap: 5px; align-items: flex-start; }
+.amap .gt.skip { color: var(--soft); }
+.amap .nr { flex: none; width: 17px; height: 17px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 11px/1 Inter, "Segoe UI", sans-serif; color: #10131a; background: #f3e7c6; margin-top: 0; }
+.amap .skw { margin-top: 8px; border-radius: 10px; background: rgba(0, 0, 0, .42); border: 1px solid rgba(255, 255, 255, .14); padding: 4px; }
+.amap svg.sk { display: block; width: 100%; height: auto; }
 .amap .amleg .ico, .amap .amw .ico { width: 13px; height: 13px; }
 .amap .amw { margin-top: 6px; font-size: var(--t-s); color: var(--soft); display: flex; gap: 5px; align-items: flex-start; }
 .amap .amw .ico { width: 13px; height: 13px; flex: none; margin-top: 1px; color: var(--accent); }
 .amap .amleg { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 5px; font-size: var(--t-xs); color: var(--mute); }
 .amap .amleg span { display: inline-flex; align-items: center; gap: 4px; }
-.amap .amnote { margin-top: 5px; font-size: var(--t-xs); color: var(--mute); font-style: italic; }
+.amap .amnote { margin-top: 4px; font-size: var(--t-xs); color: var(--mute); font-style: italic; }
 .amap .amcheck { margin-top: 6px; padding: 5px 8px; border-radius: 8px; border: 1px dashed var(--line); font-size: var(--t-xs); color: var(--soft); }
 /* Ausrüstung: what you wear, by slot. */
 .gearl { list-style: none; display: grid; gap: 2px; font-size: var(--t-s); }
@@ -489,21 +517,21 @@ document.body.classList.toggle("knob", PART === "knob");
 if (PART) document.body.classList.add("part-" + PART);
 // Text, language and look per part (DE/EN/FR).
 const T2 = {
-  de: { secMap: "Gebietskarte", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Skizze wird zum Launch geprüft", mapNone: "Für dieses Gebiet gibt es noch keine Skizze.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
+  de: { secMap: "Gebiets-Guide", gZiel: "Ziel hier", gWeg: "Weg", gLohnt: "Lohnt sich", gSkip: "Überspringen", gSide: "{n} – Nebengebiet, nicht nötig", gWhole: "Ganzes Gebiet optional – keine dauerhafte Belohnung", gStart: "Start", gBy: "Skizze: {b}", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Skizze wird zum Launch geprüft", mapNone: "Für dieses Gebiet gibt es noch keinen Guide.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
     shapes: { schlauch: "Schlauch", offen: "Offene Fläche", ring: "Ring", verzweigt: "Verzweigung", hoehle: "Höhle", stockwerke: "Stockwerke", stadt: "Stadt", arena: "Arena" },
     secGear: "Ausrüstung", gearNone: "Noch nichts gemerkt – im Item-Fenster „Das trage ich“.", gearOpen: "Öffnen",
     restart: "↻ Neu starten", restartAsk: "Quest-Fortschritt von {n} auf null setzen?", yes: "Ja, neu starten", no: "Nein",
-    unnamed: "Neuer Charakter – Name kommt mit der 1. Stufe", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit" },
-  en: { secMap: "Area map", mapShape: "Basic shape – the area is built anew each time", mapCheck: "Sketch will be checked at launch", mapNone: "No sketch for this area yet.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
+    unnamed: "Neuer Charakter – Name ab Stufe 2", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit", waiting: "pausiert, bis dieser Charakter spielt", buildLater: "Die Builds deiner Klasse kommen mit deiner ersten Stufe." },
+  en: { secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gSkip: "Skip", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b}", mapShape: "Basic shape – the area is built anew each time", mapCheck: "Sketch will be checked at launch", mapNone: "No guide for this area yet.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
     shapes: { schlauch: "Corridor", offen: "Open area", ring: "Loop", verzweigt: "Branching", hoehle: "Cave", stockwerke: "Floors", stadt: "Town", arena: "Arena" },
     secGear: "Gear", gearNone: "Nothing kept yet – in the item window “I wear this”.", gearOpen: "Open",
     restart: "↻ Start over", restartAsk: "Set the quest progress of {n} back to zero?", yes: "Yes, start over", no: "No",
-    unnamed: "New character – name comes with level 2", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready" },
-  fr: { secMap: "Carte de zone", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Croquis vérifié au lancement", mapNone: "Pas encore de croquis pour cette zone.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
+    unnamed: "New character – name from level 2", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready", waiting: "paused until this character plays", buildLater: "Your class's builds come with your first level." },
+  fr: { secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gSkip: "À sauter", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b}", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Croquis vérifié au lancement", mapNone: "Pas encore de guide pour cette zone.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
     shapes: { schlauch: "Couloir", offen: "Zone ouverte", ring: "Boucle", verzweigt: "Embranchements", hoehle: "Grotte", stockwerke: "Étages", stadt: "Ville", arena: "Arène" },
     secGear: "Équipement", gearNone: "Rien de gardé – dans la fenêtre d’objet « Je porte ça ».", gearOpen: "Ouvrir",
     restart: "↻ Recommencer", restartAsk: "Remettre à zéro la progression de quête de {n} ?", yes: "Oui, recommencer", no: "Non",
-    unnamed: "Nouveau personnage – le nom arrive au niveau 2", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", ready: "prêt" },
+    unnamed: "Nouveau personnage – nom au niveau 2", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", ready: "prêt", waiting: "en pause jusqu’à ce que ce personnage joue", buildLater: "Les builds de ta classe arrivent avec ton premier niveau." },
 };
 let charOpen = false, restartAsk = new URLSearchParams(location.search).get("ask") === "restart";
 // "Karte anpassen": the card as a preview (no clicks, no window moves).
@@ -761,53 +789,62 @@ function drawChars(t2) {
     `<button class="btn ghost hit" type="button" data-char="new" data-tip="charNew">${esc(t2.newChar)}</button>`);
 }
 
-/** 2.1.37 Gebietskarte: our own sketch of the area – its basic shape, the way
- *  from the entrance to the exit, waypoint, boss, goal; one sentence. PoE2 builds
- *  each area anew, so it shows the shape and the direction, never every corridor. */
+/** 2.1.37b Gebiets-Guide: the sketch – our own drawing of the area's basic shape
+ *  (PoE2 builds each area anew: the shape and the direction, never every corridor),
+ *  or loyd.gg's own drawing. Large, light on dark; numbered points that belong to
+ *  the guide's lines. */
 const SPOTS = { anfang: 0.18, mitte: 0.5, ende: 0.86 };
-function mapSvg(m) {
-  const W = 280, H = 150, ex = 140, ey = 140, ox = 140, oy = 12;
-  const route = {
-    schlauch: "M140 140 C 80 120, 70 95, 120 78 S 210 50, 150 30 S 120 16, 140 12",
-    hoehle: "M140 140 L 110 118 L 150 100 L 100 80 L 160 60 L 118 40 L 140 12",
-    offen: "M140 140 C 60 110, 230 90, 150 70 S 60 40, 140 12",
-    ring: "M140 140 C 40 135, 40 20, 140 12",
-    verzweigt: "M140 140 C 130 105, 155 80, 140 60 S 130 25, 140 12",
-    stockwerke: "M140 140 L 140 108 M 140 100 L 140 64 M 140 56 L 140 12",
-    arena: "M140 140 L 140 100",
-    stadt: "M140 140 L 140 96",
-  }[m.shape] || "M140 140 L 140 12";
+const PTC = { boss: "#ff6b5c", goal: "#f5c451", exit: "var(--accent)", side: "#7fb6ff", ziel: "#f5c451", ausgang: "var(--accent)", neben: "#7fb6ff", eingang: "#f3e7c6", wegpunkt: "#7fd8ff" };
+function mapSvg(m, t2) {
+  const W = 280, H = 150, ex = 140, ey = 138, ox = 140, oy = 14;
+  const INK = "#f3e7c6", GROUND = "rgba(243, 231, 198, .10)", EDGE = "rgba(243, 231, 198, .45)";
+  const num = (x, y, n, c) => `<circle cx="${x}" cy="${y}" r="10.5" fill="${c}" stroke="#0b0d12" stroke-width="2.5"/><text x="${x}" y="${y + 4.2}" text-anchor="middle" font-size="12.5" font-weight="800" font-family="Inter, Segoe UI, sans-serif" fill="#0b0d12">${n}</text>`;
+  const way = (d, w) => `<path d="${d}" fill="none" stroke="#0b0d12" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   let g = "";
-  const A = "var(--accent)", F = "rgba(var(--accent-rgb), .10)", L = "rgba(var(--accent-rgb), .35)";
-  // The ground: the shape in glass.
-  if (m.shape === "offen") g += `<path d="M30 118 C 10 70, 50 18, 120 14 S 262 20, 258 70 S 250 140, 150 144 S 46 150, 30 118 Z" fill="${F}" stroke="${L}" stroke-width="1.2"/>`;
-  else if (m.shape === "ring") g += `<ellipse cx="140" cy="76" rx="96" ry="56" fill="none" stroke="${F}" stroke-width="30"/><ellipse cx="140" cy="76" rx="96" ry="56" fill="none" stroke="${L}" stroke-width="1" stroke-dasharray="2 4"/><ellipse cx="140" cy="76" rx="44" ry="20" fill="rgba(0,0,0,.25)" stroke="${L}"/>`;
-  else if (m.shape === "stockwerke") g += [[14, 46], [60, 46], [104, 40]].map(([y, h]) => `<rect x="70" y="${y}" width="140" height="${h - 6}" rx="9" fill="${F}" stroke="${L}"/>`).join("") + `<path d="M132 58 h16 M132 102 h16" stroke="${A}" stroke-width="2"/>`;
-  else if (m.shape === "arena" || m.shape === "stadt") g += `<circle cx="140" cy="62" r="50" fill="${F}" stroke="${L}"/>` + (m.shape === "stadt" ? [[108, 44], [160, 38], [118, 84], [168, 80]].map(([x, y]) => `<rect x="${x}" y="${y}" width="14" height="11" rx="2" fill="rgba(var(--accent-rgb), .22)"/>`).join("") : "");
-  else g += `<path d="${route}" fill="none" stroke="${F}" stroke-width="${m.shape === "hoehle" ? 16 : 26}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  if (m.shape === "verzweigt" || (m.sideExits && m.sideExits.length)) {
-    g += `<path d="M138 92 C 100 92, 80 80, 52 70" fill="none" stroke="${F}" stroke-width="18" stroke-linecap="round"/><path d="M142 50 C 180 52, 205 40, 232 34" fill="none" stroke="${F}" stroke-width="18" stroke-linecap="round"/>`;
+  if (m.drawn) {
+    for (const d of m.drawn.paths || []) g += way(d, 3.5);
+    for (const p of m.points || []) g += p.art === "wegpunkt" && !p.nr ? "" : num(p.x, p.y, p.nr, PTC[p.art] || INK);
+    return `<svg class="sk" viewBox="0 0 ${W} ${H}" role="img" aria-hidden="true">${g}</svg>`;
   }
-  // The way: from the entrance (below) to the exit (above), dashed.
-  if (!["arena", "stadt"].includes(m.shape)) g += `<path id="rt" d="${route}" fill="none" stroke="${A}" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"/>`;
-  const pt = (where, dx) => {
-    if (where === "seite") return dx < 0 ? [56, 70] : [228, 36];
-    if (["arena", "stadt"].includes(m.shape)) return where === "ende" ? [140, 50] : where === "anfang" ? [140, 104] : [140, 70];
+  const route = {
+    schlauch: "M140 138 C 80 120, 70 95, 120 78 S 210 50, 150 32 S 120 18, 140 14",
+    hoehle: "M140 138 L 110 118 L 150 100 L 100 80 L 160 60 L 118 40 L 140 14",
+    offen: "M140 138 C 60 110, 230 90, 150 70 S 60 40, 140 14",
+    ring: "M140 138 C 40 135, 40 20, 140 14",
+    verzweigt: "M140 138 C 130 105, 155 80, 140 60 S 130 25, 140 14",
+    stockwerke: "M140 138 L 140 108 M 140 100 L 140 64 M 140 56 L 140 14",
+    arena: "M140 138 L 140 100",
+    stadt: "M140 138 L 140 96",
+  }[m.shape] || "M140 138 L 140 14";
+  // The ground: the shape, faint but clearly edged.
+  if (m.shape === "offen") g += `<path d="M30 118 C 10 70, 50 18, 120 14 S 262 20, 258 70 S 250 140, 150 144 S 46 150, 30 118 Z" fill="${GROUND}" stroke="${EDGE}" stroke-width="1.5"/>`;
+  else if (m.shape === "ring") g += `<ellipse cx="140" cy="76" rx="96" ry="56" fill="none" stroke="${GROUND}" stroke-width="34"/><ellipse cx="140" cy="76" rx="113" ry="73" fill="none" stroke="${EDGE}" stroke-width="1.2"/><ellipse cx="140" cy="76" rx="79" ry="39" fill="rgba(0,0,0,.35)" stroke="${EDGE}" stroke-width="1.2"/>`;
+  else if (m.shape === "stockwerke") g += [[10, 46], [56, 46], [100, 44]].map(([y, h]) => `<rect x="62" y="${y}" width="156" height="${h - 6}" rx="9" fill="${GROUND}" stroke="${EDGE}" stroke-width="1.5"/>`).join("");
+  else if (m.shape === "arena" || m.shape === "stadt") g += `<circle cx="140" cy="62" r="52" fill="${GROUND}" stroke="${EDGE}" stroke-width="1.5"/>` + (m.shape === "stadt" ? [[106, 42], [160, 36], [116, 84], [166, 80]].map(([x, y]) => `<rect x="${x}" y="${y}" width="16" height="12" rx="2" fill="rgba(243, 231, 198, .35)"/>`).join("") : "");
+  else g += `<path d="${route}" fill="none" stroke="${GROUND}" stroke-width="${m.shape === "hoehle" ? 20 : 30}" stroke-linejoin="round" stroke-linecap="round"/><path d="${route}" fill="none" stroke="${EDGE}" stroke-width="1" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+  const sides = m.shape === "verzweigt" || (m.sideExits && m.sideExits.length);
+  if (sides) g += `<path d="M138 92 C 100 92, 80 80, 40 70" fill="none" stroke="${GROUND}" stroke-width="20" stroke-linecap="round"/><path d="M142 50 C 180 52, 205 40, 240 34" fill="none" stroke="${GROUND}" stroke-width="20" stroke-linecap="round"/>`;
+  if (sides && m.sideExits && m.sideExits.length) g += `<path d="M138 92 C 100 92, 80 80, 40 70" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round" opacity=".8"/>`;
+  // The way: from the entrance (below) to the exit (above), solid and bright.
+  if (!["arena", "stadt"].includes(m.shape)) g += way(route, 3.5);
+  const at = (where, dx) => {
+    if (where === "seite") return [40, 70];
+    if (["arena", "stadt"].includes(m.shape)) return where === "ende" ? [140, 48] : where === "anfang" ? [140, 104] : [140, 66];
     const f = SPOTS[where]; if (f == null) return null;
     const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", route);
-    const l = p.getTotalLength(), q = p.getPointAtLength(l * (1 - f));
+    // The way starts at the entrance (below): "ende" lies near the exit (2.1.37 had it at the entrance).
+    const l = p.getTotalLength(), q = p.getPointAtLength(l * f);
     return [q.x + (dx || 0), q.y];
   };
-  // Marks: entrance, exit onward, side exits, waypoint (diamond), boss (skull ring), goal (star).
-  g += `<circle cx="${ex}" cy="${ey}" r="6" fill="rgba(var(--bg),1)" stroke="${A}" stroke-width="2"/>`;
-  if (!["arena"].includes(m.shape)) g += `<path d="M${ox - 8} ${oy + 8} L${ox} ${oy - 2} L${ox + 8} ${oy + 8}" fill="none" stroke="${A}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  (m.sideExits || []).slice(0, 2).forEach((x, i) => { const [sx, sy] = pt("seite", i === 0 ? -1 : 1); g += `<path d="M${sx - 6} ${sy - 4} L${sx + (i === 0 ? -8 : 8)} ${sy} L${sx - 6} ${sy + 4}" transform="rotate(${i === 0 ? 0 : 0} ${sx} ${sy})" fill="none" stroke="${L}" stroke-width="2"/>`; });
-  const wp = m.waypoint && pt(m.waypoint, 16);
-  if (wp) g += `<rect x="${wp[0] - 5}" y="${wp[1] - 5}" width="10" height="10" transform="rotate(45 ${wp[0]} ${wp[1]})" fill="#7fd8ff" stroke="rgba(var(--bg),1)" stroke-width="1.5"/>`;
-  const bp = m.boss && pt(m.boss, -14);
-  if (bp) g += `<circle cx="${bp[0]}" cy="${bp[1]}" r="8" fill="rgba(255, 93, 82, .25)" stroke="var(--crim)" stroke-width="2"/><path d="M${bp[0] - 3} ${bp[1] - 1} h0.1 M${bp[0] + 3} ${bp[1] - 1} h0.1" stroke="var(--crim)" stroke-width="3" stroke-linecap="round"/>`;
-  const gp = m.goal && pt(m.goal, 14);
-  if (gp) g += `<path d="M${gp[0]} ${gp[1] - 7} l2.1 4.4 4.8.6-3.5 3.3.9 4.8-4.3-2.3-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill="var(--gold)" stroke="rgba(var(--bg),1)" stroke-width="1"/>`;
+  // Entrance ("Start") and the exit's arrow.
+  g += `<circle cx="${ex}" cy="${ey}" r="6" fill="#0b0d12" stroke="${INK}" stroke-width="2.5"/><text x="${ex + 11}" y="${ey + 4}" font-size="10" font-weight="700" font-family="Inter, Segoe UI, sans-serif" fill="${INK}">${esc(t2.gStart)}</text>`;
+  if (m.shape !== "arena") g += `<path d="M${ox - 9} ${oy + 9} L${ox} ${oy - 2} L${ox + 9} ${oy + 9}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const wp = m.waypoint && at(m.waypoint, 18);
+  if (wp) g += `<rect x="${wp[0] - 6}" y="${wp[1] - 6}" width="12" height="12" transform="rotate(45 ${wp[0]} ${wp[1]})" fill="#7fd8ff" stroke="#0b0d12" stroke-width="2"/>`;
+  // The numbered points: where each line of the guide happens.
+  const place = { boss: m.boss && at(m.boss, -16), goal: m.goal && (m.goal === "ueberall" ? at("mitte", 18) : at(m.goal, 16)), exit: [ox + 22, oy + 4], side: at("seite") };
+  if (m.goal === "ueberall") for (const f of ["anfang", "ende"]) { const q = at(f, 18); if (q) g += `<path d="M${q[0]} ${q[1] - 6} l1.8 3.8 4.2.5-3 2.9.8 4.1-3.8-2-3.8 2 .8-4.1-3-2.9 4.2-.5z" fill="#f5c451" stroke="#0b0d12" stroke-width="1"/>`; }
+  for (const p of m.points || []) { const q = place[p.at]; if (q) g += num(q[0], q[1], p.nr, PTC[p.at]); }
   return `<svg class="sk" viewBox="0 0 ${W} ${H}" role="img" aria-hidden="true">${g}</svg>`;
 }
 function drawMap(t2, eg, a) {
@@ -815,21 +852,25 @@ function drawMap(t2, eg, a) {
   const on = overlay && PART === "map";
   $("mapSec").hidden = !on || eg || !a || !m;
   if ($("mapSec").hidden) return;
-  setHtml($("mapH"), boxHead("map", t2.secMap, m.shape && m.checked ? `<span class="rt">${esc(t2.shapes[m.shape] || "")}</span>` : "", null));
-  let h = "";
-  if (m.shape === "stadt" && m.checked) h += mapSvg(m) + `<div class="amw">${ico("pin")}<span>${esc(m.way || t2.mapTown)}</span></div>`;
-  else if (m.checked && m.shape) {
-    h += mapSvg(m);
-    h += `<div class="amleg"><span><i style="width:8px;height:8px;border:2px solid var(--accent);border-radius:50%;display:inline-block"></i>${esc(t2.lgIn)}</span><span>${ico("up")}${esc(t2.lgOut)}</span>` +
-      (m.waypoint ? `<span><i style="width:8px;height:8px;background:#7fd8ff;transform:rotate(45deg);display:inline-block"></i>${esc(t2.lgWp)}</span>` : "") +
-      (m.boss ? `<span>${ico("boss")}${esc(t2.lgBoss)}</span>` : "") + (m.goal ? `<span>${ico("star")}${esc(t2.lgGoal)}</span>` : "") +
-      ((m.sideExits || []).length ? `<span>${ico("right")}${esc(t2.lgSide)}: ${esc(m.sideExits.join(", "))}</span>` : "") + `</div>`;
-    if (m.way) h += `<div class="amw">${ico("pin")}<span>${esc(m.way)}</span></div>`;
-    h += `<div class="amnote">${esc(t2.mapShape)}</div>`;
-  } else {
-    h += m.way ? `<div class="amw">${ico("pin")}<span>${esc(m.way)}</span></div>` : `<div class="amw">${ico("info")}<span>${esc(t2.mapNone)}</span></div>`;
-    if (m.known) h += `<div class="amcheck">${esc(t2.mapCheck)}</div>`;
-  }
+  setHtml($("mapH"), boxHead("map", t2.secMap, a && a.name ? `<span class="rt">${esc(a.name)}</span>` : "", null));
+  const KIND = { ziel: t2.gZiel, weg: t2.gWeg, lohnt: t2.gLohnt, skip: t2.gSkip };
+  const nr = (n) => n ? `<span class="nr">${n}</span>` : "";
+  // Grouped by kind: a small heading, then its lines (each with its number on the sketch).
+  let lastKind = "";
+  const lines = (m.lines || []).map((l) => {
+    const text = l.text ? (l.side ? `${l.side}: ${l.text}` : l.text) : l.side ? t2.gSide.replace("{n}", l.side) : t2.gWhole;
+    const head = l.kind === lastKind ? "" : `<div class="gk ${l.kind}">${esc(KIND[l.kind] || "")}</div>`;
+    lastKind = l.kind;
+    return `${head}<div class="gt ${l.kind}">${nr(l.nr)}<span>${esc(text)}</span></div>`;
+  });
+  let h = lines.length ? `<div class="gl">${lines.join("")}</div>` : `<div class="amw">${ico("info")}<span>${esc(t2.mapNone)}</span></div>`;
+  if (m.checked && (m.shape || m.drawn)) {
+    h += `<div class="skw">${mapSvg(m, t2)}</div>`;
+    const leg = [];
+    if (m.waypoint) leg.push(`<span><i style="width:9px;height:9px;background:#7fd8ff;transform:rotate(45deg);display:inline-block"></i>${esc(t2.lgWp)}</span>`);
+    if (leg.length) h += `<div class="amleg">${leg.join("")}</div>`;
+    h += `<div class="amnote">${esc(m.drawn && m.drawn.by ? t2.gBy.replace("{b}", m.drawn.by) : t2.mapShape)}</div>`;
+  } else if (m.known) h += `<div class="amcheck">${esc(t2.mapCheck)}</div>`;
   setHtml($("mapBody"), h);
 }
 
@@ -940,7 +981,9 @@ function draw() {
   $("tline").hidden = !tl;
   // 2.1.37: no lone dash before the level ("– Stufe 3"): "bereit · Stufe 3".
   const t2b = T2[s.lang] || T2.de;
-  const tlHtml = `${ico("times")}<b>${esc(run.startedAt ? fmt(elapsed) : t2b.ready)}</b>${run.level ? `<span>· ${esc(`${t.level} ${run.level}`)}</span>` : ""}<span class="sp"></span>${ico("skull")}<span>${run.deaths}</span>`;
+  // 2.1.37b: a character picked by hand: its clock waits until the log shows it playing.
+  const waitTxt = s.waiting ? `<span class="wait">⏸ ${esc(t2b.waiting)}</span>` : "";
+  const tlHtml = `${ico("times")}<b>${esc(run.startedAt ? fmt(elapsed) : t2b.ready)}</b>${run.level ? `<span>· ${esc(`${t.level} ${run.level}`)}</span>` : ""}${waitTxt}<span class="sp"></span>${ico("skull")}<span>${run.deaths}</span>`;
   if (tl) setHtml($("tline"), tlHtml);
   // The Mini-Infos window: the same line under the area.
   if (PART === "info") setHtml($("infoLine"), tlHtml);
@@ -1005,7 +1048,8 @@ function draw() {
   }).join("");
   const note = s.resetArmed ? t.resetAgain : !s.logFound ? t.noLog : !s.gameRunning && !run.startedAt ? t.noGame : "";
   // A tip, NEU on buttons, an update waiting.
-  $("tip").hidden = !(overlay && s.tip && part("tips") && !simple); $("tip").textContent = s.tip || "";
+  $("tip").hidden = !(overlay && s.tip && part("tips") && !simple);
+  if (!$("tip").hidden) setHtml($("tip"), `<span class="tx">${esc(s.tip)}</span><button class="mini x hit" type="button" id="tipX" data-tip="close">×</button>`);
   for (const [mark, ids] of [["share", ["share", "shareLast"]], ["search", ["search"]]]) {
     for (const id of ids) { $(id).classList.toggle("neu", (s.marks || []).includes(mark)); $(id).dataset.neu = t.neu; }
   }
@@ -1136,6 +1180,13 @@ function drawBuild(t) {
 function drawBuild2(t) {
   const b = s.build, box = $("build");
   const simple = isSimple();
+  // 2.1.37b: the build window of a new character without a build: a small "Build wählen".
+  if (!b && overlay && PART === "build") {
+    box.hidden = false;
+    const t2c = T2[s.lang] || T2.de;
+    setHtml(box, `<h3 class="bxh">${boxHead("build", t.secBuild, "", null)}</h3><button class="btn hit" data-bdo="picker" data-tip="buildPick">${ico("build")}${esc(t.bPick)}</button><div class="blater">${esc(t2c.buildLater)}</div>`);
+    return;
+  }
   box.hidden = !(overlay && b) || !part("build");
   if (!b || box.hidden) return;
   box.classList.toggle("flash", !!b.flash);
@@ -1214,7 +1265,9 @@ function reportSize() {
   // The coach box may reach below the card's own end: the window makes room.
   const coach = !$("coach").hidden ? $("coach").getBoundingClientRect().bottom : 0;
   let h = Math.ceil(Math.max(card.getBoundingClientRect().bottom, coach) + window.scrollY + 10);
-  const max = Math.floor(screen.availHeight * 0.9);
+  // 2.1.37b: a part window at its home place ends above the game's controls (parts.rs); more scrolls.
+  const partMax = PART && s && s.partMax ? s.partMax[PART] : null;
+  const max = Math.floor(Math.min(screen.availHeight * 0.9, partMax || Infinity));
   const scrolls = h > max;
   document.documentElement.classList.toggle("scrolls", scrolls);
   if (scrolls) h = max;
@@ -1418,6 +1471,7 @@ document.addEventListener("click", async (e) => {
   if (b.id === "repNew") { await call("/poe2/report"); poll(); return; }
   if (b.id === "repX") { await call("/poe2/reportok"); poll(); return; }
   if (b.id === "guideX") { await call("/poe2/cardset?k=loyd.poe2.guideBtn&v=false"); poll(); return; }
+  if (b.id === "tipX") { await call("/poe2/strip?do=tipoff"); poll(); return; }
   if (b.id === "stripOpen" || b.id === "stripX") { await call(`/poe2/strip?do=${b.id === "stripOpen" ? "open" : "close"}`); poll(); return; }
   if (b.id === "coachNext" || b.id === "coachSkip") {
     const last = coachStep >= ((T[s.lang] || T.de).coach.length - 1);

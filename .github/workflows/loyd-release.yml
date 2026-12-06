@@ -1,0 +1,137 @@
+# loyd.gg Overlay – automatic app updates (2.1.37b).
+#
+# Builds the app on GitHub (Windows), signs the update files with the updater
+# key from the repository's secrets, and creates a DRAFT release with the
+# setup.exe, its .sig, latest.json and the checksum. Nothing is published
+# here: the app's updater reads only the latest PUBLISHED release, so a draft
+# reaches nobody. Loyd publishes it on github.com with one click ("Publish
+# release"), also from his phone. The Microsoft Store package (MSIX) is built
+# too and kept as this run's download ("Artifacts"); the Store stays manual.
+#
+# Starts: a pushed tag "overlay-v<version>" (a release), or by hand in the
+# "Actions" tab ("Run workflow"; "probe" on: a test draft "probe-…" that is
+# never published). A2Tools' tags "v*" never start it.
+#
+# The key never appears in the repository or a log: it comes only from the
+# secrets TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+# (Loyd enters them himself, UPDATE-AUTOMATIK.md), written to a file in the
+# runner's temporary folder for the build and deleted after it.
+#
+# Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+# Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+name: loyd.gg Overlay – Update bauen (Entwurf)
+
+on:
+  push:
+    tags: ["overlay-v*"]
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "Probelauf (Entwurf 'probe-…', nie veröffentlichen)"
+        type: boolean
+        default: true
+
+# Only to create the draft release; nothing else is written.
+permissions:
+  contents: write
+
+concurrency:
+  group: loyd-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Bauen, signieren, Entwurf anlegen
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}\src-tauri\target-loyd
+      LOYD_STORE_TARGET: ${{ github.workspace }}\src-tauri\target-store
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Version und Tag passen zusammen
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ("${{ github.ref_name }}" -ne "overlay-v$v") { throw "Tag ${{ github.ref_name }} passt nicht zu package.json $v" }
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust (stable)
+        shell: pwsh
+        run: rustup update stable --no-self-update; rustup default stable
+
+      - name: Rust-Zwischenstand (schneller)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target-loyd
+            src-tauri/target-store
+          key: loyd-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: loyd-${{ runner.os }}-
+
+      - name: Pakete
+        run: npm ci
+
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test --lib --no-default-features --features desktop,loyd-net
+
+      - name: Updater-Schlüssel bereitlegen (nur aus den Secrets)
+        shell: pwsh
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PW: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if (-not $env:KEY) {
+            if ("${{ github.event_name }}" -eq "push") { throw "Secret TAURI_SIGNING_PRIVATE_KEY fehlt – siehe UPDATE-AUTOMATIK.md" }
+            Write-Host "::warning::Kein Updater-Schlüssel in den Secrets – Probelauf ohne Update-Dateien (.sig, latest.json)."
+            exit 0
+          }
+          $dir = Join-Path $env:RUNNER_TEMP "loyd-keys"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          [IO.File]::WriteAllText((Join-Path $dir "updater.key"), $env:KEY)
+          [IO.File]::WriteAllText((Join-Path $dir "updater.key.password"), "$env:PW")
+          "LOYD_UPDATER_KEY=$(Join-Path $dir 'updater.key')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Bauen (Setup, MSI, Update-Dateien, Store-Paket)
+        run: npm run build:loyd
+
+      - name: Schlüssel-Datei löschen
+        if: always()
+        shell: pwsh
+        run: Remove-Item -Recurse -Force (Join-Path $env:RUNNER_TEMP "loyd-keys") -ErrorAction SilentlyContinue
+
+      - name: Prüfsumme
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:CARGO_TARGET_DIR\release\bundle\nsis\*-setup.exe", "$env:CARGO_TARGET_DIR\release\bundle\msi\*.msi" |
+            ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name } |
+            Tee-Object -FilePath "$env:CARGO_TARGET_DIR\release\bundle\SHA256SUMS.txt"
+
+      - name: Release-Entwurf anlegen (nicht veröffentlichen)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node src/loyd/release.mjs --entwurf ${{ (github.event_name == 'workflow_dispatch' && inputs.probe) && '--probe' || '' }}
+
+      - name: Dateien zum Herunterladen (inkl. Store-Paket)
+        uses: actions/upload-artifact@v4
+        with:
+          name: loyd-overlay-${{ github.run_number }}
+          retention-days: 14
+          path: |
+            src-tauri/target-loyd/release/bundle/nsis/*-setup.exe*
+            src-tauri/target-loyd/release/bundle/nsis/latest.json
+            src-tauri/target-loyd/release/bundle/msi/*.msi
+            src-tauri/target-loyd/release/bundle/SHA256SUMS.txt
+            src-tauri/target-store/msix/*.msix

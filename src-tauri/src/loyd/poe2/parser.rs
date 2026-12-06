@@ -100,6 +100,9 @@ pub enum Event {
     AreaName(String),
     LevelUp { name: String, class: String, level: u32 },
     Death { name: String },
+    /// 2.1.37b: back to the character selection or the login (the game
+    /// connects to its login server again). Nothing of the game shows then.
+    CharSelect,
 }
 
 /// Match `text` against a template, whole. Holes are `{name}`.
@@ -167,6 +170,15 @@ pub fn joined(msg: &str) -> Option<&str> {
     (!name.is_empty() && !name.contains(' ') && name.len() <= 40).then_some(name)
 }
 
+/// 2.1.37b: the game connects to its login server – the player is back at the
+/// character selection (or the login): "Async connecting to mil.login.pathofexile2.com:21270".
+/// An area change connects to an instance server instead ("Connecting to instance
+/// server at …"), never to the login server. Shape as measured on PoE2 0.5 logs
+/// (JuiceJournal, Oct 2026), to be checked in game (TEST-30).
+pub fn is_char_select(msg: &str) -> bool {
+    msg.starts_with("Async connecting to ") && msg.to_ascii_lowercase().contains("login")
+}
+
 /// The message of a log line: what follows its `[LEVEL Client N] ` tag.
 /// `2024/12/07 01:07:57 547059953 3ef2336d [INFO Client 28932] : Name …`
 pub fn message(line: &str) -> Option<&str> {
@@ -195,6 +207,9 @@ pub fn parse_line(patterns: &Patterns, line: &str) -> Option<Event> {
     let msg = message(line)?;
     if is_chat(msg) {
         return None;
+    }
+    if is_char_select(msg) {
+        return Some(Event::CharSelect);
     }
     if let Some(m) = match_template(&patterns.area, msg) {
         return Some(Event::Area { id: m.get("area")?.clone(), level: m.get("level")?.parse().ok()? });

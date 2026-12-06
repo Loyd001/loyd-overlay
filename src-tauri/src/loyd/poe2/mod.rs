@@ -46,6 +46,7 @@ pub mod craft;
 pub mod searches;
 pub mod parts;
 pub mod sketches;
+pub mod names;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -194,12 +195,21 @@ pub struct Extra {
     pub next_is_example: bool,
     /// 2.1.37: names seen joining or leaving your area (party members, never yours).
     pub joined: std::collections::BTreeSet<String>,
+    /// 2.1.37b: at the character selection or the login (the log says so): only
+    /// the knob shows, until an area is entered.
+    pub in_menu: bool,
+    /// 2.1.37b: a character picked by hand that the log has not shown playing yet:
+    /// its clock waits (never the time of another character on its clock).
+    pub unconfirmed: bool,
     /// 2.1.37: your other characters' runs (poe2-runs.json), back when you play them again.
     pub others: std::collections::BTreeMap<String, Run>,
     /// 2.1.37 Baukasten (parts.rs): which parts show as windows, where, how see-through.
     pub layout: parts::Layout,
     /// Each part window's clickable places (its label → rects in its pixels), like `buttons`.
     pub rects: std::collections::BTreeMap<String, Vec<(i32, i32, i32, i32)>>,
+    /// 2.1.37b: how tall each part window at its home place may be (logical px) –
+    /// down to the game's controls; more content scrolls (parts::relayout).
+    pub part_max: std::collections::BTreeMap<String, f64>,
     /// 2.1.37 Gebietskarte: our own sketches of the areas (sketches.rs).
     pub sketches: sketches::Sketches,
 }
@@ -508,6 +518,7 @@ impl Poe2 {
         v["chars"] = json!(self.own_characters());
         // 2.1.37 Baukasten: the layout, and the worn items for the "Ausrüstung" window.
         v["layout"] = self.x.layout.json();
+        v["partMax"] = json!(self.x.part_max);
         if self.x.layout.windows() && self.x.layout.is_on("map") {
             v["areaMap"] = self.area_map_json();
         }
@@ -519,6 +530,9 @@ impl Poe2 {
             }).collect::<Vec<_>>()).unwrap_or_default());
         }
         v["unnamed"] = json!(self.run.character.is_none() && self.log_path.is_some());
+        // 2.1.37b: the clock waits for the character picked by hand; at the character selection.
+        v["waiting"] = json!(self.x.unconfirmed);
+        v["inMenu"] = json!(self.x.in_menu);
         v["endgameNow"] = json!(self.x.maps.any(self.run.character.as_deref().unwrap_or("")));
         v["coach"] = json!(crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
@@ -729,7 +743,9 @@ impl Poe2 {
 
     /// For the item window.
     pub fn item_json(&self) -> serde_json::Value {
-        json!({ "seq": self.item_seq, "lang": language(&self.dir), "item": self.item, "price": self.x.item_price })
+        // 2.1.37b: the one recommendation, never against the answer on top (items::recommend).
+        let rec = self.item.as_ref().map(|i| items::recommend(i, &json!(self.x.item_price)));
+        json!({ "seq": self.item_seq, "lang": language(&self.dir), "item": self.item, "price": self.x.item_price, "rec": rec })
     }
 
     /// The note showing now, for the callout window.
@@ -1153,6 +1169,22 @@ impl Poe2 {
     pub fn apply_event(&mut self, e: &parser::Event, at: i64, live: bool) -> bool {
         let unnamed = self.run.character.is_none();
         let mut changed = false;
+        // 2.1.37b: the character selection hides the windows; an area brings them back.
+        match e {
+            parser::Event::CharSelect => {
+                changed |= !self.x.in_menu;
+                self.x.in_menu = true;
+            }
+            parser::Event::Area { .. } => {
+                changed |= self.x.in_menu;
+                self.x.in_menu = false;
+            }
+            // The character picked by hand shows in the log: its clock runs.
+            parser::Event::LevelUp { name, .. } | parser::Event::Death { name } if self.run.character.as_deref() == Some(name.as_str()) => {
+                self.x.unconfirmed = false;
+            }
+            _ => {}
+        }
         match e {
             // One of your other characters levels up or dies: it is the one
             // played now (names are unique; a party member is never yours).
@@ -1160,6 +1192,7 @@ impl Poe2 {
                 if self.run.character.as_deref() != Some(name.as_str()) && !self.x.joined.contains(name) && self.own_characters().contains(name) =>
             {
                 self.switch_to(Some(name));
+                self.x.unconfirmed = false;
                 changed = true;
             }
             // A party member while the new character has no name yet: not it.
@@ -1171,12 +1204,19 @@ impl Poe2 {
                 if self.run.character.is_some() && self.run.level >= 2 && *id == self.patterns.start.area && *level == self.patterns.start.area_level =>
             {
                 self.switch_to(None);
+                self.x.unconfirmed = false;
                 changed = true;
             }
             _ => {}
         }
         let patterns = self.patterns.clone();
-        changed |= self.run.apply(&patterns, e, at, live);
+        // A character picked by hand and not seen playing yet: where you are is
+        // learned, its clock does not run (2.1.37b, TEST-29).
+        let counts = live && !self.x.unconfirmed;
+        changed |= self.run.apply(&patterns, e, at, counts);
+        if unnamed && self.run.character.is_some() {
+            self.x.unconfirmed = false;
+        }
         // The fresh run just got its name: what was ticked meanwhile is its own.
         if unnamed {
             if let Some(name) = self.run.character.clone() {
@@ -1210,9 +1250,9 @@ impl Poe2 {
             }
         }
         next.idle();
-        if to.is_some() {
-            (next.area_id, next.area_name, next.area_level) = here;
-        }
+        // 2.1.37b: the place does not depend on the character (TEST-29: a switch by
+        // hand left the area, the quest, the boss and the map empty).
+        (next.area_id, next.area_name, next.area_level) = here;
         self.run = next;
         self.splits_seen = self.run.splits.len();
         self.act_done = None;
@@ -1255,13 +1295,26 @@ impl Poe2 {
             names.extend(a.name.0.get("en").map(String::as_str));
         }
         let found = self.x.sketches.find(here.map(|a| a.id.as_str()), &names);
+        // 2.1.37b Gebiets-Guide: the route's steps and permanent rewards, in the player's language.
+        let reward_text = |r: &route::Reward| r.permanent.then(|| r.text.get(&lang).map(str::to_string)).flatten();
+        let facts_of = |a: &route::Area| sketches::Facts {
+            steps: a.steps.iter().filter_map(|st| Some((st.text.get(&lang)?.to_string(), st.optional, st.boss, st.reward.as_ref().and_then(reward_text)))).collect(),
+            rewards: a.rewards.iter().filter_map(reward_text).collect(),
+            town: a.town,
+        };
         let side = |en: &str| {
-            self.route.areas.iter().find(|a| a.name.0.get("en").is_some_and(|n| n == en)).and_then(|a| a.name.get(&lang).map(str::to_string)).unwrap_or_else(|| en.to_string())
+            let r = self.route.areas.iter().find(|a| a.name.0.get("en").is_some_and(|n| n.replace('\x27', "’").eq_ignore_ascii_case(&en.replace('\x27', "’"))));
+            sketches::Side {
+                name: r.and_then(|a| a.name.get(&lang).map(str::to_string)).or_else(|| names::get(en, &lang).map(str::to_string)).unwrap_or_else(|| en.to_string()),
+                needed: r.is_some_and(|a| a.steps.iter().any(|st| !st.optional)),
+                reward: r.and_then(|a| a.rewards.iter().filter_map(reward_text).next().or_else(|| a.steps.iter().filter_map(|st| st.reward.as_ref().and_then(reward_text)).next())),
+            }
         };
         if found.is_none() && here.is_none() && (maps::is_map(self.run.area_id.as_deref().unwrap_or("")) || self.x.maps.any(self.run.character.as_deref().unwrap_or(""))) {
             return serde_json::Value::Null;
         }
-        self.x.sketches.json(found, &lang, &side)
+        let facts = here.map(facts_of);
+        self.x.sketches.json(found, &lang, facts.as_ref(), &side)
     }
 
     /// 2.1.37 "↻ Neu starten": the current character's quest progress from zero.
@@ -1806,6 +1859,9 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::PartSize(p, h) => {
             let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
             parts::size(app, p, h, scale);
+            if let Some(state) = STATE.get() {
+                parts::relayout(app, state);
+            }
         }
         WindowOp::PartDrag(p) => {
             if let Some(state) = STATE.get() {
@@ -2421,8 +2477,9 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // 2.1.37: the card for "Alles in einer Karte", else the part windows
             // (and the knob always); folded in by the knob: only the knob.
             let all = (by_hand || auto) && front;
-            let (windows, collapsed) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed) };
-            show_window(&app, all && !windows && !collapsed);
+            let (windows, collapsed, in_menu) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed, s.x.in_menu) };
+            // 2.1.37b: at the character selection only the knob.
+            show_window(&app, all && !windows && !collapsed && !in_menu);
             parts::sync(&app, &state, all);
             // The notes' window: while PoE2 is the game shown and they are on.
             let notes = (by_hand || auto) && front && { let s = state.lock(); s.callouts_on() || s.build_on() };
@@ -3686,6 +3743,75 @@ mod tests {
         assert!(p.progress.done("Alte", "G1_1-s1"), "the other one keeps its own");
     }
 
+    /// TEST-29: the item window opened past the screen's edge and on the right
+    /// (where the inventory is): now always whole, and on the left half.
+    #[test]
+    fn the_item_window_is_whole_and_on_the_left_half() {
+        let screen = (0, 0, 2560, 1440);
+        assert_eq!(item_spot((2300, 1300), (340, 600), screen), (1280 - 340, 1440 - 600));
+        assert_eq!(item_spot((-50, -20), (340, 600), screen), (0, 0));
+        assert_eq!(item_spot((400, 200), (340, 600), screen), (400, 200), "fine as it is");
+        // Taller than the screen: from the top, as much as fits.
+        assert_eq!(item_spot((10, 500), (340, 2000), (0, 0, 1920, 1080)).1, 0);
+        // A second monitor on the right: its own left half.
+        assert_eq!(item_spot((2700, 100), (340, 600), (1920, 0, 2560, 1440)), (2700, 100));
+        assert_eq!(item_spot((4300, 100), (340, 600), (1920, 0, 2560, 1440)).0, 1920 + 1280 - 340);
+    }
+
+    /// TEST-29: a switch by hand kept nothing of where you are, and the clock of the
+    /// character picked ran on while another one played.
+    #[test]
+    fn a_switch_by_hand_keeps_the_area_and_the_clock_waits_for_the_log() {
+        let mut p = Poe2::for_test();
+        let lv = |name: &str, level: u32| parser::Event::LevelUp { name: name.into(), class: "Hexe".into(), level };
+        p.apply_event(&lv("Alte", 20), 1_000, true);
+        p.run.level = 20;
+        p.apply_event(&parser::Event::Area { id: "G1_1".into(), level: 1 }, 2_000, true);
+        p.apply_event(&lv("Neue", 2), 3_000, true);
+        p.apply_event(&lv("Neue", 3), 4_000, true);
+        assert_eq!(p.run.character.as_deref(), Some("Neue"));
+        p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 5_000, true);
+        // By hand to the old one (as /poe2/char does).
+        p.switch_to(Some("Alte"));
+        p.x.unconfirmed = true;
+        assert_eq!(p.run.area_id.as_deref(), Some("G1_town"), "the place stays");
+        assert!(p.state_json(5_000)["area"].is_object(), "the area, quest and boss still show");
+        let before = p.run.elapsed(5_000);
+        // The log goes on (another area, minutes later): the old one's clock waits.
+        p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 65_000, true);
+        p.apply_event(&parser::Event::Area { id: "G1_3".into(), level: 3 }, 125_000, true);
+        assert_eq!(p.run.elapsed(125_000), before, "no time for a character not seen playing");
+        assert_eq!(p.state_json(125_000)["waiting"], true);
+        // The new one levels: it is the one playing (back by itself), and counts again.
+        p.apply_event(&lv("Neue", 4), 130_000, true);
+        assert_eq!(p.run.character.as_deref(), Some("Neue"));
+        assert_eq!(p.state_json(130_000)["waiting"], false);
+        // "+ Neuer Charakter" by hand: the place stays too.
+        p.switch_to(None);
+        assert_eq!(p.run.area_id.as_deref(), Some("G1_3"));
+    }
+
+    /// TEST-29: at the character selection only the knob; an area brings all back.
+    #[test]
+    fn the_character_selection_hides_the_windows_until_an_area() {
+        let pats = Patterns::default_set();
+        let line = |m: &str| format!("2026/12/06 20:00:00 12345 abc [INFO Client 1234] {m}");
+        assert_eq!(parser::parse_line(&pats, &line("Async connecting to mil.login.pathofexile2.com:21270")), Some(parser::Event::CharSelect));
+        assert_eq!(parser::parse_line(&pats, &line("Connecting to instance server at 1.2.3.4:6112")), None, "an area change is no menu");
+        assert_eq!(parser::parse_line(&pats, &line("#Jemand: Async connecting to login")), None, "chat never counts");
+        let mut p = Poe2::for_test();
+        p.apply_event(&parser::Event::LevelUp { name: "Alte".into(), class: "Hexe".into(), level: 5 }, 1_000, true);
+        p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 2_000, true);
+        assert!(!p.x.in_menu);
+        p.apply_event(&parser::Event::CharSelect, 3_000, true);
+        assert!(p.x.in_menu);
+        assert_eq!(p.state_json(3_000)["inMenu"], true);
+        let t = p.run.elapsed(3_000);
+        assert_eq!(p.run.elapsed(60_000), t, "no time in the menu");
+        p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 90_000, true);
+        assert!(!p.x.in_menu, "back in the game");
+    }
+
     #[test]
     fn party_members_are_read_from_join_lines() {
         assert_eq!(parser::joined(": Freundin has joined the area."), Some("Freundin"));
@@ -4341,35 +4467,48 @@ fn create_item_window(app: &tauri::AppHandle, port: u16) {
     }
 }
 
-/// Where the item window shows: beside the card (on its right, else its left);
-/// 2.1.37 with part windows where it was moved to, else beside the part used last.
+/// 2.1.37b: where the item window may be – the left half of the screen (the
+/// game's inventory opens on the right), all of it in sight. `at`: wanted top
+/// left; `size`: its size; `screen`: the monitor (x, y, w, h). Physical px.
+pub fn item_spot(at: (i32, i32), size: (i32, i32), screen: (i32, i32, i32, i32)) -> (i32, i32) {
+    let (sx, sy, sw, sh) = screen;
+    let (w, h) = (size.0.min(sw), size.1.min(sh));
+    let half = sx + sw / 2;
+    // Not over the middle: the inventory's half stays free.
+    let max_x = if w <= sw / 2 { half - w } else { sx + sw - w };
+    (at.0.clamp(sx, max_x.max(sx)), at.1.clamp(sy, (sy + sh - h).max(sy)))
+}
+
+/// Where the item window shows: beside the card (its right, still on the left
+/// half), 2.1.37 with part windows where it was moved to, else beside the part
+/// used last; 2.1.37b always whole on the screen and on its left half.
 fn item_place(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, w: &tauri::WebviewWindow) {
     use tauri::Manager;
     let (windows, kept) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.places.get(parts::ITEM).copied()) };
-    if windows {
-        let screens: Vec<(i32, i32, i32, i32)> = w.available_monitors().unwrap_or_default().iter().map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32)).collect();
-        let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((ITEM_WIDTH as i32, 300));
-        if let Some(p) = kept.filter(|p| parts::reachable(*p, size, &screens)) {
-            let _ = w.set_position(tauri::PhysicalPosition::new(p.0, p.1));
+    let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((ITEM_WIDTH as i32, 300));
+    let Some(m) = w.primary_monitor().ok().flatten().or_else(|| w.current_monitor().ok().flatten()) else { return };
+    let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+    let gap = (6.0 * m.scale_factor()) as i32;
+    let anchor = if windows {
+        // Moved by hand: there (whole on the screen).
+        if let Some(p) = kept {
+            let (x, y) = item_spot(p, size, screen);
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
             return;
         }
-        let last = *LAST_PART.lock();
-        if let (Some(rect), Some(m)) = (parts::anchor_rect(app, last), w.primary_monitor().ok().flatten()) {
-            let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
-            let (x, y) = beside(rect, size, screen);
-            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
-        }
-        return;
-    }
-    if let Some(card) = app.get_webview_window(WINDOW_LABEL) {
-        if let (Ok(p), Ok(sz)) = (card.outer_position(), card.outer_size()) {
-            // On its left when the screen ends on its right.
-            let mine = w.outer_size().map(|s| s.width as i32).unwrap_or(ITEM_WIDTH as i32);
-            let right_end = card.current_monitor().ok().flatten().map(|m| m.position().x + m.size().width as i32).unwrap_or(i32::MAX);
-            let x = if p.x + sz.width as i32 + 6 + mine <= right_end { p.x + sz.width as i32 + 6 } else { p.x - mine - 6 };
-            let _ = w.set_position(tauri::PhysicalPosition::new(x, p.y));
-        }
-    }
+        parts::anchor_rect(app, *LAST_PART.lock())
+    } else {
+        app.get_webview_window(WINDOW_LABEL).and_then(|c| Some((c.outer_position().ok()?, c.outer_size().ok()?))).map(|(p, s)| (p.x, p.y, s.width as i32, s.height as i32))
+    };
+    let at = match anchor {
+        // On its right while that stays on the left half, else on its left, else at the edge.
+        Some((ax, ay, aw, _)) if ax + aw + gap + size.0 <= screen.0 + screen.2 / 2 => (ax + aw + gap, ay),
+        Some((ax, ay, _, _)) if ax - gap - size.0 >= screen.0 => (ax - gap - size.0, ay),
+        Some((_, ay, _, _)) => (screen.0 + gap * 4, ay),
+        None => (screen.0 + (screen.2 as f64 * 0.2) as i32, screen.1 + (screen.3 as f64 * 0.12) as i32),
+    };
+    let (x, y) = item_spot(at, size, screen);
+    let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
 fn item_op(app: &tauri::AppHandle, op: WindowOp) {
@@ -4397,6 +4536,14 @@ fn item_op(app: &tauri::AppHandle, op: WindowOp) {
         }
         WindowOp::ItemHeight(h) => {
             let _ = w.set_size(tauri::LogicalSize::new(ITEM_WIDTH, h.clamp(80.0, max_height(&w))));
+            // 2.1.37b: taller now – still whole on the screen (TEST-29: it went past the bottom).
+            if let (Ok(p), Ok(sz), Some(m)) = (w.outer_position(), w.outer_size(), w.current_monitor().ok().flatten()) {
+                let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+                let (x, y) = item_spot((p.x, p.y), (sz.width as i32, sz.height as i32), screen);
+                if (x, y) != (p.x, p.y) {
+                    let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+                }
+            }
         }
         _ => {}
     }

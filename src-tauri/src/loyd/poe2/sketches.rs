@@ -1,4 +1,13 @@
-//! 2.1.37 Gebietskarte: our own sketch of each campaign area ("loyd-poe2-karten",
+//! 2.1.37b Gebiets-Guide (was 2.1.37 Gebietskarte): what to do in each campaign
+//! area in words first – the goal here, how to find the way (things that stay the
+//! same however the area is built), what is worth a detour (permanent rewards),
+//! what can be skipped – and a large sketch whose numbers 1-2-3 belong to those
+//! lines. The text is the main thing; an area without a sure sketch shows the
+//! text alone. Lines come from the route (its steps and rewards) and this file's
+//! sentence; loyd.gg can give its own lines (`guide`) and its own drawing
+//! (`skizze`, e.g. traced from Loyd's stream in the admin) per area.
+//!
+//! The 2.1.37 data, still read: our own sketch of each campaign area ("loyd-poe2-karten",
 //! LOYDGG-WUENSCHE.md §16). PoE2 builds each area anew, so a sketch is only its
 //! basic shape (corridor, open, loop, branching, cave, floors, town, arena),
 //! where the waypoint, the boss and the goal usually are on the way from the
@@ -40,6 +49,89 @@ pub struct Area {
     /// Side paths (other areas' English names).
     pub neben: Vec<String>,
     pub weg: BTreeMap<String, String>,
+    /// 2.1.37b: loyd.gg's own lines for this area (replace the ones made from the route).
+    pub guide: Option<Guide>,
+    /// 2.1.37b: loyd.gg's own drawing (replaces the sketch made from `form`).
+    pub skizze: Option<Drawing>,
+}
+
+/// loyd.gg's own guide lines (each a text in DE/EN/FR, `nr` its point on the sketch).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Guide {
+    pub ziel: Vec<Line>,
+    pub weg: Vec<Line>,
+    pub lohnt: Vec<Line>,
+    pub skip: Vec<Line>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Line {
+    pub nr: Option<u8>,
+    pub de: Option<String>,
+    pub en: Option<String>,
+    pub fr: Option<String>,
+}
+
+impl Line {
+    fn get(&self, lang: &str) -> Option<&str> {
+        let mine = match lang { "de" => self.de.as_deref(), "fr" => self.fr.as_deref(), _ => self.en.as_deref() };
+        mine.or(self.de.as_deref()).or(self.en.as_deref()).filter(|t| !t.trim().is_empty())
+    }
+}
+
+/// loyd.gg's own drawing in a 280×150 box: paths (SVG path data, numbers and
+/// letters only) and numbered points.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Drawing {
+    pub wege: Vec<String>,
+    pub punkte: Vec<Point>,
+    /// Who drew it ("loyd.gg").
+    pub von: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Point {
+    pub nr: u8,
+    pub x: f64,
+    pub y: f64,
+    /// "eingang", "ausgang", "wegpunkt", "boss", "ziel", "neben".
+    pub art: String,
+}
+
+pub const POINT_KINDS: [&str; 6] = ["eingang", "ausgang", "wegpunkt", "boss", "ziel", "neben"];
+
+impl Drawing {
+    /// Only path data and points inside the box: never markup, never a link.
+    fn clean(mut self) -> Option<Self> {
+        self.wege.retain(|p| p.len() <= 2000 && !p.is_empty() && p.chars().all(|c| "MLCQSHVZAmlcqshvza0123456789 .,-".contains(c)));
+        self.wege.truncate(12);
+        self.punkte.retain(|p| (1..=9).contains(&p.nr) && (0.0..=280.0).contains(&p.x) && (0.0..=150.0).contains(&p.y) && POINT_KINDS.contains(&p.art.as_str()));
+        self.punkte.truncate(12);
+        self.von.truncate(40);
+        (!self.wege.is_empty()).then_some(self)
+    }
+}
+
+/// What the guide needs from the route about an area (route.rs), in the player's language.
+#[derive(Debug, Clone, Default)]
+pub struct Facts {
+    /// Steps: (text, optional, boss, reward text if any and permanent).
+    pub steps: Vec<(String, bool, bool, Option<String>)>,
+    /// The area's own permanent rewards.
+    pub rewards: Vec<String>,
+    pub town: bool,
+}
+
+/// A side path's facts: its name in the player's language, whether it must be
+/// done, its permanent reward (if any).
+pub struct Side {
+    pub name: String,
+    pub needed: bool,
+    pub reward: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -52,7 +144,7 @@ impl Sketches {
     /// The text as loyd.gg's format; None for anything else. Unknown shapes
     /// or places are dropped from that area (it keeps its sentence), never guessed.
     pub fn parse(text: &str) -> Option<Self> {
-        let v: Value = serde_json::from_str(text).ok()?;
+        let v: Value = super::names::fill_text(text)?; // 2.1.37b: the game's German and French names
         if v.get("format").and_then(Value::as_str) != Some(FORMAT) {
             return None;
         }
@@ -67,6 +159,7 @@ impl Sketches {
                 a.geprueft = false;
             }
             a.neben.truncate(4);
+            a.skizze = a.skizze.take().and_then(Drawing::clean);
             a.weg.retain(|_, s| s.chars().count() <= 200);
         }
         areas.retain(|a| a.id.is_some() || !a.namen.is_empty());
@@ -85,24 +178,114 @@ impl Sketches {
             .or_else(|| self.areas.iter().find(|a| a.namen.values().flatten().any(|n| names.iter().any(|m| n.eq_ignore_ascii_case(m)))))
     }
 
-    /// What the "Gebietskarte" window shows. `side_name` gives a side path's
-    /// name in the player's language (the route's), else its English one.
-    pub fn json(&self, area: Option<&Area>, lang: &str, side_name: &dyn Fn(&str) -> String) -> Value {
-        let Some(a) = area else { return json!({ "known": false }) };
-        let way = a.weg.get(lang).or_else(|| a.weg.get("en")).or_else(|| a.weg.get("de")).cloned();
-        if !a.geprueft {
-            return json!({ "known": true, "checked": false, "way": way });
+    /// What the "Gebiets-Guide" window shows: the lines (goal, way, worth it,
+    /// skip), each with the number of its place on the sketch, and the sketch
+    /// (our shape or loyd.gg's drawing) only where it is sure.
+    pub fn json(&self, area: Option<&Area>, lang: &str, facts: Option<&Facts>, side: &dyn Fn(&str) -> Side) -> Value {
+        if area.is_none() && facts.is_none() {
+            return json!({ "known": false });
         }
-        json!({
+        let empty = Area::default();
+        let a = area.unwrap_or(&empty);
+        let way = a.weg.get(lang).or_else(|| a.weg.get("en")).or_else(|| a.weg.get("de")).cloned();
+        let drawn = a.skizze.as_ref();
+        let sketch = drawn.is_some() || (a.geprueft && a.form.is_some());
+        // The places on our sketch a line can point at, in the order they get numbers.
+        let open_ended = !matches!(a.form.as_deref(), Some("stadt") | Some("arena"));
+        let place_of = |what: &str| -> Option<&'static str> {
+            if !sketch || drawn.is_some() {
+                return None;
+            }
+            match what {
+                "boss" if a.boss.is_some() => Some("boss"),
+                "boss" | "goal" if a.ziel.is_some() => Some("goal"),
+                "goal" if a.boss.is_some() => Some("boss"),
+                "exit" if open_ended => Some("exit"),
+                "side" if !a.neben.is_empty() => Some("side"),
+                _ => None,
+            }
+        };
+        let mut points: Vec<(String, u8)> = Vec::new();
+        let mut lines: Vec<Value> = Vec::new();
+        let mut push = |kind: &str, text: Option<String>, side_name: Option<String>, at: Option<&str>, nr: Option<u8>| {
+            let nr = nr.or_else(|| {
+                let at = at?;
+                Some(match points.iter().find(|(p, _)| p == at) {
+                    Some((_, n)) => *n,
+                    None => {
+                        let n = points.len() as u8 + 1;
+                        points.push((at.to_string(), n));
+                        n
+                    }
+                })
+            });
+            lines.push(json!({ "kind": kind, "text": text, "side": side_name, "nr": nr }));
+        };
+        if let Some(g) = &a.guide {
+            for (kind, list) in [("ziel", &g.ziel), ("weg", &g.weg), ("lohnt", &g.lohnt), ("skip", &g.skip)] {
+                for l in list {
+                    if let Some(t) = l.get(lang) {
+                        push(kind, Some(t.to_string()), None, None, l.nr.filter(|_| sketch));
+                    }
+                }
+            }
+        } else {
+            let f = facts.cloned().unwrap_or_default();
+            for (text, optional, boss, _) in f.steps.iter().filter(|s| !s.1) {
+                let _ = optional;
+                push("ziel", Some(text.clone()), None, place_of(if *boss { "boss" } else { "goal" }), None);
+            }
+            if let Some(w) = &way {
+                push("weg", Some(w.clone()), None, place_of("exit"), None);
+            }
+            for r in &f.rewards {
+                push("lohnt", Some(r.clone()), None, place_of("boss"), None);
+            }
+            for (text, _, boss, reward) in f.steps.iter().filter(|s| s.1 && s.3.is_some()) {
+                push("lohnt", Some(format!("{text} – {}", reward.clone().unwrap_or_default())), None, place_of(if *boss { "boss" } else { "goal" }), None);
+            }
+            for n in &a.neben {
+                let s = side(n);
+                if s.needed {
+                    continue;
+                }
+                match s.reward {
+                    Some(r) => push("lohnt", Some(r), Some(s.name), place_of("side"), None),
+                    None => push("skip", None, Some(s.name), place_of("side"), None),
+                }
+            }
+            for (text, _, _, _) in f.steps.iter().filter(|s| s.1 && s.3.is_none()) {
+                push("skip", Some(text.clone()), None, None, None);
+            }
+            // The whole area: a side path of another area (a dead end like the Mud
+            // Burrow) with nothing to do and nothing to keep. Not an area on the way
+            // (the Grelwood: its bosses are optional, the way leads through it).
+            let side_path = a.namen.get("en").into_iter().flatten().any(|n| self.areas.iter().any(|o| o.neben.iter().any(|x| x.eq_ignore_ascii_case(n))));
+            if side_path && facts.is_some() && !f.town && !f.steps.is_empty() && f.steps.iter().all(|s| s.1 && s.3.is_none()) && f.rewards.is_empty() {
+                push("skip", None, None, None, None);
+            }
+        }
+        let points: Vec<Value> = match drawn {
+            Some(d) => d.punkte.iter().map(|p| json!({ "nr": p.nr, "x": p.x, "y": p.y, "art": p.art })).collect(),
+            None => points.iter().map(|(at, n)| json!({ "nr": n, "at": at })).collect(),
+        };
+        let mut v = json!({
             "known": true,
-            "checked": true,
-            "shape": a.form,
-            "waypoint": a.wegpunkt,
-            "boss": a.boss,
-            "goal": a.ziel,
-            "sideExits": a.neben.iter().map(|n| side_name(n)).collect::<Vec<_>>(),
+            "checked": sketch,
+            "lines": lines,
+            "points": points,
             "way": way,
-        })
+        });
+        if let Some(d) = drawn {
+            v["drawn"] = json!({ "paths": d.wege, "by": d.von });
+        } else if sketch {
+            v["shape"] = json!(a.form);
+            v["waypoint"] = json!(a.wegpunkt);
+            v["boss"] = json!(a.boss);
+            v["goal"] = json!(a.ziel);
+            v["sideExits"] = json!(a.neben.iter().map(|n| side(n).name).collect::<Vec<_>>());
+        }
+        v
     }
 }
 
@@ -126,20 +309,71 @@ mod tests {
                 assert!(a.form.is_some());
             }
         }
-        // Checked ones have a sketch; unsure ones only the sentence.
+        // Checked ones have a sketch; unsure ones only the lines.
+        let side = |n: &str| Side { name: n.to_string(), needed: false, reward: None };
         let riverbank = s.find(Some("G1_1"), &[]).unwrap();
-        let v = s.json(Some(riverbank), "de", &|n| n.to_string());
+        let f = Facts { steps: vec![("Besiegen: Der Aufgedunsene Müller".into(), false, true, None)], rewards: vec![], town: false };
+        let v = s.json(Some(riverbank), "de", Some(&f), &side);
         assert_eq!(v["checked"], true);
         assert_eq!(v["shape"], "schlauch");
         assert_eq!(v["boss"], "ende");
+        assert_eq!(v["lines"][0]["kind"], "ziel");
+        assert_eq!(v["lines"][0]["nr"], 1, "the boss line is point 1");
+        assert_eq!(v["lines"][1]["kind"], "weg");
+        assert_eq!(v["lines"][1]["nr"], 2, "the way line is point 2 (the exit)");
+        assert_eq!(v["points"].as_array().unwrap().len(), 2, "one point per line with a place");
         let shrines = s.find(Some("x2_buried_shrines"), &[]).unwrap();
-        let v = s.json(Some(shrines), "fr", &|n| n.to_string());
+        let v = s.json(Some(shrines), "fr", None, &side);
         assert_eq!(v["checked"], false);
         assert!(v.get("shape").is_none(), "no sketch where we are not sure");
+        assert!(v["lines"].as_array().unwrap().iter().all(|l| l["nr"].is_null()), "no numbers without a sketch");
         assert!(v["way"].as_str().unwrap().contains("couronne"));
-        // An area not in the route, found by the name in the log.
+        // An area not in the route, found by the name in the log – any language.
         assert!(s.find(None, &["Kedge Bay"]).is_some());
-        assert_eq!(s.json(s.find(None, &["Nowhere"]), "de", &|n| n.to_string())["known"], false);
+        assert!(s.find(None, &["Holten-Anwesen"]).is_some(), "an interlude area in a German game");
+        assert!(s.find(None, &["Le Domaine de Holten"]).is_some(), "… and in a French one");
+        assert_eq!(s.json(s.find(None, &["Nowhere"]), "de", None, &side)["known"], false);
+    }
+
+    /// Worth a detour, skip it: permanent rewards are worth it, an optional step or
+    /// side path without one can be skipped; a dead end with nothing says so.
+    #[test]
+    fn the_guide_says_what_is_worth_it_and_what_to_skip() {
+        let s = Sketches::parse(BUILT_IN).unwrap();
+        let clearfell = s.find(Some("x1_clearfell"), &[]).unwrap();
+        let f = Facts { steps: vec![("Besiegen: Beira".into(), false, true, None)], rewards: vec!["+10 % Kälteresistenz".into()], town: false };
+        let v = s.json(Some(clearfell), "de", Some(&f), &|n| Side { name: format!("[{n}]"), needed: false, reward: None });
+        let kinds: Vec<&str> = v["lines"].as_array().unwrap().iter().map(|l| l["kind"].as_str().unwrap()).collect();
+        assert_eq!(kinds, ["ziel", "weg", "lohnt", "skip"]);
+        assert_eq!(v["lines"][3]["side"], "[Mud Burrow]", "the side path without a reward can be skipped");
+        assert_eq!(v["lines"][2]["nr"], v["lines"][0]["nr"], "the reward is where the boss is");
+        let burrow = s.find(Some("x1_mud_burrow"), &[]).unwrap();
+        let f = Facts { steps: vec![("Besiegen: Der Verschlinger".into(), true, true, None)], rewards: vec![], town: false };
+        let v = s.json(Some(burrow), "de", Some(&f), &|n| Side { name: n.into(), needed: false, reward: None });
+        let last = v["lines"].as_array().unwrap().last().unwrap().clone();
+        assert!(last["kind"] == "skip" && last["text"].is_null() && last["side"].is_null(), "the whole area can be skipped: {v}");
+        // The Grelwood: only optional bosses, but the way leads through it – never "skip it all".
+        let grelwood = s.find(Some("x1_grelwood"), &[]).unwrap();
+        let f = Facts { steps: vec![("Der Dornengeist".into(), true, true, None)], rewards: vec![], town: false };
+        let v = s.json(Some(grelwood), "de", Some(&f), &|n| Side { name: n.into(), needed: true, reward: None });
+        assert!(v["lines"].as_array().unwrap().iter().all(|l| !(l["kind"] == "skip" && l["text"].is_null() && l["side"].is_null())), "{v}");
+    }
+
+    /// loyd.gg's own lines and drawing replace ours; a drawing is only paths and points.
+    #[test]
+    fn loydgg_can_send_its_own_lines_and_drawing() {
+        let s = Sketches::parse(r#"{"format":"loyd-poe2-karten","gebiete":[{"id":"G1_1","weg":{"de":"x"},"guide":{"ziel":[{"nr":1,"de":"Zum Müller","en":"To the miller"}],"skip":[{"de":"Kisten"}]},
+          "skizze":{"wege":["M10 140 L140 20","<script>"],"punkte":[{"nr":1,"x":140,"y":20,"art":"boss"},{"nr":2,"x":900,"y":20,"art":"boss"},{"nr":3,"x":5,"y":5,"art":"bild"}],"von":"loyd.gg"}}]}"#).unwrap();
+        let a = &s.areas[0];
+        let d = a.skizze.as_ref().unwrap();
+        assert_eq!(d.wege, ["M10 140 L140 20"], "markup is dropped");
+        assert_eq!(d.punkte.len(), 1, "points outside the box or of unknown kind are dropped");
+        let v = s.json(Some(a), "en", None, &|n| Side { name: n.into(), needed: false, reward: None });
+        assert_eq!(v["checked"], true);
+        assert_eq!(v["lines"][0]["text"], "To the miller");
+        assert_eq!(v["lines"][0]["nr"], 1);
+        assert_eq!(v["lines"][1]["text"], "Kisten", "German when there is no English");
+        assert_eq!(v["drawn"]["paths"][0], "M10 140 L140 20");
     }
 
     #[test]

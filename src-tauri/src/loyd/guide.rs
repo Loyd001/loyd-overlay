@@ -90,7 +90,17 @@ pub struct Saved {
     pub setup: bool,
     /// "🆕 X neue Funktionen – ansehen": closed for this version.
     pub strip_closed: String,
+    /// 2.1.37b (TEST-29: the strip and the tips stayed in the mini infos): game
+    /// starts since this version came – the strip goes after `AUTO_OFF_STARTS`.
+    pub starts_since_update: u32,
+    /// Game starts in all – the tips go after `AUTO_OFF_STARTS`.
+    pub starts: u32,
+    /// The tips closed with × (for good).
+    pub tips_off: bool,
 }
+
+/// 2.1.37b: the notes for new things go by themselves after this many game starts.
+pub const AUTO_OFF_STARTS: u32 = 3;
 
 #[derive(Debug, Default)]
 pub struct Guide {
@@ -137,6 +147,7 @@ impl Guide {
         }
         if saved.version_now != version {
             saved.version_before = std::mem::replace(&mut saved.version_now, version.into());
+            saved.starts_since_update = 0;
         }
         let g = Guide { features, tips, saved, path, tip_now: None, tip_next: 0 };
         g.save();
@@ -212,7 +223,7 @@ impl Guide {
     /// After an update: "🆕 X neue Funktionen – ansehen" once per version
     /// (× or "ansehen" closes it), when this version brought some for `game`.
     pub fn strip(&self, game: &str) -> Value {
-        if self.saved.version_before == self.saved.version_now || self.saved.strip_closed == self.saved.version_now {
+        if self.saved.version_before == self.saved.version_now || self.saved.strip_closed == self.saved.version_now || self.saved.starts_since_update > AUTO_OFF_STARTS {
             return Value::Null;
         }
         let n = self.features.iter().filter(|f| (f.game == game || f.game == "all") && f.list != Some(false) && self.is_new(f)).count();
@@ -220,6 +231,20 @@ impl Guide {
             return Value::Null;
         }
         json!({ "n": n, "version": self.saved.version_now })
+    }
+
+    /// 2.1.37b: a game was started (counted for the notes that go by themselves).
+    pub fn game_started(&mut self) {
+        self.saved.starts = self.saved.starts.saturating_add(1);
+        self.saved.starts_since_update = self.saved.starts_since_update.saturating_add(1);
+        self.save();
+    }
+
+    /// 2.1.37b: × on a tip: no more tips (Settings can bring them back).
+    pub fn close_tips(&mut self) {
+        self.saved.tips_off = true;
+        self.tip_now = None;
+        self.save();
     }
 
     pub fn close_strip(&mut self) {
@@ -262,6 +287,9 @@ impl Guide {
     /// on, then a long pause; each at most `TIP_MAX` times, never about a
     /// function already used.
     pub fn tip(&mut self, lang: &str, in_town: bool, now: i64) -> Option<String> {
+        if self.saved.tips_off || self.saved.starts > AUTO_OFF_STARTS {
+            return None;
+        }
         if let Some((id, until)) = self.tip_now.clone() {
             if now < until && in_town {
                 return self.tips.iter().find(|t| t.id == id).map(|t| tr(&t.text, lang));
@@ -421,6 +449,19 @@ mod tests {
         assert!(g.strip("poe2").is_null());
         // Closed stays closed (the next start of the same version).
         assert!(Guide::new(Some(&dir), "2.1.32").strip("poe2").is_null());
+        // 2.1.37b: not closed – it goes by itself after three game starts; the tips too.
+        let mut g = Guide::new(Some(&dir), "2.1.33");
+        assert!(!g.strip("poe2").is_null() || g.features.iter().all(|f| !newer(&f.since, "2.1.32")), "a new version: the strip again");
+        for _ in 0..AUTO_OFF_STARTS {
+            g.game_started();
+        }
+        let strip_after_three = g.strip("poe2");
+        g.game_started();
+        assert!(g.strip("poe2").is_null(), "gone after {AUTO_OFF_STARTS} starts (was {strip_after_three})");
+        assert!(g.tip("de", true, 0).is_none(), "the tips too");
+        let mut fresh = Guide::new(None, "2.1.37");
+        fresh.close_tips();
+        assert!(fresh.tip("de", true, 0).is_none(), "× closes the tips for good");
         // The boxes: due until done; started again from the overview.
         let mut g = Guide::new(Some(&dir), "2.1.32");
         g.start_coach();

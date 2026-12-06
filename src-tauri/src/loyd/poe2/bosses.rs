@@ -83,7 +83,7 @@ pub struct Bosses {
 impl Bosses {
     /// Read `text`; the guide pages relative to `site`.
     pub fn parse(text: &str, f: &Fields, site: &str) -> Option<Self> {
-        let v: Value = serde_json::from_str(text).ok()?;
+        let v: Value = super::names::fill_text(text)?; // 2.1.37b: the game's German and French names
         let names = |key: &str| -> std::collections::BTreeMap<String, Text> {
             v.get(key).and_then(Value::as_object).map(|m| m.iter().map(|(k, x)| (k.clone(), Text::from(Some(x)))).collect()).unwrap_or_default()
         };
