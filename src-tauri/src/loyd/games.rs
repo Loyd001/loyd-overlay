@@ -653,6 +653,8 @@ mod tests {
     #[test]
     fn the_overlay_windows_share_the_meters_webview_flags() {
         for (file, text) in [("games.rs", include_str!("games.rs")), ("poe2/mod.rs", include_str!("poe2/mod.rs"))] {
+            // Line ends as checked out (CRLF on a Windows runner): one kind.
+            let text = text.replace("\r\n", "\n");
             let text = text.split("#[cfg(test)]\nmod tests").next().unwrap_or("");
             let builders = text.matches("WebviewWindowBuilder::new(").count();
             // Any indentation: share_process( right before the builder.

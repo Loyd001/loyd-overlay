@@ -4285,7 +4285,8 @@ Item Level: 25
     /// window from the card) never takes it again – that hung the card.
     #[test]
     fn opening_a_window_never_takes_the_state_again() {
-        let src = include_str!("mod.rs");
+        // Line ends as checked out (CRLF on a Windows runner): one kind.
+        let src = include_str!("mod.rs").replace("\r\n", "\n");
         for f in ["fn place_beside_card(", "fn features_window(", "fn panel(app"] {
             let at = src.find(f).unwrap_or_else(|| panic!("{f}"));
             let body = &src[at..at + src[at..].find("\n}\n").unwrap()];
