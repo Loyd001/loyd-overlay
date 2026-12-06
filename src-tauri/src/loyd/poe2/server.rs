@@ -148,11 +148,16 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     let on = |k: &str| super::setting(s.dir_path(), k).as_deref() != Some("false");
                     Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "front": on(super::FRONT_KEY), "keys": super::keys::labels(s.dir_path()).into_iter().find(|(a, _)| *a == super::keys::Action::Window).map(|(_, l)| l), "gear": s.x.worn.values().map(|m| m.len()).sum::<usize>() }))
                 }
+                // 2.1.37 Baukasten: the knob's menu.
+                Some("layout") => {
+                    let s = state.lock();
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS }))
+                }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
                     let s = state.lock();
                     let running = crate::loyd::games::running_now();
-                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running }))
+                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running, "layout": s.x.layout.json() }))
                 }
                 Some("features") => crate::loyd::guide::with(|x| {
                     x.used("features");
@@ -300,7 +305,19 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             respond(&mut stream, "200 OK", "text/plain; charset=utf-8", text.as_bytes())
         }
         "/poe2/state" => {
-            let json = state.lock().state_json(crate::clock::now_ms()).to_string();
+            // 2.1.37: the card and every part window ask once a second – one answer
+            // serves all of them for a moment (dropped at once by any change, `fresh_state`).
+            let json = {
+                let mut c = STATE_CACHE.lock();
+                match c.as_ref() {
+                    Some((at, j)) if at.elapsed() < Duration::from_millis(STATE_CACHE_MS) => j.clone(),
+                    _ => {
+                        let j = state.lock().state_json(crate::clock::now_ms()).to_string();
+                        *c = Some((std::time::Instant::now(), j.clone()));
+                        j
+                    }
+                }
+            };
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         p if p.starts_with("/poe2/do/") => {
@@ -311,34 +328,82 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             if !query.split('&').any(|kv| kv == format!("t={}", token())) {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
+            fresh_state();
             let done = super::keys::Action::from_name(&p["/poe2/do/".len()..]).is_some_and(|a| super::act(state, a));
             give_focus(state, p);
             let body: &[u8] = if done { b"{\"done\":true}" } else { b"{\"done\":false}" };
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
+            // Something was pressed: the next state is built anew (no old answer).
+            if path != "/poe2/ui" && path != "/poe2/size" {
+                fresh_state();
+            }
             // Window moves are done after the state is let go: the window code
             // takes it too (TEST-10: × on the item window locked the app).
             let mut ops: Vec<super::WindowOp> = Vec::new();
+            // 2.1.37 Baukasten: a part window's call names its part (`p`).
+            let part = param("p").and_then(|p| super::parts::known(&p));
+            if let Some(p) = part.filter(|p| *p != super::parts::KNOB) {
+                *super::LAST_PART.lock() = Some(p);
+            }
             let mut s = state.lock();
             match path {
                 // Where its clickable places are: "x,y,w,h;…" in window pixels.
                 "/poe2/ui" => {
-                    s.buttons = param("r")
+                    let rects: Vec<(i32, i32, i32, i32)> = param("r")
                         .unwrap_or_default()
                         .split(';')
                         .filter_map(|r| {
                             let n: Vec<i32> = r.split(',').filter_map(|x| x.parse().ok()).collect();
                             (n.len() == 4).then(|| (n[0], n[1], n[2], n[3]))
                         })
+                        .take(20)
                         .collect();
+                    match part {
+                        Some(p) => {
+                            s.x.rects.insert(super::parts::label(p), rects);
+                        }
+                        None => s.buttons = rects,
+                    }
                 }
+                // The knob and its menu: fold all in/out, a preset, a part on/off,
+                // see-through, "Fixieren", "Anordnung zurücksetzen".
+                "/poe2/layout" => {
+                    let dir = s.dir_path().to_path_buf();
+                    let lay = &mut s.x.layout;
+                    match param("do").as_deref() {
+                        Some("collapse") => lay.collapsed = !lay.collapsed,
+                        Some("preset") => lay.set_preset(&param("v").unwrap_or_default()),
+                        Some("part") => {
+                            let p = param("v").unwrap_or_default();
+                            lay.set_on(&p, param("on").as_deref() == Some("1"));
+                            lay.collapsed = false;
+                        }
+                        Some("opacity") => {
+                            let v = param("n").and_then(|n| n.parse::<u8>().ok()).unwrap_or(super::parts::DEFAULT_OPACITY);
+                            lay.set_opacity(&param("v").unwrap_or_default(), v);
+                        }
+                        Some("lock") => lay.locked = param("on").as_deref() == Some("1"),
+                        Some("reset") => ops.push(super::WindowOp::Parts("reset")),
+                        Some("menu") => ops.push(super::WindowOp::Parts("menu")),
+                        _ => {}
+                    }
+                    s.x.layout.save(&dir);
+                }
+                // 2.1.37: who plays (one of yours, or "new"), and "↻ Neu starten".
+                "/poe2/char" => match param("name").as_deref() {
+                    Some("new") => s.switch_to(None),
+                    Some(n) if s.own_characters().iter().any(|c| c == n) && s.run.character.as_deref() != Some(n) => s.switch_to(Some(n)),
+                    _ => {}
+                },
+                "/poe2/restart" => s.restart_progress(),
                 "/poe2/check" => {
                     if let Some(step) = param("step") {
                         s.check(&step, param("on").as_deref() != Some("0"));
@@ -574,8 +639,17 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     }
                 }
                 // The card's height, as its content needs (CSS px).
-                "/poe2/size" => ops.push(super::WindowOp::CardHeight(param("h").and_then(|h| h.parse().ok()).unwrap_or(520.0))),
-                "/poe2/drag" => ops.push(super::WindowOp::Drag),
+                "/poe2/size" => {
+                    let h = param("h").and_then(|h| h.parse().ok()).unwrap_or(520.0);
+                    ops.push(match part {
+                        Some(p) => super::WindowOp::PartSize(p, h),
+                        None => super::WindowOp::CardHeight(h),
+                    });
+                }
+                "/poe2/drag" => ops.push(match part {
+                    Some(p) => super::WindowOp::PartDrag(p),
+                    None => super::WindowOp::Drag,
+                }),
                 "/poe2/scale" => {
                     let d: f64 = param("d").and_then(|d| d.parse().ok()).unwrap_or(0.0);
                     s.scale = ((s.scale + d * 0.1) * 10.0).round() / 10.0;
@@ -593,7 +667,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 }
             }
             // The guide or the tree opened in the browser: it keeps the keyboard.
-            let opened = (path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"))) || path == "/poe2/report";
+            let opened = (path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"))) || path == "/poe2/report" || (path == "/poe2/layout" && param("do").as_deref() == Some("menu"));
             // The tree's frame keeps the keyboard while open (Esc / × close it).
             let own = (path == "/poe2/tree/do" && param("op").as_deref() != Some("close")) || (path == "/poe2/trade/do" && matches!(param("op").as_deref(), Some("size" | "drag")));
             give_focus(state, if opened || own { "/poe2/build/open" } else { path });
@@ -802,6 +876,15 @@ fn decode(s: &str) -> String {
 }
 
 /// A random token for this run, put into the page.
+/// 2.1.37: the last state answer and when it was built (shared by all windows).
+static STATE_CACHE: Mutex<Option<(std::time::Instant, String)>> = Mutex::new(None);
+const STATE_CACHE_MS: u64 = 400;
+
+/// The next `/poe2/state` is built anew (a click changed something).
+pub fn fresh_state() {
+    *STATE_CACHE.lock() = None;
+}
+
 fn token() -> &'static str {
     static TOKEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     TOKEN.get_or_init(|| {

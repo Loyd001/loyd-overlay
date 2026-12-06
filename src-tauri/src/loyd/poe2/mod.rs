@@ -44,6 +44,8 @@ pub mod reports;
 pub mod endgame;
 pub mod craft;
 pub mod searches;
+pub mod parts;
+pub mod sketches;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -190,6 +192,16 @@ pub struct Extra {
     /// 2.1.32: the item shown is a made-up example (nothing can be kept as worn).
     pub item_example: bool,
     pub next_is_example: bool,
+    /// 2.1.37: names seen joining or leaving your area (party members, never yours).
+    pub joined: std::collections::BTreeSet<String>,
+    /// 2.1.37: your other characters' runs (poe2-runs.json), back when you play them again.
+    pub others: std::collections::BTreeMap<String, Run>,
+    /// 2.1.37 Baukasten (parts.rs): which parts show as windows, where, how see-through.
+    pub layout: parts::Layout,
+    /// Each part window's clickable places (its label → rects in its pixels), like `buttons`.
+    pub rects: std::collections::BTreeMap<String, Vec<(i32, i32, i32, i32)>>,
+    /// 2.1.37 Gebietskarte: our own sketches of the areas (sketches.rs).
+    pub sketches: sketches::Sketches,
 }
 
 /// "Beispiel zeigen": a made-up item for the item window, taken by its
@@ -240,12 +252,17 @@ impl Extra {
             endgame: endgame::Plan::load(dir),
             endgame_done: endgame::load_done(dir),
             reports: reports::load(dir),
+            others: read_json(&dir.join(OTHERS)),
+            layout: parts::Layout::load(dir, dir.join("poe2-run.json").exists()),
+            sketches: sketches::Sketches::load(dir),
             ..Default::default()
         }
     }
 }
 
 const TOLD: &str = "poe2-told.json";
+/// 2.1.37: the runs of your characters not played now.
+const OTHERS: &str = "poe2-runs.json";
 pub const WORN: &str = "poe2-worn.json";
 
 /// The card's look (Settings → Karte anpassen): 2.1.36 "simple" (Einfach)
@@ -486,6 +503,22 @@ impl Poe2 {
         // 2.1.32 (apart: json! has a limit): in the endgame (a first map
         // done) no campaign parts; "Erster Start in 20 Sekunden" and
         // "🆕 X neue Funktionen" (guide.rs).
+        // 2.1.37: your characters (to switch by hand) and whether the one
+        // playing has no name yet (a new character before its first level up).
+        v["chars"] = json!(self.own_characters());
+        // 2.1.37 Baukasten: the layout, and the worn items for the "Ausrüstung" window.
+        v["layout"] = self.x.layout.json();
+        if self.x.layout.windows() && self.x.layout.is_on("map") {
+            v["areaMap"] = self.area_map_json();
+        }
+        if self.x.layout.windows() && self.x.layout.is_on("gear") {
+            let mine = self.x.worn.get(self.run.character.as_deref().unwrap_or(""));
+            v["gear"] = json!(mine.map(|m| m.iter().filter_map(|(k, text)| {
+                let it = items::parse(text)?;
+                Some(json!({ "key": k, "class": it.class, "name": it.name }))
+            }).collect::<Vec<_>>()).unwrap_or_default());
+        }
+        v["unnamed"] = json!(self.run.character.is_none() && self.log_path.is_some());
         v["endgameNow"] = json!(self.x.maps.any(self.run.character.as_deref().unwrap_or("")));
         v["coach"] = json!(crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
@@ -517,7 +550,8 @@ impl Poe2 {
 
     /// Item-Check on (Settings → Spiele & Verbindung)?
     pub fn item_check_on(&self) -> bool {
-        setting(&self.dir, items::KEY).as_deref() != Some("false") && !crate::loyd::remote::off("itemcheck")
+        // 2.1.37: the item window switched off in the knob's menu: no item check at all.
+        setting(&self.dir, items::KEY).as_deref() != Some("false") && !crate::loyd::remote::off("itemcheck") && self.x.layout.is_on(parts::ITEM)
     }
 
     /// A text copied while PoE2 is in front: an item? Then it is shown.
@@ -1106,6 +1140,143 @@ impl Poe2 {
         self.miss_warning = None;
     }
 
+    /// 2.1.37: the characters played here (quest progress or a run kept), sorted.
+    pub fn own_characters(&self) -> Vec<String> {
+        let mut v: std::collections::BTreeSet<String> = self.progress.0.keys().filter(|k| !k.is_empty()).cloned().collect();
+        v.extend(self.x.others.keys().cloned());
+        v.extend(self.run.character.clone());
+        v.into_iter().collect()
+    }
+
+    /// 2.1.37: one event from the log, with who plays decided first. Returns
+    /// whether the run changed.
+    pub fn apply_event(&mut self, e: &parser::Event, at: i64, live: bool) -> bool {
+        let unnamed = self.run.character.is_none();
+        let mut changed = false;
+        match e {
+            // One of your other characters levels up or dies: it is the one
+            // played now (names are unique; a party member is never yours).
+            parser::Event::LevelUp { name, .. } | parser::Event::Death { name }
+                if self.run.character.as_deref() != Some(name.as_str()) && !self.x.joined.contains(name) && self.own_characters().contains(name) =>
+            {
+                self.switch_to(Some(name));
+                changed = true;
+            }
+            // A party member while the new character has no name yet: not it.
+            parser::Event::LevelUp { name, .. } if unnamed && self.x.joined.contains(name) => return false,
+            // A new character's first area (the start area at its level) while
+            // one with levels played: a fresh run without a name, named by its
+            // first level up. Its quest progress starts at zero right away.
+            parser::Event::Area { id, level }
+                if self.run.character.is_some() && self.run.level >= 2 && *id == self.patterns.start.area && *level == self.patterns.start.area_level =>
+            {
+                self.switch_to(None);
+                changed = true;
+            }
+            _ => {}
+        }
+        let patterns = self.patterns.clone();
+        changed |= self.run.apply(&patterns, e, at, live);
+        // The fresh run just got its name: what was ticked meanwhile is its own.
+        if unnamed {
+            if let Some(name) = self.run.character.clone() {
+                if let Some(ticks) = self.progress.0.remove("") {
+                    self.progress.0.entry(name).or_default().extend(ticks);
+                    self.save_progress();
+                }
+            }
+        }
+        changed
+    }
+
+    /// 2.1.37: play `to` now (None: a new character, its name to come). The
+    /// run played so far is kept for when that character plays again; the
+    /// place you are in stays.
+    pub fn switch_to(&mut self, to: Option<&str>) {
+        let here = (self.run.area_id.clone(), self.run.area_name.clone(), self.run.area_level);
+        let mut next = match to {
+            Some(name) => self.x.others.remove(name).unwrap_or_else(|| Run { character: Some(name.to_string()), ..Default::default() }),
+            None => Run::default(),
+        };
+        let mut old = std::mem::take(&mut self.run);
+        old.idle();
+        match old.character.clone() {
+            Some(c) => {
+                self.x.others.insert(c, old);
+            }
+            // A fresh run that was no new character after all: its ticks go.
+            None => {
+                self.progress.0.remove("");
+            }
+        }
+        next.idle();
+        if to.is_some() {
+            (next.area_id, next.area_name, next.area_level) = here;
+        }
+        self.run = next;
+        self.splits_seen = self.run.splits.len();
+        self.act_done = None;
+        self.miss_warning = None;
+        self.x.missed.clear();
+        self.last_route_area = None;
+        crate::loyd::diag::line(if to.is_some() { "poe2: another of your characters plays" } else { "poe2: a new character starts" });
+        if let Ok(text) = serde_json::to_string_pretty(&self.x.others) {
+            let _ = crate::atomic_file::write(&self.file(OTHERS), text.as_bytes());
+        }
+        self.dirty = true;
+    }
+
+    /// 2.1.37: whether a part window has something to show now. The boss only
+    /// while a boss of the area you are in matters; the endgame only there;
+    /// the quest and the area map only in the campaign.
+    pub fn part_relevant(&self, part: &str) -> bool {
+        let endgame = self.x.maps.any(self.run.character.as_deref().unwrap_or("")) || crate::clock::now_ms() < self.x.example_until;
+        match part {
+            "boss" => {
+                let a = self.area_json();
+                !endgame && a.is_object() && (a["boss"] == true || a["bossBox"].as_array().is_some_and(|b| !b.is_empty()) || a["bossTips"].as_array().is_some_and(|b| !b.is_empty()))
+                    || (a["map"] == true && a["bossBox"].as_array().is_some_and(|b| !b.is_empty()))
+            }
+            "endgame" => endgame,
+            "quest" | "map" => !endgame,
+            _ => true,
+        }
+    }
+
+    /// 2.1.37 Gebietskarte: the sketch of the area you are in (null outside an area).
+    pub fn area_map_json(&self) -> serde_json::Value {
+        if self.run.area_id.is_none() {
+            return serde_json::Value::Null;
+        }
+        let lang = language(&self.dir);
+        let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref());
+        let mut names: Vec<&str> = self.run.area_name.as_deref().into_iter().collect();
+        if let Some(a) = here {
+            names.extend(a.name.0.get("en").map(String::as_str));
+        }
+        let found = self.x.sketches.find(here.map(|a| a.id.as_str()), &names);
+        let side = |en: &str| {
+            self.route.areas.iter().find(|a| a.name.0.get("en").is_some_and(|n| n == en)).and_then(|a| a.name.get(&lang).map(str::to_string)).unwrap_or_else(|| en.to_string())
+        };
+        if found.is_none() && here.is_none() && (maps::is_map(self.run.area_id.as_deref().unwrap_or("")) || self.x.maps.any(self.run.character.as_deref().unwrap_or(""))) {
+            return serde_json::Value::Null;
+        }
+        self.x.sketches.json(found, &lang, &side)
+    }
+
+    /// 2.1.37 "↻ Neu starten": the current character's quest progress from zero.
+    pub fn restart_progress(&mut self) {
+        let who = self.run.character.clone().unwrap_or_default();
+        self.progress.0.remove(&who);
+        self.x.told.remove(&who);
+        self.x.auto_tick = None;
+        self.miss_warning = None;
+        self.x.missed.clear();
+        self.last_route_area = None;
+        self.save_progress();
+        crate::loyd::diag::line("poe2: quest progress restarted");
+    }
+
     /// Tick or untick a step for the current character.
     pub fn check(&mut self, step: &str, on: bool) {
         let who = self.run.character.clone().unwrap_or_default();
@@ -1587,7 +1758,15 @@ pub enum WindowOp {
     Tree(&'static str),
     TradeHeight(f64),
     TradeDrag,
+    /// 2.1.37 Baukasten: a part window's height, moved with the pointer; the
+    /// menu ("menu"), all back home ("reset").
+    PartSize(&'static str, f64),
+    PartDrag(&'static str),
+    Parts(&'static str),
 }
+
+/// 2.1.37: the part used last (its window is where other windows open beside).
+pub static LAST_PART: Mutex<Option<&'static str>> = Mutex::new(None);
 
 fn window_op(app: &tauri::AppHandle, op: WindowOp) {
     use tauri::Manager;
@@ -1624,6 +1803,25 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::Tree(o) => wins::tree_op(app, o),
         WindowOp::TradeHeight(h) => wins::trade_height(app, h),
         WindowOp::TradeDrag => wins::trade_drag(app),
+        WindowOp::PartSize(p, h) => {
+            let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
+            parts::size(app, p, h, scale);
+        }
+        WindowOp::PartDrag(p) => {
+            if let Some(state) = STATE.get() {
+                parts::drag(app, state, p);
+            }
+        }
+        WindowOp::Parts("reset") => {
+            if let Some(state) = STATE.get() {
+                parts::reset(app, state);
+            }
+        }
+        WindowOp::Parts(_) => {
+            if let Some(open) = crate::loyd::guide::PANEL.get() {
+                open(Some("/panel?mode=layout"));
+            }
+        }
         WindowOp::CardHeight(h) => {
             let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
             // Never taller than the screen (1366×768, 150 %: the card ran off the bottom).
@@ -1644,7 +1842,7 @@ pub fn ignore_update(over: bool, taking: bool, since_apply_ms: u64) -> Option<bo
 /// the way to them must not send them away. Only ×, Esc or a real click into
 /// the game closes them. The card and the item window give it back on leaving.
 pub fn gives_back_on_leave(label: &str) -> bool {
-    label == WINDOW_LABEL || label == ITEM_LABEL
+    label == WINDOW_LABEL || label == ITEM_LABEL || parts::part_of(label).is_some()
 }
 
 /// 2.1.34: a window opened from the card, right beside it (no gap) on the side
@@ -1663,7 +1861,16 @@ pub fn beside(card: (i32, i32, i32, i32), size: (i32, i32), screen: (i32, i32, i
 /// Put `w` beside the card when the card shows.
 fn place_beside_card(app: &tauri::AppHandle, w: &tauri::WebviewWindow) {
     use tauri::Manager;
-    let Some(card) = app.get_webview_window(WINDOW_LABEL).filter(|c| c.is_visible().unwrap_or(false)) else { return };
+    let Some(card) = app.get_webview_window(WINDOW_LABEL).filter(|c| c.is_visible().unwrap_or(false)) else {
+        // 2.1.37 Baukasten: beside the part window used last (or the knob).
+        let last = *LAST_PART.lock();
+        if let (Some(rect), Ok(size), Some(m)) = (parts::anchor_rect(app, last), w.outer_size(), w.current_monitor().ok().flatten().or_else(|| w.primary_monitor().ok().flatten())) {
+            let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+            let (x, y) = beside(rect, (size.width as i32, size.height as i32), screen);
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+        }
+        return;
+    };
     let (Ok(p), Ok(size), Ok(f), Ok(cs)) = (card.outer_position(), w.outer_size(), card.scale_factor(), card.outer_size()) else { return };
     // The card's zoom from its own window width – never the module's state:
     // this runs while the server holds it (2.1.34: taking it here hung the card).
@@ -1701,27 +1908,55 @@ fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
     use tauri::Manager;
     use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow};
-    let mut taking = false;
+    // 2.1.37: the card and each part window (Baukasten) the same way – each
+    // takes the mouse only over its own places, each on its own clock.
+    let mut taking: std::collections::HashMap<String, (bool, Instant)> = std::collections::HashMap::new();
     let mut was_panel_front = false;
-    let mut applied = Instant::now();
     let mut last_place: Option<(i32, i32)> = None;
+    // 2.1.37: where each part window is, asked again only every 400 ms (it moves only
+    // while dragged); the card as before, every round.
+    let mut wpos: std::collections::HashMap<String, (tauri::PhysicalPosition<i32>, Instant)> = std::collections::HashMap::new();
     loop {
+        // The card and the part windows that show now (as `parts::sync` set them).
+        let overlay_labels: Vec<String> = std::iter::once(WINDOW_LABEL.to_string()).chain(parts::shown_labels()).collect();
+        taking.retain(|l, _| overlay_labels.contains(l));
+        wpos.retain(|l, _| overlay_labels.contains(l));
         std::thread::sleep(Duration::from_millis(60));
-        let Some(w) = app.get_webview_window(WINDOW_LABEL) else { continue };
-        let (rects, typing) = {
+        let (rects, part_rects, typing) = {
             let s = state.lock();
-            (s.buttons.clone(), s.glossary_open)
+            (s.buttons.clone(), s.x.rects.clone(), s.glossary_open)
         };
-        let mut over = false;
         let mut p = POINT::default();
         let cursor = unsafe { GetCursorPos(&mut p) }.is_ok();
-        if let (true, Ok(pos)) = (w.is_visible().unwrap_or(false), w.inner_position()) {
-            if cursor {
-                let (cx, cy) = (p.x - pos.x, p.y - pos.y);
-                over = rects.iter().any(|&(x, y, bw, bh)| cx >= x && cx < x + bw && cy >= y && cy < y + bh);
+        let mut on_ours = false;
+        let mut shown: Vec<&str> = Vec::new();
+        for label in &overlay_labels {
+            let Some(w) = app.get_webview_window(label) else { continue };
+            let entry = taking.entry(label.clone()).or_insert((false, Instant::now()));
+            if label == WINDOW_LABEL && !w.is_visible().unwrap_or(false) {
+                // Shown again later: it starts letting clicks through (`show_window`, `parts::sync`).
+                entry.0 = false;
+                continue;
             }
-            // Where it was moved to, kept for the next start.
-            if !over {
+            shown.push(label);
+            let mut over = false;
+            let places: &[(i32, i32, i32, i32)] = if label == WINDOW_LABEL { &rects } else { part_rects.get(label).map_or(&[], |v| v.as_slice()) };
+            let pos = if label == WINDOW_LABEL {
+                w.inner_position().ok()
+            } else {
+                match wpos.get(label) {
+                    Some((at, when)) if when.elapsed() < Duration::from_millis(400) => Some(*at),
+                    _ => w.inner_position().ok().inspect(|at| {
+                        wpos.insert(label.clone(), (*at, Instant::now()));
+                    }),
+                }
+            };
+            if let (true, Some(pos)) = (cursor, pos) {
+                let (cx, cy) = (p.x - pos.x, p.y - pos.y);
+                over = places.iter().any(|&(x, y, bw, bh)| cx >= x && cx < x + bw && cy >= y && cy < y + bh);
+            }
+            // Where the card was moved to, kept for the next start.
+            if label == WINDOW_LABEL && !over {
                 if let Ok(outer) = w.outer_position() {
                     let place = (outer.x, outer.y);
                     if last_place != Some(place) {
@@ -1732,18 +1967,17 @@ fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                     }
                 }
             }
-        }
-        if let Some(ignore) = ignore_update(over, taking, applied.elapsed().as_millis() as u64) {
-            taking = over;
-            applied = Instant::now();
-            let _ = w.set_ignore_cursor_events(ignore);
+            on_ours |= over;
+            if let Some(ignore) = ignore_update(over, entry.0, entry.1.elapsed().as_millis() as u64) {
+                *entry = (over, Instant::now());
+                let _ = w.set_ignore_cursor_events(ignore);
+            }
         }
         // The keyboard: back to the game once the mouse has left our windows.
         let front = unsafe { GetForegroundWindow() };
         let mut ours = false;
-        let mut on_ours = over;
         let mut panel_front = false;
-        for label in [WINDOW_LABEL, ITEM_LABEL, PANEL_LABEL, FEATURES_LABEL] {
+        for label in [WINDOW_LABEL, ITEM_LABEL, PANEL_LABEL, FEATURES_LABEL].into_iter().chain(shown.iter().copied().filter(|l| *l != WINDOW_LABEL)) {
             let Some(x) = app.get_webview_window(label) else { continue };
             if x.hwnd().is_ok_and(|h| h.0 == front.0) {
                 if gives_back_on_leave(label) {
@@ -1752,7 +1986,9 @@ fn hover(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                     panel_front = true;
                 }
             }
-            if label != WINDOW_LABEL && cursor && x.is_visible().unwrap_or(false) {
+            // The card and the part windows count only over their places (above):
+            // their see-through edges are the game.
+            if label != WINDOW_LABEL && parts::part_of(label).is_none() && cursor && x.is_visible().unwrap_or(false) {
                 if let (Ok(pos), Ok(size)) = (x.outer_position(), x.outer_size()) {
                     on_ours |= p.x >= pos.x && p.x < pos.x + size.width as i32 && p.y >= pos.y && p.y < pos.y + size.height as i32;
                 }
@@ -1836,11 +2072,16 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         }
                     }
                     let events: Vec<parser::Event> = history.iter().filter_map(|l| parser::parse_line(&patterns, l)).collect();
+                    for l in &history {
+                        if let Some(n) = parser::message(l).and_then(parser::joined) {
+                            s.x.joined.insert(n.to_string());
+                        }
+                    }
                     if s.run.character.is_none() {
                         s.run.character = own_name(&events);
                     }
                     for e in &events {
-                        s.run.apply(&patterns, e, now, false);
+                        s.apply_event(e, now, false);
                     }
                     // Maps run while the app was closed (the log's own times;
                     // what the tracker already has is skipped).
@@ -1886,13 +2127,17 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         if let Some(kind) = parser::unrecognised(&patterns, line) {
                             *s.x.unknown_lines.entry(kind).or_default() += 1;
                         }
+                        // 2.1.37: a party member's name (never one of your characters).
+                        if let Some(n) = parser::message(line).and_then(parser::joined) {
+                            s.x.joined.insert(n.to_string());
+                        }
                         // A buyer's whisper (Handels-Benachrichtigung).
                         if let Some(r) = parser::message(line).and_then(|m| trade::parse(m, at)) {
                             s.note_trade(r);
                         }
                         if let Some(e) = parser::parse_line(&patterns, line) {
                             s.collect(&e, at);
-                            any |= s.run.apply(&patterns, &e, at, true);
+                            any |= s.apply_event(&e, at, true);
                             s.note_area(true);
                             // The player's level up: the build's note.
                             if let parser::Event::LevelUp { name, level, class } = &e {
@@ -1931,6 +2176,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
         }
         if slow {
             last_slow = Instant::now();
+            // 2.1.37: windows off every screen (a monitor gone) come back.
+            parts::rescue(&app, &state);
             // A map left for 20 minutes is over (Karten-Tracker).
             {
                 let mut s = state.lock();
@@ -2123,6 +2370,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 let _ = std::fs::remove_file(dir.join("poe2-scale.json"));
                 reset_place(&app);
                 crate::loyd::games::reset_places(&app);
+                parts::reset(&app, &state);
             }
         }
         // Every half second: the game started or closed holds or frees the keys.
@@ -2170,7 +2418,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 front_at = Instant::now();
             }
             let front = front_at.elapsed() < Duration::from_millis(1200);
-            show_window(&app, (by_hand || auto) && front);
+            // 2.1.37: the card for "Alles in einer Karte", else the part windows
+            // (and the knob always); folded in by the knob: only the knob.
+            let all = (by_hand || auto) && front;
+            let (windows, collapsed) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed) };
+            show_window(&app, all && !windows && !collapsed);
+            parts::sync(&app, &state, all);
             // The notes' window: while PoE2 is the game shown and they are on.
             let notes = (by_hand || auto) && front && { let s = state.lock(); s.callouts_on() || s.build_on() };
             show_callout_window(&app, notes);
@@ -2775,7 +3028,8 @@ impl Poe2 {
     /// The card's look as set (Karte anpassen).
     pub fn card_json(&self) -> serde_json::Value {
         // Moved over at the start (`migrate_card_look`); an old word still reads right.
-        let mode = card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false);
+        // 2.1.37: the part windows draw as their preset says (Einfach / Profi).
+        let mode = self.x.layout.mode().unwrap_or_else(|| card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false));
         let off: Vec<&str> = CARD_PARTS.iter().copied().filter(|p| setting(&self.dir, &format!("loyd.poe2.card.{p}")).as_deref() == Some("false")).collect();
         let opacity = setting(&self.dir, CARD_OPACITY_KEY).and_then(|o| o.parse::<u32>().ok()).unwrap_or(88).clamp(40, 100);
         let fold = setting(&self.dir, CARD_FOLD_KEY).filter(|v| fold_ok(v)).and_then(|v| serde_json::from_str::<serde_json::Value>(&v).ok()).unwrap_or_else(|| json!({}));
@@ -3386,6 +3640,60 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.1.37: progress per character. A new character starts at zero at once,
+    /// the old one comes back with its own when it plays again; a party member
+    /// never takes over.
+    #[test]
+    fn each_character_keeps_its_own_progress() {
+        let mut p = Poe2::for_test();
+        let start = (p.patterns.start.area.clone(), p.patterns.start.area_level);
+        let lv = |name: &str, level: u32| parser::Event::LevelUp { name: name.into(), class: "Hexe".into(), level };
+        p.apply_event(&lv("Alte", 20), 1_000, true);
+        p.run.level = 20;
+        p.progress.set("Alte", "G1_1-s1", true);
+        assert_eq!(p.run.character.as_deref(), Some("Alte"));
+        // A party member levels: still you.
+        p.apply_event(&lv("Fremder", 21), 2_000, true);
+        assert_eq!(p.run.character.as_deref(), Some("Alte"));
+        // A new character's first area: fresh at once, no name yet.
+        p.x.joined.insert("Freundin".into());
+        p.apply_event(&parser::Event::Area { id: start.0.clone(), level: start.1 }, 3_000, true);
+        assert_eq!(p.run.character, None);
+        assert_eq!(p.state_json(3_000)["count"]["done"], 0, "the old one's ticks are not shown");
+        assert_eq!(p.state_json(3_000)["unnamed"], false, "no log in the test");
+        p.check("G1_1-s2", true);
+        // The friend in the party levels first: not you.
+        p.apply_event(&lv("Freundin", 2), 4_000, true);
+        assert_eq!(p.run.character, None);
+        p.apply_event(&lv("Neue", 2), 5_000, true);
+        assert_eq!(p.run.character.as_deref(), Some("Neue"));
+        assert!(p.progress.done("Neue", "G1_1-s2"), "ticked before the name: hers");
+        assert!(!p.progress.done("Neue", "G1_1-s1"));
+        assert_eq!(p.x.others["Alte"].level, 20);
+        assert_eq!(p.own_characters(), vec!["Alte".to_string(), "Neue".to_string()]);
+        // Back to the old one: its run and progress come back.
+        p.apply_event(&lv("Alte", 21), 6_000, true);
+        assert_eq!(p.run.character.as_deref(), Some("Alte"));
+        assert_eq!(p.run.level, 21);
+        assert!(p.progress.done("Alte", "G1_1-s1"));
+        assert_eq!(p.x.others["Neue"].level, 2);
+        // By hand, and "Neu starten" for the one playing.
+        p.switch_to(Some("Neue"));
+        assert_eq!(p.run.character.as_deref(), Some("Neue"));
+        p.restart_progress();
+        assert!(!p.progress.done("Neue", "G1_1-s2"));
+        assert!(p.progress.done("Alte", "G1_1-s1"), "the other one keeps its own");
+    }
+
+    #[test]
+    fn party_members_are_read_from_join_lines() {
+        assert_eq!(parser::joined(": Freundin has joined the area."), Some("Freundin"));
+        assert_eq!(parser::joined(": Freundin hat das Gebiet verlassen."), Some("Freundin"));
+        assert_eq!(parser::joined(": Amie a rejoint la zone."), Some("Amie"));
+        assert_eq!(parser::joined("@From Kunde: has joined the area."), None);
+        assert_eq!(parser::joined(": two words has joined the area."), None);
+    }
 
     /// TEST-10: the card was cut off below the clock: it takes the height
     /// its content needs.
@@ -4033,10 +4341,47 @@ fn create_item_window(app: &tauri::AppHandle, port: u16) {
     }
 }
 
+/// Where the item window shows: beside the card (on its right, else its left);
+/// 2.1.37 with part windows where it was moved to, else beside the part used last.
+fn item_place(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, w: &tauri::WebviewWindow) {
+    use tauri::Manager;
+    let (windows, kept) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.places.get(parts::ITEM).copied()) };
+    if windows {
+        let screens: Vec<(i32, i32, i32, i32)> = w.available_monitors().unwrap_or_default().iter().map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32)).collect();
+        let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((ITEM_WIDTH as i32, 300));
+        if let Some(p) = kept.filter(|p| parts::reachable(*p, size, &screens)) {
+            let _ = w.set_position(tauri::PhysicalPosition::new(p.0, p.1));
+            return;
+        }
+        let last = *LAST_PART.lock();
+        if let (Some(rect), Some(m)) = (parts::anchor_rect(app, last), w.primary_monitor().ok().flatten()) {
+            let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+            let (x, y) = beside(rect, size, screen);
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+        }
+        return;
+    }
+    if let Some(card) = app.get_webview_window(WINDOW_LABEL) {
+        if let (Ok(p), Ok(sz)) = (card.outer_position(), card.outer_size()) {
+            // On its left when the screen ends on its right.
+            let mine = w.outer_size().map(|s| s.width as i32).unwrap_or(ITEM_WIDTH as i32);
+            let right_end = card.current_monitor().ok().flatten().map(|m| m.position().x + m.size().width as i32).unwrap_or(i32::MAX);
+            let x = if p.x + sz.width as i32 + 6 + mine <= right_end { p.x + sz.width as i32 + 6 } else { p.x - mine - 6 };
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, p.y));
+        }
+    }
+}
+
 fn item_op(app: &tauri::AppHandle, op: WindowOp) {
     use tauri::Manager;
     let Some(w) = app.get_webview_window(ITEM_LABEL) else { return };
     match op {
+        // 2.1.37: with part windows its place is kept (not while "Fixieren").
+        WindowOp::ItemDrag if STATE.get().is_some_and(|s| s.lock().x.layout.windows()) => {
+            if let Some(state) = STATE.get() {
+                parts::drag(app, state, parts::ITEM);
+            }
+        }
         WindowOp::ItemDrag => {
             let w = w.clone();
             std::thread::spawn(move || {
@@ -4100,11 +4445,7 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                 ok
             };
             if noted {
-                if let Some(card) = app.get_webview_window(WINDOW_LABEL) {
-                    if let (Ok(p), Ok(sz)) = (card.outer_position(), card.outer_size()) {
-                        let _ = w.set_position(tauri::PhysicalPosition::new(p.x + sz.width as i32 + 6, p.y));
-                    }
-                }
+                item_place(&app, &state, &w);
                 let _ = w.show();
                 example = true;
                 anchor = None;
@@ -4119,16 +4460,7 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                 if let Some(text) = clipboard_text() {
                     if state.lock().note_clipboard(&text) {
                         start_price(&state);
-                        // Beside the card, on its right.
-                        if let Some(card) = app.get_webview_window(WINDOW_LABEL) {
-                            if let (Ok(p), Ok(sz)) = (card.outer_position(), card.outer_size()) {
-                                // On its left when the screen ends on its right.
-                                let mine = w.outer_size().map(|s| s.width as i32).unwrap_or(ITEM_WIDTH as i32);
-                                let right_end = card.current_monitor().ok().flatten().map(|m| m.position().x + m.size().width as i32).unwrap_or(i32::MAX);
-                                let x = if p.x + sz.width as i32 + 6 + mine <= right_end { p.x + sz.width as i32 + 6 } else { p.x - mine - 6 };
-                                let _ = w.set_position(tauri::PhysicalPosition::new(x, p.y));
-                            }
-                        }
+                        item_place(&app, &state, &w);
                         let _ = w.show();
                         focus_game();
                         anchor = cursor();

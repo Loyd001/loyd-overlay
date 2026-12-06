@@ -443,7 +443,7 @@ mod tests {
         // Every function in the overview has its section.
         let list = Guide::new(None, "2.1.36").features_json("de");
         for f in list["features"].as_array().unwrap() {
-            assert!(["campaign", "trade", "endgame", "help", "meter"].contains(&f["cat"].as_str().unwrap_or("")), "{}", f["id"]);
+            assert!(["campaign", "trade", "endgame", "help", "meter", "extra"].contains(&f["cat"].as_str().unwrap_or("")), "{}", f["id"]);
         }
         g.coach_done();
         assert!(!Guide::new(Some(&dir), "2.1.32").coach_due());

@@ -51,6 +51,10 @@ li .x { color: var(--mute); font-size: 12px; }
 .fit.good { border-color: rgba(111, 240, 160, .55); background: rgba(111, 240, 160, .08); }
 .fit.bad { border-color: rgba(255, 120, 140, .5); background: rgba(255, 120, 140, .07); }
 .fit.part { border-color: rgba(240, 200, 105, .45); }
+.fit.first { margin: 2px 0 8px; padding: 9px 11px; font-size: 14px; line-height: 1.35; border-width: 1.5px; }
+.fit.first b { font-size: 16.5px; display: block; margin-bottom: 2px; }
+.fit.first small { display: block; color: var(--mute); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.fit.first.good b { color: #6ff0a0; } .fit.first.bad b { color: #ff8fa3; } .fit.first.part b { color: var(--gold); }
 .cmp { margin-top: 7px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line); font-size: 12.5px; }
 .cmp .sum { font-weight: 800; font-size: 13.5px; }
 .cmp .sum.better { color: #6ff0a0; } .cmp .sum.worse { color: #ff8fa3; } .cmp .sum.same { color: var(--mute); }
@@ -90,11 +94,12 @@ li.s3 .l { color: #ffb3bf; }
 <body>
 <div class="box" id="box" hidden>
   <div class="top"><span class="t" id="title"></span><button id="grip" type="button" data-tip="itGrip">⠿</button><button id="close" type="button" data-tip="itClose">×</button></div>
+  <!-- 2.1.37: "Passt zu deinem Build?" first and large, everything else below. -->
+  <div class="fit first" id="fit" hidden></div>
   <div class="name" id="name"></div>
   <div class="sub" id="sub"></div>
   <div class="price" id="price" hidden data-tip="itPrice"></div>
   <div class="verdict" id="verdict" data-tip="itVerdict"></div>
-  <div class="fit" id="fit" hidden></div>
   <div class="cmp" id="cmp" hidden></div>
   <div class="craft" id="craft" hidden data-tip="itCraft"></div>
   <div class="wear" id="wear" hidden></div>
@@ -170,9 +175,16 @@ function render(s) {
   const fit = $("fit"); fit.innerHTML = ""; fit.className = "fit"; fit.hidden = !it.wearable;
   const tags = (list) => [...new Set((list || []).map((x) => t.tag[x] || x))].join(" + ");
   // With a build: its words are the reason in the one recommendation (TEST-18).
+  // 2.1.37: the build's answer first and large: "Passt zu deinem Build? ✓ Ja – …".
   if (it.wearable && it.hasBuild && it.fit && it.fit.verdict) {
-    fit.hidden = true;
+    const f = it.fit.verdict, A = FIT[s.lang] || FIT.de;
+    fit.className = `fit first ${f === "good" ? "good" : f === "bad" ? "bad" : "part"}`;
+    fit.dataset.tip = "itFit";
+    // The reason without its first word ("Teilweise: …" under "≈ Teilweise").
+    const why = fitText(t, it).replace(/^[^:：]{1,24}[:：]\s*/, "");
+    fit.append(el("small", "", A.q), el("b", "", A[f] || A.part), el("span", "", why.charAt(0).toUpperCase() + why.slice(1)));
   } else if (it.wearable) {
+    fit.className = "fit first";
     fit.append(el("span", "", t.noBuild + " "));
     fit.append(btn("", t.pickBuild, "itPickBuild", () => call("/poe2/build?do=picker")));
   }
@@ -291,6 +303,12 @@ function drawWaystone(s, t) {
   }
   for (const line of w.other || []) ul.append(el("li", "", line));
 }
+/** 2.1.37: the answer on top of the item window. */
+const FIT = {
+  de: { q: "Passt zu deinem Build?", good: "✓ Ja", part: "≈ Teilweise", bad: "✗ Nein" },
+  en: { q: "Fits your build?", good: "✓ Yes", part: "≈ Partly", bad: "✗ No" },
+  fr: { q: "Ça va à ton build ?", good: "✓ Oui", part: "≈ En partie", bad: "✗ Non" },
+};
 /** The build's words for this item ("Energieschild + Intelligenz – …"), without its emoji. */
 function fitText(t, it) {
   const f = it.fit; if (!f || !f.verdict) return "";
@@ -325,6 +343,8 @@ function drawVerdict(s, t) {
     else if (f === "bad") { v = "sell"; head = t.sell; why = t.fitSell; why2 = fits; }
     else if (fits) why2 = fits;
   }
+  // The build's words stand on top now (2.1.37): not twice.
+  if (fits && it.hasBuild && it.wearable) { if (why === fits) why = t.fitKeep; if (why2 === fits) why2 = ""; }
   const box = $("verdict"); box.className = `verdict ${v}`; box.innerHTML = "";
   box.append(el("b", "", head), el("div", "", why));
   box.dataset.tip = "itVerdict";

@@ -394,7 +394,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                 if let Some((m, at)) = manual {
                     use tauri::Manager;
                     let label = if m == AION2 { "main" } else { crate::loyd::poe2::WINDOW_LABEL };
-                    let visible = app.get_webview_window(label).is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+                    let shown = |l: &str| app.get_webview_window(l).is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+                    // 2.1.37: PoE2 as part windows – the knob shows whenever the overlay does.
+                    let visible = shown(label) || (m != AION2 && shown(&crate::loyd::poe2::parts::label(crate::loyd::poe2::parts::KNOB)));
                     if !still_open(crate::clock::now_ms() - at, visible) {
                         let mut n = NOW.lock();
                         if n.manual == Some(m) {

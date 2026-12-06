@@ -1,0 +1,1583 @@
+{
+ "format": "loyd-poe2-karten",
+ "version": 1,
+ "stand": "2026-12-06",
+ "hinweis": "Eigene Skizzen: Grundform, Lage von Wegpunkt/Boss/Ziel (anfang | mitte | ende | seite | ueberall), Nebenwege, ein Wegweiser-Satz. Das Spiel baut Gebiete jedes Mal neu; die Skizze zeigt nur Grundform und Richtung. geprueft=false: nur der Satz, Skizze folgt zum Launch.",
+ "quellen": [
+  "maxroll.gg Campaign Guide",
+  "odealo.com Act Guides",
+  "domistae.github.io Leveling Guide",
+  "poe2db.tw",
+  "leprestore.com Campaign Guide (nur Fakten, eigene Worte, keine Bilder)"
+ ],
+ "gebiete": [
+  {
+   "id": "G1_1",
+   "namen": {
+    "en": [
+     "The Riverbank"
+    ]
+   },
+   "akt": 1,
+   "form": "schlauch",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Ein einziger Weg führt zum Boss am Ende.",
+    "en": "One single path leads to the boss at the end.",
+    "fr": "Un seul chemin mène au boss au bout."
+   }
+  },
+  {
+   "id": "G1_town",
+   "namen": {
+    "en": [
+     "Clearfell Encampment"
+    ]
+   },
+   "akt": 1,
+   "form": "stadt",
+   "geprueft": true,
+   "wegpunkt": "anfang",
+   "weg": {
+    "de": "Lager: Wegpunkt am Eingang, weiter nach Clearfell.",
+    "en": "Camp: waypoint by the entrance, then on to Clearfell.",
+    "fr": "Camp : point de passage à l’entrée, puis Clearfell."
+   }
+  },
+  {
+   "id": "x1_clearfell",
+   "namen": {
+    "en": [
+     "Clearfell"
+    ]
+   },
+   "akt": 1,
+   "form": "offen",
+   "geprueft": true,
+   "neben": [
+    "Mud Burrow"
+   ],
+   "weg": {
+    "de": "Offener Wald: Beira im vereisten Teil, weiter zum Grelwood.",
+    "en": "Open woods: Beira in the icy part, then on to the Grelwood.",
+    "fr": "Forêt ouverte : Beira dans la partie gelée, puis le Grelwood."
+   }
+  },
+  {
+   "id": "x1_mud_burrow",
+   "namen": {
+    "en": [
+     "Mud Burrow"
+    ]
+   },
+   "akt": 1,
+   "form": "hoehle",
+   "geprueft": true,
+   "weg": {
+    "de": "Enge Tunnel, eine Sackgasse – danach zurück nach Clearfell.",
+    "en": "Tight tunnels, a dead end – then back to Clearfell.",
+    "fr": "Tunnels étroits, un cul-de-sac – puis retour à Clearfell."
+   }
+  },
+  {
+   "id": "x1_grelwood",
+   "namen": {
+    "en": [
+     "The Grelwood"
+    ]
+   },
+   "akt": 1,
+   "form": "offen",
+   "geprueft": true,
+   "boss": "seite",
+   "ziel": "ueberall",
+   "neben": [
+    "The Red Vale"
+   ],
+   "weg": {
+    "de": "Drei Runen-Siegel liegen verteilt; der Fluss führt zum Red Vale.",
+    "en": "Three runic seals lie spread out; the river leads to the Red Vale.",
+    "fr": "Trois sceaux runiques dispersés ; la rivière mène au Red Vale."
+   }
+  },
+  {
+   "id": "x1_red_vale",
+   "namen": {
+    "en": [
+     "The Red Vale"
+    ]
+   },
+   "akt": 1,
+   "form": "ring",
+   "geprueft": true,
+   "boss": "mitte",
+   "ziel": "ueberall",
+   "weg": {
+    "de": "Sackgasse: drei Obelisken aktivieren – beim dritten kommt der Boss.",
+    "en": "Dead end: activate three obelisks – the third brings the boss.",
+    "fr": "Cul-de-sac : active trois obélisques – le troisième fait venir le boss."
+   }
+  },
+  {
+   "id": "x1_grim_tangle",
+   "namen": {
+    "en": [
+     "The Grim Tangle"
+    ]
+   },
+   "akt": 1,
+   "form": "schlauch",
+   "geprueft": true,
+   "boss": "seite",
+   "weg": {
+    "de": "Langer, oft hakenförmiger Weg – am Ende zum Friedhof.",
+    "en": "A long path, often hook-shaped – the cemetery at the end.",
+    "fr": "Long chemin souvent en crochet – le cimetière au bout."
+   }
+  },
+  {
+   "id": "x1_cemetery",
+   "namen": {
+    "en": [
+     "Cemetery of the Eternals"
+    ]
+   },
+   "akt": 1,
+   "form": "offen",
+   "geprueft": true,
+   "wegpunkt": "anfang",
+   "boss": "ende",
+   "ziel": "seite",
+   "neben": [
+    "Tomb of the Consort",
+    "Mausoleum of the Praetor"
+   ],
+   "weg": {
+    "de": "Zwei Grüfte am Rand geben die Schlüsselteile; Lachlann wartet am Ende.",
+    "en": "Two crypts at the edge give the key pieces; Lachlann waits at the end.",
+    "fr": "Deux cryptes au bord donnent les morceaux de clé ; Lachlann attend au bout."
+   }
+  },
+  {
+   "id": "x1_tomb_consort",
+   "namen": {
+    "en": [
+     "Tomb of the Consort"
+    ]
+   },
+   "akt": 1,
+   "form": "hoehle",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Gruft: Der Boss wartet tief drinnen, mit dem Schlüsselteil.",
+    "en": "Crypt: the boss waits deep inside, with the key piece.",
+    "fr": "Crypte : le boss attend au fond, avec le morceau de clé."
+   }
+  },
+  {
+   "id": "x1_mausoleum",
+   "namen": {
+    "en": [
+     "Mausoleum of the Praetor"
+    ]
+   },
+   "akt": 1,
+   "form": "verzweigt",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Raster aus Gängen: schräg durch den runden Mittelraum zum Boss.",
+    "en": "A grid of halls: cut diagonally through the round middle room to the boss.",
+    "fr": "Grille de couloirs : traverse en diagonale la salle ronde centrale."
+   }
+  },
+  {
+   "id": "x1_hunting_grounds",
+   "namen": {
+    "en": [
+     "Hunting Grounds"
+    ]
+   },
+   "akt": 1,
+   "form": "offen",
+   "geprueft": true,
+   "boss": "seite",
+   "neben": [
+    "Freythorn"
+   ],
+   "weg": {
+    "de": "Ausgänge am Rand – der Wegweiser an der Straße zeigt zu den Farmlands.",
+    "en": "Exits at the edges – the road sign points to the Farmlands.",
+    "fr": "Sorties sur les bords – le panneau de la route indique les Farmlands."
+   }
+  },
+  {
+   "id": "x1_freythorn",
+   "namen": {
+    "en": [
+     "Freythorn"
+    ]
+   },
+   "akt": 1,
+   "form": "offen",
+   "geprueft": true,
+   "boss": "mitte",
+   "ziel": "ueberall",
+   "weg": {
+    "de": "Drei kleine Altäre, dann der große – Rauch zeigt, welche noch fehlen.",
+    "en": "Three small altars, then the big one – smoke shows which are left.",
+    "fr": "Trois petits autels, puis le grand – la fumée montre ceux qui restent."
+   }
+  },
+  {
+   "id": "x1_ogham_farmlands",
+   "namen": {
+    "en": [
+     "Ogham Farmlands"
+    ]
+   },
+   "akt": 1,
+   "form": "offen",
+   "geprueft": true,
+   "weg": {
+    "de": "Dem Feldweg zur anderen Seite folgen; die Laute liegt in einem Haus.",
+    "en": "Follow the dirt road to the far side; the lute is in a house.",
+    "fr": "Suis le chemin de terre jusqu’à l’autre côté ; le luth est dans une maison."
+   }
+  },
+  {
+   "id": "x1_ogham_village",
+   "namen": {
+    "en": [
+     "Ogham Village"
+    ]
+   },
+   "akt": 1,
+   "form": "offen",
+   "geprueft": true,
+   "weg": {
+    "de": "Der Pflasterstraße folgen; erst das Werkzeug, dann der Hebel oben.",
+    "en": "Follow the cobbled road; first the tools, then the lever upstairs.",
+    "fr": "Suis la route pavée ; d’abord les outils, puis le levier en haut."
+   }
+  },
+  {
+   "id": "x1_manor_ramparts",
+   "namen": {
+    "en": [
+     "The Manor Ramparts"
+    ]
+   },
+   "akt": 1,
+   "form": "schlauch",
+   "geprueft": true,
+   "weg": {
+    "de": "Weiter U-Bogen; Abzweige treffen sich wieder – innen halten.",
+    "en": "A wide U-shaped route; forks meet again – keep to the inside.",
+    "fr": "Large boucle en U ; les embranchements se rejoignent – reste à l’intérieur."
+   }
+  },
+  {
+   "id": "x1_ogham_manor",
+   "namen": {
+    "en": [
+     "Ogham Manor"
+    ]
+   },
+   "akt": 1,
+   "form": "stockwerke",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Drei Stockwerke, jedes in die Gegenrichtung – im letzten wartet der Graf.",
+    "en": "Three floors, each the other way round – the Count waits in the last one.",
+    "fr": "Trois étages, chacun dans l’autre sens – le comte attend dans le dernier."
+   }
+  },
+  {
+   "id": "x2_vastiri_outskirts",
+   "namen": {
+    "en": [
+     "Vastiri Outskirts"
+    ]
+   },
+   "akt": 2,
+   "form": "verzweigt",
+   "geprueft": true,
+   "wegpunkt": "anfang",
+   "weg": {
+    "de": "Schluchten mit flachen Sackgassen – am Rand entlang gehen.",
+    "en": "Canyons with shallow dead ends – keep to the edges.",
+    "fr": "Canyons avec des culs-de-sac – longe les bords."
+   }
+  },
+  {
+   "id": "x2_ardura_caravan",
+   "namen": {
+    "en": [
+     "The Ardura Caravan"
+    ]
+   },
+   "akt": 2,
+   "form": "stadt",
+   "geprueft": true,
+   "wegpunkt": "anfang",
+   "weg": {
+    "de": "Karawane: Weiter geht es über die Wüstenkarte.",
+    "en": "Caravan: you travel on by the desert map.",
+    "fr": "Caravane : la suite se fait par la carte du désert."
+   }
+  },
+  {
+   "id": "x2_mawdun_quarry",
+   "namen": {
+    "en": [
+     "Mawdun Quarry"
+    ]
+   },
+   "akt": 2,
+   "form": "schlauch",
+   "geprueft": true,
+   "weg": {
+    "de": "Zickzack-Weg; die letzte Brücke führt zur Mine.",
+    "en": "A zigzag path; the last bridge leads to the mine.",
+    "fr": "Chemin en zigzag ; le dernier pont mène à la mine."
+   }
+  },
+  {
+   "id": "x2_mawdun_mine",
+   "namen": {
+    "en": [
+     "Mawdun Mine"
+    ]
+   },
+   "akt": 2,
+   "form": "hoehle",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Den durchgehenden Schienen folgen – der Boss ist in der hinteren Ecke.",
+    "en": "Follow the unbroken rails – the boss is in the far corner.",
+    "fr": "Suis les rails continus – le boss est dans le coin du fond."
+   }
+  },
+  {
+   "id": "x2_halani_gates",
+   "namen": {
+    "en": [
+     "The Halani Gates"
+    ]
+   },
+   "akt": 2,
+   "form": "schlauch",
+   "geprueft": true,
+   "weg": {
+    "de": "Über Brücken an den großen Toren vorbei; die Richtung wechselt.",
+    "en": "Over bridges past the great gates; the direction varies.",
+    "fr": "Par des ponts le long des grandes portes ; la direction varie."
+   }
+  },
+  {
+   "id": "x2_traitors_passage",
+   "namen": {
+    "en": [
+     "Traitor’s Passage"
+    ]
+   },
+   "akt": 2,
+   "form": "verzweigt",
+   "geprueft": true,
+   "boss": "seite",
+   "ziel": "ende",
+   "weg": {
+    "de": "Gelbe Papiersiegel zeigen den Boss-Zweig, der andere führt hinaus.",
+    "en": "Yellow paper seals mark the boss branch; the other leads out.",
+    "fr": "Des sceaux de papier jaunes marquent la branche du boss ; l’autre mène dehors."
+   }
+  },
+  {
+   "id": "x2_bone_pits",
+   "namen": {
+    "en": [
+     "The Bone Pits"
+    ]
+   },
+   "akt": 2,
+   "form": "offen",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Unter dem großen Schädel durch, dann um die Grube zur Gegenseite.",
+    "en": "Under the huge skull, then round the pit to the far side.",
+    "fr": "Sous le grand crâne, puis autour de la fosse jusqu’à l’autre côté."
+   }
+  },
+  {
+   "id": "x2_keth",
+   "namen": {
+    "en": [
+     "Keth"
+    ]
+   },
+   "akt": 2,
+   "form": "offen",
+   "geprueft": true,
+   "boss": "mitte",
+   "weg": {
+    "de": "Der Ausgang liegt meist schräg gegenüber dem Start.",
+    "en": "The exit is usually diagonally across from the start.",
+    "fr": "La sortie est souvent en diagonale par rapport au départ."
+   }
+  },
+  {
+   "id": "x2_buried_shrines",
+   "namen": {
+    "en": [
+     "Buried Shrines"
+    ]
+   },
+   "akt": 2,
+   "form": "verzweigt",
+   "geprueft": false,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Ein kronenförmiger Teil am Rand führt weiter.",
+    "en": "A crown-shaped section at the edge leads on.",
+    "fr": "Une partie en forme de couronne au bord mène plus loin."
+   }
+  },
+  {
+   "id": "x2_valley_titans",
+   "namen": {
+    "en": [
+     "Valley of the Titans"
+    ]
+   },
+   "akt": 2,
+   "form": "offen",
+   "geprueft": true,
+   "ziel": "ueberall",
+   "weg": {
+    "de": "Drei Siegel am Rand im Dreieck; Riesenköpfe im Boden zeigen die Wege.",
+    "en": "Three seals on the rim in a triangle; giant heads in the ground mark the routes.",
+    "fr": "Trois sceaux sur le pourtour en triangle ; des têtes de géants marquent les chemins."
+   }
+  },
+  {
+   "id": "x2_titan_grotto",
+   "namen": {
+    "en": [
+     "The Titan Grotto"
+    ]
+   },
+   "akt": 2,
+   "form": "hoehle",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Immer weg vom Eingang – die Arena liegt am hinteren Rand.",
+    "en": "Keep moving away from the entrance – the arena is at the far edge.",
+    "fr": "Éloigne-toi toujours de l’entrée – l’arène est au bord du fond."
+   }
+  },
+  {
+   "id": "x2_deshar",
+   "namen": {
+    "en": [
+     "Deshar"
+    ]
+   },
+   "akt": 2,
+   "form": "schlauch",
+   "geprueft": true,
+   "ziel": "mitte",
+   "weg": {
+    "de": "Sandweg, dann Türme; der Ausgang liegt hinten bei Feuerschalen.",
+    "en": "Sand path, then towers; the exit is at the far edge by braziers.",
+    "fr": "Chemin de sable puis tours ; sortie au fond près des braseros."
+   }
+  },
+  {
+   "id": "x2_path_mourning",
+   "namen": {
+    "en": [
+     "Path of Mourning"
+    ]
+   },
+   "akt": 2,
+   "form": "schlauch",
+   "geprueft": true,
+   "weg": {
+    "de": "Plattformen und Brücken – die Richtung vom Eingang beibehalten.",
+    "en": "Platforms and bridges – keep the direction you came in.",
+    "fr": "Plateformes et ponts – garde la direction d’entrée."
+   }
+  },
+  {
+   "id": "x2_spires_deshar",
+   "namen": {
+    "en": [
+     "The Spires of Deshar"
+    ]
+   },
+   "akt": 2,
+   "form": "verzweigt",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Raster aus Türmen; der Boss liegt auf der Linie vom Eingang nach hinten.",
+    "en": "A grid of towers; the boss lies on the line from the entrance to the far side.",
+    "fr": "Grille de tours ; le boss est sur l’axe entrée–fond."
+   }
+  },
+  {
+   "id": "x2_dreadnought",
+   "namen": {
+    "en": [
+     "The Dreadnought"
+    ]
+   },
+   "akt": 2,
+   "form": "schlauch",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Geradeaus an den Karawanenwagen entlang bis zum Boss.",
+    "en": "Straight along the caravan carts to the boss.",
+    "fr": "Tout droit le long des chariots jusqu’au boss."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Mastodon Badlands"
+    ]
+   },
+   "akt": 2,
+   "form": "offen",
+   "geprueft": true,
+   "neben": [
+    "Lightless Passage"
+   ],
+   "weg": {
+    "de": "Risse im Boden führen zum Lightless Passage; sonst über die Karte.",
+    "en": "Cracks in the ground lead to the Lightless Passage; else use the map.",
+    "fr": "Des fissures mènent au Lightless Passage ; sinon passe par la carte."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Lightless Passage"
+    ]
+   },
+   "akt": 2,
+   "form": "hoehle",
+   "geprueft": true,
+   "ziel": "ende",
+   "weg": {
+    "de": "Seitentunnel auslassen – der Ausgang liegt auf der anderen Seite.",
+    "en": "Skip the side tunnels – the way out is on the far side.",
+    "fr": "Ignore les tunnels latéraux – la sortie est de l’autre côté."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Lost City"
+    ]
+   },
+   "akt": 2,
+   "form": "verzweigt",
+   "geprueft": true,
+   "weg": {
+    "de": "Zwei Gruppen von Räumen, verbunden durch eine Brücke in V-Form.",
+    "en": "Two clusters of rooms joined by a V-shaped bridge.",
+    "fr": "Deux groupes de salles reliés par un pont en V."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Heart of Keth"
+    ]
+   },
+   "akt": 2,
+   "form": "stockwerke",
+   "geprueft": false,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Hinab bis zum Schrein ganz unten.",
+    "en": "Go down to the shrine at the very bottom.",
+    "fr": "Descends jusqu’au sanctuaire tout en bas."
+   }
+  },
+  {
+   "id": "G3_1",
+   "namen": {
+    "en": [
+     "Sandswept Marsh"
+    ]
+   },
+   "akt": 3,
+   "form": "offen",
+   "geprueft": true,
+   "boss": "mitte",
+   "weg": {
+    "de": "Erst eng, dann weit; der Ausgang liegt gegenüber dem Lagerfeuer.",
+    "en": "Narrow, then wide; the exit is across from the campfire.",
+    "fr": "Étroit puis large ; la sortie est à l’opposé du feu de camp."
+   }
+  },
+  {
+   "id": "G3_town",
+   "namen": {
+    "en": [
+     "Ziggurat Encampment"
+    ]
+   },
+   "akt": 3,
+   "form": "stadt",
+   "geprueft": false,
+   "weg": {
+    "de": "Lager – ein sicherer Ort, von hier in den Dschungel.",
+    "en": "Camp – a safe place, from here into the jungle.",
+    "fr": "Camp – un lieu sûr, d’ici vers la jungle."
+   }
+  },
+  {
+   "id": "x3_jungle_ruins",
+   "namen": {
+    "en": [
+     "Jungle Ruins"
+    ]
+   },
+   "akt": 3,
+   "form": "offen",
+   "geprueft": true,
+   "wegpunkt": "anfang",
+   "boss": "mitte",
+   "neben": [
+    "The Venom Crypts"
+   ],
+   "weg": {
+    "de": "Boss in der Mitte; Forscherlager zeigen den weiteren Weg.",
+    "en": "Boss in the middle; explorers’ camps show the way on.",
+    "fr": "Boss au centre ; les camps d’explorateurs montrent la suite."
+   }
+  },
+  {
+   "id": "x3_venom_crypts",
+   "namen": {
+    "en": [
+     "The Venom Crypts"
+    ]
+   },
+   "akt": 3,
+   "form": "verzweigt",
+   "geprueft": true,
+   "weg": {
+    "de": "Nebengruft: das Gift beim Leichnam holen, dann zurück.",
+    "en": "Side crypt: take the venom from the corpse, then go back.",
+    "fr": "Crypte annexe : prends le venin sur le cadavre, puis reviens."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Infested Barrens"
+    ]
+   },
+   "akt": 3,
+   "form": "offen",
+   "geprueft": true,
+   "weg": {
+    "de": "Am Rand des Nests vorbei – die Mitte brauchst du nicht.",
+    "en": "Skirt the edge of the hive – you don’t need the middle.",
+    "fr": "Contourne le bord de la ruche – le centre n’est pas utile."
+   }
+  },
+  {
+   "id": "x3_chimeral_wetlands",
+   "namen": {
+    "en": [
+     "Chimeral Wetlands"
+    ]
+   },
+   "akt": 3,
+   "form": "offen",
+   "geprueft": false,
+   "weg": {
+    "de": "Die Ränder absuchen; der Tempel hat große Treppen.",
+    "en": "Search the outer edges; the temple has big stairs.",
+    "fr": "Fouille les bords ; le temple a de grands escaliers."
+   }
+  },
+  {
+   "id": "x3_machinarium",
+   "namen": {
+    "en": [
+     "Jiquani’s Machinarium"
+    ]
+   },
+   "akt": 3,
+   "form": "verzweigt",
+   "geprueft": true,
+   "boss": "seite",
+   "ziel": "ueberall",
+   "weg": {
+    "de": "U-Form um den Mittelgang; Seelenkerne liegen auf Altären verteilt.",
+    "en": "U-shape around the middle corridor; soul cores lie on altars all over.",
+    "fr": "Forme en U autour du couloir central ; noyaux d’âme sur des autels."
+   }
+  },
+  {
+   "id": "x3_sanctum",
+   "namen": {
+    "en": [
+     "Jiquani’s Sanctum"
+    ]
+   },
+   "akt": 3,
+   "form": "verzweigt",
+   "geprueft": true,
+   "boss": "mitte",
+   "ziel": "seite",
+   "weg": {
+    "de": "Zwei Flügel vom ersten Raum, je ein Kern; der Boss ist in der Mitte.",
+    "en": "Two wings off the first room, one core each; the boss is in the middle.",
+    "fr": "Deux ailes depuis la première salle, un noyau chacune ; boss au centre."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Matlan Waterways"
+    ]
+   },
+   "akt": 3,
+   "form": "schlauch",
+   "geprueft": true,
+   "ziel": "ueberall",
+   "weg": {
+    "de": "Gewundene Kanäle, die zurückführen; Druckplatten lassen sie ab.",
+    "en": "Winding canals that loop back; pressure plates drain them.",
+    "fr": "Canaux sinueux qui reviennent ; des plaques les vident."
+   }
+  },
+  {
+   "id": "x3_azak_bog",
+   "namen": {
+    "en": [
+     "The Azak Bog"
+    ]
+   },
+   "akt": 3,
+   "form": "offen",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Der Boss ist tief im hinteren Teil, nahe am Rand.",
+    "en": "The boss is deep in the far part, near the edge.",
+    "fr": "Le boss est au fond, près du bord."
+   }
+  },
+  {
+   "id": "x3_drowned_city",
+   "namen": {
+    "en": [
+     "The Drowned City"
+    ]
+   },
+   "akt": 3,
+   "form": "verzweigt",
+   "geprueft": true,
+   "neben": [
+    "The Molten Vault"
+   ],
+   "weg": {
+    "de": "Der gepflasterten Straße folgen – der Ausgang liegt am hinteren Rand.",
+    "en": "Follow the paved road – the exit is at the far edge.",
+    "fr": "Suis la route pavée – la sortie est au bord du fond."
+   }
+  },
+  {
+   "id": "x3_molten_vault",
+   "namen": {
+    "en": [
+     "The Molten Vault"
+    ]
+   },
+   "akt": 3,
+   "form": "schlauch",
+   "geprueft": false,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Dem flüssigen Gold folgen.",
+    "en": "Follow the molten gold.",
+    "fr": "Suis l’or en fusion."
+   }
+  },
+  {
+   "id": "x3_apex_filth",
+   "namen": {
+    "en": [
+     "Apex of Filth"
+    ]
+   },
+   "akt": 3,
+   "form": "offen",
+   "geprueft": false,
+   "wegpunkt": "mitte",
+   "weg": {
+    "de": "Plattformen, ein Torbogen, dann eine große Fläche mit der Königin.",
+    "en": "Platforms, an archway, then a big area with the queen.",
+    "fr": "Plateformes, une arche, puis une grande zone avec la reine."
+   }
+  },
+  {
+   "id": "x3_temple_kopec",
+   "namen": {
+    "en": [
+     "Temple of Kopec"
+    ]
+   },
+   "akt": 3,
+   "form": "stockwerke",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Dreieckige Stockwerke; die Treppe liegt jedes Mal in einer Ecke.",
+    "en": "Triangular floors; the stairs are in a corner each time.",
+    "fr": "Étages triangulaires ; l’escalier est chaque fois dans un coin."
+   }
+  },
+  {
+   "id": "x3_utzaal",
+   "namen": {
+    "en": [
+     "Utzaal"
+    ]
+   },
+   "akt": 3,
+   "form": "verzweigt",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Wie die versunkene Stadt: der gepflasterten Straße folgen.",
+    "en": "Like the Drowned City: follow the paved road.",
+    "fr": "Comme la Cité engloutie : suis la route pavée."
+   }
+  },
+  {
+   "id": "x3_aggorat",
+   "namen": {
+    "en": [
+     "Aggorat"
+    ]
+   },
+   "akt": 3,
+   "form": "offen",
+   "geprueft": true,
+   "ziel": "ende",
+   "weg": {
+    "de": "Dem Gesang folgen – Altar und Treppe liegen hinten.",
+    "en": "Follow the chanting – altar and stairs are at the back.",
+    "fr": "Suis les chants – autel et escalier au fond."
+   }
+  },
+  {
+   "id": "x3_black_chambers",
+   "namen": {
+    "en": [
+     "The Black Chambers"
+    ]
+   },
+   "akt": 3,
+   "form": "schlauch",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Drei Abschnitte, zwei Brücken – auf der Mittellinie bleiben.",
+    "en": "Three sections, two bridges – stay on the middle line.",
+    "fr": "Trois sections, deux ponts – reste sur l’axe central."
+   }
+  },
+  {
+   "id": "G4_town",
+   "namen": {
+    "en": [
+     "Kingsmarch"
+    ]
+   },
+   "akt": 4,
+   "form": "stadt",
+   "geprueft": true,
+   "wegpunkt": "anfang",
+   "weg": {
+    "de": "Hafenstadt: mit dem Schiff zu den Inseln, Reihenfolge frei.",
+    "en": "Harbour town: sail to the islands in any order.",
+    "fr": "Port : navigue vers les îles dans l’ordre que tu veux."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Kedge Bay"
+    ]
+   },
+   "akt": 4,
+   "form": "schlauch",
+   "geprueft": true,
+   "weg": {
+    "de": "Vom Schiff weg der Küste folgen.",
+    "en": "Follow the coast away from the ship.",
+    "fr": "Suis la côte en t’éloignant du navire."
+   }
+  },
+  {
+   "id": "x4_journeys_end",
+   "namen": {
+    "en": [
+     "Journey’s End"
+    ]
+   },
+   "akt": 4,
+   "form": "schlauch",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Gewundene Küste; die Abzweige zu Wracks sind freiwillig.",
+    "en": "A winding coast; the branches to wrecks are optional.",
+    "fr": "Côte sinueuse ; les branches vers les épaves sont facultatives."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Whakapanu Island"
+    ]
+   },
+   "akt": 4,
+   "form": "verzweigt",
+   "geprueft": true,
+   "boss": "seite",
+   "weg": {
+    "de": "Labyrinth an der Küste; der Ausgang liegt nicht immer gegenüber.",
+    "en": "A maze along the coast; the exit is not always across.",
+    "fr": "Labyrinthe côtier ; la sortie n’est pas toujours en face."
+   }
+  },
+  {
+   "id": "x4_singing_caverns",
+   "namen": {
+    "en": [
+     "Singing Caverns"
+    ]
+   },
+   "akt": 4,
+   "form": "ring",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Um den See herum zur anderen Seite.",
+    "en": "Round the lake to the far side.",
+    "fr": "Fais le tour du lac jusqu’à l’autre côté."
+   }
+  },
+  {
+   "id": "x4_shrike_island",
+   "namen": {
+    "en": [
+     "Shrike Island"
+    ]
+   },
+   "akt": 4,
+   "form": "schlauch",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Die Klippen hinauf; das Nest liegt beim letzten Kontrollpunkt.",
+    "en": "Climb the cliffs; the nest is by the last checkpoint.",
+    "fr": "Grimpe les falaises ; le nid est près du dernier point de contrôle."
+   }
+  },
+  {
+   "id": "x4_abandoned_prison",
+   "namen": {
+    "en": [
+     "Abandoned Prison"
+    ]
+   },
+   "akt": 4,
+   "form": "verzweigt",
+   "geprueft": true,
+   "ziel": "ueberall",
+   "weg": {
+    "de": "Von der Schiffsseite an der Außenmauer entlang; den Kapellen-Schlüssel suchen.",
+    "en": "From the ship side, follow the outer wall; find the chapel key.",
+    "fr": "Depuis le navire, longe le mur extérieur ; trouve la clé de la chapelle."
+   }
+  },
+  {
+   "id": "x4_solitary",
+   "namen": {
+    "en": [
+     "Solitary Confinement"
+    ]
+   },
+   "akt": 4,
+   "form": "schlauch",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Geflutet – an der Außenmauer entlang zum Gefangenen.",
+    "en": "Flooded – along the outer wall to the prisoner.",
+    "fr": "Inondé – le long du mur extérieur jusqu’au prisonnier."
+   }
+  },
+  {
+   "id": "x4_isle_kin",
+   "namen": {
+    "en": [
+     "Isle of Kin"
+    ]
+   },
+   "akt": 4,
+   "form": "offen",
+   "geprueft": true,
+   "boss": "seite",
+   "weg": {
+    "de": "Vom Steg am Rand entlang – der Ausgang liegt auf der Gegenseite.",
+    "en": "From the dock along the edge – the exit is on the far side.",
+    "fr": "Du quai, longe le bord – la sortie est de l’autre côté."
+   }
+  },
+  {
+   "id": "x4_volcanic_warrens",
+   "namen": {
+    "en": [
+     "Volcanic Warrens"
+    ]
+   },
+   "akt": 4,
+   "form": "hoehle",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Die breiteren Gänge nehmen; Krutog wartet am Ende.",
+    "en": "Take the wider passages; Krutog waits at the end.",
+    "fr": "Prends les passages larges ; Krutog attend au bout."
+   }
+  },
+  {
+   "id": "x4_eye_hinekora",
+   "namen": {
+    "en": [
+     "Eye of Hinekora"
+    ]
+   },
+   "akt": 4,
+   "form": "schlauch",
+   "geprueft": true,
+   "ziel": "ueberall",
+   "weg": {
+    "de": "Drei Prüfungen (Feuer, Natur, Kälte); danach gabelt sich der Weg.",
+    "en": "Three tests (fire, nature, cold); then the path forks.",
+    "fr": "Trois épreuves (feu, nature, froid) ; puis le chemin bifurque."
+   }
+  },
+  {
+   "id": "x4_halls_dead",
+   "namen": {
+    "en": [
+     "Halls of the Dead"
+    ]
+   },
+   "akt": 4,
+   "form": "ring",
+   "geprueft": true,
+   "boss": "ende",
+   "ziel": "ueberall",
+   "weg": {
+    "de": "Ein Rechteck: Prüfungen und Boss nahe den Ecken – an der linken Wand bleiben.",
+    "en": "A rectangle: tests and boss near the corners – keep to the left wall.",
+    "fr": "Un rectangle : épreuves et boss près des coins – longe le mur de gauche."
+   }
+  },
+  {
+   "id": "x4_trial_ancestors",
+   "namen": {
+    "en": [
+     "Trial of the Ancestors"
+    ]
+   },
+   "akt": 4,
+   "form": null,
+   "geprueft": false,
+   "weg": {
+    "de": "Eine Prüfung in Räumen, einer nach dem anderen.",
+    "en": "A trial of rooms, one after the other.",
+    "fr": "Une épreuve de salles, l’une après l’autre."
+   }
+  },
+  {
+   "id": "x4_arastas",
+   "namen": {
+    "en": [
+     "Arastas"
+    ]
+   },
+   "akt": 4,
+   "form": "schlauch",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Der oberen Kammwand folgen.",
+    "en": "Follow the upper ridge wall.",
+    "fr": "Suis la paroi de la crête supérieure."
+   }
+  },
+  {
+   "id": "x4_excavation",
+   "namen": {
+    "en": [
+     "The Excavation"
+    ]
+   },
+   "akt": 4,
+   "form": "verzweigt",
+   "geprueft": true,
+   "boss": "ende",
+   "weg": {
+    "de": "Zwei Abschnitte um eine Mitte; der Boss ist am hinteren Rand.",
+    "en": "Two sections around a hub; the boss is at the far edge.",
+    "fr": "Deux sections autour d’un centre ; le boss est au bord du fond."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Ngakanu"
+    ]
+   },
+   "akt": 4,
+   "form": "offen",
+   "geprueft": true,
+   "weg": {
+    "de": "Der äußeren Dorfmauer folgen.",
+    "en": "Follow the outer village wall.",
+    "fr": "Suis le mur extérieur du village."
+   }
+  },
+  {
+   "id": "x4_heart_tribe",
+   "namen": {
+    "en": [
+     "Heart of the Tribe"
+    ]
+   },
+   "akt": 4,
+   "form": null,
+   "geprueft": false,
+   "weg": {
+    "de": "Nach Norden; das Versammlungshaus ist freiwillig.",
+    "en": "Head north; the meeting house is optional.",
+    "fr": "Va vers le nord ; la maison de réunion est facultative."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Refuge"
+    ]
+   },
+   "akt": "I1",
+   "form": "stadt",
+   "geprueft": false,
+   "weg": {
+    "de": "Lager des Zwischenakts – ein sicherer Ort.",
+    "en": "Interlude camp – a safe place.",
+    "fr": "Camp de l’interlude – un lieu sûr."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Scorched Farmlands"
+    ]
+   },
+   "akt": "I1",
+   "form": "offen",
+   "geprueft": false,
+   "neben": [
+    "Stones of Serle"
+   ],
+   "weg": {
+    "de": "Die Wand aus Dunkelheit aufheben; dahinter geht es weiter.",
+    "en": "Lift the wall of darkness; the way goes on behind it.",
+    "fr": "Lève le mur de ténèbres ; la suite est derrière."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Stones of Serle"
+    ]
+   },
+   "akt": "I1",
+   "form": "offen",
+   "geprueft": false,
+   "boss": "mitte",
+   "ziel": "ueberall",
+   "weg": {
+    "de": "Sechs Megalithen am Rand, der Steinkreis in der Mitte.",
+    "en": "Six megaliths on the rim, the stone circle in the middle.",
+    "fr": "Six mégalithes au bord, le cercle de pierres au centre."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Blackwood"
+    ]
+   },
+   "akt": "I1",
+   "form": "offen",
+   "geprueft": false,
+   "weg": {
+    "de": "Durch den Wald weiter nach Holten.",
+    "en": "Through the woods on to Holten.",
+    "fr": "À travers la forêt jusqu’à Holten."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Holten"
+    ]
+   },
+   "akt": "I1",
+   "form": "verzweigt",
+   "geprueft": false,
+   "weg": {
+    "de": "Der Ort teilt sich in zwei Zweige.",
+    "en": "The town splits into two branches.",
+    "fr": "La ville se divise en deux branches."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Wolvenhold"
+    ]
+   },
+   "akt": "I1",
+   "form": "verzweigt",
+   "geprueft": false,
+   "boss": "ende",
+   "weg": {
+    "de": "Ein Gefängnis-Labyrinth bis zur Arena.",
+    "en": "A prison maze up to the arena.",
+    "fr": "Un labyrinthe de prison jusqu’à l’arène."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Holten Estate"
+    ]
+   },
+   "akt": "I1",
+   "form": "stockwerke",
+   "geprueft": false,
+   "boss": "ende",
+   "weg": {
+    "de": "Der Innenhof ist versperrt – zwei Treppen hinauf.",
+    "en": "The courtyard is barred – climb two staircases.",
+    "fr": "La cour est bloquée – monte deux escaliers."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Khari Bazaar"
+    ]
+   },
+   "akt": "I2",
+   "form": "stadt",
+   "geprueft": false,
+   "weg": {
+    "de": "Lager des Zwischenakts – ein sicherer Ort.",
+    "en": "Interlude camp – a safe place.",
+    "fr": "Camp de l’interlude – un lieu sûr."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Khari Crossing"
+    ]
+   },
+   "akt": "I2",
+   "form": "offen",
+   "geprueft": false,
+   "weg": {
+    "de": "Riesige Wüste – Siegel zeigen nach Westen.",
+    "en": "A huge desert – seals point west.",
+    "fr": "Immense désert – les sceaux pointent vers l’ouest."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Pools of Khatal"
+    ]
+   },
+   "akt": "I2",
+   "form": "offen",
+   "geprueft": false,
+   "weg": {
+    "de": "Einfach weiter vorwärts.",
+    "en": "Just keep pushing forward.",
+    "fr": "Avance simplement tout droit."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Sel Khari Sanctuary"
+    ]
+   },
+   "akt": "I2",
+   "form": null,
+   "geprueft": false,
+   "boss": "ende",
+   "weg": {
+    "de": "Der Boss wartet am hinteren Ende.",
+    "en": "The boss waits at the far end.",
+    "fr": "Le boss attend au fond."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Galai Gates"
+    ]
+   },
+   "akt": "I2",
+   "form": null,
+   "geprueft": false,
+   "boss": "ende",
+   "weg": {
+    "de": "Der Boss bewacht den Weg nach Qimah.",
+    "en": "The boss guards the way into Qimah.",
+    "fr": "Le boss garde l’entrée de Qimah."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Qimah"
+    ]
+   },
+   "akt": "I2",
+   "form": "offen",
+   "geprueft": false,
+   "weg": {
+    "de": "Dichte Stadt – zum Platz der Zeremonie.",
+    "en": "A dense city – to the ceremony site.",
+    "fr": "Ville dense – vers le lieu de la cérémonie."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Qimah Reservoir"
+    ]
+   },
+   "akt": "I2",
+   "form": null,
+   "geprueft": false,
+   "boss": "ende",
+   "ziel": "ende",
+   "weg": {
+    "de": "Am Ende wartet der Boss mit dem Barya.",
+    "en": "The boss with the Barya waits at the end.",
+    "fr": "Le boss avec le Barya attend au bout."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Glade"
+    ]
+   },
+   "akt": "I3",
+   "form": "stadt",
+   "geprueft": false,
+   "weg": {
+    "de": "Lager des Zwischenakts – ein sicherer Ort.",
+    "en": "Interlude camp – a safe place.",
+    "fr": "Camp de l’interlude – un lieu sûr."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Ashen Forest"
+    ]
+   },
+   "akt": "I3",
+   "form": "offen",
+   "geprueft": false,
+   "weg": {
+    "de": "Durch den verbrannten Wald zum Dorf.",
+    "en": "Through the burnt forest to the village.",
+    "fr": "À travers la forêt brûlée jusqu’au village."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Kriar Village"
+    ]
+   },
+   "akt": "I3",
+   "form": "schlauch",
+   "geprueft": false,
+   "boss": "ende",
+   "weg": {
+    "de": "Irrlichter zeigen den Weg.",
+    "en": "Wisps show the way.",
+    "fr": "Des feux follets montrent le chemin."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Glacial Tarn"
+    ]
+   },
+   "akt": "I3",
+   "form": "offen",
+   "geprueft": false,
+   "boss": "ende",
+   "neben": [
+    "Howling Caves"
+   ],
+   "weg": {
+    "de": "An den Wänden entlang; der Boss bewacht den Weg zu den Gipfeln.",
+    "en": "Hug the walls; the boss guards the way to the peaks.",
+    "fr": "Longe les parois ; le boss garde la route des sommets."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Howling Caves"
+    ]
+   },
+   "akt": "I3",
+   "form": "hoehle",
+   "geprueft": false,
+   "weg": {
+    "de": "Eine eisige Höhle als Nebenweg.",
+    "en": "An icy cave as a side path.",
+    "fr": "Une grotte gelée en chemin annexe."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Kriar Peaks"
+    ]
+   },
+   "akt": "I3",
+   "form": "schlauch",
+   "geprueft": false,
+   "weg": {
+    "de": "Schmaler Aufstieg; eine Plattform führt hinab zur Schlucht.",
+    "en": "A narrow climb; a platform leads down to the ravine.",
+    "fr": "Montée étroite ; une plateforme descend vers le ravin."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Etched Ravine"
+    ]
+   },
+   "akt": "I3",
+   "form": "schlauch",
+   "geprueft": false,
+   "boss": "ende",
+   "weg": {
+    "de": "Am hinteren Ende bewacht der Boss das Gewölbe.",
+    "en": "At the far end the boss guards the vault.",
+    "fr": "Au fond, le boss garde la crypte."
+   }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Cuachic Vault"
+    ]
+   },
+   "akt": "I3",
+   "form": "verzweigt",
+   "geprueft": false,
+   "boss": "ende",
+   "weg": {
+    "de": "Ein Labyrinth aus Hallen.",
+    "en": "A maze of halls.",
+    "fr": "Un labyrinthe de salles."
+   }
+  }
+ ]
+}

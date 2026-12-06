@@ -189,6 +189,20 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .fsteps { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
 .fsteps span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
 .fsteps b { color: var(--accent); margin-right: 4px; }
+/* 2.1.37: the knob's menu. */
+.lparts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.lp { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line-soft); min-height: 40px; }
+.lp label { flex: 1; min-width: 0; }
+.lp input[type=range] { width: 74px !important; flex: none; }
+.lp.on { border-color: var(--line); background: rgba(var(--accent-rgb), .05); }
+.lp label { display: flex; align-items: center; gap: 7px; font-size: 13.5px; cursor: pointer; }
+.lp label .ico { width: 15px; height: 15px; color: var(--accent); }
+.lp label small { display: block; color: var(--mute); font-size: 11px; }
+.lp input[type=range] { width: 100%; accent-color: var(--accent); }
+.lrow { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; font-size: 13px; }
+.lrow .sp { flex: 1; }
+.lrow .b .ico { width: 14px; height: 14px; vertical-align: -2px; }
+.big.c3 { grid-template-columns: 1fr 1fr 1fr; }
 details.more { margin-top: 12px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
 details.more summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 13.5px; }
 .msgrow { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
@@ -209,6 +223,27 @@ const CT = {
   fr: { simple: "Simple", simpleT: "L’essentiel : prochaine étape, boss, build sur une ligne", pro: "Pro", proT: "Tout : toutes les étapes, récompenses, build, temps, touches", title: "Personnaliser la carte", parts: "Ce que montre la carte", route: "Route (étapes, zone suivante)", boss: "Conseils de boss", build: "Compagnon de build", times: "Temps d’acte et chrono", buttons: "Barre de boutons", tips: "Astuces", keys: "Barre des touches en bas (F7 carte · Ctrl+C vérifier un objet …)", see: "Transparence", front: "Afficher seulement quand PoE2 est devant (Alt-Tab la masque)", key: "Touche carte on/off : {k} (modifiable dans Paramètres → Raccourcis)", fold: "Astuce : un clic sur un titre de la carte replie cette partie.", preview: "Aperçu", allSettings: "Tous les paramètres ↗", frontYes: "Oui, la masquer", frontYesT: "La carte part dès que tu quittes le jeu", frontNo: "Non, toujours afficher", frontNoT: "La carte reste au-dessus de Discord & co.", frontQ: "Masquer la carte avec Alt-Tab ?" },
 };
 const PARTS = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
+// 2.1.37 Baukasten: the knob's menu.
+const LT = {
+  de: { title: "Deine Fenster", pSimple: "Einfach", pSimpleT: "Ort, Quest, Boss – je ein kleines Fenster", pPro: "Profi", pProT: "Alle Teile als eigene Fenster", pCard: "Alles in einer Karte", pCardT: "Eine Karte wie bisher", parts: "Was du siehst (Regler: Durchsichtigkeit)", see: "Durchsichtigkeit",
+    n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebietskarte", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", item: "Item-Fenster" },
+    w: { info: "Gebiet, Akt, Stufe, Uhr", boss: "nur wenn hier ein Boss kommt", endgame: "nur im Endgame", bar: "Funktionen, Lexikon, Sprache, Hilfe", item: "nach Strg+C, wie bisher", map: "eigene Skizze des Gebiets" },
+    lock: "Fixieren (nichts verrutscht)", reset: "Anordnung zurücksetzen", size: "Größe", feat: "Funktionen", guide: "Anleitung", bug: "Fehler melden",
+    cardHint: "Alles steht in einer Karte. Welche Teile die Karte zeigt, stellst du unter „Karte anpassen“ ein.", cardLook: "Karte anpassen",
+    knobHint: "Klick auf den loyd.gg-Knopf klappt alles ein und aus. Rechtsklick oder Zahnrad: dieses Menü. Fenster ziehst du mit der Maus, wohin du willst." },
+  en: { title: "Your windows", pSimple: "Simple", pSimpleT: "Place, quest, boss – one small window each", pPro: "Pro", pProT: "Every part as its own window", pCard: "All in one card", pCardT: "One card as before", parts: "What you see (slider: see-through)", see: "See-through",
+    n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area map", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", item: "Item window" },
+    w: { info: "area, act, level, clock", boss: "only when a boss is here", endgame: "only in the endgame", bar: "features, glossary, language, help", item: "after Ctrl+C, as before", map: "our own sketch of the area" },
+    lock: "Lock (nothing slips)", reset: "Reset the layout", size: "Size", feat: "Features", guide: "Guide", bug: "Report a bug",
+    cardHint: "Everything is in one card. Which parts it shows you set under “Customize the card”.", cardLook: "Customize the card",
+    knobHint: "Click the loyd.gg knob to fold everything in and out. Right click or the cog: this menu. Drag windows wherever you like." },
+  fr: { title: "Tes fenêtres", pSimple: "Simple", pSimpleT: "Lieu, quête, boss – une petite fenêtre chacun", pPro: "Pro", pProT: "Chaque partie dans sa fenêtre", pCard: "Tout dans une carte", pCardT: "Une carte comme avant", parts: "Ce que tu vois (curseur : transparence)", see: "Transparence",
+    n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Carte de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", item: "Fenêtre d’objet" },
+    w: { info: "zone, acte, niveau, chrono", boss: "seulement quand un boss est là", endgame: "seulement en fin de jeu", bar: "fonctions, lexique, langue, aide", item: "après Ctrl+C, comme avant", map: "notre propre croquis de la zone" },
+    lock: "Verrouiller (rien ne bouge)", reset: "Réinitialiser la disposition", size: "Taille", feat: "Fonctions", guide: "Guide", bug: "Signaler un bug",
+    cardHint: "Tout est dans une carte. Les parties affichées se règlent dans « Personnaliser la carte ».", cardLook: "Personnaliser la carte",
+    knobHint: "Un clic sur le bouton loyd.gg replie ou déplie tout. Clic droit ou roue : ce menu. Fais glisser les fenêtres où tu veux." },
+};
 // 2.1.36: the two looks (older words read as theirs).
 const LOOKS = ["simple", "pro"];
 const lookOf = (m) => (m === "pro" || m === "normal" || m === "all" ? "pro" : "simple");
@@ -273,9 +308,9 @@ const filterHtml = (f, L) => {
   return `<div class="fres"><b>${esc(x.done)}</b>${f.build ? `<div>${esc(x.build.replace("{b}", f.build))}</div>` : ""}<ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol><small>${esc(x.reload)}</small><small class="path">${esc(x.where.replace("{p}", f.path))}</small></div>`;
 };
 const T = {
-  de: { catAll: "Alle", catCampaign: "Kampagne", catTrade: "Handel & Items", catEndgame: "Endgame", catHelp: "Einstellungen & Hilfe", catMeter: "DPS-Meter", findPh: "Funktion suchen …", findNone: "Nichts gefunden – ein anderes Wort?", setupHi: "Willkommen! Drei kurze Fragen.", qLang: "Welche Sprache?", qGame: "Welches Spiel spielst du?", qLook: "Einfach oder Profi?", qLookT: "Das kannst du jederzeit oben auf der Karte umschalten.", gPoe2T: "Begleiter: Route, Boss, Build, Item-Check", gAionT: "DPS-Meter: dein Schaden in Kämpfen", lSimple: "Einfach", lSimpleT: "Nur das Wichtigste: nächster Schritt, Boss, Build als eine Zeile", lPro: "Profi", lProT: "Alles: alle Schritte, Belohnungen, Build, Zeiten, Tasten", rec: "Empfohlen", folder: "Ordner öffnen", rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen (TikTok)", rShareD: "Teilen (Discord)", rCopied: "Bild kopiert – mit Strg+V z. B. in Discord einfügen.", rSaved: "Gespeichert in: Dokumente\\loyd.gg\\Rückblicke", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
-  en: { catAll: "All", catCampaign: "Campaign", catTrade: "Trade & items", catEndgame: "Endgame", catHelp: "Settings & help", catMeter: "DPS meter", findPh: "Find a feature …", findNone: "Nothing found – another word?", setupHi: "Welcome! Three quick questions.", qLang: "Which language?", qGame: "Which game do you play?", qLook: "Simple or Pro?", qLookT: "You can switch any time at the top of the card.", gPoe2T: "Companion: route, boss, build, item check", gAionT: "DPS meter: your damage in fights", lSimple: "Simple", lSimpleT: "Only what matters: next step, boss, build as one line", lPro: "Pro", lProT: "Everything: all steps, rewards, build, times, keys", rec: "Recommended", folder: "Open folder", rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share (TikTok)", rShareD: "Share (Discord)", rCopied: "Picture copied – paste it with Ctrl+V, e.g. into Discord.", rSaved: "Saved in: Documents\\loyd.gg\\Rückblicke", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
-  fr: { catAll: "Tout", catCampaign: "Campagne", catTrade: "Commerce & objets", catEndgame: "Fin de jeu", catHelp: "Réglages & aide", catMeter: "Compteur DPS", findPh: "Chercher une fonction …", findNone: "Rien trouvé – un autre mot ?", setupHi: "Bienvenue ! Trois petites questions.", qLang: "Quelle langue ?", qGame: "À quel jeu joues-tu ?", qLook: "Simple ou Pro ?", qLookT: "Tu peux changer à tout moment en haut de la carte.", gPoe2T: "Compagnon : route, boss, build, vérif d’objets", gAionT: "Compteur DPS : tes dégâts en combat", lSimple: "Simple", lSimpleT: "L’essentiel : prochaine étape, boss, build sur une ligne", lPro: "Pro", lProT: "Tout : toutes les étapes, récompenses, build, temps, touches", rec: "Recommandé", folder: "Ouvrir le dossier", rTitle: "Ton bilan", rTime: "Temps de jeu", rLevel: "Niveau", rAreas: "Zones", rBoss: "Zones de boss", rDeaths: "Morts", rAct: "Acte {n}", rBest: "Record !", rShare: "📷 Partager (TikTok)", rShareD: "Partager (Discord)", rCopied: "Image copiée – colle-la avec Ctrl+V, par ex. dans Discord.", rSaved: "Enregistrée dans : Documents\\loyd.gg\\Rückblicke", rNone: "Pas encore de bilan – joue une partie de PoE2.", rMin: "min", again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
+  de: { catAll: "Alle", catCampaign: "Kampagne", catTrade: "Handel & Items", catEndgame: "Endgame", catHelp: "Einstellungen & Hilfe", catExtra: "Extras", catMeter: "DPS-Meter", findPh: "Funktion suchen …", findNone: "Nichts gefunden – ein anderes Wort?", setupHi: "Willkommen! Drei kurze Fragen.", qLang: "Welche Sprache?", qGame: "Welches Spiel spielst du?", qLook: "Einfach oder Profi?", qLookT: "Das kannst du jederzeit oben auf der Karte umschalten.", gPoe2T: "Begleiter: Route, Boss, Build, Item-Check", gAionT: "DPS-Meter: dein Schaden in Kämpfen", lSimple: "Einfach", lSimpleT: "Nur das Wichtigste: nächster Schritt, Boss, Build als eine Zeile", lPro: "Profi", lProT: "Alles: alle Schritte, Belohnungen, Build, Zeiten, Tasten", rec: "Empfohlen", folder: "Ordner öffnen", rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen (TikTok)", rShareD: "Teilen (Discord)", rCopied: "Bild kopiert – mit Strg+V z. B. in Discord einfügen.", rSaved: "Gespeichert in: Dokumente\\loyd.gg\\Rückblicke", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
+  en: { catAll: "All", catCampaign: "Campaign", catTrade: "Trade & items", catEndgame: "Endgame", catHelp: "Settings & help", catExtra: "Extras", catMeter: "DPS meter", findPh: "Find a feature …", findNone: "Nothing found – another word?", setupHi: "Welcome! Three quick questions.", qLang: "Which language?", qGame: "Which game do you play?", qLook: "Simple or Pro?", qLookT: "You can switch any time at the top of the card.", gPoe2T: "Companion: route, boss, build, item check", gAionT: "DPS meter: your damage in fights", lSimple: "Simple", lSimpleT: "Only what matters: next step, boss, build as one line", lPro: "Pro", lProT: "Everything: all steps, rewards, build, times, keys", rec: "Recommended", folder: "Open folder", rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share (TikTok)", rShareD: "Share (Discord)", rCopied: "Picture copied – paste it with Ctrl+V, e.g. into Discord.", rSaved: "Saved in: Documents\\loyd.gg\\Rückblicke", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
+  fr: { catAll: "Tout", catCampaign: "Campagne", catTrade: "Commerce & objets", catEndgame: "Fin de jeu", catHelp: "Réglages & aide", catExtra: "Extras", catMeter: "Compteur DPS", findPh: "Chercher une fonction …", findNone: "Rien trouvé – un autre mot ?", setupHi: "Bienvenue ! Trois petites questions.", qLang: "Quelle langue ?", qGame: "À quel jeu joues-tu ?", qLook: "Simple ou Pro ?", qLookT: "Tu peux changer à tout moment en haut de la carte.", gPoe2T: "Compagnon : route, boss, build, vérif d’objets", gAionT: "Compteur DPS : tes dégâts en combat", lSimple: "Simple", lSimpleT: "L’essentiel : prochaine étape, boss, build sur une ligne", lPro: "Pro", lProT: "Tout : toutes les étapes, récompenses, build, temps, touches", rec: "Recommandé", folder: "Ouvrir le dossier", rTitle: "Ton bilan", rTime: "Temps de jeu", rLevel: "Niveau", rAreas: "Zones", rBoss: "Zones de boss", rDeaths: "Morts", rAct: "Acte {n}", rBest: "Record !", rShare: "📷 Partager (TikTok)", rShareD: "Partager (Discord)", rCopied: "Image copiée – colle-la avec Ctrl+V, par ex. dans Discord.", rSaved: "Enregistrée dans : Documents\\loyd.gg\\Rückblicke", rNone: "Pas encore de bilan – joue une partie de PoE2.", rMin: "min", again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
 };
 const q = new URLSearchParams(location.search);
 const mode = q.get("mode") || "note", game = q.get("g") || "poe2";
@@ -462,12 +497,15 @@ async function load() {
       loydRace: "flag", share: "share", glossary: "book", milestones: "star", recap: "recap", sounds: "info", tips: "info", meter: "recap", f9: "key", total: "recap", dummy: "boss", npcap: "globe",
       backup: "folder", updates: "reset", passiveTree: "tree", bestFind: "star", priceCheck: "item", lootFilter: "filter", loydLive: "play", buildFit: "check", wornItem: "pin", tradeNotify: "info",
       waystoneCheck: "endgame", mapTracker: "map", endgamePlan: "flag", craftCoach: "build", searchTexts: "search", discord: "globe", antivirus: "warn", miniInfos: "info", keyBar: "key",
-      firstStart: "play", myGear: "gear", reportAnswer: "check", features: "features" };
-    const CATS = { poe2: ["campaign", "trade", "endgame", "help"], aion2: ["meter", "help"] };
-    const CICO = { campaign: "quest", trade: "item", endgame: "endgame", help: "help", meter: "recap" };
+      firstStart: "play", myGear: "gear", reportAnswer: "check", features: "features", baukasten: "settings", areaMap: "map", charProgress: "reset" };
+    // 2.1.37: "Extras" last (the race against Loyd at the end of the list).
+    const CATS = { poe2: ["campaign", "trade", "endgame", "help", "extra"], aion2: ["meter", "help"] };
+    const CICO = { campaign: "quest", trade: "item", endgame: "endgame", help: "help", meter: "recap", extra: "flag" };
+    // Emoji inside a text become our icons (2.1.37: "📱" showed as a broken box).
+    const escIco = (x) => esc(x).replace(/\u{1F4F1}\u{FE0F}?/gu, ico("phone")).replace(/\u{1F41E}\u{FE0F}?/gu, ico("bug"));
     const catName = (c) => t["cat" + c[0].toUpperCase() + c.slice(1)] || c;
     let cat = "all", find = "";
-    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${esc(f.text)}</p>` +
+    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${escIco(f.text)}</p>` +
       (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1" data-tip="pnFilter">${esc((FT[s.lang] || FT.de).install)}</button>` : "") +
       (EXAMPLES[f.id] ? `<button class="b fbtn" data-example="${EXAMPLES[f.id]}" data-tip="pnExample">${esc(EXT[s.lang] || EXT.de)}</button>` : "") + `</div>`;
     document.addEventListener("click", (e) => {
@@ -503,10 +541,48 @@ async function load() {
     };
     show();
     if (q.get("focus") === "new") { const n = document.querySelector(".tile.isnew"); if (n) n.scrollIntoView({ block: "start" }); }
+    // The end of the list (pictures; "Extras" is last).
+    if (q.get("scroll") === "end") setTimeout(() => { const all = document.querySelectorAll(".tile"); if (all.length) all[all.length - 1].scrollIntoView({ block: "end" }); }, 300);
+  } else if (mode === "layout") {
+    // 2.1.37 Baukasten: the knob's menu – a preset, each part on/off with its
+    // see-through, "Fixieren", "Anordnung zurücksetzen", the size, quick links.
+    const L = LT[s.lang] || LT.de;
+    const PICO = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", item: "item" };
+    const show = (st) => {
+      const lay = st.layout, win = lay.windows;
+      const tiles = [["simple", L.pSimple, L.pSimpleT], ["pro", L.pPro, L.pProT], ["card", L.pCard, L.pCardT]];
+      let h = `<h2 style="font:700 24px 'Cormorant Garamond',serif;margin-bottom:8px">${esc(L.title)}</h2>` +
+        `<div class="modes" style="grid-template-columns:1fr 1fr 1fr">${tiles.map(([k, n, d]) => `<button data-preset="${k}" class="${lay.preset === k ? "on" : ""}" data-tip="pnPreset">${esc(n)}<small>${esc(d)}</small></button>`).join("")}</div>`;
+      if (win) {
+        h += `<h3>${esc(L.parts)}</h3><div class="lparts">` + [...st.parts, "item"].map((p) => `<div class="lp${lay.on[p] ? " on" : ""}"><label><input type="checkbox" data-lpart="${p}" ${lay.on[p] ? "checked" : ""} data-tip="pnPart">${ico(PICO[p] || "info")}<span>${esc(L.n[p])}${L.w[p] ? `<small>${esc(L.w[p])}</small>` : ""}</span></label>` +
+          (p !== "item" && lay.on[p] ? `<input type="range" min="40" max="100" value="${lay.opacity[p]}" data-lop="${p}" data-tip="pnOpacity" title="${esc(L.see)} ${lay.opacity[p]} %">` : "") + `</div>`).join("") + `</div>` +
+          `<div class="lrow"><label class="fopt"><input type="checkbox" id="lock" ${lay.locked ? "checked" : ""} data-tip="pnLock">${ico("pin")}${esc(L.lock)}</label><span class="sp"></span>` +
+          `<button class="b" id="lreset" data-tip="pnReset">${ico("reset")} ${esc(L.reset)}</button></div>`;
+      } else {
+        h += `<div class="hint" style="margin-top:10px">${esc(L.cardHint)}</div><div style="margin-top:8px"><button class="b" id="cardLook" data-tip="gear">${ico("settings")} ${esc(L.cardLook)}</button> <button class="b" id="lreset" data-tip="pnReset">${ico("reset")} ${esc(L.reset)}</button></div>`;
+      }
+      h += `<div class="lrow"><span>${esc(L.size)}</span><button class="b" data-lsize="-1" data-tip="smaller">${ico("minus")}</button><button class="b" data-lsize="1" data-tip="bigger">${ico("plus")}</button><span class="sp"></span>` +
+        `<button class="b" data-go="features" data-tip="feat">${ico("features")} ${esc(L.feat)}</button><button class="b" data-go="guide" data-tip="guide">${ico("help")} ${esc(L.guide)}</button><button class="b" data-go="bug" data-tip="bug">${ico("bug")} ${esc(L.bug)}</button></div>` +
+        `<div class="hint">${esc(L.knobHint)}</div>`;
+      $("main").innerHTML = h;
+      for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => act(`/poe2/layout?do=preset&v=${b.dataset.preset}`);
+      for (const b of document.querySelectorAll("[data-lpart]")) b.onchange = () => act(`/poe2/layout?do=part&v=${b.dataset.lpart}&on=${b.checked ? 1 : 0}`);
+      for (const r of document.querySelectorAll("[data-lop]")) r.onchange = () => act(`/poe2/layout?do=opacity&v=${r.dataset.lop}&n=${r.value}`);
+      if ($("lock")) $("lock").onchange = () => act(`/poe2/layout?do=lock&on=${$("lock").checked ? 1 : 0}`);
+      $("lreset").onclick = () => act("/poe2/layout?do=reset");
+      if ($("cardLook")) $("cardLook").onclick = () => call("/poe2/cardpanel");
+      for (const b of document.querySelectorAll("[data-lsize]")) b.onclick = () => act(`/poe2/scale?d=${b.dataset.lsize}`);
+      for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => call({ features: "/poe2/features", guide: "/poe2/coach?do=again", bug: "/poe2/report" }[b.dataset.go]);
+      requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 6)}&w=600`));
+    };
+    const act = async (p) => { await call(p); show(await (await fetch("/panel/state?mode=layout", { cache: "no-store" })).json()); };
+    show(s);
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
+    $("ok").onclick = done;
   } else if (mode === "setup") {
     // 2.1.36: the first start – Sprache · Welches Spiel? · Einfach oder Profi?
     // (AION 2: the first two; its introduction follows). Then the boxes on the card.
-    let i = 0, lang = s.lang || "de", g = s.game === "aion2" ? "aion2" : "poe2", look = lookOf(s.card && s.card.mode), tallest = 0;
+    let i = 0, lang = s.lang || "de", g = s.game === "aion2" ? "aion2" : "poe2", look = s.layout && s.layout.preset === "card" ? "card" : lookOf(s.card && s.card.mode), tallest = 0;
     // ?step=2: opens at that question (for pictures of the window).
     i = Math.max(0, Math.min(2, +(q.get("step") || 0)));
     const LANGS = [["de", "Deutsch"], ["en", "English"], ["fr", "Français"]];
@@ -516,7 +592,7 @@ async function load() {
       ? `<h2>${esc(x.qLang)}</h2><div class="big c3">${LANGS.map(([k, n]) => `<button data-sl="${k}" class="${k === lang ? "on" : ""}" data-tip="pnLang"><span class="code">${k.toUpperCase()}</span>${esc(n)}</button>`).join("")}</div>`
       : st === "game"
       ? `<h2>${esc(x.qGame)}</h2><div class="big c2">${[["poe2", "Path of Exile 2", x.gPoe2T], ["aion2", "AION 2", x.gAionT]].map(([k, n, d]) => `<button data-sg="${k}" class="${k === g ? "on" : ""}" data-tip="pnGame"><span class="gm ${k}">${esc(n)}</span><small>${esc(d)}</small></button>`).join("")}</div>`
-      : `<h2>${esc(x.qLook)}</h2><div class="big c2">${[["simple", x.lSimple, x.lSimpleT, 3], ["pro", x.lPro, x.lProT, 7]].map(([k, n, d, m]) => `<button data-sk="${k}" class="${k === look ? "on" : ""}" data-tip="pnMode">${mini(m)}${esc(n)}<small>${esc(d)}</small></button>`).join("")}</div><div class="sub">${esc(x.qLookT)}</div>`;
+      : `<h2>${esc(x.qLook)}</h2><div class="big c3">${[["simple", x.lSimple, x.lSimpleT, 3], ["pro", x.lPro, x.lProT, 7], ["card", (LT[lang] || LT.de).pCard, (LT[lang] || LT.de).pCardT, 9]].map(([k, n, d, m]) => `<button data-sk="${k}" class="${k === look ? "on" : ""}" data-tip="pnMode">${mini(m)}${esc(n)}<small>${esc(d)}</small></button>`).join("")}</div><div class="sub">${esc(x.qLookT)}</div>`;
     const html = (st, x) => `<div class="setup"><div class="hi">${esc(x.setupHi)}</div>${body(st, x)}</div>`;
     const show = () => {
       const x = T[lang] || T.de, list = steps(), st = list[Math.min(i, list.length - 1)], last = i >= list.length - 1;
@@ -528,11 +604,13 @@ async function load() {
         `<button class="b" id="skip" data-tip="pnSkip">${esc(x.skip)}</button><button class="b p" id="next" data-tip="pnNext">${esc(last ? x.go : x.next)}</button>`;
       for (const b of document.querySelectorAll("[data-sl]")) b.onclick = async () => { lang = b.dataset.sl; await call(`/poe2/lang?v=${lang}`); show(); };
       for (const b of document.querySelectorAll("[data-sg]")) b.onclick = () => { g = b.dataset.sg; show(); };
-      for (const b of document.querySelectorAll("[data-sk]")) b.onclick = async () => { look = b.dataset.sk; await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${look}`); show(); };
+      // 2.1.37: Einfach / Profi as small windows, or all in one card.
+      const pickLook = async () => { await call(`/poe2/layout?do=preset&v=${look}`); if (look !== "card") await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${look}`); };
+      for (const b of document.querySelectorAll("[data-sk]")) b.onclick = async () => { look = b.dataset.sk; await pickLook(); show(); };
       $("skip").onclick = () => call("/panel/setup?do=skip");
       $("next").onclick = async () => {
         if (!last) { i++; show(); return; }
-        if (g === "poe2") await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${look}`);
+        if (g === "poe2") await pickLook();
         call(`/panel/setup?do=done&g=${g}`);
       };
     };

@@ -148,7 +148,19 @@
       "pnLang": "Sprache · gilt sofort für die ganze App",
       "pnGame": "Spiel · färbt die App passend",
       "pnTile": "Filter-Stufe · Vorschau zeigt, was du siehst",
-      "pnMore": "Mehr Einstellungen · Töne, Tipps, Schritte im Spiel"
+      "pnMore": "Mehr Einstellungen · Töne, Tipps, Schritte im Spiel",
+      "knob": "loyd.gg-Knopf · Klick klappt alles ein/aus, ziehen verschiebt",
+      "knobMenu": "Menü · Fenster wählen, fixieren, zurücksetzen (auch Rechtsklick)",
+      "charPick": "Zu diesem Charakter wechseln · sein Fortschritt kommt zurück",
+      "charNew": "Neuer Charakter · Quest-Fortschritt startet bei null",
+      "restart": "Neu starten · Quest-Fortschritt dieses Charakters auf null",
+      "restartNo": "Nein · nichts ändern",
+      "restartYes": "Ja · Quest-Fortschritt auf null setzen",
+      "gearOpen": "Meine Ausrüstung · alles ansehen und ändern",
+      "pnPreset": "Voreinstellung · Einfach, Profi oder eine Karte",
+      "pnLock": "Fixieren · Fenster lassen sich nicht verschieben",
+      "pnReset": "Anordnung zurücksetzen · alle Fenster an ihren Startplatz",
+      "itFit": "Passt das Item zu deinem gewählten Build? · Antwort zuerst"
     },
     "en": {
       "gear": "Customize the card · size, parts, see-through",
@@ -290,7 +302,19 @@
       "pnLang": "Language · for the whole app at once",
       "pnGame": "Game · colours the app to match",
       "pnTile": "Filter step · the preview shows what you see",
-      "pnMore": "More settings · sounds, tips, steps in the game"
+      "pnMore": "More settings · sounds, tips, steps in the game",
+      "knob": "loyd.gg knob · click folds all in/out, drag to move",
+      "knobMenu": "Menu · pick windows, lock, reset (right click too)",
+      "charPick": "Switch to this character · its progress comes back",
+      "charNew": "New character · quest progress starts at zero",
+      "restart": "Start over · this character’s quest progress to zero",
+      "restartNo": "No · change nothing",
+      "restartYes": "Yes · set the quest progress to zero",
+      "gearOpen": "My gear · see and change everything",
+      "pnPreset": "Preset · Simple, Pro or one card",
+      "pnLock": "Lock · windows can’t be moved",
+      "pnReset": "Reset the layout · every window to its start place",
+      "itFit": "Does the item fit your chosen build? · the answer first"
     },
     "fr": {
       "gear": "Personnaliser la carte · taille, parties, transparence",
@@ -432,7 +456,19 @@
       "pnLang": "Langue · pour toute l’appli tout de suite",
       "pnGame": "Jeu · colore l’appli en accord",
       "pnTile": "Niveau du filtre · l’aperçu montre ce que tu vois",
-      "pnMore": "Plus de réglages · sons, astuces, étapes en jeu"
+      "pnMore": "Plus de réglages · sons, astuces, étapes en jeu",
+      "knob": "Bouton loyd.gg · clic : tout replier/déplier, glisser : déplacer",
+      "knobMenu": "Menu · fenêtres, verrouiller, réinitialiser (clic droit aussi)",
+      "charPick": "Passer à ce personnage · sa progression revient",
+      "charNew": "Nouveau personnage · la quête repart de zéro",
+      "restart": "Recommencer · progression de quête de ce perso à zéro",
+      "restartNo": "Non · ne rien changer",
+      "restartYes": "Oui · remettre la quête à zéro",
+      "gearOpen": "Mon équipement · tout voir et modifier",
+      "pnPreset": "Préréglage · Simple, Pro ou une carte",
+      "pnLock": "Verrouiller · les fenêtres ne bougent plus",
+      "pnReset": "Réinitialiser · chaque fenêtre à sa place de départ",
+      "itFit": "L’objet va-t-il à ton build ? · la réponse d’abord"
     }
   }/*END*/;
   let lang = "de", timer = 0, cur = null, box = null;

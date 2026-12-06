@@ -23,7 +23,7 @@ use std::sync::Arc;
 use parking_lot::Mutex;
 use serde_json::{Value, json};
 
-use super::{Poe2, bosses, builds, callouts, endgame, glossary, route};
+use super::{Poe2, bosses, builds, callouts, endgame, glossary, route, sketches};
 
 /// Settings → Über → "Daten jetzt prüfen": its value changes with each press.
 pub const CHECK_KEY: &str = "loyd.poe2.dataCheck";
@@ -233,6 +233,19 @@ pub fn refresh(state: &Arc<Mutex<Poe2>>, dir: &Path) -> Value {
         }
         Ok(None) => {}
         Err(e) => errors.push(format!("endgame: {e}")),
+    }
+    // 2.1.37 Gebietskarte ("loyd-poe2-karten"): new or changed areas on the launch
+    // day without an app update; never far fewer areas than the copy in use.
+    let sketches_now = state.lock().x.sketches.areas.len();
+    match first(&sketches::URLS, &mut tags, |t| sketches::Sketches::parse(t).is_some_and(|s| plausible(s.areas.len(), sketches_now, 10))) {
+        Ok(Some(text)) => {
+            if route::keep(dir, sketches::KEPT, &text).unwrap_or(false) {
+                state.lock().x.sketches = sketches::Sketches::load(dir);
+                new.push("gebietskarten");
+            }
+        }
+        Ok(None) => {}
+        Err(e) => errors.push(format!("gebietskarten: {e}")),
     }
     let bf = bosses::Fields::load(dir);
     match bosses::download(dir, &bf) {

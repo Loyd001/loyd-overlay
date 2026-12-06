@@ -126,14 +126,14 @@
       "since": "2.1.24",
       "intro": false,
       "title": {
-        "de": "📱 Aufs Handy",
-        "en": "📱 To your phone",
-        "fr": "📱 Sur ton téléphone"
+        "de": "Aufs Handy",
+        "en": "To your phone",
+        "fr": "Sur ton téléphone"
       },
       "text": {
-        "de": "Oben auf der Karte „📱 Handy“: QR-Code scannen – die Route läuft auf deinem Handy mit.",
-        "en": "\"📱 Phone\" at the top of the card: scan the QR code – the route follows you on your phone.",
-        "fr": "« 📱 Mobile » en haut de la carte : scanne le QR code – la route te suit sur ton téléphone."
+        "de": "Unten auf der Karte das Handy-Symbol: QR-Code scannen – die Route läuft auf deinem Handy mit.",
+        "en": "The phone symbol at the bottom of the card: scan the QR code – the route follows you on your phone.",
+        "fr": "Le symbole du téléphone en bas de la carte : scanne le QR code – la route te suit sur ton téléphone."
       }
     },
     {
@@ -210,25 +210,6 @@
         "de": "Die Uhr läuft von selbst. Nach jedem Akt siehst du, ob du schneller warst als je zuvor.",
         "en": "The clock runs by itself. After each act you see whether you were faster than ever.",
         "fr": "Le chrono tourne tout seul. Après chaque acte, tu vois si tu as battu ton record."
-      }
-    },
-    {
-      "id": "loydRace",
-      "game": "poe2",
-      "cat": "campaign",
-      "icon": "🔥",
-      "status": "ok",
-      "since": "2.1.25",
-      "intro": false,
-      "title": {
-        "de": "🔥 Rennen gegen Loyd",
-        "en": "🔥 Race against Loyd",
-        "fr": "🔥 Course contre Loyd"
-      },
-      "text": {
-        "de": "Zum Launch: Loyds Akt-Zeiten live – bist du schneller? Auf der Karte, am Akt-Ende und im Rückblick.",
-        "en": "At launch: Loyd's act times live – are you faster? On the card, at the end of an act and in the recap.",
-        "fr": "Au lancement : les temps d’acte de Loyd en direct – es-tu plus rapide ? Sur la carte, en fin d’acte et dans le bilan."
       }
     },
     {
@@ -956,6 +937,82 @@
         "de": "Schritte mit Blitz hakt die App ab, sobald du ins nächste Gebiet gehst; Kästchen hakst du selbst ab. Klick auf einen Schritt zeigt Weg und Boss-Tipps.",
         "en": "Steps with a bolt are ticked by the app once you go on to the next area; tick the boxes yourself. Click a step for the way and boss tips.",
         "fr": "Les étapes avec un éclair sont cochées par l’appli dès que tu passes à la zone suivante ; coche les cases toi-même. Clic sur une étape : le chemin et les astuces de boss."
+      }
+    },
+    {
+      "id": "baukasten",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "🧩",
+      "status": "ok",
+      "since": "2.1.37",
+      "intro": false,
+      "title": {
+        "de": "Baukasten: deine Fenster",
+        "en": "Building blocks: your windows",
+        "fr": "Modules : tes fenêtres"
+      },
+      "text": {
+        "de": "Quest, Boss, Build, Gebietskarte … jeder Teil als kleines Fenster, frei verschiebbar. Der loyd.gg-Knopf klappt alles ein; Rechtsklick öffnet das Menü.",
+        "en": "Quest, boss, build, area map … each part as a small window you can move. The loyd.gg knob folds it all in; right click opens the menu.",
+        "fr": "Quête, boss, build, carte de zone … chaque partie dans une petite fenêtre déplaçable. Le bouton loyd.gg replie tout ; clic droit ouvre le menu."
+      }
+    },
+    {
+      "id": "areaMap",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "🗺️",
+      "status": "ok",
+      "since": "2.1.37",
+      "intro": false,
+      "title": {
+        "de": "Gebietskarte",
+        "en": "Area map",
+        "fr": "Carte de zone"
+      },
+      "text": {
+        "de": "Eine eigene Skizze des Gebiets: Grundform, Weg zum Ausgang, Wegpunkt, Boss, Ziel – plus ein Satz, wohin es geht.",
+        "en": "Our own sketch of the area: its shape, the way to the exit, waypoint, boss, goal – plus one sentence where to go.",
+        "fr": "Notre croquis de la zone : sa forme, le chemin vers la sortie, point de passage, boss, objectif – et une phrase pour s’orienter."
+      }
+    },
+    {
+      "id": "charProgress",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "↻",
+      "status": "ok",
+      "since": "2.1.37",
+      "intro": false,
+      "title": {
+        "de": "Fortschritt pro Charakter",
+        "en": "Progress per character",
+        "fr": "Progression par personnage"
+      },
+      "text": {
+        "de": "Ein neuer Charakter startet bei null, der alte behält seinen Fortschritt. Klick auf den Namen wechselt; „Neu starten“ setzt zurück.",
+        "en": "A new character starts at zero, the old one keeps its progress. Click the name to switch; “Start over” resets.",
+        "fr": "Un nouveau personnage part de zéro, l’ancien garde sa progression. Clic sur le nom pour changer ; « Recommencer » remet à zéro."
+      }
+    },
+    {
+      "id": "loydRace",
+      "game": "poe2",
+      "cat": "extra",
+      "icon": "🔥",
+      "status": "ok",
+      "since": "2.1.25",
+      "intro": false,
+      "title": {
+        "de": "🔥 Rennen gegen Loyd",
+        "en": "🔥 Race against Loyd",
+        "fr": "🔥 Course contre Loyd"
+      },
+      "text": {
+        "de": "Zum Launch: Loyds Akt-Zeiten live – bist du schneller? Auf der Karte, am Akt-Ende und im Rückblick.",
+        "en": "At launch: Loyd's act times live – are you faster? On the card, at the end of an act and in the recap.",
+        "fr": "Au lancement : les temps d’acte de Loyd en direct – es-tu plus rapide ? Sur la carte, en fin d’acte et dans le bilan."
       }
     }
   ]

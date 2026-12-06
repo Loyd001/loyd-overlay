@@ -287,6 +287,53 @@ body.overlay .foot { display: flex; }
 .foot .btn { padding: 3px 8px; font-size: var(--t-xs); }
 .foot .btn .ico { width: 13px; height: 13px; }
 #guideX { margin-left: -3px; }
+/* 2.1.37 Baukasten: one part per window (the card's box is the window), the knob. */
+body.part .card > [data-p]:not(.pon) { display: none !important; }
+body.part .card > .box.pon { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+body.part .card > .pon ~ .pon { margin-top: 8px; }
+body.part.empty .card { display: none !important; }
+body.part .card { padding: 9px 10px 10px; }
+body.part .card > .hero.pon { margin-top: 0; }
+body.part .card > .bar.pon { margin-top: 0; }
+body.part .card > .keybar.pon { margin-top: 0; padding-top: 0; border-top: 0; }
+body.part .card > .foot.pon { margin-top: 8px; }
+body.part.locked .card, body.part.locked .hero { cursor: default !important; }
+body.part:not(.locked) .card { cursor: move; }
+body.part .card button, body.part .card .hit, body.part .card input { cursor: pointer; }
+body.knob .card, body.knob .moreInd { display: none !important; }
+#knobWrap { display: none; }
+body.knob #knobWrap { display: block; position: fixed; left: 6px; top: 6px; }
+#knob { position: relative; width: 50px; height: 50px; border-radius: 50%; padding: 0; cursor: move; border: 2px solid var(--accent);
+  background: url("/poe2/logo.png") center/cover, rgba(var(--bg), .95); box-shadow: 0 2px 10px rgba(0, 0, 0, .55), 0 0 12px var(--glow); }
+#knob.folded { border-color: var(--mute); box-shadow: 0 2px 10px rgba(0, 0, 0, .55); filter: saturate(.55) brightness(.85); }
+#knobCog { position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 50%; padding: 3px; display: grid; place-items: center;
+  border: 1px solid var(--line); background: var(--btn); color: var(--ink); cursor: pointer; }
+#knobCog .ico { width: 14px; height: 14px; }
+#knobCog:hover { border-color: var(--accent); }
+/* The character: who plays (click: switch), "Neu starten" with a yes/no. */
+.hero .who.hit { cursor: pointer; border-bottom: 1px dotted var(--mute); }
+.hero .who.unnamed { color: var(--accent); max-width: 70%; }
+.charMenu { margin-top: 6px; padding: 6px; border-radius: 10px; border: 1px solid var(--line); background: rgba(var(--bg), .96); display: grid; gap: 3px; }
+.charMenu button { text-align: left; }
+.charMenu small { color: var(--mute); font-size: var(--t-xs); }
+.infoLine { display: none; margin-top: 6px; }
+body.part .infoLine { display: flex; }
+.restart { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: flex-end; font-size: var(--t-xs); color: var(--soft); }
+.restart .ask { flex: 1 1 100%; color: var(--ink); }
+.restart .btn { padding: 2px 8px; font-size: var(--t-xs); }
+/* The area map (own sketches): the shape, where things are, one sentence. */
+.amap svg.sk { display: block; width: 100%; height: auto; margin-top: 2px; }
+.amap .amleg .ico, .amap .amw .ico { width: 13px; height: 13px; }
+.amap .amw { margin-top: 6px; font-size: var(--t-s); color: var(--soft); display: flex; gap: 5px; align-items: flex-start; }
+.amap .amw .ico { width: 13px; height: 13px; flex: none; margin-top: 1px; color: var(--accent); }
+.amap .amleg { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 5px; font-size: var(--t-xs); color: var(--mute); }
+.amap .amleg span { display: inline-flex; align-items: center; gap: 4px; }
+.amap .amnote { margin-top: 5px; font-size: var(--t-xs); color: var(--mute); font-style: italic; }
+.amap .amcheck { margin-top: 6px; padding: 5px 8px; border-radius: 8px; border: 1px dashed var(--line); font-size: var(--t-xs); color: var(--soft); }
+/* Ausrüstung: what you wear, by slot. */
+.gearl { list-style: none; display: grid; gap: 2px; font-size: var(--t-s); }
+.gearl li { display: flex; gap: 6px; } .gearl small { color: var(--mute); min-width: 76px; }
+.gearl li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [hidden] { display: none !important; }
 body.preview .hit, body.preview button { pointer-events: none; }
 .obs-hide { display: none; }
@@ -299,7 +346,7 @@ body.overlay .loghelp.obs-hide { display: grid; }
 </head>
 <body>
 <div class="card">
-  <div class="head">
+  <div class="head" data-p="card">
     <span class="drag" id="dragArea"><span class="logo"></span><span class="brand">loyd<b>.gg</b></span></span>
     <span class="seg" id="modeSeg" data-tip="mode"><button class="hit" type="button" data-setmode="simple" id="mSimple" data-tip="mode"></button><button class="hit" type="button" data-setmode="pro" id="mPro" data-tip="mode"></button></span>
     <span class="tools">
@@ -309,28 +356,30 @@ body.overlay .loghelp.obs-hide { display: grid; }
     </span>
   </div>
   <!-- 2.1.36: where you are, large; drag here to move the card. -->
-  <div class="hero" id="hero">
+  <div class="hero" id="hero" data-p="info">
     <div class="aname" id="areaName"></div>
-    <div class="asub"><span class="am" id="areaMeta" data-tip="areaLevel"></span><span class="who" id="who" data-tip="who"></span></div>
+    <div class="asub"><span class="am" id="areaMeta" data-tip="areaLevel"></span><span class="who hit" id="who" data-tip="who"></span></div>
     <div class="actbar" id="actBar" hidden data-tip="actBar"><i id="actBarI"></i></div>
+    <div class="tline infoLine" id="infoLine" data-tip="times"></div>
+    <div class="charMenu" id="charMenu" hidden></div>
   </div>
-  <div class="bar obs-hide" id="bar"><button class="hit btn featBtn" id="feat" type="button" data-tip="feat"></button><button class="hit btn" id="search" type="button" data-tip="gloss"></button><span class="sp"></span><span class="seg langSeg" id="langSeg" data-tip="lang"><button class="hit" type="button" data-lang="de" data-tip="lang">DE</button><button class="hit" type="button" data-lang="en" data-tip="lang">EN</button><button class="hit" type="button" data-lang="fr" data-tip="lang">FR</button></span></div>
-  <div class="strip ok obs-hide" id="repDone" hidden><span id="repDoneT" data-tip="reportDone"></span><button class="mini hit" id="repNew" type="button" data-tip="reportNew"></button><button class="mini x hit" id="repX" type="button" data-tip="close">×</button></div>
-  <div class="strip obs-hide" id="strip" hidden><button class="hit" id="stripOpen" type="button" data-tip="strip"></button><button class="mini x hit" id="stripX" type="button" data-tip="close">×</button></div>
+  <div class="bar obs-hide" id="bar" data-p="bar"><button class="hit btn featBtn" id="feat" type="button" data-tip="feat"></button><button class="hit btn" id="search" type="button" data-tip="gloss"></button><span class="sp"></span><span class="seg langSeg" id="langSeg" data-tip="lang"><button class="hit" type="button" data-lang="de" data-tip="lang">DE</button><button class="hit" type="button" data-lang="en" data-tip="lang">EN</button><button class="hit" type="button" data-lang="fr" data-tip="lang">FR</button></span></div>
+  <div class="strip ok obs-hide" id="repDone" hidden data-p="notes"><span id="repDoneT" data-tip="reportDone"></span><button class="mini hit" id="repNew" type="button" data-tip="reportNew"></button><button class="mini x hit" id="repX" type="button" data-tip="close">×</button></div>
+  <div class="strip obs-hide" id="strip" hidden data-p="notes"><button class="hit" id="stripOpen" type="button" data-tip="strip"></button><button class="mini x hit" id="stripX" type="button" data-tip="close">×</button></div>
   <!-- An update waiting: at the top, always in sight (TEST-11). -->
-  <div class="remotel obs-hide" id="remotel" hidden><span id="remoteT" data-tip="remote"></span><button class="mini hit" id="remoteUp" type="button" hidden data-tip="update"></button></div>
-  <div class="loghelp obs-hide" id="loghelp" hidden><b id="loghelpT"></b><small id="loghelpH"></small><button class="mini hit" id="logPick" type="button" data-tip="logPick"></button></div>
-  <button class="livel hit obs-hide" id="livel" type="button" hidden data-tip="live"></button>
-  <div class="filterl obs-hide" id="filterl" hidden><button class="hit" id="filterOpen" type="button" data-tip="filter"></button><button class="mini x hit" id="filterX" type="button" data-tip="close">×</button></div>
-  <div class="foldtip obs-hide" id="foldtip" hidden><span id="foldtipT" data-tip="foldTip"></span><button class="mini x hit" id="foldtipX" type="button" data-tip="close">×</button></div>
-  <div class="upd obs-hide" id="upd" hidden><span id="updText"></span><button class="mini hit" id="updNow" type="button" data-tip="update"></button></div>
-  <div class="gloss obs-hide" id="gloss" hidden>
+  <div class="remotel obs-hide" id="remotel" hidden data-p="notes"><span id="remoteT" data-tip="remote"></span><button class="mini hit" id="remoteUp" type="button" hidden data-tip="update"></button></div>
+  <div class="loghelp obs-hide" id="loghelp" hidden data-p="notes"><b id="loghelpT"></b><small id="loghelpH"></small><button class="mini hit" id="logPick" type="button" data-tip="logPick"></button></div>
+  <button class="livel hit obs-hide" id="livel" type="button" hidden data-tip="live" data-p="notes"></button>
+  <div class="filterl obs-hide" id="filterl" hidden data-p="notes"><button class="hit" id="filterOpen" type="button" data-tip="filter"></button><button class="mini x hit" id="filterX" type="button" data-tip="close">×</button></div>
+  <div class="foldtip obs-hide" id="foldtip" hidden data-p="notes"><span id="foldtipT" data-tip="foldTip"></span><button class="mini x hit" id="foldtipX" type="button" data-tip="close">×</button></div>
+  <div class="upd obs-hide" id="upd" hidden data-p="notes"><span id="updText"></span><button class="mini hit" id="updNow" type="button" data-tip="update"></button></div>
+  <div class="gloss obs-hide" id="gloss" hidden data-p="bar">
     <input class="hit" id="q" type="search" autocomplete="off" spellcheck="false" data-tip="glossInput">
     <ul id="hits"></ul>
   </div>
-  <div class="miss big obs-hide" id="actMiss" hidden><h4 class="hit" id="actMissTitle" data-tip="missAct"></h4><ul id="actMissList"></ul><button class="mini x hit" id="actMissClose" type="button" data-tip="close">×</button></div>
-  <div class="miss obs-hide" id="miss" hidden data-tip="missArea"><h4 id="missTitle"></h4><ul id="missList"></ul><button class="mini x hit" id="missClose" type="button" data-tip="close">×</button></div>
-  <section class="box quest obs-hide" id="now">
+  <div class="miss big obs-hide" id="actMiss" hidden data-p="quest"><h4 class="hit" id="actMissTitle" data-tip="missAct"></h4><ul id="actMissList"></ul><button class="mini x hit" id="actMissClose" type="button" data-tip="close">×</button></div>
+  <div class="miss obs-hide" id="miss" hidden data-tip="missArea" data-p="quest"><h4 id="missTitle"></h4><ul id="missList"></ul><button class="mini x hit" id="missClose" type="button" data-tip="close">×</button></div>
+  <section class="box quest obs-hide" id="now" data-p="quest">
     <h3 class="bxh fh hit" data-fold="route" id="areaRow" data-tip="area"></h3>
     <div class="autoMsg" id="autoMsg" hidden data-tip="autoMsg"></div>
     <div class="xp" id="xp" hidden data-tip="xp"></div>
@@ -341,22 +390,32 @@ body.overlay .loghelp.obs-hide { display: grid; }
     <div class="next" id="next" hidden data-tip="next"></div>
     <div class="way" id="way" hidden></div>
     <div class="legend" id="legend" hidden data-tip="legend"></div>
+    <div class="restart" id="restartRow" hidden></div>
   </section>
-  <section class="box endg obs-hide" id="endg" hidden>
+  <section class="box amap obs-hide" id="mapSec" hidden data-p="map">
+    <h3 class="bxh" id="mapH"></h3>
+    <div id="mapBody"></div>
+  </section>
+  <section class="box endg obs-hide" id="endg" hidden data-p="endgame">
     <h3 class="bxh" id="endgH"></h3>
     <div class="emap" id="emap" hidden data-tip="map"></div>
     <div class="etoday fh hit" data-fold="maps" id="etoday" hidden data-tip="today"></div>
     <ul class="ehist" id="ehist" hidden data-tip="history"></ul>
     <div class="eplan obs-hide" id="eplan" hidden></div>
   </section>
-  <section class="box bossSec obs-hide" id="bossSec" hidden>
+  <section class="box bossSec obs-hide" id="bossSec" hidden data-p="boss">
     <h3 class="bxh fh hit" data-fold="boss" id="bossH" data-tip="bossBox"></h3>
     <div class="bossNext" id="bossNext" hidden></div>
     <div id="bossBox"></div>
     <div class="tips" id="tips" hidden><h4 id="tipsTitle"></h4><ul id="tipsList"></ul><button class="mini x hit" id="tipsClose" type="button" data-tip="close">×</button></div>
   </section>
-  <section class="box build obs-hide" id="build" hidden></section>
-  <section class="box times" id="timesSec">
+  <section class="box build obs-hide" id="build" hidden data-p="build"></section>
+  <section class="box gearSec obs-hide" id="gearSec" hidden data-p="gear">
+    <h3 class="bxh" id="gearH"></h3>
+    <ul class="gearl" id="gearList"></ul>
+    <div class="bb" style="margin-top:6px"><button class="btn hit" id="gearOpen2" type="button" data-tip="gearOpen"></button></div>
+  </section>
+  <section class="box times" id="timesSec" data-p="times">
     <div class="done obs-hide" id="done" hidden><span id="doneText"></span><button class="mini hit" id="share" type="button" data-tip="share"></button></div>
     <div class="shareNote obs-hide" id="shareNote" hidden></div>
     <h3 class="bxh fh hit" data-fold="times" id="runH" data-tip="times"></h3>
@@ -374,13 +433,15 @@ body.overlay .loghelp.obs-hide { display: grid; }
       <button type="button" class="hit btn obs-hide" id="recap" hidden data-tip="recap"></button>
     </div>
   </section>
-  <div class="tipline obs-hide" id="tip" hidden data-tip="tipLine"></div>
-  <div class="keybar obs-hide" id="keybar" hidden data-tip="keys"></div>
+  <div class="tipline obs-hide" id="tip" hidden data-tip="tipLine" data-p="card"></div>
+  <div class="keybar obs-hide" id="keybar" hidden data-tip="keys" data-p="keys"></div>
   <!-- 2.1.36: help at the foot, with words: Anleitung (× hides it), Fehler melden. -->
-  <div class="foot obs-hide" id="foot"><button class="hit btn ghost" id="guide" type="button" data-tip="guide"></button><button class="mini x hit" id="guideX" type="button" data-tip="guideHide">×</button><span class="sp"></span><button class="hit btn icon" id="phone" type="button" data-bqr="1" data-tip="phone"></button><button class="hit btn" id="bug" type="button" data-tip="bug"></button></div>
-  <div class="qr obs-hide" id="qrbox" hidden data-tip="qr"></div>
-  <div class="coach obs-hide" id="coach" hidden><b id="coachH"></b><div id="coachT"></div><div class="cb"><span id="coachN"></span><button class="mini hit" id="coachSkip" type="button" data-tip="coachSkip"></button><button class="mini hit" id="coachNext" type="button" data-tip="coachNext"></button></div><i class="ar" id="coachAr"></i></div>
+  <div class="foot obs-hide" id="foot" data-p="bar"><button class="hit btn ghost" id="guide" type="button" data-tip="guide"></button><button class="mini x hit" id="guideX" type="button" data-tip="guideHide">×</button><span class="sp"></span><button class="hit btn icon" id="phone" type="button" data-bqr="1" data-tip="phone"></button><button class="hit btn" id="bug" type="button" data-tip="bug"></button></div>
+  <div class="qr obs-hide" id="qrbox" hidden data-tip="qr" data-p="bar"></div>
+  <div class="coach obs-hide" id="coach" hidden data-p="card"><b id="coachH"></b><div id="coachT"></div><div class="cb"><span id="coachN"></span><button class="mini hit" id="coachSkip" type="button" data-tip="coachSkip"></button><button class="mini hit" id="coachNext" type="button" data-tip="coachNext"></button></div><i class="ar" id="coachAr"></i></div>
 </div>
+<!-- 2.1.37: the loyd.gg knob – a click folds everything in or out, right click or the cog: the menu. -->
+<div id="knobWrap"><button class="hit" id="knob" type="button" data-tip="knob"></button><button class="hit" id="knobCog" type="button" data-tip="knobMenu"></button></div>
 <div class="moreInd obs-hide" id="moreUp" hidden data-tip="moreUp">▲</div>
 <div class="moreInd obs-hide" id="moreDown" hidden data-tip="moreDown">▼</div>
 <script src="/poe2/icons.js"></script>
@@ -421,6 +482,30 @@ const T = {
 const TOKEN = "__LOYD_TOKEN__";
 const CRUEL = 10, ACTS = 6;
 const overlay = new URLSearchParams(location.search).get("view") === "overlay";
+// 2.1.37 Baukasten: this window shows one part ("quest", "map" …) or the knob.
+const PART = overlay ? new URLSearchParams(location.search).get("part") : null;
+document.body.classList.toggle("part", !!PART && PART !== "knob");
+document.body.classList.toggle("knob", PART === "knob");
+if (PART) document.body.classList.add("part-" + PART);
+// Text, language and look per part (DE/EN/FR).
+const T2 = {
+  de: { secMap: "Gebietskarte", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Skizze wird zum Launch geprüft", mapNone: "Für dieses Gebiet gibt es noch keine Skizze.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
+    shapes: { schlauch: "Schlauch", offen: "Offene Fläche", ring: "Ring", verzweigt: "Verzweigung", hoehle: "Höhle", stockwerke: "Stockwerke", stadt: "Stadt", arena: "Arena" },
+    secGear: "Ausrüstung", gearNone: "Noch nichts gemerkt – im Item-Fenster „Das trage ich“.", gearOpen: "Öffnen",
+    restart: "↻ Neu starten", restartAsk: "Quest-Fortschritt von {n} auf null setzen?", yes: "Ja, neu starten", no: "Nein",
+    unnamed: "Neuer Charakter – Name kommt mit der 1. Stufe", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit" },
+  en: { secMap: "Area map", mapShape: "Basic shape – the area is built anew each time", mapCheck: "Sketch will be checked at launch", mapNone: "No sketch for this area yet.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
+    shapes: { schlauch: "Corridor", offen: "Open area", ring: "Loop", verzweigt: "Branching", hoehle: "Cave", stockwerke: "Floors", stadt: "Town", arena: "Arena" },
+    secGear: "Gear", gearNone: "Nothing kept yet – in the item window “I wear this”.", gearOpen: "Open",
+    restart: "↻ Start over", restartAsk: "Set the quest progress of {n} back to zero?", yes: "Yes, start over", no: "No",
+    unnamed: "New character – name comes with level 2", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready" },
+  fr: { secMap: "Carte de zone", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Croquis vérifié au lancement", mapNone: "Pas encore de croquis pour cette zone.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
+    shapes: { schlauch: "Couloir", offen: "Zone ouverte", ring: "Boucle", verzweigt: "Embranchements", hoehle: "Grotte", stockwerke: "Étages", stadt: "Ville", arena: "Arène" },
+    secGear: "Équipement", gearNone: "Rien de gardé – dans la fenêtre d’objet « Je porte ça ».", gearOpen: "Ouvrir",
+    restart: "↻ Recommencer", restartAsk: "Remettre à zéro la progression de quête de {n} ?", yes: "Oui, recommencer", no: "Non",
+    unnamed: "Nouveau personnage – le nom arrive au niveau 2", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", ready: "prêt" },
+};
+let charOpen = false, restartAsk = new URLSearchParams(location.search).get("ask") === "restart";
 // "Karte anpassen": the card as a preview (no clicks, no window moves).
 const preview = new URLSearchParams(location.search).get("preview") === "1";
 document.body.classList.toggle("overlay", overlay);
@@ -429,7 +514,8 @@ document.body.classList.toggle("preview", preview);
 // (Profi); parts on/off; each box folded by its heading, kept per look.
 const look = () => (overlay && s && s.card) || { mode: overlay ? "simple" : "pro", off: [], opacity: 88 };
 const isSimple = () => ["simple", "compact"].includes(look().mode);
-const part = (p) => !look().off.includes(p);
+// A part window always shows its part (its switch is in the knob's menu).
+const part = (p) => !!PART || !look().off.includes(p);
 const FOLD_DEFAULT = { simple: {}, pro: { maps: true } };
 const ico = (n, c) => (window.LoydIco ? LoydIco(n, c) : "");
 /** A button's icon and words (the words escaped). */
@@ -465,7 +551,8 @@ if (overlay) document.getElementById("dragArea").classList.add("hit");
 let s = null, at = 0, lastRects = "", updArmed = false;
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const call = (path) => fetch(`${path}${path.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+// A part window says which part it is (its size, its places, where windows open beside).
+const call = (path) => fetch(`${path}${path.includes("?") ? "&" : "?"}t=${TOKEN}${PART ? "&p=" + PART : ""}`, { cache: "no-store" }).catch(() => {});
 const fmt = (ms) => {
   const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
@@ -546,8 +633,13 @@ function drawNow(t) {
   const map = !!(a && a.map);
   $("areaName").textContent = a ? (a.name || (a.hideout ? t.hideout : a.id)) : (run.areaName || "");
   $("areaMeta").textContent = a ? [map || eg ? t.secEnd : (a.act || run.act) ? actName(a.act || run.act, t) : "", a.level ? `${t.areaLevel} ${a.level}` : ""].filter(Boolean).join(" · ") : "";
-  $("who").textContent = run.character ? `${run.character}${run.level ? " · " + t.level + " " + run.level : ""}` : "";
+  // 2.1.37: who plays – a click switches to another of your characters; a new one
+  // shows "Neuer Charakter" until its first level up names it.
+  const t2 = T2[s.lang] || T2.de;
+  $("who").textContent = s.unnamed ? t2.unnamed : run.character ? `${run.character}${run.level ? " · " + t.level + " " + run.level : ""}` : "";
+  $("who").classList.toggle("unnamed", !!s.unnamed);
   $("who").title = run.class || "";
+  drawChars(t2);
   const pos = s.actPosition, curAct = (pos && pos.act) || run.act;
   const share = curAct && curAct <= CRUEL + ACTS ? Math.max(pos && pos.act === curAct ? pos.share : 0, actShare(curAct)) : 0;
   $("actBar").hidden = eg || map || !curAct || !a || !a.known;
@@ -606,13 +698,23 @@ function drawNow(t) {
   $("next").hidden = !nextText || (simple && shown.length > 1);
   if (nextText) setHtml($("next"), ico("right") + `<span>${esc(t.next)} ${esc(nextText)}</span>`);
   // The way tip (route `weg`): a line in Profi; in Einfach it is in the step's tip.
-  $("way").hidden = !(a && a.way) || simple;
+  // 2.1.37: no second "Ziel" line in Profi when the way only repeats a step.
+  const normW = (x) => String(x || "").replace(/^\s*(Ziel|Goal|Objectif)\s*:\s*/i, "").replace(/[.!]\s*$/, "").trim().toLowerCase();
+  const wayDup = !!(a && a.way) && list.some((x) => normW(x.text) === normW(a.way));
+  $("way").hidden = !(a && a.way) || simple || wayDup;
   if (a && a.way) setHtml($("way"), ico("pin") + `<span>${esc(a.way)}</span>`);
   if (a && a.wayFull && a.wayFull !== a.way) $("way").dataset.tipx = a.wayFull; else delete $("way").dataset.tipx;
   // What the two marks mean, once under the steps.
   const kinds = new Set(shown.map((x) => !x.isReward && !!x.auto));
   $("legend").hidden = !shown.length;
   setHtml($("legend"), (kinds.has(true) || simple ? `<span>${ico("auto")}${esc(t.legAuto)}</span>` : "") + (kinds.has(false) || simple ? `<span><i class="sq"></i>${esc(t.legHand)}</span>` : ""));
+  // 2.1.37 "↻ Neu starten": this character's quest progress from zero, after a yes.
+  const who2 = run.character || "";
+  $("restartRow").hidden = !(c && c.done > 0) || qFold;
+  setHtml($("restartRow"), restartAsk
+    ? `<span class="ask">${esc(t2.restartAsk.replace("{n}", who2 || "–"))}</span><button class="btn hit" id="restartNo" type="button" data-tip="restartNo">${esc(t2.no)}</button><button class="btn prim hit" id="restartYes" type="button" data-tip="restartYes">${esc(t2.yes)}</button>`
+    : `<button class="btn ghost hit" id="restartAsk" type="button" data-tip="restart">${esc(t2.restart)}</button>`);
+  drawMap(t2, eg, a);
   drawEndgame(t, simple, routeOn);
   // Boss: this area's (bosses.json), else the next area's (2.1.36); in the
   // endgame only the bosses of a map (2.1.32).
@@ -620,7 +722,8 @@ function drawNow(t) {
   let bl = bossOn ? bosses : [];
   // A boss area without boss data yet (1.0): "Neuer Boss – Tipps folgen".
   if (bossOn && !eg && a && a.known && a.boss && !bl.length && !(a.bossTips || []).length) bl = [{ id: "new-" + (a.id || ""), name: t.newBoss, dmg: [], helps: [], tips: [], url: null, optional: false, actBoss: false, isNew: true }];
-  const nb = bossOn && !bl.length && !eg && a && !(a.bossTips || []).length && a.nextBoss ? a.nextBoss : null;
+  // 2.1.37: the Boss window (Baukasten) only for the area you are in.
+  const nb = !PART && bossOn && !bl.length && !eg && a && !(a.bossTips || []).length && a.nextBoss ? a.nextBoss : null;
   if (nb) bl = nb.bosses;
   const bf = JSON.parse(localStorage.getItem("loyd.poe2.bossFolded") || "{}");
   // Died here: the boss box opens with its dodge tips; twice: what helps.
@@ -644,6 +747,101 @@ function drawNow(t) {
   setHtml($("bossH"), boxHead("boss", nb ? t.secBossNext : t.secBoss, "", simple ? null : bFold));
   $("bossNext").hidden = !nb;
   if (nb) $("bossNext").textContent = t.bossNextIn.replace("{a}", nb.area);
+}
+
+/** 2.1.37: your characters to switch to by hand (the log tells it by itself on a
+ *  level up or a death of one of them), and a new one. */
+function drawChars(t2) {
+  const list = (s.chars || []).filter((n) => n !== s.run.character);
+  const can = overlay && !preview && (list.length > 0 || s.run.character);
+  $("who").classList.toggle("hit", !!can);
+  $("charMenu").hidden = !(charOpen && can);
+  if (!charOpen || !can) return;
+  setHtml($("charMenu"), `<small>${esc(t2.charHint)}</small>` + list.map((n) => `<button class="btn hit" type="button" data-char="${esc(n)}" data-tip="charPick">${esc(n)}</button>`).join("") +
+    `<button class="btn ghost hit" type="button" data-char="new" data-tip="charNew">${esc(t2.newChar)}</button>`);
+}
+
+/** 2.1.37 Gebietskarte: our own sketch of the area – its basic shape, the way
+ *  from the entrance to the exit, waypoint, boss, goal; one sentence. PoE2 builds
+ *  each area anew, so it shows the shape and the direction, never every corridor. */
+const SPOTS = { anfang: 0.18, mitte: 0.5, ende: 0.86 };
+function mapSvg(m) {
+  const W = 280, H = 150, ex = 140, ey = 140, ox = 140, oy = 12;
+  const route = {
+    schlauch: "M140 140 C 80 120, 70 95, 120 78 S 210 50, 150 30 S 120 16, 140 12",
+    hoehle: "M140 140 L 110 118 L 150 100 L 100 80 L 160 60 L 118 40 L 140 12",
+    offen: "M140 140 C 60 110, 230 90, 150 70 S 60 40, 140 12",
+    ring: "M140 140 C 40 135, 40 20, 140 12",
+    verzweigt: "M140 140 C 130 105, 155 80, 140 60 S 130 25, 140 12",
+    stockwerke: "M140 140 L 140 108 M 140 100 L 140 64 M 140 56 L 140 12",
+    arena: "M140 140 L 140 100",
+    stadt: "M140 140 L 140 96",
+  }[m.shape] || "M140 140 L 140 12";
+  let g = "";
+  const A = "var(--accent)", F = "rgba(var(--accent-rgb), .10)", L = "rgba(var(--accent-rgb), .35)";
+  // The ground: the shape in glass.
+  if (m.shape === "offen") g += `<path d="M30 118 C 10 70, 50 18, 120 14 S 262 20, 258 70 S 250 140, 150 144 S 46 150, 30 118 Z" fill="${F}" stroke="${L}" stroke-width="1.2"/>`;
+  else if (m.shape === "ring") g += `<ellipse cx="140" cy="76" rx="96" ry="56" fill="none" stroke="${F}" stroke-width="30"/><ellipse cx="140" cy="76" rx="96" ry="56" fill="none" stroke="${L}" stroke-width="1" stroke-dasharray="2 4"/><ellipse cx="140" cy="76" rx="44" ry="20" fill="rgba(0,0,0,.25)" stroke="${L}"/>`;
+  else if (m.shape === "stockwerke") g += [[14, 46], [60, 46], [104, 40]].map(([y, h]) => `<rect x="70" y="${y}" width="140" height="${h - 6}" rx="9" fill="${F}" stroke="${L}"/>`).join("") + `<path d="M132 58 h16 M132 102 h16" stroke="${A}" stroke-width="2"/>`;
+  else if (m.shape === "arena" || m.shape === "stadt") g += `<circle cx="140" cy="62" r="50" fill="${F}" stroke="${L}"/>` + (m.shape === "stadt" ? [[108, 44], [160, 38], [118, 84], [168, 80]].map(([x, y]) => `<rect x="${x}" y="${y}" width="14" height="11" rx="2" fill="rgba(var(--accent-rgb), .22)"/>`).join("") : "");
+  else g += `<path d="${route}" fill="none" stroke="${F}" stroke-width="${m.shape === "hoehle" ? 16 : 26}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (m.shape === "verzweigt" || (m.sideExits && m.sideExits.length)) {
+    g += `<path d="M138 92 C 100 92, 80 80, 52 70" fill="none" stroke="${F}" stroke-width="18" stroke-linecap="round"/><path d="M142 50 C 180 52, 205 40, 232 34" fill="none" stroke="${F}" stroke-width="18" stroke-linecap="round"/>`;
+  }
+  // The way: from the entrance (below) to the exit (above), dashed.
+  if (!["arena", "stadt"].includes(m.shape)) g += `<path id="rt" d="${route}" fill="none" stroke="${A}" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"/>`;
+  const pt = (where, dx) => {
+    if (where === "seite") return dx < 0 ? [56, 70] : [228, 36];
+    if (["arena", "stadt"].includes(m.shape)) return where === "ende" ? [140, 50] : where === "anfang" ? [140, 104] : [140, 70];
+    const f = SPOTS[where]; if (f == null) return null;
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", route);
+    const l = p.getTotalLength(), q = p.getPointAtLength(l * (1 - f));
+    return [q.x + (dx || 0), q.y];
+  };
+  // Marks: entrance, exit onward, side exits, waypoint (diamond), boss (skull ring), goal (star).
+  g += `<circle cx="${ex}" cy="${ey}" r="6" fill="rgba(var(--bg),1)" stroke="${A}" stroke-width="2"/>`;
+  if (!["arena"].includes(m.shape)) g += `<path d="M${ox - 8} ${oy + 8} L${ox} ${oy - 2} L${ox + 8} ${oy + 8}" fill="none" stroke="${A}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  (m.sideExits || []).slice(0, 2).forEach((x, i) => { const [sx, sy] = pt("seite", i === 0 ? -1 : 1); g += `<path d="M${sx - 6} ${sy - 4} L${sx + (i === 0 ? -8 : 8)} ${sy} L${sx - 6} ${sy + 4}" transform="rotate(${i === 0 ? 0 : 0} ${sx} ${sy})" fill="none" stroke="${L}" stroke-width="2"/>`; });
+  const wp = m.waypoint && pt(m.waypoint, 16);
+  if (wp) g += `<rect x="${wp[0] - 5}" y="${wp[1] - 5}" width="10" height="10" transform="rotate(45 ${wp[0]} ${wp[1]})" fill="#7fd8ff" stroke="rgba(var(--bg),1)" stroke-width="1.5"/>`;
+  const bp = m.boss && pt(m.boss, -14);
+  if (bp) g += `<circle cx="${bp[0]}" cy="${bp[1]}" r="8" fill="rgba(255, 93, 82, .25)" stroke="var(--crim)" stroke-width="2"/><path d="M${bp[0] - 3} ${bp[1] - 1} h0.1 M${bp[0] + 3} ${bp[1] - 1} h0.1" stroke="var(--crim)" stroke-width="3" stroke-linecap="round"/>`;
+  const gp = m.goal && pt(m.goal, 14);
+  if (gp) g += `<path d="M${gp[0]} ${gp[1] - 7} l2.1 4.4 4.8.6-3.5 3.3.9 4.8-4.3-2.3-4.3 2.3.9-4.8-3.5-3.3 4.8-.6z" fill="var(--gold)" stroke="rgba(var(--bg),1)" stroke-width="1"/>`;
+  return `<svg class="sk" viewBox="0 0 ${W} ${H}" role="img" aria-hidden="true">${g}</svg>`;
+}
+function drawMap(t2, eg, a) {
+  const m = s.areaMap;
+  const on = overlay && PART === "map";
+  $("mapSec").hidden = !on || eg || !a || !m;
+  if ($("mapSec").hidden) return;
+  setHtml($("mapH"), boxHead("map", t2.secMap, m.shape && m.checked ? `<span class="rt">${esc(t2.shapes[m.shape] || "")}</span>` : "", null));
+  let h = "";
+  if (m.shape === "stadt" && m.checked) h += mapSvg(m) + `<div class="amw">${ico("pin")}<span>${esc(m.way || t2.mapTown)}</span></div>`;
+  else if (m.checked && m.shape) {
+    h += mapSvg(m);
+    h += `<div class="amleg"><span><i style="width:8px;height:8px;border:2px solid var(--accent);border-radius:50%;display:inline-block"></i>${esc(t2.lgIn)}</span><span>${ico("up")}${esc(t2.lgOut)}</span>` +
+      (m.waypoint ? `<span><i style="width:8px;height:8px;background:#7fd8ff;transform:rotate(45deg);display:inline-block"></i>${esc(t2.lgWp)}</span>` : "") +
+      (m.boss ? `<span>${ico("boss")}${esc(t2.lgBoss)}</span>` : "") + (m.goal ? `<span>${ico("star")}${esc(t2.lgGoal)}</span>` : "") +
+      ((m.sideExits || []).length ? `<span>${ico("right")}${esc(t2.lgSide)}: ${esc(m.sideExits.join(", "))}</span>` : "") + `</div>`;
+    if (m.way) h += `<div class="amw">${ico("pin")}<span>${esc(m.way)}</span></div>`;
+    h += `<div class="amnote">${esc(t2.mapShape)}</div>`;
+  } else {
+    h += m.way ? `<div class="amw">${ico("pin")}<span>${esc(m.way)}</span></div>` : `<div class="amw">${ico("info")}<span>${esc(t2.mapNone)}</span></div>`;
+    if (m.known) h += `<div class="amcheck">${esc(t2.mapCheck)}</div>`;
+  }
+  setHtml($("mapBody"), h);
+}
+
+/** 2.1.37 Ausrüstung: what this character wears (kept from the item window). */
+function drawGear(t2) {
+  const on = overlay && PART === "gear";
+  $("gearSec").hidden = !on;
+  if (!on) return;
+  setHtml($("gearH"), boxHead("gear", t2.secGear, "", null));
+  const g = s.gear || [];
+  setHtml($("gearList"), g.length ? g.map((x) => `<li><small>${esc(x.class || "")}</small><span>${esc(x.name || "")}</span></li>`).join("") : `<li><span style="white-space:normal;color:var(--mute)">${esc(t2.gearNone)}</span></li>`);
+  setBtn($("gearOpen2"), "gear", t2.gearOpen);
 }
 
 /** Endgame (2.1.31): "Karte läuft 3:12 · Tode 0", "Heute: 12 Karten · Ø 4:30 · 2 Tode"
@@ -693,7 +891,11 @@ function draw() {
   document.documentElement.lang = s.lang;
   document.documentElement.style.setProperty("--scale", s.scale || 1);
   const L = look(), simple = isSimple();
-  document.documentElement.style.setProperty("--op", (L.opacity || 88) / 100);
+  // 2.1.37: a part window by its own slider (the knob's menu), the card by its own.
+  const lay = s.layout || {};
+  document.documentElement.style.setProperty("--op", ((PART && lay.opacity && lay.opacity[PART]) || L.opacity || 88) / 100);
+  document.body.classList.toggle("locked", !!lay.locked);
+  if (PART === "knob") { drawKnob(t); return; }
   if (window.LoydTips) LoydTips.setLang(s.lang);
   const run = s.run;
   const elapsed = s.running ? s.elapsed + (Date.now() - at) : s.elapsed;
@@ -736,7 +938,12 @@ function draw() {
   $("splits").hidden = !timesOn || timesFold;
   const tl = overlay && simple && timesPart;
   $("tline").hidden = !tl;
-  if (tl) setHtml($("tline"), `${ico("times")}<b>${esc(run.startedAt ? fmt(elapsed) : "–")}</b><span>${esc(run.level ? `${t.level} ${run.level}` : "")}</span><span class="sp"></span>${ico("skull")}<span>${run.deaths}</span>`);
+  // 2.1.37: no lone dash before the level ("– Stufe 3"): "bereit · Stufe 3".
+  const t2b = T2[s.lang] || T2.de;
+  const tlHtml = `${ico("times")}<b>${esc(run.startedAt ? fmt(elapsed) : t2b.ready)}</b>${run.level ? `<span>· ${esc(`${t.level} ${run.level}`)}</span>` : ""}<span class="sp"></span>${ico("skull")}<span>${run.deaths}</span>`;
+  if (tl) setHtml($("tline"), tlHtml);
+  // The Mini-Infos window: the same line under the area.
+  if (PART === "info") setHtml($("infoLine"), tlHtml);
   document.querySelector(".buttons").style.display = overlay && part("buttons") && !simple && !timesFold ? "" : "none";
   $("timesSec").hidden = !timesPart && !s.actDone;
   $("timesSec").classList.toggle("box", overlay);
@@ -828,18 +1035,36 @@ function draw() {
   if (overlay && s.updateReady && soundSeen.upd !== s.updateReady) { soundSeen.upd = s.updateReady; tone("update"); }
   if (s.updateReady) { $("updText").textContent = t.updReady.replace("{v}", s.updateReady); $("updNow").textContent = updArmed ? t.updSure : t.updNow; }
   drawBuild(t);
+  drawGear(T2[s.lang] || T2.de);
   $("note").hidden = !note; $("note").textContent = note; $("note").classList.toggle("warn", !!s.resetArmed);
   $("bReset").classList.toggle("armed", !!s.resetArmed);
   drawCoach(t);
+  // 2.1.37: a part window shows its part (and the notes when they are its).
+  if (PART) {
+    const els = [...document.querySelectorAll(".card > [data-p]")];
+    for (const el of els) el.classList.toggle("pon", el.dataset.p === PART || (el.dataset.p === "notes" && lay.notesIn === PART));
+    // Nothing to show (a boss gone, a quest in the hideout): no frame, no place that takes the mouse.
+    document.body.classList.toggle("empty", !els.some((el) => el.classList.contains("pon") && !el.hidden));
+  }
   reportHits();
   reportSize();
+}
+
+/** The knob (2.1.37): the loyd.gg logo; folded in: grey. */
+function drawKnob(t) {
+  $("knob").classList.toggle("folded", !!(s.layout && s.layout.collapsed));
+  setHtml($("knobCog"), ico("settings"));
+  if (window.LoydTips) LoydTips.setLang(s.lang);
+  const d = window.devicePixelRatio || 1, r = $("knobWrap").getBoundingClientRect();
+  const rr = [r.left - 4, r.top - 4, r.width + 10, r.height + 10].map((v) => Math.max(0, Math.round(v * d))).join(",");
+  if (rr !== lastRects) { lastRects = rr; call(`/poe2/ui?r=${encodeURIComponent(rr)}`); }
 }
 
 /** The key bar at the foot (2.1.32): the keys as set in Settings, "Strg+C"
  *  always for the item check (the game copies, the app reads). */
 function drawKeys(t) {
   // 2.1.36: Profi only (Einfach shows the keys in its first-start boxes).
-  const on = overlay && part("keys") && !isSimple();
+  const on = overlay && part("keys") && (!isSimple() || PART === "keys");
   $("keybar").hidden = !on;
   if (!on) return;
   const k = s.keys || {};
@@ -862,7 +1087,7 @@ function drawKeys(t) {
  *  place (route, the item check, ✨ Funktionen); "Weiter", "Überspringen". */
 let coachStep = 0, coachOn = false, coachSeen = -1;
 function drawCoach(t) {
-  const on = overlay && !preview && !!s.coach;
+  const on = overlay && !preview && !!s.coach && !PART;
   if (on && !coachOn) { coachStep = 0; coachSeen = -1; }
   coachOn = on;
   document.querySelectorAll(".coachHi").forEach((x) => x.classList.remove("coachHi"));
@@ -1011,7 +1236,8 @@ function reportHits() {
   const scrolls = document.documentElement.classList.contains("scrolls");
   const x0 = Math.max(0, b.left - 6), y0 = Math.max(0, b.top - 6);
   const x1 = scrolls ? innerWidth : Math.min(innerWidth, b.right + 6), y1 = Math.min(innerHeight, Math.max(b.bottom + 6, $("coach").hidden ? 0 : $("coach").getBoundingClientRect().bottom + 4));
-  const r = [x0, y0, x1 - x0, y1 - y0].map((v) => Math.round(v * d)).join(",");
+  // 2.1.37: a part window with nothing to show takes no place at all.
+  const r = document.body.classList.contains("empty") ? "" : [x0, y0, x1 - x0, y1 - y0].map((v) => Math.round(v * d)).join(",");
   if (r !== lastRects) { lastRects = r; call(`/poe2/ui?r=${encodeURIComponent(r)}`); }
 }
 
@@ -1144,8 +1370,24 @@ async function poll() {
   draw();
 }
 
+// 2.1.37: a window moved with the mouse is no click (its place changed under the pointer).
+let downAt = null;
+const moved = (e) => downAt && Math.hypot(e.screenX - downAt[0], e.screenY - downAt[1]) > 4;
+document.addEventListener("mousedown", (e) => { downAt = [e.screenX, e.screenY]; }, true);
 document.addEventListener("click", async (e) => {
   if (preview) return;
+  if (PART && moved(e)) return;
+  // The knob: a click folds everything in or out; the cog: the menu.
+  if (e.target.closest("#knobCog")) { await call("/poe2/layout?do=menu"); return; }
+  if (e.target.closest("#knob")) { await call("/poe2/layout?do=collapse"); poll(); return; }
+  // Who plays: the list of your characters; one picked, or a new one.
+  if (e.target.closest("#who") && $("who").classList.contains("hit")) { charOpen = !charOpen; draw(); return; }
+  const ch = e.target.closest("[data-char]");
+  if (ch) { charOpen = false; await call(`/poe2/char?name=${encodeURIComponent(ch.dataset.char)}`); poll(); return; }
+  if (e.target.closest("#restartAsk")) { restartAsk = true; draw(); return; }
+  if (e.target.closest("#restartNo")) { restartAsk = false; draw(); return; }
+  if (e.target.closest("#restartYes")) { restartAsk = false; tipOpen = null; await call("/poe2/restart"); poll(); return; }
+  if (e.target.closest("#gearOpen2")) { await call("/poe2/gear"); return; }
   // A box's heading: fold it in or out (kept per look). Einfach: only its
   // build line opens (2.1.36), the other boxes stay as they are.
   const fh = e.target.closest("[data-fold]");
@@ -1234,15 +1476,26 @@ document.addEventListener("click", async (e) => {
   poll();
 });
 // Move the window: hold the header (logo, name) or the area's name and drag.
-for (const id of ["dragArea", "hero"]) {
-  $(id).addEventListener("mousedown", (e) => { if (e.button === 0) { e.preventDefault(); call("/poe2/drag"); } });
+// 2.1.37: a part window anywhere but on a button or a field; the knob itself.
+if (!PART) for (const id of ["dragArea", "hero"]) {
+  $(id).addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("#who")) { e.preventDefault(); call("/poe2/drag"); } });
 }
+if (PART) document.addEventListener("mousedown", (e) => {
+  if (e.button !== 0 || preview || (s && s.layout && s.layout.locked)) return;
+  if (PART !== "knob" && e.target.closest("button, input, a, .step, [data-fold], [data-treenode], [data-miss], #who, .charMenu")) return;
+  if (PART === "knob" && e.target.closest("#knobCog")) return;
+  call("/poe2/drag");
+});
+// Right click on the knob: the menu.
+if (PART === "knob") document.addEventListener("contextmenu", (e) => { e.preventDefault(); call("/poe2/layout?do=menu"); });
 $("q").addEventListener("input", () => { lastQ = null; if (s) searchTerms(T[s.lang] || T.de); });
 $("q").addEventListener("keydown", (e) => { if (e.key === "Escape") call("/poe2/glossaryToggle").then(poll); });
 setBtn($("smaller"), "minus", ""); setBtn($("bigger"), "plus", ""); setBtn($("gear"), "settings", ""); setBtn($("phone"), "phone", "");
 poll();
 setInterval(poll, 1000);
-setInterval(draw, 250);
+// 2.1.37: a part window draws 4× a second only where a clock runs (times, mini infos,
+// endgame); the others once a second and on every click (the card as before).
+if (!PART || ["times", "info", "endgame"].includes(PART)) setInterval(draw, 250);
 </script>
 </body>
 </html>

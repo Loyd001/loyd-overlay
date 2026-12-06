@@ -153,6 +153,20 @@ pub fn match_template(template: &str, text: &str) -> Option<HashMap<String, Stri
     (pos == text.len()).then_some(out)
 }
 
+/// 2.1.37: another player in your area (": Name has joined the area." or
+/// "… has left the area.", the game's three languages): the name. Such a name
+/// is a party member, never one of your own characters.
+pub fn joined(msg: &str) -> Option<&str> {
+    let rest = msg.strip_prefix(": ")?;
+    const ENDS: [&str; 6] = [
+        " has joined the area.", " has left the area.",
+        " hat das Gebiet betreten.", " hat das Gebiet verlassen.",
+        " a rejoint la zone.", " a quitté la zone.",
+    ];
+    let name = ENDS.iter().find_map(|e| rest.strip_suffix(e))?;
+    (!name.is_empty() && !name.contains(' ') && name.len() <= 40).then_some(name)
+}
+
 /// The message of a log line: what follows its `[LEVEL Client N] ` tag.
 /// `2024/12/07 01:07:57 547059953 3ef2336d [INFO Client 28932] : Name …`
 pub fn message(line: &str) -> Option<&str> {

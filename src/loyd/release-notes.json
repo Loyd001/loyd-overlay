@@ -119,5 +119,10 @@
     "de": "✨ Neues Karten-Design: klare Kästen für Quest, Boss, Build und Zeiten, eigene Symbole, Gold-und-Glut-Farben\n🟢 „Einfach“ und „Profi“ – oben auf der Karte umschalten\n⚡ Jeder Quest-Schritt zeigt, ob er sich selbst abhakt; Klick auf einen Schritt: Tipp\n🌐 Sprache direkt auf der Karte, im Startfenster und beim ersten Start",
     "en": "✨ New card design: clear boxes for quest, boss, build and times, our own icons, gold-and-ember colours\n🟢 “Simple” and “Pro” – switch at the top of the card\n⚡ Every quest step shows whether it ticks itself; click a step for a tip\n🌐 Language right on the card, in the start window and at the first start",
     "fr": "✨ Nouveau design de la carte : des cadres clairs pour quête, boss, build et temps, nos propres icônes, couleurs or et braise\n🟢 « Simple » et « Pro » – à basculer en haut de la carte\n⚡ Chaque étape de quête indique si elle se coche seule ; clic sur une étape : une astuce\n🌐 La langue directement sur la carte, dans la fenêtre de démarrage et au premier lancement"
+  },
+  "2.1.37": {
+    "de": "Neu: der Baukasten – Quest, Boss, Build, Gebietskarte und mehr als kleine Fenster, frei verschiebbar; der loyd.gg-Knopf klappt alles ein. Die Gebietskarte zeigt eine eigene Skizze jedes Gebiets. Jeder Charakter hat seinen eigenen Fortschritt.",
+    "en": "New: building blocks – quest, boss, build, area map and more as small windows you can move; the loyd.gg knob folds it all in. The area map shows our own sketch of each area. Every character keeps its own progress.",
+    "fr": "Nouveau : les modules – quête, boss, build, carte de zone et plus dans de petites fenêtres déplaçables ; le bouton loyd.gg replie tout. La carte de zone montre notre croquis de chaque zone. Chaque personnage garde sa progression."
   }
 }
