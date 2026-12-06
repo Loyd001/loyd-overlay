@@ -77,6 +77,7 @@ jobs:
             ~/.cargo/git
             src-tauri/target-loyd
             src-tauri/target-store
+            src-tauri/target-online
           key: loyd-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
           restore-keys: loyd-${{ runner.os }}-
 
@@ -86,6 +87,14 @@ jobs:
       - name: Tests
         working-directory: src-tauri
         run: cargo test --lib --no-default-features --features desktop,loyd-net
+
+      # 2.1.37c: also A2Tools' online parts (account, upload, stream overlay, reports …,
+      # ~100 tests). Not in the app we ship (no feature "online"), but tested as locally.
+      - name: Tests (A2Tools-Onlineteile, nicht ausgeliefert)
+        working-directory: src-tauri
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}\src-tauri\target-online
+        run: cargo test --lib
 
       - name: Updater-Schlüssel bereitlegen (nur aus den Secrets)
         shell: pwsh

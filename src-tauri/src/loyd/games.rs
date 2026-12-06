@@ -222,6 +222,50 @@ pub fn open(id: &str) {
     }
 }
 
+/// 2.1.37c (TEST-30: after the first start's questions the preview stayed over the
+/// desktop): the view after the questions is a short preview – it closes with
+/// "Alles klar" or when another program comes to the front; then only with the game.
+static PREVIEW: Mutex<Option<(i64, Option<isize>)>> = Mutex::new(None);
+
+pub fn preview(id: &str) {
+    show(id);
+    *PREVIEW.lock() = Some((crate::clock::now_ms(), None));
+    crate::loyd::diag::line("games: short preview after the first start");
+}
+
+pub fn preview_on() -> bool {
+    PREVIEW.lock().is_some()
+}
+
+/// "Alles klar", or another program in front: the preview ends (the view closes).
+pub fn end_preview() {
+    if PREVIEW.lock().take().is_some() {
+        let mut n = NOW.lock();
+        if n.manual == Some(POE2) {
+            n.manual = None;
+        }
+        crate::loyd::diag::line("games: preview over");
+    }
+}
+
+/// Whether the preview ends now: `front` is the window in front, `ours` whether it is
+/// one of the overlay's own. Two seconds after it opened the window in front is noted
+/// (closing the questions hands the front to some window); another one later ends it.
+pub fn preview_step(now: i64, front: isize, ours: bool) -> bool {
+    let mut p = PREVIEW.lock();
+    let Some((since, seen)) = p.as_mut() else { return false };
+    if now - *since < 2000 {
+        return false;
+    }
+    match seen {
+        None => {
+            *seen = Some(front);
+            false
+        }
+        Some(f) => !ours && *f != front,
+    }
+}
+
 /// 2.1.36: a game's view open (after the first start's questions), not toggled.
 pub fn show(id: &str) {
     let shown = NOW.lock().manual == Some(id);
@@ -388,6 +432,13 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                     }
                 }
                 was_running = seen.iter().filter(|(_, r, _)| *r).map(|(id, _, _)| *id).collect();
+                // 2.1.37c: the short preview ends when another program comes to the front.
+                if preview_on() {
+                    let (front, ours) = front_window();
+                    if preview_step(crate::clock::now_ms(), front, ours) {
+                        end_preview();
+                    }
+                }
                 // A game seen for the first time with the app: its introduction.
                 for (id, running, _) in &seen {
                     // While the first start's questions are open, they lead on to it.
@@ -596,9 +647,38 @@ pub fn poe2_center() -> Option<(i32, i32)> {
     None
 }
 
+/// 2.1.37c: the window in front and whether it is one of the overlay's own (its process).
+#[cfg(windows)]
+fn front_window() -> (isize, bool) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    let h = unsafe { GetForegroundWindow() };
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
+    (h.0 as isize, pid == std::process::id())
+}
+
+#[cfg(not(windows))]
+fn front_window() -> (isize, bool) {
+    (0, true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// TEST-30: the preview after the first start's questions ends with another
+    /// program in front – not with the front handed over as the questions close.
+    #[test]
+    fn the_short_preview_ends_when_another_program_comes_to_the_front() {
+        *PREVIEW.lock() = Some((1_000, None));
+        assert!(!preview_step(1_500, 7, false), "the first two seconds: never");
+        assert!(!preview_step(3_500, 7, false), "the window in front then is noted");
+        assert!(!preview_step(5_000, 7, false), "still that one");
+        assert!(!preview_step(6_000, 9, true), "one of ours (the overlay itself)");
+        assert!(preview_step(7_000, 9, false), "another program: over");
+        end_preview();
+        assert!(!preview_on());
+    }
 
     #[test]
     fn the_running_game_shows_by_itself() {

@@ -393,6 +393,7 @@ body.overlay .loghelp.obs-hide { display: grid; }
   </div>
   <div class="bar obs-hide" id="bar" data-p="bar"><button class="hit btn featBtn" id="feat" type="button" data-tip="feat"></button><button class="hit btn" id="search" type="button" data-tip="gloss"></button><span class="sp"></span><span class="seg langSeg" id="langSeg" data-tip="lang"><button class="hit" type="button" data-lang="de" data-tip="lang">DE</button><button class="hit" type="button" data-lang="en" data-tip="lang">EN</button><button class="hit" type="button" data-lang="fr" data-tip="lang">FR</button></span></div>
   <div class="strip ok obs-hide" id="repDone" hidden data-p="notes"><span id="repDoneT" data-tip="reportDone"></span><button class="mini hit" id="repNew" type="button" data-tip="reportNew"></button><button class="mini x hit" id="repX" type="button" data-tip="close">×</button></div>
+  <div class="strip ok obs-hide" id="prevNote" hidden data-p="notes"><span id="prevNoteT"></span><button class="mini hit" id="prevOk" type="button" data-tip="close"></button></div>
   <div class="strip obs-hide" id="strip" hidden data-p="notes"><button class="hit" id="stripOpen" type="button" data-tip="strip"></button><button class="mini x hit" id="stripX" type="button" data-tip="close">×</button></div>
   <!-- An update waiting: at the top, always in sight (TEST-11). -->
   <div class="remotel obs-hide" id="remotel" hidden data-p="notes"><span id="remoteT" data-tip="remote"></span><button class="mini hit" id="remoteUp" type="button" hidden data-tip="update"></button></div>
@@ -521,17 +522,17 @@ const T2 = {
     shapes: { schlauch: "Schlauch", offen: "Offene Fläche", ring: "Ring", verzweigt: "Verzweigung", hoehle: "Höhle", stockwerke: "Stockwerke", stadt: "Stadt", arena: "Arena" },
     secGear: "Ausrüstung", gearNone: "Noch nichts gemerkt – im Item-Fenster „Das trage ich“.", gearOpen: "Öffnen",
     restart: "↻ Neu starten", restartAsk: "Quest-Fortschritt von {n} auf null setzen?", yes: "Ja, neu starten", no: "Nein",
-    unnamed: "Neuer Charakter – Name ab Stufe 2", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit", waiting: "pausiert, bis dieser Charakter spielt", buildLater: "Die Builds deiner Klasse kommen mit deiner ersten Stufe." },
+    unnamed: "Neuer Charakter – Name ab Stufe 2", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit", prevNote: "Vorschau – so sieht es im Spiel aus. Danach erscheinen die Fenster nur, wenn du in PoE2 ein Gebiet betrittst.", prevOk: "Alles klar", waiting: "pausiert, bis dieser Charakter spielt", buildLater: "Die Builds deiner Klasse kommen mit deiner ersten Stufe." },
   en: { secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gSkip: "Skip", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b}", mapShape: "Basic shape – the area is built anew each time", mapCheck: "Sketch will be checked at launch", mapNone: "No guide for this area yet.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
     shapes: { schlauch: "Corridor", offen: "Open area", ring: "Loop", verzweigt: "Branching", hoehle: "Cave", stockwerke: "Floors", stadt: "Town", arena: "Arena" },
     secGear: "Gear", gearNone: "Nothing kept yet – in the item window “I wear this”.", gearOpen: "Open",
     restart: "↻ Start over", restartAsk: "Set the quest progress of {n} back to zero?", yes: "Yes, start over", no: "No",
-    unnamed: "New character – name from level 2", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready", waiting: "paused until this character plays", buildLater: "Your class's builds come with your first level." },
+    unnamed: "New character – name from level 2", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready", prevNote: "Preview – this is how it looks in the game. After this the windows only show once you enter an area in PoE2.", prevOk: "Got it", waiting: "paused until this character plays", buildLater: "Your class's builds come with your first level." },
   fr: { secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gSkip: "À sauter", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b}", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Croquis vérifié au lancement", mapNone: "Pas encore de guide pour cette zone.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
     shapes: { schlauch: "Couloir", offen: "Zone ouverte", ring: "Boucle", verzweigt: "Embranchements", hoehle: "Grotte", stockwerke: "Étages", stadt: "Ville", arena: "Arène" },
     secGear: "Équipement", gearNone: "Rien de gardé – dans la fenêtre d’objet « Je porte ça ».", gearOpen: "Ouvrir",
     restart: "↻ Recommencer", restartAsk: "Remettre à zéro la progression de quête de {n} ?", yes: "Oui, recommencer", no: "Non",
-    unnamed: "Nouveau personnage – nom au niveau 2", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", ready: "prêt", waiting: "en pause jusqu’à ce que ce personnage joue", buildLater: "Les builds de ta classe arrivent avec ton premier niveau." },
+    unnamed: "Nouveau personnage – nom au niveau 2", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", ready: "prêt", prevNote: "Aperçu – voilà à quoi ça ressemble en jeu. Ensuite, les fenêtres n’apparaissent que quand tu entres dans une zone de PoE2.", prevOk: "Compris", waiting: "en pause jusqu’à ce que ce personnage joue", buildLater: "Les builds de ta classe arrivent avec ton premier niveau." },
 };
 let charOpen = false, restartAsk = new URLSearchParams(location.search).get("ask") === "restart";
 // "Karte anpassen": the card as a preview (no clicks, no window moves).
@@ -959,6 +960,10 @@ function draw() {
   // "🆕 3 neue Funktionen – ansehen" after an update (once per version).
   const st = overlay && !preview && s.newStrip;
   $("strip").hidden = !st;
+  // 2.1.37c: the short preview after the first start – "Alles klar" ends it.
+  const t2p = T2[s.lang] || T2.de;
+  $("prevNote").hidden = !(overlay && s.preview);
+  if (!$("prevNote").hidden) { $("prevNoteT").textContent = t2p.prevNote; $("prevOk").textContent = t2p.prevOk; }
   if (st) $("stripOpen").textContent = st.n === 1 ? t.strip1 : t.stripN.replace("{n}", st.n);
   drawKeys(t);
   // 2.1.35: loyd.gg answered "erledigt" to a report sent from here (once).
@@ -1258,7 +1263,7 @@ function tone(kind) {
 // under the boss box). Taller than the screen: the card as a whole scrolls
 // (TEST-22: at 150 % the route had its own small scroll bar, 2 lines) – a
 // thin bar on the right edge takes the mouse; elsewhere clicks still go to the game.
-let lastSize = 0;
+let lastSize = 0, lastNeed = 0;
 function reportSize() {
   if (!overlay || preview) return;
   const card = document.querySelector(".card");
@@ -1270,12 +1275,14 @@ function reportSize() {
   const max = Math.floor(Math.min(screen.availHeight * 0.9, partMax || Infinity));
   const scrolls = h > max;
   document.documentElement.classList.toggle("scrolls", scrolls);
+  // 2.1.37c: what the content needs (before it scrolls) – the layout plans with it.
+  const need = h;
   if (scrolls) h = max;
   // ▲ / ▼ while there is more above or below (2.1.32).
   const se = document.scrollingElement;
   $("moreUp").hidden = !scrolls || se.scrollTop < 4;
   $("moreDown").hidden = !scrolls || se.scrollTop + innerHeight >= se.scrollHeight - 4;
-  if (Math.abs(h - lastSize) > 2) { lastSize = h; call(`/poe2/size?h=${h}`); }
+  if (Math.abs(h - lastSize) > 2 || (PART && Math.abs(need - lastNeed) > 2)) { lastSize = h; lastNeed = need; call(`/poe2/size?h=${h}${PART ? `&need=${need}` : ""}`); }
 }
 addEventListener("scroll", () => { if (s) reportSize(); }, { passive: true });
 
@@ -1471,6 +1478,7 @@ document.addEventListener("click", async (e) => {
   if (b.id === "repNew") { await call("/poe2/report"); poll(); return; }
   if (b.id === "repX") { await call("/poe2/reportok"); poll(); return; }
   if (b.id === "guideX") { await call("/poe2/cardset?k=loyd.poe2.guideBtn&v=false"); poll(); return; }
+  if (b.id === "prevOk") { await call("/poe2/strip?do=preview"); poll(); return; }
   if (b.id === "tipX") { await call("/poe2/strip?do=tipoff"); poll(); return; }
   if (b.id === "stripOpen" || b.id === "stripX") { await call(`/poe2/strip?do=${b.id === "stripOpen" ? "open" : "close"}`); poll(); return; }
   if (b.id === "coachNext" || b.id === "coachSkip") {

@@ -204,6 +204,10 @@ fn is_chat(message: &str) -> bool {
 }
 
 pub fn parse_line(patterns: &Patterns, line: &str) -> Option<Event> {
+    // 2.1.37c: the game just started (its log opens): at the login, like the character selection.
+    if line.contains("***** LOG FILE OPENING *****") {
+        return Some(Event::CharSelect);
+    }
     let msg = message(line)?;
     if is_chat(msg) {
         return None;

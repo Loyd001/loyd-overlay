@@ -152,6 +152,45 @@ impl Tail {
         lines
     }
 
+    /// 2.1.37c: older lines, read backwards in `chunk`-sized pieces, starting
+    /// `skip` bytes before the end (what `history` already read) and going back
+    /// at most `max` bytes. `f` gets each piece's whole lines (in file order),
+    /// the newest piece first, and returns true to stop. Only read, never written;
+    /// a big Client.txt is read only as far back as needed.
+    pub fn scan_back(&self, skip: u64, chunk: u64, max: u64, mut f: impl FnMut(&[String]) -> bool) -> bool {
+        let Ok(mut file) = File::open(&self.path) else { return false };
+        let chunk = chunk.max(4096);
+        let mut end = self.offset.saturating_sub(skip);
+        let limit = self.offset.saturating_sub(skip.saturating_add(max));
+        // The line `history` cut in two at `end`: its start lies in the first piece,
+        // its rest after `end`.
+        let mut carry: Vec<u8> = Vec::new();
+        if end > 0 && end < self.offset && file.seek(SeekFrom::Start(end)).is_ok() {
+            let mut rest = Vec::new();
+            if file.by_ref().take(64 * 1024).read_to_end(&mut rest).is_ok() {
+                carry = rest.split(|b| *b == b'\n').next().unwrap_or(&[]).to_vec();
+            }
+        }
+        while end > limit {
+            let start = end.saturating_sub(chunk).max(limit);
+            let mut buf = Vec::with_capacity((end - start) as usize + carry.len());
+            if file.seek(SeekFrom::Start(start)).is_err() || file.by_ref().take(end - start).read_to_end(&mut buf).is_err() {
+                return false;
+            }
+            buf.extend_from_slice(&carry);
+            // The first (partial) line belongs to the next, older piece – unless this is the file's start.
+            let cut = if start > 0 { buf.iter().position(|b| *b == b'\n').map_or(buf.len(), |p| p + 1) } else { 0 };
+            carry = buf[..cut].strip_suffix(b"\n").unwrap_or(&buf[..cut]).to_vec();
+            let text = String::from_utf8_lossy(&buf[cut..]);
+            let lines: Vec<String> = text.lines().map(|l| l.trim_end_matches('\r').to_string()).collect();
+            if f(&lines) {
+                return true;
+            }
+            end = start;
+        }
+        false
+    }
+
     /// Lines appended since the last read. A file that got shorter (cleared
     /// by the player) is followed from its new end.
     pub fn read_new(&mut self) -> std::io::Result<Vec<String>> {
@@ -196,6 +235,47 @@ mod tests {
         assert_eq!(from_picked(&logs), want, "the logs folder");
         assert_eq!(from_picked(&logs.join("Client.txt")), want, "the file");
         assert_eq!(from_picked(&std::env::temp_dir().join("loyd-nothing-here")), None);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// 2.1.37c: older lines piece by piece, newest piece first, every line whole
+    /// exactly once (also the one `history` cut in two), and only as far as needed.
+    #[test]
+    fn older_lines_are_read_backwards_whole_and_only_as_far_as_needed() {
+        let dir = std::env::temp_dir().join(format!("loyd-scan-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("Client.txt");
+        let lines: Vec<String> = (0..2000).map(|i| format!("2026/12/06 20:00:00 {i} line number {i} with some text")).collect();
+        std::fs::write(&path, lines.join("\r\n") + "\r\n").unwrap();
+        let t = Tail::at_end(path.clone()).unwrap();
+        let skip = 3000;
+        let hist = t.history(skip);
+        let mut seen: Vec<String> = Vec::new();
+        let mut pieces = 0;
+        assert!(!t.scan_back(skip, 4096, u64::MAX, |p| {
+            pieces += 1;
+            let mut p = p.to_vec();
+            p.extend(std::mem::take(&mut seen));
+            seen = p;
+            false
+        }));
+        assert!(pieces > 5, "read in pieces: {pieces}");
+        seen.extend(hist);
+        assert_eq!(seen, lines, "every line once, whole, in order");
+        // Stops as soon as it has what it looks for.
+        let mut read = 0;
+        assert!(t.scan_back(skip, 4096, u64::MAX, |p| {
+            read += 1;
+            p.iter().any(|l| l.contains("line number 1900 "))
+        }));
+        assert_eq!(read, 1, "the newest piece had it");
+        // Never further back than asked.
+        let mut n = 0;
+        t.scan_back(skip, 4096, 8192, |p| {
+            n += p.len();
+            false
+        });
+        assert!(n < 200, "only 8 KB: {n} lines");
         std::fs::remove_dir_all(&dir).ok();
     }
 

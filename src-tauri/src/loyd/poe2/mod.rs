@@ -210,6 +210,8 @@ pub struct Extra {
     /// 2.1.37b: how tall each part window at its home place may be (logical px) –
     /// down to the game's controls; more content scrolls (parts::relayout).
     pub part_max: std::collections::BTreeMap<String, f64>,
+    /// 2.1.37c: how tall each part's content is (before it scrolls), as its page says.
+    pub part_need: std::collections::BTreeMap<String, f64>,
     /// 2.1.37 Gebietskarte: our own sketches of the areas (sketches.rs).
     pub sketches: sketches::Sketches,
 }
@@ -533,6 +535,8 @@ impl Poe2 {
         // 2.1.37b: the clock waits for the character picked by hand; at the character selection.
         v["waiting"] = json!(self.x.unconfirmed);
         v["inMenu"] = json!(self.x.in_menu);
+        // 2.1.37c: the short preview after the first start's questions (its note, "Alles klar").
+        v["preview"] = json!(crate::loyd::games::preview_on());
         v["endgameNow"] = json!(self.x.maps.any(self.run.character.as_deref().unwrap_or("")));
         v["coach"] = json!(crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
@@ -1337,6 +1341,44 @@ impl Poe2 {
         self.save_progress();
     }
 
+    /// 2.1.37c: the campaign so far from the log read at the start: the areas the
+    /// character playing now entered (back to where another character played or a
+    /// new one started) – everything required before the furthest of them done
+    /// (TEST-30: "0 von 81" for a level-16 character).
+    pub fn catch_up_history(&mut self, events: &[parser::Event]) -> usize {
+        let Some(who) = self.run.character.clone() else { return 0 };
+        let start = &self.patterns.start;
+        let from = events
+            .iter()
+            .rposition(|e| match e {
+                parser::Event::Area { id, level } => *id == start.area && *level == start.area_level,
+                parser::Event::LevelUp { name, .. } => *name != who && !self.x.joined.contains(name),
+                _ => false,
+            })
+            .map_or(0, |i| i + 1);
+        let (mut id, mut name): (Option<&str>, Option<&str>) = (None, None);
+        let mut furthest: Option<usize> = None;
+        for e in &events[from..] {
+            match e {
+                parser::Event::Area { id: a, .. } => (id, name) = (Some(a.as_str()), None),
+                parser::Event::AreaName(n) => name = Some(n.as_str()),
+                _ => continue,
+            }
+            if let Some(a) = self.route.find(id, name) {
+                let i = self.route.areas.iter().position(|x| x.id == a.id).unwrap_or(0);
+                furthest = furthest.max(Some(i));
+            }
+        }
+        let Some(i) = furthest else { return 0 };
+        let area = self.route.areas[i].id.clone();
+        let n = self.progress.catch_up(&who, &self.route, &area);
+        if n > 0 {
+            self.save_progress();
+            crate::loyd::diag::line(&format!("poe2 route: caught up from the log ({n} steps)"));
+        }
+        n
+    }
+
     /// Started mid-campaign: everything before the current area done.
     pub fn catch_up(&mut self) -> usize {
         let Some(who) = self.run.character.clone() else { return 0 };
@@ -1488,6 +1530,53 @@ impl Poe2 {
 
 /// Whose log it is, from the log written before the overlay started: the
 /// name that levelled up most there (party members level up in it too).
+/// 2.1.37c: who plays now, as the log says.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Found {
+    /// The newest level up of a name that is no party member.
+    Char { name: String, class: String, level: u32 },
+    /// A new character started after it (the start area at its level): no name yet.
+    Fresh,
+    Nothing,
+}
+
+/// The newest of `lines` (file order) that says who plays.
+pub fn newest_own(patterns: &Patterns, lines: &[String], joined: &std::collections::BTreeSet<String>) -> Found {
+    for l in lines.iter().rev() {
+        match parser::parse_line(patterns, l) {
+            Some(parser::Event::Area { id, level }) if id == patterns.start.area && level == patterns.start.area_level => return Found::Fresh,
+            Some(parser::Event::LevelUp { name, class, level }) if !joined.contains(&name) => return Found::Char { name, class, level },
+            _ => {}
+        }
+    }
+    Found::Nothing
+}
+
+/// Who plays, from the history read at the start; nothing there: further back in
+/// pieces of 4 MB, at most 256 MB (only read).
+pub fn who_plays(patterns: &Patterns, t: &tail::Tail, history: &[String]) -> Found {
+    let joins = |lines: &[String], set: &mut std::collections::BTreeSet<String>| {
+        for l in lines {
+            if let Some(n) = parser::message(l).and_then(parser::joined) {
+                set.insert(n.to_string());
+            }
+        }
+    };
+    let mut joined = std::collections::BTreeSet::new();
+    joins(history, &mut joined);
+    let found = newest_own(patterns, history, &joined);
+    if found != Found::Nothing {
+        return found;
+    }
+    let mut out = Found::Nothing;
+    t.scan_back(HISTORY_BYTES, 4 * 1024 * 1024, 256 * 1024 * 1024, |piece| {
+        joins(piece, &mut joined);
+        out = newest_own(patterns, piece, &joined);
+        out != Found::Nothing
+    });
+    out
+}
+
 pub fn own_name(events: &[parser::Event]) -> Option<String> {
     let mut counts: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     for e in events {
@@ -2116,10 +2205,20 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             if let Some(path) = tail::find(override_path(&dir).as_deref()) {
                 if let Ok(t) = tail::Tail::at_end(path.clone()) {
                     tracing::info!("loyd poe2: following {}", path.display());
-                    let mut s = state.lock();
-                    let patterns = s.patterns.clone();
-                    let now = crate::clock::now_ms();
+                    // 2.1.37c: who plays – from the log, before the state is taken (a big
+                    // log is read back only as far as needed, TEST-30: a level-16 character
+                    // showed as "Neuer Charakter").
+                    let (patterns, known) = {
+                        let s = state.lock();
+                        (s.patterns.clone(), s.run.character.is_some())
+                    };
                     let history = t.history(HISTORY_BYTES);
+                    let found = if known { Found::Nothing } else { who_plays(&patterns, &t, &history) };
+                    if let Found::Char { name, level, .. } = &found {
+                        crate::loyd::diag::line(&format!("poe2: playing from the log: level {level} ({} chars of name)", name.chars().count()));
+                    }
+                    let mut s = state.lock();
+                    let now = crate::clock::now_ms();
                     // The log's last line (a map left open when the game closed ends there).
                     s.x.log_last = history.iter().rev().find_map(|l| parser::line_time(l)).unwrap_or(0);
                     for l in &history {
@@ -2134,11 +2233,26 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         }
                     }
                     if s.run.character.is_none() {
-                        s.run.character = own_name(&events);
+                        if let Found::Char { name, .. } = &found {
+                            s.run.character = Some(name.clone());
+                        }
                     }
+                    // 2.1.37c: windows only once the log shows an area (the replay decides).
+                    s.x.in_menu = true;
                     for e in &events {
                         s.apply_event(e, now, false);
                     }
+                    // Found further back than what was replayed: its level and class from that line.
+                    if let Found::Char { name, class, level } = &found {
+                        if s.run.character.as_deref() == Some(name.as_str()) {
+                            s.run.level = s.run.level.max(*level);
+                            if s.run.class.is_none() {
+                                s.run.class = Some(class.clone());
+                            }
+                        }
+                    }
+                    // The campaign so far: up to the furthest area this character entered.
+                    s.catch_up_history(&events);
                     // Maps run while the app was closed (the log's own times;
                     // what the tracker already has is skipped).
                     let newest = s.x.maps.newest();
@@ -2441,6 +2555,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let mut s = state.lock();
             if s.game_running != running {
                 s.game_running = running;
+                // 2.1.37c: a game (re)started is at its login until the log shows an area.
+                s.x.in_menu = true;
                 if running {
                     s.start_session();
                 } else if let Some(r) = s.end_session() {
@@ -2477,10 +2593,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // 2.1.37: the card for "Alles in einer Karte", else the part windows
             // (and the knob always); folded in by the knob: only the knob.
             let all = (by_hand || auto) && front;
-            let (windows, collapsed, in_menu) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed, s.x.in_menu) };
-            // 2.1.37b: at the character selection only the knob.
+            // 2.1.37b/c: at the login and the character selection – until the log shows an
+            // area – only the knob; opened by hand (the preview after the first start) all.
+            // (By hand without the game – the preview – all show; with the game the log decides.)
+            let (windows, collapsed, in_menu) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed, s.x.in_menu && s.game_running) };
             show_window(&app, all && !windows && !collapsed && !in_menu);
-            parts::sync(&app, &state, all);
+            parts::sync(&app, &state, all, in_menu);
             // The notes' window: while PoE2 is the game shown and they are on.
             let notes = (by_hand || auto) && front && { let s = state.lock(); s.callouts_on() || s.build_on() };
             show_callout_window(&app, notes);
@@ -3748,14 +3866,16 @@ mod tests {
     #[test]
     fn the_item_window_is_whole_and_on_the_left_half() {
         let screen = (0, 0, 2560, 1440);
-        assert_eq!(item_spot((2300, 1300), (340, 600), screen), (1280 - 340, 1440 - 600));
+        // 2.1.37c: the left third (the middle with the character stays free).
+        assert_eq!(item_spot((2300, 1300), (340, 600), screen), (2560 / 3 - 340, 1440 - 600));
         assert_eq!(item_spot((-50, -20), (340, 600), screen), (0, 0));
         assert_eq!(item_spot((400, 200), (340, 600), screen), (400, 200), "fine as it is");
+        assert_eq!(item_spot((400, 200), (340, 600), (0, 0, 1920, 1080)).0, 640 - 340, "Full HD: within the left third");
         // Taller than the screen: from the top, as much as fits.
         assert_eq!(item_spot((10, 500), (340, 2000), (0, 0, 1920, 1080)).1, 0);
-        // A second monitor on the right: its own left half.
-        assert_eq!(item_spot((2700, 100), (340, 600), (1920, 0, 2560, 1440)), (2700, 100));
-        assert_eq!(item_spot((4300, 100), (340, 600), (1920, 0, 2560, 1440)).0, 1920 + 1280 - 340);
+        // A second monitor on the right: its own left third.
+        assert_eq!(item_spot((2300, 100), (340, 600), (1920, 0, 2560, 1440)), (2300, 100));
+        assert_eq!(item_spot((4300, 100), (340, 600), (1920, 0, 2560, 1440)).0, 1920 + 2560 / 3 - 340);
     }
 
     /// TEST-29: a switch by hand kept nothing of where you are, and the clock of the
@@ -3791,10 +3911,61 @@ mod tests {
         assert_eq!(p.run.area_id.as_deref(), Some("G1_3"));
     }
 
+    /// TEST-30: a fresh install while a level-16 character plays: its last level up
+    /// lies far back in a big log (chat and area lines since) – found, with class and
+    /// level, and its campaign progress up to the furthest area it entered.
+    #[test]
+    fn an_existing_character_is_found_far_back_in_a_big_log() {
+        let dir = std::env::temp_dir().join(format!("loyd-who-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("Client.txt");
+        let line = |m: &str| format!("2026/12/06 20:00:00 12345 abc [INFO Client 1234] {m}\r\n");
+        let mut text = String::new();
+        text += &line("Generating level 1 area \"G1_1\" with seed 1");
+        text += &line(": Altes (Hexe) hat Stufe 2 erreicht.");
+        text += &line(": Freundin hat das Gebiet betreten.");
+        text += &line(": Freundin (Söldnerin) hat Stufe 30 erreicht.");
+        text += &line(": Lyra (Hexe) hat Stufe 16 erreicht.");
+        // 6 MB of chat and area changes since: more than the history read at the start.
+        let chat = line("#Jemand: verkaufe Kram, schreibt mir");
+        while text.len() < 6 * 1024 * 1024 {
+            text += &chat;
+        }
+        text += &line("Generating level 16 area \"G1_town\" with seed 1");
+        text += &line("Generating level 14 area \"G1_15\" with seed 2");
+        text += &line("[SCENE] Set Source [Festungsmauern des Herrenhauses]");
+        text += &line("Generating level 15 area \"G1_town\" with seed 1");
+        // The party member levels too (she entered the area just before).
+        text += &line(": Freundin hat das Gebiet betreten.");
+        text += &line(": Freundin (Söldnerin) hat Stufe 31 erreicht.");
+        std::fs::write(&path, &text).unwrap();
+        let t = tail::Tail::at_end(path.clone()).unwrap();
+        let pats = Patterns::default_set();
+        let history = t.history(HISTORY_BYTES);
+        assert_eq!(who_plays(&pats, &t, &history), Found::Char { name: "Lyra".into(), class: "Hexe".into(), level: 16 }, "not the party member");
+        // A new character after it: no name yet.
+        let fresh = format!("{text}{}", line("Generating level 1 area \"G1_1\" with seed 9"));
+        std::fs::write(&path, &fresh).unwrap();
+        let t2 = tail::Tail::at_end(path.clone()).unwrap();
+        assert_eq!(who_plays(&pats, &t2, &t2.history(HISTORY_BYTES)), Found::Fresh);
+        // The campaign so far: before the Manor Ramparts all done (German game, by name).
+        let mut p = Poe2::for_test();
+        p.route = route::Route::from_json(route::BUILT_IN_ROUTE, &serde_json::from_str(route::BUILT_IN_FIELDS).unwrap()).unwrap();
+        p.x.joined.insert("Freundin".into());
+        p.run.character = Some("Lyra".into());
+        let events: Vec<parser::Event> = history.iter().filter_map(|l| parser::parse_line(&pats, l)).collect();
+        let n = p.catch_up_history(&events);
+        assert!(n > 10, "steps before the Manor Ramparts ticked: {n}");
+        assert!(p.state_json(1)["count"]["done"].as_u64().unwrap() > 10);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     /// TEST-29: at the character selection only the knob; an area brings all back.
     #[test]
     fn the_character_selection_hides_the_windows_until_an_area() {
         let pats = Patterns::default_set();
+        // 2.1.37c: the game starting (its log opens) is at the login too.
+        assert_eq!(parser::parse_line(&pats, "2026/12/06 20:00:00 ***** LOG FILE OPENING *****"), Some(parser::Event::CharSelect));
         let line = |m: &str| format!("2026/12/06 20:00:00 12345 abc [INFO Client 1234] {m}");
         assert_eq!(parser::parse_line(&pats, &line("Async connecting to mil.login.pathofexile2.com:21270")), Some(parser::Event::CharSelect));
         assert_eq!(parser::parse_line(&pats, &line("Connecting to instance server at 1.2.3.4:6112")), None, "an area change is no menu");
@@ -4474,9 +4645,9 @@ fn create_item_window(app: &tauri::AppHandle, port: u16) {
 pub fn item_spot(at: (i32, i32), size: (i32, i32), screen: (i32, i32, i32, i32)) -> (i32, i32) {
     let (sx, sy, sw, sh) = screen;
     let (w, h) = (size.0.min(sw), size.1.min(sh));
-    let half = sx + sw / 2;
-    // Not over the middle: the inventory's half stays free.
-    let max_x = if w <= sw / 2 { half - w } else { sx + sw - w };
+    // 2.1.37c: in the left third (the middle with the character stays free); a
+    // window wider than that: the left half (the inventory's half stays free).
+    let max_x = if w <= sw / 3 { sx + sw / 3 - w } else if w <= sw / 2 { sx + sw / 2 - w } else { sx + sw - w };
     (at.0.clamp(sx, max_x.max(sx)), at.1.clamp(sy, (sy + sh - h).max(sy)))
 }
 
@@ -4503,7 +4674,7 @@ fn item_place(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, w: &tauri::Webvi
     };
     let at = match anchor {
         // On its right while that stays on the left half, else on its left, else at the edge.
-        Some((ax, ay, aw, _)) if ax + aw + gap + size.0 <= screen.0 + screen.2 / 2 => (ax + aw + gap, ay),
+        Some((ax, ay, aw, _)) if ax + aw + gap + size.0 <= screen.0 + screen.2 / 3 => (ax + aw + gap, ay),
         Some((ax, ay, _, _)) if ax - gap - size.0 >= screen.0 => (ax - gap - size.0, ay),
         Some((_, ay, _, _)) => (screen.0 + gap * 4, ay),
         None => (screen.0 + (screen.2 as f64 * 0.2) as i32, screen.1 + (screen.3 as f64 * 0.12) as i32),

@@ -208,7 +208,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                             // Its card with the boxes and arrows ("Anleitung").
                             crate::loyd::guide::close_panel();
                             crate::loyd::games::start_intro("poe2");
-                            crate::loyd::games::show("poe2");
+                            crate::loyd::games::preview("poe2");
                         } else {
                             crate::loyd::games::start_intro("aion2");
                         }
@@ -565,6 +565,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     _ => crate::loyd::guide::with(|g| g.coach_done()).unwrap_or(()),
                 },
                 // "🆕 X neue Funktionen": × closes it; "ansehen" opens the overview at the new ones.
+                // 2.1.37c: "Alles klar" on the preview after the first start.
+                "/poe2/strip" if param("do").as_deref() == Some("preview") => crate::loyd::games::end_preview(),
                 "/poe2/strip" if param("do").as_deref() == Some("tipoff") => {
                     crate::loyd::guide::with(|g| g.close_tips());
                 }
@@ -651,6 +653,11 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 // The card's height, as its content needs (CSS px).
                 "/poe2/size" => {
                     let h = param("h").and_then(|h| h.parse().ok()).unwrap_or(520.0);
+                    // 2.1.37c: how tall the part's content really is (before it scrolls): the
+                    // layout plans with that, not with the window it has now.
+                    if let (Some(p), Some(need)) = (part, param("need").and_then(|n| n.parse::<f64>().ok())) {
+                        s.x.part_need.insert(p.to_string(), need.clamp(30.0, 4000.0));
+                    }
                     ops.push(match part {
                         Some(p) => super::WindowOp::PartSize(p, h),
                         None => super::WindowOp::CardHeight(h),
