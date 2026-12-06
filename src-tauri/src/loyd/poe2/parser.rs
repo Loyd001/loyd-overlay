@@ -368,6 +368,42 @@ mod tests {
         assert_eq!(parse_line(&p, "2024/12/07 02:33:17 552180265 3ef2336d [INFO Client 28932] : Halat hat das Gebiet betreten."), None);
     }
 
+    /// 2.1.37d (TEST-31): every line the app reads, in the game's German, English and
+    /// French – made-up names and lines in the game's shape (German checked against a
+    /// real German log by hand, nothing of it copied).
+    #[test]
+    fn every_line_the_app_reads_in_german_english_and_french() {
+        let p = p();
+        let l = |m: &str| format!("2026/12/06 21:00:00 123456 abcdef [INFO Client 4242] {m}");
+        let lv = |n: &str, c: &str, level: u32| Some(Event::LevelUp { name: n.into(), class: c.into(), level });
+        // Level up: name, class, level.
+        assert_eq!(parse_line(&p, &l(": Erdenwind (Hexe) hat Stufe 16 erreicht.")), lv("Erdenwind", "Hexe", 16));
+        assert_eq!(parse_line(&p, &l(": Erdenwind (Waldläuferin) hat Stufe 9 erreicht.")), lv("Erdenwind", "Waldläuferin", 9));
+        assert_eq!(parse_line(&p, &l(": Earthwind (Witch) is now level 16")), lv("Earthwind", "Witch", 16));
+        assert_eq!(parse_line(&p, &l(": Ventterre (Sorcière) a atteint le niveau 16.")), lv("Ventterre", "Sorcière", 16));
+        // Death.
+        assert_eq!(parse_line(&p, &l(": Erdenwind wurde getötet.")), Some(Event::Death { name: "Erdenwind".into() }));
+        assert_eq!(parse_line(&p, &l(": Earthwind has been slain.")), Some(Event::Death { name: "Earthwind".into() }));
+        assert_eq!(parse_line(&p, &l(": Ventterre a été tué.")), Some(Event::Death { name: "Ventterre".into() }));
+        // A party member in the area.
+        for (m, n) in [(": Gastfreund hat das Gebiet betreten.", "Gastfreund"), (": Guestfriend has left the area.", "Guestfriend"), (": Amiinvite a rejoint la zone.", "Amiinvite")] {
+            assert_eq!(message(&l(m)).and_then(joined), Some(n));
+        }
+        // An area (the same in every language: id and level), its name in the game's language.
+        assert_eq!(parse_line(&p, &l("Generating level 2 area \"G1_2\" with seed 1234567")), Some(Event::Area { id: "G1_2".into(), level: 2 }));
+        for n in ["Lichtfall", "Clearfell", "La Clairière"] {
+            assert_eq!(parse_line(&p, &l(&format!("[SCENE] Set Source [{n}]"))), Some(Event::AreaName(n.into())));
+        }
+        // The login and the character selection; the game starting.
+        assert_eq!(parse_line(&p, &l("Async connecting to fra01.login.pathofexile2.com:21270")), Some(Event::CharSelect));
+        assert_eq!(parse_line(&p, "2026/12/06 21:00:00 ***** LOG FILE OPENING *****"), Some(Event::CharSelect));
+        // Look-alikes that are none: chat, the global-chat level notice, instance changes.
+        assert_eq!(parse_line(&p, &l("#Erdenwind: Erdenwind (Hexe) hat Stufe 16 erreicht.")), None);
+        assert_eq!(parse_line(&p, &l(": Du kannst erst Nachrichten im Global-Chat versenden, wenn du Stufe 10 erreicht hast.")), None);
+        assert_eq!(parse_line(&p, &l("Connecting to instance server at 10.0.0.1:6112")), None);
+        assert_eq!(parse_line(&p, &l("Got Instance Details from login server")), None);
+    }
+
     #[test]
     fn chat_is_never_read() {
         let p = p();

@@ -92,7 +92,7 @@ function releaseFiles(version, tag, needSig = true) {
 /** The release text (DE/EN/FR, the checksum, where it comes from). */
 function releaseBody(version, setupFile) {
   const notes = JSON.parse(readFileSync("src/loyd/release-notes.json", "utf8"))[version] || {};
-  return [`**Was ist neu?** ${notes.de || ""}`, "", `**What's new?** ${notes.en || ""}`, "", `**Quoi de neuf ?** ${notes.fr || ""}`, "",
+  return ["**Was ist neu?**", "", notes.de || "", "", "**What's new?**", "", notes.en || "", "", "**Quoi de neuf ?**", "", notes.fr || "", "",
     "Installieren: `" + `loyd-overlay_${version}_x64-setup.exe` + "` herunterladen und starten (nur für dich, keine Windows-Abfrage). Npcap wird für AION 2 gebraucht und separat installiert.",
     // 2.1.31: the setup's checksum (antivirus question: is it the real one?).
     "", "SHA-256 (setup.exe): `" + createHash("sha256").update(readFileSync(setupFile)).digest("hex") + "`",

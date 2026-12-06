@@ -201,6 +201,17 @@ pub struct Extra {
     /// 2.1.37b: a character picked by hand that the log has not shown playing yet:
     /// its clock waits (never the time of another character on its clock).
     pub unconfirmed: bool,
+    /// 2.1.37d (TEST-31): the log names no character at the login. After the
+    /// character selection the first area tells: one the new character has never
+    /// been in (it starts in the Riverbank) is an existing character – the one
+    /// played before it. `after_select`: the next area is the first after it.
+    pub after_select: bool,
+    /// The areas the new (unnamed) character has been in since its start.
+    pub fresh_seen: std::collections::BTreeSet<String>,
+    /// Who played before the new character started.
+    pub before_fresh: Option<String>,
+    /// How far in the route each character got (route index), from every area it entered.
+    pub furthest: std::collections::BTreeMap<String, usize>,
     /// 2.1.37: your other characters' runs (poe2-runs.json), back when you play them again.
     pub others: std::collections::BTreeMap<String, Run>,
     /// 2.1.37 Baukasten (parts.rs): which parts show as windows, where, how see-through.
@@ -1178,10 +1189,26 @@ impl Poe2 {
             parser::Event::CharSelect => {
                 changed |= !self.x.in_menu;
                 self.x.in_menu = true;
+                self.x.after_select = true;
             }
-            parser::Event::Area { .. } => {
+            parser::Event::Area { id, level } => {
                 changed |= self.x.in_menu;
                 self.x.in_menu = false;
+                let first_after_select = std::mem::take(&mut self.x.after_select);
+                let fresh_start = *id == self.patterns.start.area && *level == self.patterns.start.area_level;
+                if self.run.character.is_none() && !fresh_start {
+                    match self.x.before_fresh.clone() {
+                        // Logged in somewhere the new character never was: the one played before.
+                        Some(back) if first_after_select && !self.x.fresh_seen.contains(id) => {
+                            crate::loyd::diag::line("poe2: an existing character logged in (not the new one)");
+                            self.switch_to(Some(&back));
+                            changed = true;
+                        }
+                        _ => {
+                            self.x.fresh_seen.insert(id.clone());
+                        }
+                    }
+                }
             }
             // The character picked by hand shows in the log: its clock runs.
             parser::Event::LevelUp { name, .. } | parser::Event::Death { name } if self.run.character.as_deref() == Some(name.as_str()) => {
@@ -1218,6 +1245,15 @@ impl Poe2 {
         // learned, its clock does not run (2.1.37b, TEST-29).
         let counts = live && !self.x.unconfirmed;
         changed |= self.run.apply(&patterns, e, at, counts);
+        // 2.1.37d: how far each character got (its areas, by id or by name in any language).
+        if matches!(e, parser::Event::Area { .. } | parser::Event::AreaName(_)) {
+            if let Some(who) = self.run.character.clone() {
+                if let Some(i) = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).and_then(|a| self.route.areas.iter().position(|x| x.id == a.id)) {
+                    let f = self.x.furthest.entry(who).or_insert(i);
+                    *f = (*f).max(i);
+                }
+            }
+        }
         if unnamed && self.run.character.is_some() {
             self.x.unconfirmed = false;
         }
@@ -1244,13 +1280,22 @@ impl Poe2 {
         };
         let mut old = std::mem::take(&mut self.run);
         old.idle();
+        if to.is_none() {
+            // 2.1.37d: who played before the new character, and where the new one has been.
+            self.x.before_fresh = old.character.clone();
+            self.x.fresh_seen = std::collections::BTreeSet::from([self.patterns.start.area.clone()]);
+        }
         match old.character.clone() {
             Some(c) => {
                 self.x.others.insert(c, old);
             }
-            // A fresh run that was no new character after all: its ticks go.
+            // A fresh run that was no new character after all: its ticks belong to the
+            // character playing (2.1.37d: never thrown away).
             None => {
-                self.progress.0.remove("");
+                if let (Some(name), Some(ticks)) = (to, self.progress.0.remove("")) {
+                    self.progress.0.entry(name.to_string()).or_default().extend(ticks);
+                    self.save_progress();
+                }
             }
         }
         next.idle();
@@ -1341,36 +1386,27 @@ impl Poe2 {
         self.save_progress();
     }
 
-    /// 2.1.37c: the campaign so far from the log read at the start: the areas the
-    /// character playing now entered (back to where another character played or a
-    /// new one started) – everything required before the furthest of them done
-    /// (TEST-30: "0 von 81" for a level-16 character).
-    pub fn catch_up_history(&mut self, events: &[parser::Event]) -> usize {
+    /// 2.1.37d: ticks kept without a character name (2.1.36 kept them so while the
+    /// log had not named the character; or a new character that turned out to be
+    /// none) go to the character playing now, when the log has named one.
+    pub fn adopt_unnamed_ticks(&mut self) -> usize {
         let Some(who) = self.run.character.clone() else { return 0 };
-        let start = &self.patterns.start;
-        let from = events
-            .iter()
-            .rposition(|e| match e {
-                parser::Event::Area { id, level } => *id == start.area && *level == start.area_level,
-                parser::Event::LevelUp { name, .. } => *name != who && !self.x.joined.contains(name),
-                _ => false,
-            })
-            .map_or(0, |i| i + 1);
-        let (mut id, mut name): (Option<&str>, Option<&str>) = (None, None);
-        let mut furthest: Option<usize> = None;
-        for e in &events[from..] {
-            match e {
-                parser::Event::Area { id: a, .. } => (id, name) = (Some(a.as_str()), None),
-                parser::Event::AreaName(n) => name = Some(n.as_str()),
-                _ => continue,
-            }
-            if let Some(a) = self.route.find(id, name) {
-                let i = self.route.areas.iter().position(|x| x.id == a.id).unwrap_or(0);
-                furthest = furthest.max(Some(i));
-            }
+        let Some(ticks) = self.progress.0.remove("") else { return 0 };
+        let n = ticks.len();
+        self.progress.0.entry(who).or_default().extend(ticks);
+        if n > 0 {
+            self.save_progress();
+            crate::loyd::diag::line(&format!("poe2 route: {n} ticks without a name kept for the character playing"));
         }
-        let Some(i) = furthest else { return 0 };
-        let area = self.route.areas[i].id.clone();
+        n
+    }
+
+    /// 2.1.37d: the campaign so far for the character playing now: everything required
+    /// before the furthest area it entered in the log read (`furthest`).
+    pub fn catch_up_furthest(&mut self) -> usize {
+        let Some(who) = self.run.character.clone() else { return 0 };
+        let Some(&i) = self.x.furthest.get(&who) else { return 0 };
+        let Some(area) = self.route.areas.get(i).map(|a| a.id.clone()) else { return 0 };
         let n = self.progress.catch_up(&who, &self.route, &area);
         if n > 0 {
             self.save_progress();
@@ -1535,8 +1571,6 @@ impl Poe2 {
 pub enum Found {
     /// The newest level up of a name that is no party member.
     Char { name: String, class: String, level: u32 },
-    /// A new character started after it (the start area at its level): no name yet.
-    Fresh,
     Nothing,
 }
 
@@ -1544,7 +1578,6 @@ pub enum Found {
 pub fn newest_own(patterns: &Patterns, lines: &[String], joined: &std::collections::BTreeSet<String>) -> Found {
     for l in lines.iter().rev() {
         match parser::parse_line(patterns, l) {
-            Some(parser::Event::Area { id, level }) if id == patterns.start.area && level == patterns.start.area_level => return Found::Fresh,
             Some(parser::Event::LevelUp { name, class, level }) if !joined.contains(&name) => return Found::Char { name, class, level },
             _ => {}
         }
@@ -2233,8 +2266,11 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         }
                     }
                     if s.run.character.is_none() {
-                        if let Found::Char { name, .. } = &found {
+                        if let Found::Char { name, class, level } = &found {
+                            // Before the replay: a new character started after it is seen as one.
                             s.run.character = Some(name.clone());
+                            s.run.level = *level;
+                            s.run.class = Some(class.clone());
                         }
                     }
                     // 2.1.37c: windows only once the log shows an area (the replay decides).
@@ -2251,8 +2287,11 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                             }
                         }
                     }
+                    // 2.1.37d: ticks kept without a name (2.1.36 and before, or a new character that
+                    // was none) belong to the character playing now – nothing is lost.
+                    s.adopt_unnamed_ticks();
                     // The campaign so far: up to the furthest area this character entered.
-                    s.catch_up_history(&events);
+                    s.catch_up_furthest();
                     // Maps run while the app was closed (the log's own times;
                     // what the tracker already has is skipped).
                     let newest = s.x.maps.newest();
@@ -3943,21 +3982,84 @@ mod tests {
         let pats = Patterns::default_set();
         let history = t.history(HISTORY_BYTES);
         assert_eq!(who_plays(&pats, &t, &history), Found::Char { name: "Lyra".into(), class: "Hexe".into(), level: 16 }, "not the party member");
-        // A new character after it: no name yet.
+        // A new character after it (the Riverbank at level 1): the newest name is still
+        // found – the replay decides whether the new one or this one plays.
         let fresh = format!("{text}{}", line("Generating level 1 area \"G1_1\" with seed 9"));
         std::fs::write(&path, &fresh).unwrap();
         let t2 = tail::Tail::at_end(path.clone()).unwrap();
-        assert_eq!(who_plays(&pats, &t2, &t2.history(HISTORY_BYTES)), Found::Fresh);
-        // The campaign so far: before the Manor Ramparts all done (German game, by name).
+        assert!(matches!(who_plays(&pats, &t2, &t2.history(HISTORY_BYTES)), Found::Char { ref name, .. } if name == "Lyra"));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// The start as at the first start of 2.1.37: the character found in the log is
+    /// set, then what was read is replayed (events in file order).
+    fn replay(p: &mut Poe2, name: &str, level: u32, events: &[parser::Event]) {
+        p.run.character = Some(name.into());
+        p.run.level = level;
+        p.run.class = Some("Hexe".into());
+        for e in events {
+            p.apply_event(e, 1_000, false);
+        }
+        p.adopt_unnamed_ticks();
+        p.catch_up_furthest();
+    }
+
+    /// TEST-31 (German game, level-16 character): a new character was made the day
+    /// before (Riverbank at level 1), no level up since; today the level-16 one logs
+    /// in at Clearfell – where the new one never was. It is that one, with its
+    /// progress up to the furthest area it entered, never "Neuer Charakter, 0 von 81".
+    #[test]
+    fn after_the_character_selection_the_first_area_tells_who_plays() {
         let mut p = Poe2::for_test();
         p.route = route::Route::from_json(route::BUILT_IN_ROUTE, &serde_json::from_str(route::BUILT_IN_FIELDS).unwrap()).unwrap();
-        p.x.joined.insert("Freundin".into());
-        p.run.character = Some("Lyra".into());
-        let events: Vec<parser::Event> = history.iter().filter_map(|l| parser::parse_line(&pats, l)).collect();
-        let n = p.catch_up_history(&events);
-        assert!(n > 10, "steps before the Manor Ramparts ticked: {n}");
-        assert!(p.state_json(1)["count"]["done"].as_u64().unwrap() > 10);
-        std::fs::remove_dir_all(&dir).ok();
+        let area = |id: &str, level: u32| parser::Event::Area { id: id.into(), level };
+        let scene = |n: &str| parser::Event::AreaName(n.into());
+        let events = vec![
+            parser::Event::CharSelect,
+            area("G1_town", 15),
+            area("G1_15", 15),
+            scene("Herrenhaus von Ogham"),
+            parser::Event::CharSelect,
+            // The new character: the Riverbank at level 1.
+            area("G1_1", 1),
+            parser::Event::CharSelect,
+            // Today: logged in at Clearfell – not the new one.
+            area("G1_2", 2),
+            scene("Lichtfall"),
+        ];
+        replay(&mut p, "Lyra", 16, &events);
+        assert_eq!(p.run.character.as_deref(), Some("Lyra"), "the existing character, not a new one");
+        assert_eq!(p.run.level, 16);
+        let done = p.state_json(1)["count"]["done"].as_u64().unwrap();
+        assert!(done > 10, "its progress up to Ogham Manor: {done}");
+        // The new character logs in again where it was (the Riverbank): still the new one.
+        let mut q = Poe2::for_test();
+        q.route = p.route.clone();
+        replay(&mut q, "Lyra", 16, &events[..6]);
+        q.apply_event(&parser::Event::CharSelect, 2_000, false);
+        q.apply_event(&area("G1_1", 1), 2_000, false);
+        assert_eq!(q.run.character, None, "the new character");
+        // Its first level up names it (as before).
+        q.apply_event(&parser::Event::LevelUp { name: "Neu".into(), class: "Mönch".into(), level: 2 }, 3_000, false);
+        assert_eq!(q.run.character.as_deref(), Some("Neu"));
+    }
+
+    /// TEST-31: who updates from 2.1.36 keeps every tick – those kept without a name
+    /// go to the character the log names; a new character that was none gives its
+    /// ticks to the one playing (they were never thrown away).
+    #[test]
+    fn ticks_from_before_are_never_lost() {
+        let mut p = Poe2::for_test();
+        p.progress.set("", "G1_1-s1", true);
+        p.progress.set("", "x1_clearfell-s1", true);
+        replay(&mut p, "Lyra", 16, &[]);
+        assert!(p.progress.done("Lyra", "G1_1-s1") && p.progress.done("Lyra", "x1_clearfell-s1"));
+        assert!(!p.progress.0.contains_key(""));
+        // A new character with ticks that turns out to be the old one: the ticks stay.
+        p.switch_to(None);
+        p.progress.set("", "x1_grelwood-s1", true);
+        p.switch_to(Some("Lyra"));
+        assert!(p.progress.done("Lyra", "x1_grelwood-s1"), "kept for the one playing");
     }
 
     /// TEST-29: at the character selection only the knob; an area brings all back.

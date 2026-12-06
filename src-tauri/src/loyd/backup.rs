@@ -241,6 +241,17 @@ pub fn restored_note(lang: &str, r: &Restored) -> (String, String) {
 pub fn at_start(app_dir: &Path) {
     // 2.1.37b: a test build never reads the player's own copies.
     crate::loyd::note_app_dir(app_dir);
+    // 2.1.37d: a test build started with "--frisch" starts as a new install (its own
+    // folder emptied first – never the real app's).
+    if fresh_wipe_allowed(app_dir, std::env::args().any(|a| a == "--frisch")) {
+        if let Ok(entries) = std::fs::read_dir(app_dir) {
+            for e in entries.flatten() {
+                let p = e.path();
+                let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+            }
+        }
+        crate::loyd::diag::line("test build: started fresh (--frisch)");
+    }
     let Some(root) = default_root() else { return };
     let r = restore_if_lost(app_dir, &root);
     if r.files.is_empty() {
@@ -254,6 +265,12 @@ pub fn at_start(app_dir: &Path) {
     let (title, text) = restored_note(&lang, &r);
     crate::loyd::diag::line(&format!("backup: restored {:?} (everything: {})", r.files, r.everything));
     crate::loyd::guide::show_note(title, text);
+}
+
+/// 2.1.37d: "--frisch" empties the folder only of a test build (its folder ends in
+/// ".test") – the real app and the Store package never.
+pub fn fresh_wipe_allowed(app_dir: &Path, asked: bool) -> bool {
+    asked && app_dir.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".test"))
 }
 
 /// A copy now (`why`), into Dokumente\loyd.gg\Sicherung; logged.
@@ -320,6 +337,14 @@ mod tests {
 
     /// TEST-7: the folder emptied by an uninstall comes back whole at the
     /// next start, with the note.
+    #[test]
+    fn fresh_start_only_for_a_test_build() {
+        assert!(fresh_wipe_allowed(Path::new("C:/x/AppData/Roaming/gg.loyd.overlay.test"), true));
+        assert!(!fresh_wipe_allowed(Path::new("C:/x/AppData/Roaming/gg.loyd.overlay.test"), false), "only when asked");
+        assert!(!fresh_wipe_allowed(Path::new("C:/x/AppData/Roaming/gg.loyd.overlay"), true), "never the real app");
+        assert!(!fresh_wipe_allowed(Path::new("C:/x/Packages/loyd.gg_x/LocalCache/Roaming/loyd.gg.loyd.gg"), true), "never the Store package");
+    }
+
     #[test]
     fn an_emptied_folder_comes_back() {
         let (app, root) = dirs("emptied");
