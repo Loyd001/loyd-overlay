@@ -644,6 +644,30 @@ impl Poe2 {
             // 2.1.38: what to look for later when a better piece is not ideal for the build.
             card["wants"] = json!(values.want.iter().filter(|w| !["life", "res", "move"].contains(&w.as_str())).take(3).collect::<Vec<_>>());
         }
+        // 2.1.38c: without a build the class (from the log) says what fits – used for the
+        // recommendation, never shown as "Passt zu deinem Build?".
+        let cls = self.run.class.as_deref().and_then(builds::class_id).or(chosen.map(|b| b.cls.as_str()));
+        if chosen.is_none() && flask.is_none() {
+            if let Some(c) = cls {
+                let cv = builds::Values::of_class(c);
+                card["classFit"] = items::fit(item, &self.item_stats, &cv.want, &cv.not).unwrap_or_default();
+            }
+        }
+        // 2.1.38c: a weapon of a kind the build (else the class) uses – or one that grants a
+        // skill the build uses (then said).
+        if let Some(kind) = item.weapon_kind() {
+            let words: Vec<String> = chosen.map(|b| b.values.weapons.clone()).filter(|w| !w.is_empty()).or_else(|| cls.map(builds::Values::weapons_of_class)).unwrap_or_default();
+            let mut kinds: Vec<&str> = words.iter().filter_map(|w| items::weapon_kind_of(w)).collect();
+            kinds.dedup();
+            card["weaponKind"] = json!(kind);
+            if !kinds.is_empty() {
+                card["weaponFits"] = json!(kinds.contains(&kind));
+                card["buildKinds"] = json!(kinds);
+            }
+            if let Some(p) = item.props.iter().find(|p| p.key.strip_prefix("skill:").is_some_and(|n| uses.iter().any(|u| u == n))) {
+                card["skillForBuild"] = json!(p.line.split_once(':').map_or(p.line.as_str(), |(_, v)| v.trim()));
+            }
+        }
         // Crafting-Coach (2.1.31): what the basic currency does with it.
         if self.on(craft::KEY) {
             card["craft"] = craft::advice(item).unwrap_or_default();
@@ -657,7 +681,15 @@ impl Poe2 {
             // with each, and which one it should replace (2.1.31).
             let twice = item.twice();
             let mine = self.x.worn.get(&who);
-            let places: Vec<u8> = (1..=twice.map_or(1, items::Twice::places)).collect();
+            // 2.1.38c (TEST: an empty weapon set 2 was "Platz frei" for any weapon): a hand
+            // is compared with the weapon set the player uses – set 1, else the one that
+            // holds something; an empty set 2 is no free place.
+            let places: Vec<u8> = if twice == Some(items::Twice::Set) {
+                let holds = |n: u8| mine.is_some_and(|m| m.contains_key(&format!("set{n}:main")) || m.contains_key(&format!("set{n}:off")));
+                vec![if !holds(1) && holds(2) { 2 } else { 1 }]
+            } else {
+                (1..=twice.map_or(1, items::Twice::places)).collect()
+            };
             let worn: Vec<Option<items::Item>> = places.iter().map(|n| mine.and_then(|m| m.get(&item.slot_key(*n))).and_then(|t| items::parse(t))).collect();
             let same: Option<u8> = worn.iter().zip(&places).find(|(w, _)| w.as_ref().is_some_and(|w| w.text.trim() == item.text.trim())).map(|(_, n)| *n);
             // 2.1.38: always against the piece in the same place; an empty place is "nothing".
@@ -4857,6 +4889,62 @@ Item Level: 10
 +10 to maximum Life
 "));
         assert!(p.item.as_ref().unwrap()["worn"]["twice"].is_null());
+    }
+
+    /// 2.1.38c (Loyd's test): minion witch, weapon set 1 = sceptre + shield, set 2 empty; a
+    /// spear (lightning, mana per kill) was "≈ Teilweise" on top and "Anlegen – der Platz
+    /// ist frei … Waffen-Set 2" below. Now: compared with set 1, the wrong kind is sold,
+    /// top and recommendation agree – with and without a build; a fitting sceptre is worn.
+    #[test]
+    fn a_spear_for_a_minion_witch_is_not_worn() {
+        let sceptre = |n: u32| format!("Gegenstandsklasse: Zepter\nSeltenheit: Magisch\nRunen-Weber\n--------\nErfordert: Stufe 10, 20 Int\n--------\nGegenstandsstufe: 12\n--------\n+{n} zu maximalem Leben\n");
+        let shield = "Gegenstandsklasse: Schilde\nSeltenheit: Normal\nHolzschild\n--------\nBlockchance: 20%\n--------\nGegenstandsstufe: 8\n--------\n";
+        let spear = "Gegenstandsklasse: Speere\nSeltenheit: Magisch\nSummender Hartholz-Speer der Aufnahme\n--------\nBlitzschaden: 2-30\nAngriffe pro Sekunde: 1,50\n--------\nErfordert: Stufe 12, 20 Ges\n--------\nGegenstandsstufe: 14\n--------\nErhält 4 Mana pro getötetem Gegner\n";
+        for with_build in [true, false] {
+            let mut p = Poe2::for_test();
+            p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+            p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+            p.run.character = Some("Me".into());
+            p.run.class = Some("Hexe".into());
+            if with_build {
+                p.picks.insert("Me".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+            }
+            assert!(p.note_clipboard(&sceptre(10)));
+            p.wear_item(1);
+            assert!(p.note_clipboard(shield));
+            p.wear_item(1);
+            // The spear: against weapon set 1 (not the empty set 2), the wrong kind – sold.
+            assert!(p.note_clipboard(spear));
+            let it = p.item.as_ref().unwrap().clone();
+            assert_eq!((it["worn"]["best"].as_u64(), it["worn"]["empty"].as_bool()), (Some(1), Some(false)), "set 1, not the empty set 2: {}", it["worn"]);
+            assert_eq!(it["weaponFits"], false, "{with_build}: {it}");
+            let rec = p.item_json()["rec"].clone();
+            assert!(["sell", "trade"].contains(&rec["v"].as_str().unwrap()), "{with_build}: {rec}");
+            assert_eq!(rec["why"], "weaponNoFit");
+            if with_build {
+                assert_eq!(rec["top"], "bad", "top and recommendation agree");
+            }
+            // A better sceptre: worn – and the top says so too.
+            assert!(p.note_clipboard(&sceptre(60)));
+            let rec = p.item_json()["rec"].clone();
+            assert_eq!(rec["v"], "wear", "{with_build}: {rec}");
+            assert!(matches!(rec["top"].as_str(), None | Some("good") | Some("now")), "{rec}");
+        }
+        // Both sets empty: the place is free – still only for a kind the build uses.
+        let mut p = Poe2::for_test();
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.run.character = Some("Me".into());
+        p.picks.insert("Me".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        assert!(p.note_clipboard(spear));
+        assert_ne!(p.item_json()["rec"]["v"], "wear");
+        assert!(p.note_clipboard(&sceptre(10)));
+        assert_eq!(p.item_json()["rec"]["v"], "wear");
+        // A pure strength armour for a witch on a free place: not "Platz frei – anlegen".
+        assert!(p.note_clipboard("Gegenstandsklasse: Körperrüstungen\nSeltenheit: Magisch\nPlattenrüstung des Bären\n--------\nRüstung: 120\n--------\nErfordert: Stufe 12, 30 Stä\n--------\nGegenstandsstufe: 14\n--------\n+20 zu maximalem Leben\n"));
+        let rec = p.item_json()["rec"].clone();
+        assert_ne!(rec["v"], "wear", "{rec}");
+        assert!(rec["top"] != "part" || rec["v"] != "wear");
     }
 
     /// 2.1.31: a waystone checked, then its map run: the card's map line

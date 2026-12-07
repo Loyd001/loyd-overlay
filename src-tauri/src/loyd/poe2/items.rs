@@ -315,13 +315,24 @@ impl Item {
     /// 2.1.38: a life or mana flask, or a charm, by the game's item class (DE/EN/FR).
     pub fn flask(&self) -> Option<Flask> {
         let c = self.class.to_lowercase();
-        if ["charm", "talisman", "charme"].iter().any(|w| c.contains(w)) {
+        // 2.1.38c: a druid's talisman is a weapon (it has attacks per second), not a charm.
+        if !self.hand && ["charm", "talisman", "charme"].iter().any(|w| c.contains(w)) {
             Some(Flask::Charm)
         } else if ["flask", "fläschchen", "flacon", "flasche"].iter().any(|w| c.contains(w)) {
             Some(if c.contains("mana") { Flask::Mana } else { Flask::Life })
         } else {
             None
         }
+    }
+
+    /// 2.1.38c: the kind of weapon (main hand), by the game's item class in DE/EN/FR:
+    /// "wand", "staff", "quarterstaff", "sceptre", "bow", "crossbow", "spear", "mace",
+    /// "flail", "dagger", "claw", "sword", "axe", "talisman".
+    pub fn weapon_kind(&self) -> Option<&'static str> {
+        if !self.weapon() {
+            return None;
+        }
+        weapon_kind_of(&self.class)
     }
 
     /// 2.1.38: a weapon in the main hand ("Besser als deine jetzige Waffe").
@@ -505,6 +516,44 @@ pub fn is_weapon_class(class_lower: &str) -> bool {
     class_lower.split(|c: char| c.is_whitespace() || c == '-').any(|w| {
         let w = compound.iter().find_map(|p| w.strip_prefix(p)).unwrap_or(w);
         WORDS.contains(&w) || FR.contains(&w) || FR2.contains(&w)
+    })
+}
+
+/// 2.1.38c: a weapon kind from an item class or a build's word ("Zepter", "Sceptres",
+/// "sceptres", "two-hand-maces", "Kampfstäbe", "Bâtons" …); None for anything else.
+pub fn weapon_kind_of(word: &str) -> Option<&'static str> {
+    let w = word.to_lowercase();
+    let has = |l: &[&str]| l.iter().any(|x| w.contains(x));
+    Some(if has(&["quarterstav", "quarterstaff", "kampfstab", "kampfstäbe", "bâton de combat", "bâtons de combat", "bâton long", "bâtons longs"]) {
+        "quarterstaff"
+    } else if has(&["crossbow", "armbrust", "armbrüste", "arbalète"]) {
+        "crossbow"
+    } else if has(&["zauberstab", "zauberstäbe", "wand", "baguette"]) {
+        "wand"
+    } else if has(&["sceptre", "zepter"]) {
+        "sceptre"
+    } else if has(&["stave", "staff", "stab", "stäbe", "bâton"]) {
+        "staff"
+    } else if has(&["bow", "bogen", "bögen"]) || w.split(|c: char| !c.is_alphabetic()).any(|x| x == "arc" || x == "arcs") {
+        "bow"
+    } else if has(&["spear", "speer", "lance"]) {
+        "spear"
+    } else if has(&["flail", "flegel", "fléau"]) {
+        "flail"
+    } else if has(&["mace", "streitkolben", "masse", "club", "hammer"]) {
+        "mace"
+    } else if has(&["dagger", "dolch", "dague", "knife"]) {
+        "dagger"
+    } else if has(&["claw", "klaue", "griffe"]) {
+        "claw"
+    } else if has(&["sword", "schwert", "épée"]) {
+        "sword"
+    } else if has(&["axe", "axt", "äxte", "hache"]) {
+        "axe"
+    } else if has(&["talisman"]) {
+        "talisman"
+    } else {
+        return None;
     })
 }
 
@@ -882,6 +931,9 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     // 2.1.38: the place was empty (nothing kept there) – compared with nothing.
     let empty = worn["empty"].as_bool().unwrap_or(false);
     let flask = card["flask"].is_string();
+    // 2.1.38c: the weapon's kind must be one the build (or, without one, the class) uses –
+    // unless it grants a skill the build uses.
+    let weapon_no = card["weaponFits"] == false && !card["skillForBuild"].is_string();
     let mv = &worn["compare"]["move"];
     let move_gain = mv.is_object() && !mv["lost"].as_bool().unwrap_or(false);
     let move_boots = b("boots") && b("campaign") && card["valuable"].as_array().is_some_and(|v| v.iter().any(|x| x == "moveSpeed"));
@@ -890,28 +942,58 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     let unique = s("rarity") == Some("unique");
     let not_worse = cmp != Some("worse");
     let bad_fit = matches!(fit, "bad" | "part");
+    // Without a build: the class's usual wants decide what may be worn (never shown on top).
+    let eff = if top.is_some() { fit } else { card["classFit"]["verdict"].as_str().unwrap_or("") };
+    // 2.1.38c (TEST: a spear for a minion witch was "Anlegen – der Platz ist frei"):
+    // a free place only for a piece that fits (no attribute or property against it);
+    // worn only when it does not go against the build or class at all.
+    let has_against = |v: &Value| v["bad"].as_array().is_some_and(|b| !b.is_empty());
+    let against = if top.is_some() { has_against(&card["fit"]) } else { has_against(&card["classFit"]) };
+    // A weapon of a kind the build uses (or one we cannot tell): its kind decides, not its
+    // stats – a plain wand fills an empty hand of a wand build.
+    let weapon_kind_ok = b("weapon") && !weapon_no;
+    let may_wear = !weapon_no && (weapon_kind_ok || (eff != "bad" && !(empty && against)));
     // (recommendation, head, reason, the build's words after it, the price in the head)
     let (v, head, why, fits, with_price): (&str, &str, &str, bool, bool) = if base == "identify" || !b("wearable") {
         (base, base, s("why").unwrap_or(""), false, false)
     } else if same {
         // Worn now: kept until something better comes – never sold or thrown away.
         ("keepWorn", "keepWorn", "worn", true, false)
-    } else if move_gain {
+    } else if weapon_no {
+        // The wrong kind of weapon: never worn, said why (the build's kinds below).
+        if top.is_some() {
+            top = Some("bad");
+        }
+        if worth { ("trade", "trade", "weaponNoFit", false, true) } else { ("sell", "sell", "weaponNoFit", false, false) }
+    } else if move_gain && may_wear {
         // More movement speed in the campaign wins; it counts for every build.
         if top == Some("bad") {
             top = Some("part");
         }
-        ("wear", if empty { "wearEmpty" } else { "wear" }, "moveWins", true, false)
-    } else if cmp == Some("better") {
+        if top == Some("part") {
+            top = Some("now");
+        }
+        ("wear", if empty { "wearEmpty" } else { "wear" }, "moveWins", false, false)
+    } else if cmp == Some("better") && may_wear {
         // 2.1.38: better than what you wear now → wear it, even if it is not
         // ideal for the build in the long run (then what to look for) – never
         // "sell" (TEST: a wand better than the worn one was "Nein, verkaufen").
-        if top == Some("bad") {
-            top = Some("part");
+        // Top and recommendation agree: "≈ Teilweise" never over "Anlegen" – for now
+        // it is the better piece ("✓ Für jetzt ja").
+        if matches!(top, Some("part") | Some("bad")) {
+            top = Some("now");
         }
         let head = if empty { "wearEmpty" } else if b("weapon") { "wearBetterWeapon" } else if flask { "wearBetterFlask" } else { "wearBetter" };
         let why = if empty { "wearEmptyWhy" } else if bad_fit { "wearNotIdeal" } else if flask { "flaskBetter" } else { "wearWhy" };
-        ("wear", head, why, bad_fit, false)
+        ("wear", head, why, false, false)
+    } else if (cmp == Some("better") || move_gain) && !flask {
+        // 2.1.38c: better in numbers, but against the build or the class (a Str armour
+        // for a witch, a free place for a piece that does not fit): not worn.
+        if top == Some("part") {
+            top = Some("bad");
+        }
+        let why = if b("hasBuild") { if worth { "tradeWhyNo" } else { "fitSell" } } else { "classSell" };
+        if worth { ("trade", "trade", why, true, true) } else { ("sell", "sell", why, true, false) }
     } else if flask {
         // 2.1.38: flasks and charms by what they do, not by the build.
         if cmp == Some("same") {
@@ -1056,14 +1138,17 @@ mod tests {
         assert_ne!(r["v"], "wear");
     }
 
-    /// An empty place counts as nothing: anything that gives something is better.
+    /// An empty place counts as nothing: anything that gives something is better –
+    /// 2.1.38c: but only a piece that fits (Dex boots for a minion witch: no).
     #[test]
     fn an_empty_place_is_nothing() {
-        for text in [WAND_PLAIN, WAND_SPARK, BOOTS_DE, LIFE_SMALL, CHARM_SHORT] {
+        for text in [WAND_PLAIN, WAND_SPARK, LIFE_SMALL, CHARM_SHORT] {
             let it = parse(text).unwrap();
             let r = rec_for(&it, None, &json!({ "state": "ok", "worth": false }));
             assert_eq!((r["v"].as_str(), r["head"].as_str()), (Some("wear"), Some("wearEmpty")), "{text} {r}");
         }
+        let r = rec_for(&parse(BOOTS_DE).unwrap(), None, &json!({ "state": "ok", "worth": false }));
+        assert_ne!(r["v"], "wear", "Dex boots on a free place for an Int build: {r}");
     }
 
     /// 2.1.38: flasks and charms against the ones worn, not by the build: more per
@@ -1096,6 +1181,78 @@ mod tests {
         }
         // Never "Nein" by the build for a flask (it was "✗ Nein" for every flask before).
         assert!(rec_for(&big, Some(&small), &json!(null))["fits"] == false);
+    }
+
+    /// 2.1.38c: weapon kinds from item classes (DE/EN/FR) and the builds' words.
+    #[test]
+    fn weapon_kinds_in_three_languages() {
+        for (w, k) in [("Zepter", "sceptre"), ("Sceptres", "sceptre"), ("sceptres", "sceptre"), ("Zauberstäbe", "wand"), ("Wands", "wand"), ("Baguettes", "wand"),
+            ("Stäbe", "staff"), ("staves", "staff"), ("Kampfstäbe", "quarterstaff"), ("Quarterstaves", "quarterstaff"), ("Speere", "spear"), ("Spears", "spear"),
+            ("Lances", "spear"), ("Bögen", "bow"), ("Arcs", "bow"), ("Armbrüste", "crossbow"), ("Crossbows", "crossbow"), ("Zweihandstreitkolben", "mace"),
+            ("two-hand-maces", "mace"), ("Hammer", "mace"), ("Talismans", "talisman")] {
+            assert_eq!(weapon_kind_of(w), Some(k), "{w}");
+        }
+        assert_eq!(weapon_kind_of("Carquois"), None, "a quiver is no bow");
+        assert_eq!(weapon_kind_of("Ringe"), None);
+        // A druid's talisman is a weapon, not a charm.
+        let t = parse("Item Class: Talismans\nRarity: Normal\nOak Talisman\n--------\nPhysical Damage: 10-20\nAttacks per Second: 1.20\n--------\nItem Level: 5\n--------\n").unwrap();
+        assert_eq!((t.flask(), t.weapon_kind()), (None, Some("talisman")));
+    }
+
+    /// 2.1.38c: top and recommendation for every case of a weapon: kind fits or not,
+    /// a skill the build uses, a free place, with and without a build.
+    #[test]
+    fn weapon_kind_and_free_place_rules() {
+        let card = |build: bool, fits: Option<bool>, skill: bool, empty: bool, cmp: &str, fit_v: &str, against: bool| {
+            let fit = json!({ "verdict": fit_v, "good": [], "bad": if against { json!(["need:str"]) } else { json!([]) }, "all": [] });
+            let mut c = json!({ "verdict": "keep", "why": "someGood", "wearable": true, "hasBuild": build, "weapon": fits.is_some(), "rarity": "magic",
+                "worn": { "same": false, "empty": empty, "compare": { "verdict": cmp } } });
+            if build { c["fit"] = fit } else { c["classFit"] = fit }
+            if let Some(f) = fits { c["weaponFits"] = json!(f); }
+            if skill { c["skillForBuild"] = json!("Stufe 3 Funken"); }
+            c
+        };
+        let mut n = 0;
+        for build in [true, false] {
+            for fits in [None, Some(true), Some(false)] {
+                for skill in [false, true] {
+                    for empty in [false, true] {
+                        for cmp in ["better", "same", "worse"] {
+                            for fit_v in ["good", "part", "bad"] {
+                                for against in [false, true] {
+                                    for price in [json!(null), json!({ "state": "ok", "worth": true })] {
+                                        let c = card(build, fits, skill, empty, cmp, fit_v, against);
+                                        let r = recommend(&c, &price);
+                                        let (v, top) = (r["v"].as_str().unwrap(), r["top"].as_str());
+                                        let case = format!("{c} → {r}");
+                                        if v == "wear" {
+                                            assert!(matches!(top, None | Some("good") | Some("now")), "{case}");
+                                            assert!(fits != Some(false) || skill, "wrong kind never worn: {case}");
+                                            // A weapon of a kind the build uses: its kind decides; anything else:
+                                            // never against the build/class, a free place only when it fits.
+                                            if fits.is_none() {
+                                                assert!(fit_v != "bad", "against the build/class never worn: {case}");
+                                                assert!(!(empty && against), "a free place only for a fitting piece: {case}");
+                                            }
+                                        }
+                                        if fits == Some(false) && !skill {
+                                            assert!(["sell", "trade"].contains(&v), "{case}");
+                                        }
+                                        if build && top == Some("part") {
+                                            assert_ne!(v, "wear", "{case}");
+                                        }
+                                        n += 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(n > 800);
+        // The weapon's skill is used by the build: worn when better.
+        assert_eq!(recommend(&card(true, Some(false), true, false, "better", "part", false), &json!(null))["v"], "wear");
     }
 
     /// TEST-29: "Feuerwiderstand hilft", not "Widerstände hilft".
@@ -1149,9 +1306,14 @@ mod tests {
                                         if v == "wear" {
                                             assert!(top != Some("bad"), "{case}");
                                         }
-                                        // 2.1.38: better than the piece worn → wear it, never sell.
-                                        if cmp == Some("better") && !same {
+                                        // 2.1.38: better than the piece worn → wear it, never sell –
+                                        // 2.1.38c: unless it goes against the build.
+                                        if cmp == Some("better") && !same && fit != Some("bad") {
                                             assert_eq!(v, "wear", "better than yours: wear it – {case}");
+                                        }
+                                        // 2.1.38c: top and recommendation always agree.
+                                        if v == "wear" {
+                                            assert!(matches!(top, None | Some("good") | Some("now")), "never ≈/✗ over Anlegen – {case}");
                                         }
                                         n += 1;
                                     }
