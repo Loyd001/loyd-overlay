@@ -138,6 +138,39 @@ pub struct Side {
 pub struct Sketches {
     pub areas: Vec<Area>,
     pub stand: String,
+    /// 2.1.38b: sketches drawn at all. Off: Loyd found in the game that our shape
+    /// sketches look nearly alike in every area and do not match the real maps
+    /// (Lichtfall branches, the Grelwood is a large open field) – they mislead.
+    /// The guide shows only its lines. Code and format stay for 2.1.39 (own
+    /// sketches per area from Loyd's checkpoint map screenshots).
+    pub show: bool,
+}
+
+/// 2.1.38b: our sketches off until real ones per area exist (2.1.39).
+pub const SHOW_SKETCHES: bool = false;
+
+/// 2.1.38b: an optional step as a short name for "Optional – kannst du auslassen:
+/// Dornengeist, Areagne": a boss step without its verb, article and title
+/// ("Den Dornengeist besiegen" → "Dornengeist", "Defeat Areagne, Forgotten
+/// Witch" → "Areagne", "Vaincre La Cloche" → "Cloche"); other steps as written.
+pub fn short_name(text: &str, lang: &str, boss: bool) -> String {
+    let t = text.trim();
+    if !boss {
+        return t.to_string();
+    }
+    let t = match lang {
+        "de" => t.strip_suffix(" besiegen").unwrap_or(t),
+        "fr" => t.strip_prefix("Vaincre ").unwrap_or(t),
+        _ => t.strip_prefix("Defeat ").unwrap_or(t),
+    };
+    let articles: &[&str] = match lang {
+        "de" => &["Den ", "Die ", "Das ", "Der "],
+        "fr" => &["le ", "la ", "les ", "Le ", "La ", "Les ", "l’", "l'", "L’", "L'"],
+        _ => &["The ", "the "],
+    };
+    let t = articles.iter().find_map(|a| t.strip_prefix(a)).unwrap_or(t);
+    let t = t.split(", ").next().unwrap_or(t).trim().trim_end_matches(',');
+    t.to_string()
 }
 
 impl Sketches {
@@ -163,7 +196,7 @@ impl Sketches {
             a.weg.retain(|_, s| s.chars().count() <= 200);
         }
         areas.retain(|a| a.id.is_some() || !a.namen.is_empty());
-        (!areas.is_empty()).then(|| Sketches { areas, stand: v.get("stand").and_then(Value::as_str).unwrap_or("").to_string() })
+        (!areas.is_empty()).then(|| Sketches { areas, stand: v.get("stand").and_then(Value::as_str).unwrap_or("").to_string(), show: SHOW_SKETCHES })
     }
 
     /// loyd.gg's copy kept in the app's folder, else the one built in.
@@ -189,7 +222,7 @@ impl Sketches {
         let a = area.unwrap_or(&empty);
         let way = a.weg.get(lang).or_else(|| a.weg.get("en")).or_else(|| a.weg.get("de")).cloned();
         let drawn = a.skizze.as_ref();
-        let sketch = drawn.is_some() || (a.geprueft && a.form.is_some());
+        let sketch = self.show && (drawn.is_some() || (a.geprueft && a.form.is_some()));
         // The places on our sketch a line can point at, in the order they get numbers.
         let open_ended = !matches!(a.form.as_deref(), Some("stadt") | Some("arena"));
         let place_of = |what: &str| -> Option<&'static str> {
@@ -254,8 +287,11 @@ impl Sketches {
                     None => push("skip", None, Some(s.name), place_of("side"), None),
                 }
             }
-            for (text, _, _, _) in f.steps.iter().filter(|s| s.1 && s.3.is_none()) {
-                push("skip", Some(text.clone()), None, None, None);
+            // 2.1.38b ("Den Dornengeist besiegen" under "Überspringen" read like an
+            // order): the optional steps as one line of short names.
+            let optional: Vec<String> = f.steps.iter().filter(|s| s.1 && s.3.is_none()).map(|(text, _, boss, _)| short_name(text, lang, *boss)).filter(|n| !n.is_empty()).collect();
+            if !optional.is_empty() {
+                push("skip", Some(optional.join(", ")), None, None, None);
             }
             // The whole area: a side path of another area (a dead end like the Mud
             // Burrow) with nothing to do and nothing to keep. Not an area on the way
@@ -295,7 +331,8 @@ mod tests {
 
     #[test]
     fn the_built_in_sketches_read_and_cover_acts_one_to_four() {
-        let s = Sketches::parse(BUILT_IN).expect("built-in sketches");
+        let mut s = Sketches::parse(BUILT_IN).expect("built-in sketches");
+        s.show = true; // the drawing logic, kept for 2.1.39
         assert!(s.areas.len() >= 80, "acts 1–4 and the interludes");
         let route = super::super::route::Route::from_json(super::super::route::BUILT_IN_ROUTE, &serde_json::from_str(super::super::route::BUILT_IN_FIELDS).unwrap()).unwrap();
         for a in &route.areas {
@@ -341,7 +378,8 @@ mod tests {
     /// side path without one can be skipped; a dead end with nothing says so.
     #[test]
     fn the_guide_says_what_is_worth_it_and_what_to_skip() {
-        let s = Sketches::parse(BUILT_IN).unwrap();
+        let mut s = Sketches::parse(BUILT_IN).unwrap();
+        s.show = true;
         let clearfell = s.find(Some("x1_clearfell"), &[]).unwrap();
         let f = Facts { steps: vec![("Besiegen: Beira".into(), false, true, None)], rewards: vec!["+10 % Kälteresistenz".into()], town: false };
         let v = s.json(Some(clearfell), "de", Some(&f), &|n| Side { name: format!("[{n}]"), needed: false, reward: None });
@@ -389,11 +427,41 @@ mod tests {
         }
     }
 
+    /// 2.1.38b (Loyd: the sketches look alike and do not match the real maps): no
+    /// sketch, no numbers, no "no sketch" note – only the lines; the optional bosses
+    /// as one line of short names ("Optional – kannst du auslassen: Dornengeist, Areagne").
+    #[test]
+    fn sketches_are_off_and_optional_steps_read_as_names() {
+        let s = Sketches::parse(BUILT_IN).unwrap();
+        assert!(!s.show && !SHOW_SKETCHES);
+        let side = |n: &str| Side { name: n.to_string(), needed: true, reward: None };
+        let grelwood = s.find(Some("x1_grelwood"), &[]).unwrap();
+        for (lang, steps, want) in [
+            ("de", ["Den Dornengeist besiegen", "Areagne, Vergessene Hexe, besiegen"], "Dornengeist, Areagne"),
+            ("en", ["Defeat The Brambleghast", "Defeat Areagne, Forgotten Witch"], "Brambleghast, Areagne"),
+            ("fr", ["Vaincre Le Spectre des ronces", "Vaincre Areagne, la Sorcière oubliée"], "Spectre des ronces, Areagne"),
+        ] {
+            let f = Facts { steps: steps.iter().map(|t| (t.to_string(), true, true, None)).collect(), rewards: vec![], town: false };
+            let v = s.json(Some(grelwood), lang, Some(&f), &side);
+            assert_eq!(v["checked"], false);
+            assert!(v.get("shape").is_none() && v["points"].as_array().unwrap().is_empty());
+            let lines = v["lines"].as_array().unwrap();
+            assert!(lines.iter().all(|l| l["nr"].is_null()), "no numbers without a sketch");
+            let skip: Vec<&Value> = lines.iter().filter(|l| l["kind"] == "skip").collect();
+            assert_eq!(skip.len(), 1, "{lang}: one line");
+            assert_eq!(skip[0]["text"], want, "{lang}");
+        }
+        assert_eq!(short_name("Quest Tradition’s Toll erledigen", "de", false), "Quest Tradition’s Toll erledigen", "not a boss: as written");
+        assert_eq!(short_name("Ervig, the Rotten Druid besiegen", "de", true), "Ervig");
+    }
+
     /// loyd.gg's own lines and drawing replace ours; a drawing is only paths and points.
     #[test]
     fn loydgg_can_send_its_own_lines_and_drawing() {
         let s = Sketches::parse(r#"{"format":"loyd-poe2-karten","gebiete":[{"id":"G1_1","weg":{"de":"x"},"guide":{"ziel":[{"nr":1,"de":"Zum Müller","en":"To the miller"}],"skip":[{"de":"Kisten"}]},
           "skizze":{"wege":["M10 140 L140 20","<script>"],"punkte":[{"nr":1,"x":140,"y":20,"art":"boss"},{"nr":2,"x":900,"y":20,"art":"boss"},{"nr":3,"x":5,"y":5,"art":"bild"}],"von":"loyd.gg"}}]}"#).unwrap();
+        let mut s = s;
+        s.show = true;
         let a = &s.areas[0];
         let d = a.skizze.as_ref().unwrap();
         assert_eq!(d.wege, ["M10 140 L140 20"], "markup is dropped");
