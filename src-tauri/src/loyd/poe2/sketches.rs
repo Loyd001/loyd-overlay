@@ -117,6 +117,28 @@ pub struct Point {
 
 pub const POINT_KINDS: [&str; 7] = ["eingang", "ausgang", "wegpunkt", "boss", "bossopt", "ziel", "neben"];
 
+/// 2.1.39: where a label stands so it lies whole in the 280×150 box (the overlay's
+/// drawing does the same): the wished side, else the other side, else above/below.
+/// Width estimated for 11 px bold Inter. Returns (side, left edge, right edge, top, bottom).
+pub fn label_box(x: f64, y: f64, numbered: bool, text: &str, lage: &str) -> (&'static str, f64, f64, f64, f64) {
+    let w = text.chars().count() as f64 * 6.7;
+    let d = if numbered { 14.0 } else { 9.0 };
+    let at = |pos: &str| -> (f64, f64, f64, f64) {
+        match pos {
+            "r" => (x + d, x + d + w, y - 7.0, y + 5.0),
+            "l" => (x - d - w, x - d, y - 7.0, y + 5.0),
+            "o" => (x - w / 2.0, x + w / 2.0, y - d - 9.0, y - d + 3.0),
+            _ => (x - w / 2.0, x + w / 2.0, y + d - 1.0, y + d + 11.0),
+        }
+    };
+    let fits = |b: (f64, f64, f64, f64)| b.0 >= 1.0 && b.1 <= 279.0 && b.2 >= 1.0 && b.3 <= 149.0;
+    let first = match lage { "l" | "r" | "o" | "u" => lage, _ if x < 200.0 => "r", _ => "l" };
+    let order: [&'static str; 4] = match first { "l" => ["l", "r", "u", "o"], "r" => ["r", "l", "u", "o"], "o" => ["o", "u", "l", "r"], _ => ["u", "o", "l", "r"] };
+    let pick = order.iter().copied().find(|p| fits(at(p))).unwrap_or(order[0]);
+    let b = at(pick);
+    (pick, b.0, b.1, b.2, b.3)
+}
+
 /// 2.1.39: our own drawings per area are shown (the old shape sketches stay off, `SHOW_SKETCHES`).
 pub const SHOW_DRAWN: bool = true;
 
@@ -346,7 +368,7 @@ impl Sketches {
             }
         }
         let points: Vec<Value> = match drawn {
-            Some(d) => d.punkte.iter().map(|p| json!({ "nr": (p.nr > 0).then_some(p.nr), "x": p.x, "y": p.y, "art": p.art, "label": p.text.get(lang).or_else(|| p.text.get("en")), "pos": (!p.lage.is_empty()).then_some(&p.lage) })).collect(),
+            Some(d) => d.punkte.iter().map(|p| json!({ "nr": (p.nr > 0).then_some(p.nr), "x": p.x, "y": p.y, "art": p.art, "label": p.text.get(lang).or_else(|| p.text.get("en")), "pos": p.text.get(lang).or_else(|| p.text.get("en")).map(|t| label_box(p.x, p.y, p.nr > 0, t, &p.lage).0) })).collect(),
             None => points.iter().map(|(at, n)| json!({ "nr": n, "at": at })).collect(),
         };
         let mut v = json!({
@@ -484,6 +506,7 @@ mod tests {
     /// side/exit points that name an area of the data.
     #[test]
     fn our_own_act_one_sketches() {
+        let at_g = |d: &Drawing, art: &str| d.punkte.iter().find(|p| p.art == art).map(|p| (p.x, p.y)).unwrap();
         let s = Sketches::parse(BUILT_IN).unwrap();
         let ids = ["G1_1", "x1_clearfell", "x1_mud_burrow", "x1_grelwood", "x1_red_vale", "x1_grim_tangle", "x1_cemetery", "x1_tomb_consort",
             "x1_mausoleum", "x1_hunting_grounds", "x1_freythorn", "x1_ogham_farmlands", "x1_ogham_village", "x1_manor_ramparts", "x1_ogham_manor"];
@@ -512,15 +535,72 @@ mod tests {
             assert!(!seen.contains(&key), "{id}: like another one");
             seen.push(key);
         }
-        // Loyd's own game: Clearfell – entrance left, waypoint and Mud Burrow bottom middle, exit top right.
+        // Loyd's own checkpoint maps (karten-screenshots): Clearfell – entrance left, waypoint and Mud
+        // Burrow together at the bottom right of the middle, the exit on the right in the upper half.
         let c = s.find(Some("x1_clearfell"), &[]).unwrap().skizze.clone().unwrap();
         let at = |art: &str| c.punkte.iter().find(|p| p.art == art).map(|p| (p.x, p.y)).unwrap();
         assert!(at("eingang").0 < 40.0 && at("wegpunkt").1 > 100.0 && (100.0..180.0).contains(&at("wegpunkt").0));
-        assert!(at("ausgang").0 > 220.0 && at("ausgang").1 < 50.0 && at("neben").1 > 100.0);
-        // The Grelwood: entrance left, waypoint bottom middle, Grim Tangle right, Red Vale top left.
+        assert!(at("ausgang").0 > 220.0 && at("ausgang").1 < 75.0 && at("neben").1 > 100.0);
+        assert!((at("neben").0 - at("wegpunkt").0).abs() < 25.0, "Mud Burrow beside the waypoint");
+        // The Grelwood: entrance left, waypoint lower left third, Red Vale at the top left of the middle, Grim Tangle right.
         let g = s.find(Some("x1_grelwood"), &[]).unwrap().skizze.clone().unwrap();
         let to = |n: &str| g.punkte.iter().find(|p| p.gebiet == n).map(|p| (p.x, p.y)).unwrap();
-        assert!(to("The Red Vale").0 < 90.0 && to("The Red Vale").1 < 50.0 && to("The Grim Tangle").0 > 230.0);
+        assert!(to("The Red Vale").0 < 140.0 && to("The Red Vale").1 < 30.0 && to("The Grim Tangle").0 > 200.0);
+        assert!(at_g(&g, "eingang").0 < 30.0 && at_g(&g, "wegpunkt").0 < 120.0 && at_g(&g, "wegpunkt").1 > 90.0);
+    }
+
+    /// 2.1.39 (Loyd: "Glockenkrähe", "Draven", "Dorf Ogham" ran over the edge; "Clearfell" in a
+    /// German sentence): every label lies whole in the box in DE/EN/FR; no English area name
+    /// is left in a German or French guide text or label.
+    #[test]
+    fn labels_inside_and_names_in_the_players_language() {
+        let s = Sketches::parse(BUILT_IN).unwrap();
+        let english: Vec<(String, String, String)> = super::super::names::all_areas().into_iter().map(|(en, de, fr)| (en.to_string(), de.to_string(), fr.to_string())).collect();
+        let word_in = |text: &str, w: &str| {
+            text.match_indices(w).any(|(i, _)| {
+                let before = text[..i].chars().next_back();
+                let after = text[i + w.len()..].chars().next();
+                !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+            })
+        };
+        let mut checked = 0;
+        for a in &s.areas {
+            for (lang, idx) in [("de", 1), ("fr", 2)] {
+                let mut texts: Vec<String> = a.weg.get(lang).cloned().into_iter().collect();
+                if let Some(d) = &a.skizze {
+                    texts.extend(d.punkte.iter().filter_map(|p| p.text.get(lang).cloned()));
+                }
+                for t in &texts {
+                    for (en, de, fr) in &english {
+                        let own = if idx == 1 { de } else { fr };
+                        // An English name that differs in this language must not stand there.
+                        if own != en && !own.contains(en.as_str()) && en.len() > 4 {
+                            assert!(!word_in(t, en), "{lang}: \"{en}\" in \"{t}\" ({:?})", a.namen);
+                        }
+                    }
+                    checked += 1;
+                }
+            }
+            let Some(d) = &a.skizze else { continue };
+            for p in &d.punkte {
+                for lang in ["de", "en", "fr"] {
+                    let Some(t) = p.text.get(lang) else { continue };
+                    let (pos, l, r, top, bottom) = label_box(p.x, p.y, p.nr > 0, t, &p.lage);
+                    assert!(l >= 1.0 && r <= 279.0 && top >= 1.0 && bottom <= 149.0, "{lang} \"{t}\" ({pos}) at {},{} in {:?}: {l}–{r}", p.x, p.y, a.namen);
+                }
+            }
+        }
+        assert!(checked > 150);
+        // The file itself too (loyd.gg shows it on its own pages): no English area word in DE/FR.
+        let raw: Value = serde_json::from_str(BUILT_IN).unwrap();
+        for g in raw["gebiete"].as_array().unwrap() {
+            for l in ["de", "fr"] {
+                let t = g["weg"][l].as_str().unwrap_or("");
+                for w in ["Clearfell", "Grelwood", "Red Vale", "Grim Tangle", "Mud Burrow", "Farmlands", "Hunting Grounds", "Cemetery", "Riverbank", "Encampment", "Lightless"] {
+                    assert!(!t.contains(w), "{l}: \"{w}\" in \"{t}\"");
+                }
+            }
+        }
     }
 
     /// 2.1.38b (Loyd: the sketches look alike and do not match the real maps): no

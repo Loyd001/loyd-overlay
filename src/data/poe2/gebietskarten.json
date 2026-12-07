@@ -87,9 +87,9 @@
    "geprueft": false,
    "wegpunkt": "anfang",
    "weg": {
-    "de": "Lager: Wegpunkt am Eingang, weiter nach Clearfell.",
+    "de": "Lager: Wegpunkt am Eingang, weiter nach Lichtfall.",
     "en": "Camp: waypoint by the entrance, then on to Clearfell.",
-    "fr": "Camp : point de passage à l’entrée, puis Clearfell."
+    "fr": "Camp : point de passage à l’entrée, puis vers la Clairière."
    }
   },
   {
@@ -106,28 +106,28 @@
     "Mud Burrow"
    ],
    "weg": {
-    "de": "Verzweigt: vom Lager zum Wegpunkt unten, nach Norden zu Beira, Ausgang oben rechts.",
-    "en": "Branching: from the camp to the waypoint below, north to Beira, exit top right.",
-    "fr": "Ramifiée : du campement au point de passage en bas, au nord vers Beira, sortie en haut à droite."
+    "de": "Verzweigt: vom Lager zum Wegpunkt unten, nach Nordosten zu Beira, der Ausgang liegt rechts.",
+    "en": "Branching: from the camp to the waypoint below, north-east to Beira, the exit is on the right.",
+    "fr": "Ramifiée : du campement au point de passage en bas, au nord-est vers Beira, la sortie est à droite."
    },
    "skizze": {
     "flaeche": [
-     "M8.9 96.7 L55.2 106.2 L94.3 125.9 L140.9 138.7 L173.6 106.3 L176.7 75.4 L211.2 57.7 L267.4 36 L256.6 8 L198.8 30.3 L153.3 56.6 L146.4 93.7 L135.1 109.3 L105.7 98.1 L64.8 77.8 L15.1 67.3 Z",
-     "M69.7 94.3 L77.8 56.3 L114.5 38.9 L105.5 21.1 L62.2 43.7 L50.3 89.7 Z",
-     "M160.7 75 L210.2 98.8 L244.7 120.5 L255.3 103.5 L219.8 81.2 L169.3 57 Z",
-     "M134.6 115.7 L100.6 129.7 L107.4 146.3 L141.4 132.3 Z"
+     "M7 108 L64 89 L75 62 L105 58 L142 67 L179 77 L203 84 L209 113 L179 138 L138 144 L105 132 L86 113 L59 113 L12 119 Z",
+     "M55 15 L123 6 L160 21 L160 43 L133 55 L105 40 L86 43 L57 28 Z",
+     "M122 45 L138 46 L138 65 L116 65 Z",
+     "M188 52 L229 46 L257 65 L260 93 L249 107 L257 123 L238 130 L207 116 L216 89 L192 77 Z"
     ],
     "wege": [
-     "M16 82 L60 92 L100 112 L138 124 L158 100 L165 64 L205 44 L256 26"
+     "M24 102 L86 107 L133 121 L165 125 L194 108 L207 91 L220 77 L242 61"
     ],
     "nebenwege": [
-     "M138 124 L104 138"
+     "M165 125 L179 117"
     ],
     "punkte": [
      {
       "nr": 0,
-      "x": 16,
-      "y": 82,
+      "x": 24,
+      "y": 102,
       "art": "eingang",
       "text": {
        "de": "Lichtfall-Lager",
@@ -137,44 +137,47 @@
      },
      {
       "nr": 0,
-      "x": 138,
-      "y": 124,
+      "x": 165,
+      "y": 125,
       "art": "wegpunkt"
      },
      {
       "nr": 0,
-      "x": 104,
-      "y": 138,
+      "x": 179,
+      "y": 117,
       "art": "neben",
       "gebiet": "Mud Burrow",
       "text": {
        "de": "Schlammgrube",
        "en": "Mud Burrow",
        "fr": "Tanière boueuse"
-      }
+      },
+      "lage": "u"
      },
      {
       "nr": 1,
-      "x": 165,
-      "y": 64,
+      "x": 207,
+      "y": 91,
       "art": "boss",
       "text": {
        "de": "Beira",
        "en": "Beira",
        "fr": "Beira"
-      }
+      },
+      "lage": "r"
      },
      {
       "nr": 2,
-      "x": 256,
-      "y": 26,
+      "x": 242,
+      "y": 61,
       "art": "ausgang",
       "gebiet": "The Grelwood",
       "text": {
        "de": "Der Grelwald",
        "en": "The Grelwood",
        "fr": "Grelbois"
-      }
+      },
+      "lage": "o"
      }
     ],
     "von": "loyd.gg"
@@ -191,9 +194,9 @@
    "form": "schlauch",
    "geprueft": true,
    "weg": {
-    "de": "Enge Tunnel, eine Sackgasse – danach zurück nach Clearfell.",
+    "de": "Enge Tunnel, eine Sackgasse – danach zurück nach Lichtfall.",
     "en": "Tight tunnels, a dead end – then back to Clearfell.",
-    "fr": "Tunnels étroits, un cul-de-sac – puis retour à Clearfell."
+    "fr": "Tunnels étroits, un cul-de-sac – puis retour à la Clairière."
    },
    "skizze": {
     "flaeche": [
@@ -249,17 +252,17 @@
    },
    "skizze": {
     "flaeche": [
-     "M14 76 C 14 28, 70 10, 140 12 C 214 12, 268 36, 268 78 C 268 124, 214 142, 140 142 C 66 142, 14 124, 14 76 Z"
+     "M5 103 L50 83 L78 77 L99 41 L92 11 L109 6 L193 7 L250 42 L275 86 L243 119 L165 142 L102 145 L60 125 L46 114 Z"
     ],
     "wege": [
-     "M20 80 L70 104 L140 126 L100 92 L62 56 L42 28",
-     "M140 126 L200 116 L262 80"
+     "M13 105 L53 104 L95 102 L88 66 L105 31 L101 8",
+     "M95 102 L157 95 L216 93"
     ],
     "punkte": [
      {
       "nr": 0,
-      "x": 20,
-      "y": 80,
+      "x": 13,
+      "y": 105,
       "art": "eingang",
       "text": {
        "de": "Start",
@@ -269,26 +272,27 @@
      },
      {
       "nr": 0,
-      "x": 140,
-      "y": 126,
+      "x": 95,
+      "y": 102,
       "art": "wegpunkt"
      },
      {
       "nr": 1,
-      "x": 42,
-      "y": 28,
+      "x": 101,
+      "y": 8,
       "art": "ausgang",
       "gebiet": "The Red Vale",
       "text": {
        "de": "Das Rote Tal",
        "en": "The Red Vale",
        "fr": "Vallée rouge"
-      }
+      },
+      "lage": "r"
      },
      {
       "nr": 0,
-      "x": 72,
-      "y": 64,
+      "x": 130,
+      "y": 34,
       "art": "bossopt",
       "text": {
        "de": "Dornengeist",
@@ -299,15 +303,16 @@
      },
      {
       "nr": 0,
-      "x": 262,
-      "y": 80,
+      "x": 216,
+      "y": 93,
       "art": "ausgang",
       "gebiet": "The Grim Tangle",
       "text": {
        "de": "Düsteres Dickicht",
        "en": "The Grim Tangle",
        "fr": "Enchevêtrement"
-      }
+      },
+      "lage": "o"
      }
     ],
     "von": "loyd.gg"
@@ -647,9 +652,9 @@
     "Freythorn"
    ],
    "weg": {
-    "de": "Ausgänge am Rand – der Wegweiser an der Straße zeigt zu den Farmlands.",
+    "de": "Ausgänge am Rand – der Wegweiser an der Straße zeigt zu den Ackerlanden von Ogham.",
     "en": "Exits at the edges – the road sign points to the Farmlands.",
-    "fr": "Sorties sur les bords – le panneau de la route indique les Farmlands."
+    "fr": "Sorties sur les bords – le panneau de la route indique les Terres arables d’Ogham."
    },
    "skizze": {
     "flaeche": [
@@ -1316,9 +1321,9 @@
    "form": "offen",
    "geprueft": true,
    "weg": {
-    "de": "Risse im Boden führen zum Lightless Passage; sonst über die Karte.",
+    "de": "Risse im Boden führen zur Lichtlosen Passage; sonst über die Karte.",
     "en": "Cracks in the ground lead to the Lightless Passage; else use the map.",
-    "fr": "Des fissures mènent au Lightless Passage ; sinon passe par la carte."
+    "fr": "Des fissures mènent au Passage sans-lumière ; sinon passe par la carte."
    }
   },
   {

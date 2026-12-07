@@ -33,32 +33,42 @@ S["G1_1"] = { flaeche: [band([[16, 112], [70, 122], [120, 96], [175, 92], [215, 
   punkte: [P("eingang", 22, 112, { t: START }), P("boss", 228, 52, { nr: 1, l: "l", t: T("Müller", "Miller", "Meunier") }),
     P("ausgang", 258, 22, { nr: 2, l: "l", to: "Clearfell Encampment", t: T("Lichtfall-Lager", "Encampment", "Campement") })] };
 
-// Clearfell (Loyd): branching; entrance left (camp), waypoint and Mud Burrow bottom middle, exit to the
-// Grelwood top right; Beira north/north-east of the waypoint.
+// Clearfell – compared with Loyd's own checkpoint map (karten-screenshots/Lichtfall.png; places
+// taken over as numbers, the drawing is ours): three parts – a lobe top left, the middle, an arm on the
+// right up to the exit to the Grelwood (right, upper half); entrance from the camp on the left; the
+// waypoint and the Mud Burrow next to each other at the bottom, right of the middle; Beira north/north-east
+// of the waypoint (poe2-helper).
+const LF = (pts) => pts.map(([x, y]) => [Math.round((x - 160) * 0.185 + 5), Math.round((y - 110) * 0.1217 + 5)]);
+const shape = (pts) => "M" + LF(pts).map((p) => p.join(" ")).join(" L") + " Z";
 S["x1_clearfell"] = { flaeche: [
-    band([[12, 82], [60, 92], [100, 112], [138, 124], [160, 100], [165, 66], [205, 44], [262, 22]], 30),
-    band([[60, 92], [70, 50], [110, 30]], 20), band([[165, 66], [215, 90], [250, 112]], 20), band([[138, 124], [104, 138]], 18)],
-  wege: [line([[16, 82], [60, 92], [100, 112], [138, 124], [158, 100], [165, 64], [205, 44], [256, 26]])],
-  nebenwege: [line([[138, 124], [104, 138]])],
-  punkte: [P("eingang", 16, 82, { t: T("Lichtfall-Lager", "Encampment", "Campement") }), P("wegpunkt", 138, 124),
-    P("neben", 104, 138, { to: "Mud Burrow", t: T("Schlammgrube", "Mud Burrow", "Tanière boueuse") }),
-    P("boss", 165, 64, { nr: 1, t: T("Beira", "Beira", "Beira") }),
-    P("ausgang", 256, 26, { nr: 2, to: "The Grelwood", t: T("Der Grelwald", "The Grelwood", "Grelbois") })] };
+    shape([[170, 960], [480, 800], [540, 580], [700, 545], [900, 620], [1100, 700], [1230, 760], [1260, 1000], [1100, 1200], [880, 1250], [700, 1150], [600, 1000], [450, 1000], [200, 1050]]),
+    shape([[430, 190], [800, 120], [1000, 240], [1000, 420], [850, 520], [700, 400], [600, 420], [440, 300]]),
+    shape([[790, 440], [880, 450], [880, 600], [760, 600]]),
+    shape([[1150, 500], [1370, 450], [1520, 600], [1540, 830], [1480, 950], [1520, 1080], [1420, 1140], [1250, 1020], [1300, 800], [1170, 700]])],
+  wege: [line(LF([[260, 905], [600, 950], [850, 1060], [1025, 1095], [1180, 960], [1250, 820], [1320, 700], [1440, 570]]))],
+  nebenwege: [line(LF([[1025, 1095], [1100, 1030]]))],
+  punkte: [P("eingang", ...LF([[260, 905]])[0], { t: T("Lichtfall-Lager", "Encampment", "Campement") }), P("wegpunkt", ...LF([[1025, 1095]])[0]),
+    P("neben", ...LF([[1100, 1030]])[0], { l: "u", to: "Mud Burrow", t: T("Schlammgrube", "Mud Burrow", "Tanière boueuse") }),
+    P("boss", ...LF([[1250, 820]])[0], { nr: 1, l: "r", t: T("Beira", "Beira", "Beira") }),
+    P("ausgang", ...LF([[1440, 570]])[0], { nr: 2, l: "o", to: "The Grelwood", t: T("Der Grelwald", "The Grelwood", "Grelbois") })] };
 
 // Mud Burrow: a narrow winding tunnel, a dead end; the Devourer (optional) at its end.
 S["x1_mud_burrow"] = { flaeche: [band([[20, 22], [70, 40], [58, 82], [118, 96], [150, 60], [208, 70], [228, 112], [258, 124]], 22)],
   wege: [line([[22, 24], [70, 40], [58, 82], [118, 96], [150, 60], [208, 70], [228, 112], [254, 122]])],
   punkte: [P("eingang", 22, 24, { t: T("Lichtfall", "Clearfell", "Clairière") }), P("bossopt", 254, 122, { t: T("Verschlinger", "Devourer", "Dévoreur") })] };
 
-// The Grelwood (Loyd): one large open field; entrance left, waypoint bottom middle (Tree of Souls),
-// the Grim Tangle right, the Red Vale top left; the Brambleghast mostly near the Red Vale.
-S["x1_grelwood"] = { flaeche: ["M14 76 C 14 28, 70 10, 140 12 C 214 12, 268 36, 268 78 C 268 124, 214 142, 140 142 C 66 142, 14 124, 14 76 Z"],
+// The Grelwood – compared with Loyd's own checkpoint map (karten-screenshots/Der-Grelwald.png): one
+// large open field; entrance from Clearfell on the left; the waypoint in the lower left third (Tree of
+// Souls); the Red Vale at the top, left of the middle; the Grim Tangle on the right; the Brambleghast
+// mostly in the Red Vale's quarter (poe2-helper).
+const GW = (pts) => pts.map(([x, y]) => [Math.round((x - 560) * 0.1406 + 5), Math.round((y - 70) * 0.111 + 5)]);
+S["x1_grelwood"] = { flaeche: ["M" + GW([[560, 950], [880, 770], [1080, 720], [1230, 390], [1180, 120], [1300, 80], [1900, 90], [2300, 400], [2480, 800], [2250, 1100], [1700, 1300], [1250, 1330], [950, 1150], [850, 1050]]).map((p) => p.join(" ")).join(" L") + " Z"],
   // First the Red Vale (a dead end), then on through the Grim Tangle – both on the way.
-  wege: [line([[20, 80], [70, 104], [140, 126], [100, 92], [62, 56], [42, 28]]), line([[140, 126], [200, 116], [262, 80]])],
-  punkte: [P("eingang", 20, 80, { t: START }), P("wegpunkt", 140, 126),
-    P("ausgang", 42, 28, { nr: 1, to: "The Red Vale", t: T("Das Rote Tal", "The Red Vale", "Vallée rouge") }),
-    P("bossopt", 72, 64, { l: "r", t: T("Dornengeist", "Brambleghast", "Phantasmagoronce") }),
-    P("ausgang", 262, 80, { to: "The Grim Tangle", t: T("Düsteres Dickicht", "The Grim Tangle", "Enchevêtrement") })] };
+  wege: [line(GW([[620, 975], [900, 960], [1200, 945], [1150, 620], [1270, 300], [1245, 100]])), line(GW([[1200, 945], [1640, 880], [2060, 860]]))],
+  punkte: [P("eingang", ...GW([[620, 975]])[0], { t: START }), P("wegpunkt", ...GW([[1200, 945]])[0]),
+    P("ausgang", ...GW([[1245, 100]])[0], { nr: 1, l: "r", to: "The Red Vale", t: T("Das Rote Tal", "The Red Vale", "Vallée rouge") }),
+    P("bossopt", ...GW([[1450, 330]])[0], { l: "r", t: T("Dornengeist", "Brambleghast", "Phantasmagoronce") }),
+    P("ausgang", ...GW([[2060, 860]])[0], { l: "o", to: "The Grim Tangle", t: T("Düsteres Dickicht", "The Grim Tangle", "Enchevêtrement") })] };
 
 // The Red Vale: open, a dead end; three obelisks around a loop, the Rust King comes at the third.
 S["x1_red_vale"] = { flaeche: ["M140 146 C 60 146, 14 118, 16 78 C 18 30, 80 10, 140 10 C 210 10, 266 36, 264 82 C 262 124, 214 146, 140 146 Z"],
@@ -144,7 +154,7 @@ S["x1_ogham_manor"] = { flaeche: ["M6 14 L 88 14 L 88 140 L 6 140 Z", "M98 14 L 
 
 // Way sentences that now match the drawings (Loyd's game; poe2-helper text hints).
 const WEG = {
-  x1_clearfell: T("Verzweigt: vom Lager zum Wegpunkt unten, nach Norden zu Beira, Ausgang oben rechts.", "Branching: from the camp to the waypoint below, north to Beira, exit top right.", "Ramifiée : du campement au point de passage en bas, au nord vers Beira, sortie en haut à droite."),
+  x1_clearfell: T("Verzweigt: vom Lager zum Wegpunkt unten, nach Nordosten zu Beira, der Ausgang liegt rechts.", "Branching: from the camp to the waypoint below, north-east to Beira, the exit is on the right.", "Ramifiée : du campement au point de passage en bas, au nord-est vers Beira, la sortie est à droite."),
   x1_grelwood: T("Große offene Fläche: Wegpunkt unten, das Rote Tal oben links, das Dickicht rechts.", "One large open field: waypoint below, the Red Vale top left, the Tangle to the right.", "Une grande zone ouverte : point de passage en bas, la Vallée rouge en haut à gauche, l’Enchevêtrement à droite."),
   x1_ogham_village: T("An der rechten Wand nach Norden zum Henker; dahinter die Festungsmauern.", "Keep to the right-hand wall, north to the Executioner; the ramparts behind him.", "Longe le mur de droite vers le nord jusqu’au Bourreau ; les remparts derrière lui."),
 };

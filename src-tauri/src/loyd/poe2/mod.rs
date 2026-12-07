@@ -4897,6 +4897,11 @@ Item Level: 10
     /// top and recommendation agree – with and without a build; a fitting sceptre is worn.
     #[test]
     fn a_spear_for_a_minion_witch_is_not_worn() {
+        // Its own folder: other tests read the shared test folder's worn file at the same time.
+        let own = |p: &mut Poe2, n: &str| {
+            p.dir = std::env::temp_dir().join(format!("loyd-poe2-spear-{}-{n}", std::process::id()));
+            let _ = std::fs::create_dir_all(&p.dir);
+        };
         let sceptre = |n: u32| format!("Gegenstandsklasse: Zepter\nSeltenheit: Magisch\nRunen-Weber\n--------\nErfordert: Stufe 10, 20 Int\n--------\nGegenstandsstufe: 12\n--------\n+{n} zu maximalem Leben\n");
         let shield = "Gegenstandsklasse: Schilde\nSeltenheit: Normal\nHolzschild\n--------\nBlockchance: 20%\n--------\nGegenstandsstufe: 8\n--------\n";
         let spear = "Gegenstandsklasse: Speere\nSeltenheit: Magisch\nSummender Hartholz-Speer der Aufnahme\n--------\nBlitzschaden: 2-30\nAngriffe pro Sekunde: 1,50\n--------\nErfordert: Stufe 12, 20 Ges\n--------\nGegenstandsstufe: 14\n--------\nErhält 4 Mana pro getötetem Gegner\n";
@@ -4906,6 +4911,7 @@ Item Level: 10
             p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
             p.run.character = Some("Me".into());
             p.run.class = Some("Hexe".into());
+            own(&mut p, if with_build { "b" } else { "n" });
             if with_build {
                 p.picks.insert("Me".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
             }
@@ -4934,6 +4940,7 @@ Item Level: 10
         let mut p = Poe2::for_test();
         p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
         p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        own(&mut p, "e");
         p.run.character = Some("Me".into());
         p.picks.insert("Me".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
         assert!(p.note_clipboard(spear));

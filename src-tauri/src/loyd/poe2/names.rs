@@ -38,6 +38,11 @@ impl Name {
 
 pub static NAMES: LazyLock<Vec<Name>> = LazyLock::new(|| parse(BUILT_IN));
 
+/// 2.1.39: every area name known in all three languages (en, de, fr) – for checks.
+pub fn all_areas() -> Vec<(&'static str, &'static str, &'static str)> {
+    NAMES.iter().filter(|n| !n.boss).filter_map(|n| Some((n.en.as_str(), n.de.as_deref()?, n.fr.as_deref()?))).collect()
+}
+
 pub fn parse(text: &str) -> Vec<Name> {
     let Ok(v) = serde_json::from_str::<Value>(text) else { return Vec::new() };
     if v.get("format").and_then(Value::as_str) != Some("loyd-poe2-namen") {
