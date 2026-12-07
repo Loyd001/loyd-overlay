@@ -48,6 +48,8 @@ pub mod parts;
 pub mod sketches;
 pub mod baum;
 pub mod names;
+// 2.1.39: the big tour with arrows over the windows.
+pub mod tour;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -563,7 +565,9 @@ impl Poe2 {
         // the old boxes of the card only when the tour is done.
         let tour = crate::loyd::guide::with(|g| g.tour_due()).flatten();
         let tour_at = if !self.x.layout.windows() { "card" } else if self.x.layout.is_on("quest") && self.part_relevant("quest") { "quest" } else { "info" };
-        v["tour"] = tour.map_or(serde_json::Value::Null, |n| json!({ "step": n, "of": crate::loyd::guide::TOUR_STEPS, "at": tour_at }));
+        // 2.1.39: the tour is its own big window now (tour.rs), not a box in the quest window.
+        let _ = tour_at;
+        v["tour"] = serde_json::Value::Null;
         v["coach"] = json!(tour.is_none() && crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
         // 2.1.34: "❓ Anleitung" on the card (on unless "false").
@@ -2755,6 +2759,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let (windows, collapsed, in_menu) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed, s.x.in_menu && s.game_running) };
             show_window(&app, all && !windows && !collapsed && !in_menu);
             parts::sync(&app, &state, all, in_menu);
+            // 2.1.39: the big tour (its own window over the others) while the overlay shows.
+            tour::sync(&app, &state, all && !collapsed && !in_menu);
             // The notes' window: while PoE2 is the game shown and they are on.
             let notes = (by_hand || auto) && front && { let s = state.lock(); s.callouts_on() || s.build_on() };
             show_callout_window(&app, notes);

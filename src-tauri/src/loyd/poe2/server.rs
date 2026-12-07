@@ -24,6 +24,8 @@ const ITEM: &str = include_str!("item.html");
 const TREE: &str = include_str!("tree.html");
 const TRADE: &str = include_str!("trade.html");
 const PANEL: &str = include_str!("../panel.html");
+// 2.1.39: the big tour (tour.rs).
+const TOUR: &str = include_str!("tour.html");
 const RECAP_JS: &str = include_str!("../recap.js");
 const TIPS_JS: &str = include_str!("../tips.js");
 /// 2.1.36: the shared look (spacing, type steps, a colour world per game) and our icons.
@@ -103,6 +105,31 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
         "/poe2" | "/poe2/" => {
             let page = PAGE.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        // 2.1.39: the big tour – its page, where the windows are, "Weiter"/"Überspringen".
+        "/poe2/tour" => {
+            let page = TOUR.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/poe2/tour/state" => {
+            let lang = super::language(state.lock().dir_path());
+            let json = match super::app_handle() {
+                Some(app) => super::tour::state_json(&app, state, &lang),
+                None => serde_json::json!({ "lang": lang, "step": null, "steps": [] }),
+            };
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.to_string().as_bytes())
+        }
+        "/poe2/tour/do" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            fresh_state();
+            if let Some(app) = super::app_handle() {
+                super::tour::act(&app, param("op").as_deref().unwrap_or("skip"));
+            }
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/panel/recap.js" => respond(&mut stream, "200 OK", "text/javascript; charset=utf-8", RECAP_JS.as_bytes()),
         // 2.1.32: the Mini-Infos (tooltips) of every window, one file.

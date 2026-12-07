@@ -104,7 +104,8 @@ pub struct Saved {
 }
 
 /// 2.1.38: the tour's steps.
-pub const TOUR_STEPS: u8 = 4;
+/// 2.1.39: up to six (tour.rs: Ziel, Gebiets-Guide, Item-Check, Build, Funktionen, Knopf).
+pub const TOUR_STEPS: u8 = 6;
 
 /// 2.1.37b: the notes for new things go by themselves after this many game starts.
 pub const AUTO_OFF_STARTS: u32 = 3;

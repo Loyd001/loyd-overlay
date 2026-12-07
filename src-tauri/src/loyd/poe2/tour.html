@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay — the big tour (tour.rs, 2.1.39): a large card in the middle
+  of the screen, one sentence per step, an arrow to the real window.
+
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>loyd.gg Overlay – Tour</title>
+<style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+body { font: 16px/1.4 Inter, "Segoe UI", system-ui, sans-serif; color: #f4ecdd; }
+/* The screen dimmed, the window of this step left bright (its own window shows through). */
+#dim { position: fixed; inset: 0; background: rgba(6, 8, 14, .55); }
+#spot { position: fixed; display: none; border-radius: 14px; border: 3px solid #f2c86e; box-shadow: 0 0 0 9999px rgba(6, 8, 14, .55), 0 0 28px rgba(242, 200, 110, .85); animation: pulse 1.6s ease-in-out infinite; pointer-events: none; }
+body.spot #dim { display: none; }
+body.spot #spot { display: block; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 9999px rgba(6, 8, 14, .55), 0 0 16px rgba(242, 200, 110, .6); } 50% { box-shadow: 0 0 0 9999px rgba(6, 8, 14, .55), 0 0 38px rgba(242, 200, 110, 1); } }
+svg#arrow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+svg#arrow path.l { fill: none; stroke: #f2c86e; stroke-width: 8; stroke-linecap: round; filter: drop-shadow(0 0 8px rgba(242, 200, 110, .9)); stroke-dasharray: 18 12; animation: run 0.9s linear infinite; }
+@keyframes run { to { stroke-dashoffset: -30; } }
+svg#arrow path.h { fill: #f2c86e; filter: drop-shadow(0 0 8px rgba(242, 200, 110, .9)); }
+#card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); padding: 30px 34px 24px; border-radius: 24px; text-align: center;
+  background: radial-gradient(420px 160px at 50% 0%, rgba(255, 140, 60, .22), transparent 70%), #17120d; border: 2px solid #f2c86e; box-shadow: 0 20px 70px rgba(0, 0, 0, .7), 0 0 40px rgba(242, 200, 110, .35); }
+#pic { width: 104px; height: 104px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 56px; line-height: 1;
+  background: radial-gradient(circle at 30% 25%, rgba(242, 200, 110, .4), rgba(23, 18, 13, .9) 70%); box-shadow: 0 0 0 2px rgba(242, 200, 110, .6), 0 10px 30px rgba(242, 200, 110, .25); }
+h1 { font: 700 34px/1.1 "Cormorant Garamond", Georgia, serif; color: #f2c86e; margin-bottom: 10px; }
+#say { font-size: 21px; line-height: 1.35; font-weight: 600; max-width: 470px; margin: 0 auto; }
+.keys { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; font: 800 20px Inter, sans-serif; }
+.keys kbd { font: 800 21px/1 Inter, sans-serif; padding: 10px 14px; border-radius: 10px; border: 2px solid #f2c86e; background: #2a2016; color: #fff; }
+.row { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+.dots { flex: 1; display: flex; gap: 7px; justify-content: flex-start; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, .2); }
+.dots i.on { background: #f2c86e; }
+button { cursor: pointer; border-radius: 12px; font: 800 18px Inter, "Segoe UI", sans-serif; padding: 12px 22px; }
+#skip { border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: #cdbfa8; font-size: 16px; }
+#next { border: 0; color: #1b1208; background: linear-gradient(180deg, #ffd98a, #f2b24e); box-shadow: 0 6px 20px rgba(242, 178, 78, .4); }
+button:hover { filter: brightness(1.12); }
+</style>
+</head>
+<body>
+<div id="dim"></div>
+<div id="spot"></div>
+<svg id="arrow" xmlns="http://www.w3.org/2000/svg"><path class="l" id="al" d=""></path><path class="h" id="ah" d=""></path></svg>
+<div id="card">
+  <div id="pic"></div>
+  <h1 id="title"></h1>
+  <div id="say"></div>
+  <div id="keys"></div>
+  <div class="row"><span class="dots" id="dots"></span><button id="skip" type="button"></button><button id="next" type="button"></button></div>
+</div>
+<script>
+const TOKEN = "__LOYD_TOKEN__";
+// One sentence per step (DE/EN/FR); the id names the window it points at (tour.rs).
+const T = {
+  de: { goal: ["🧭", "Dein Ziel", "Hier steht immer dein nächster Schritt."], map: ["🗺️", "Gebiets-Guide", "Zeigt dir den Weg durchs Gebiet."],
+    item: ["🔍", "Item-Check", "Maus auf ein Item, dann Strg+C – ich sag dir, ob’s besser ist."], build: ["🌳", "Dein Build", "Nach jedem Level siehst du hier deinen nächsten Passivpunkt."],
+    feat: ["✨", "Funktionen", "Alles andere steckt hinter dem goldenen Knopf ✨"], knob: ["⭕", "loyd.gg-Knopf", "Klick klappt alles ein und aus, Rechtsklick ordnet die Fenster."],
+    next: "Weiter ➜", skip: "Überspringen", go: "Los geht’s ✓", mouse: "🖱️ Maus", ctrl: "Strg" },
+  en: { goal: ["🧭", "Your goal", "Your next step is always right here."], map: ["🗺️", "Area guide", "Shows you the way through the area."],
+    item: ["🔍", "Item check", "Mouse over an item, then Ctrl+C – I tell you if it’s better."], build: ["🌳", "Your build", "After every level you see your next passive point here."],
+    feat: ["✨", "Features", "Everything else is behind the golden button ✨"], knob: ["⭕", "loyd.gg knob", "A click folds everything in and out, right click arranges the windows."],
+    next: "Next ➜", skip: "Skip", go: "Let’s go ✓", mouse: "🖱️ Mouse", ctrl: "Ctrl" },
+  fr: { goal: ["🧭", "Ton objectif", "Ta prochaine étape est toujours ici."], map: ["🗺️", "Guide de zone", "Te montre le chemin dans la zone."],
+    item: ["🔍", "Vérif d’objet", "Souris sur un objet, puis Ctrl+C – je te dis s’il est mieux."], build: ["🌳", "Ton build", "À chaque niveau, tu vois ici ton prochain point passif."],
+    feat: ["✨", "Fonctions", "Tout le reste est derrière le bouton doré ✨"], knob: ["⭕", "Bouton loyd.gg", "Un clic replie tout, clic droit range les fenêtres."],
+    next: "Suivant ➜", skip: "Passer", go: "C’est parti ✓", mouse: "🖱️ Souris", ctrl: "Ctrl" },
+};
+const $ = (id) => document.getElementById(id);
+const call = (op) => fetch(`/poe2/tour/do?op=${op}&t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+// Tests and pictures: ?mock=1 takes the state from the address (no app).
+const mock = new URLSearchParams(location.search).get("mock");
+let s = null, i = 0, busy = false;
+
+async function load() {
+  try {
+    s = mock ? JSON.parse(decodeURIComponent(mock)) : await (await fetch("/poe2/tour/state", { cache: "no-store" })).json();
+  } catch { return; }
+  if (s.step == null) return;
+  i = Math.min(s.step, (s.steps || []).length - 1);
+  draw();
+}
+
+function draw() {
+  const L = T[s.lang] || T.de, list = s.steps || [], st = list[i];
+  if (!st) return;
+  document.documentElement.lang = s.lang || "de";
+  const [pic, title, say] = L[st.id] || T.de[st.id];
+  $("pic").textContent = pic;
+  $("title").textContent = title;
+  $("say").textContent = say;
+  $("keys").innerHTML = st.id === "item" ? `<div class="keys"><kbd>${L.mouse}</kbd>+<kbd>${L.ctrl}</kbd>+<kbd>C</kbd></div>` : "";
+  $("dots").innerHTML = list.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
+  const last = i >= list.length - 1;
+  $("next").textContent = last ? L.go : L.next;
+  $("skip").textContent = L.skip;
+  $("skip").style.visibility = last ? "hidden" : "visible";
+  point(st);
+}
+
+/** The bright frame around the step's window and the arrow from the card to it. */
+function point(st) {
+  const r = st.rect;
+  document.body.classList.toggle("spot", !!r);
+  if (!r) { $("al").setAttribute("d", ""); $("ah").setAttribute("d", ""); return; }
+  const pad = 6, sp = $("spot");
+  Object.assign(sp.style, { left: `${r.x - pad}px`, top: `${r.y - pad}px`, width: `${r.w + 2 * pad}px`, height: `${r.h + 2 * pad}px` });
+  // "bottom": the lowest 70 px of the window (the ✨ button there).
+  const t = st.at === "bottom" ? { x: r.x, y: r.y + Math.max(0, r.h - 70), w: r.w, h: Math.min(70, r.h) } : r;
+  const c = $("card").getBoundingClientRect();
+  const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+  // The point of the target nearest the card's middle, the arrow stops just before it.
+  let ex = Math.max(t.x, Math.min(cx, t.x + t.w)), ey = Math.max(t.y, Math.min(cy, t.y + t.h));
+  if (ex === cx && ey === cy) { ex = t.x + t.w / 2; ey = t.y + t.h / 2; }
+  let dx = ex - cx, dy = ey - cy, len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  ex -= ux * 16; ey -= uy * 16;
+  // Out of the card's edge (where the line leaves the box) plus a gap.
+  const k = Math.min(Math.abs((c.width / 2) / (ux || 1e-6)), Math.abs((c.height / 2) / (uy || 1e-6)));
+  const sx = cx + ux * (k + 14), sy = cy + uy * (k + 14);
+  if (Math.hypot(ex - sx, ey - sy) < 30) { $("al").setAttribute("d", ""); $("ah").setAttribute("d", ""); return; }
+  // A soft curve; the head along the line's end.
+  const mx = (sx + ex) / 2 - uy * 40, my = (sy + ey) / 2 + ux * 40;
+  const hx = ex - mx, hy = ey - my, hl = Math.hypot(hx, hy) || 1, ax = hx / hl, ay = hy / hl;
+  const bx = ex - ax * 36, by = ey - ay * 36;
+  $("al").setAttribute("d", `M${sx.toFixed(1)} ${sy.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
+  $("ah").setAttribute("d", `M${ex.toFixed(1)} ${ey.toFixed(1)} L${(bx - ay * 22).toFixed(1)} ${(by + ax * 22).toFixed(1)} L${(bx + ay * 22).toFixed(1)} ${(by - ax * 22).toFixed(1)} Z`);
+}
+
+async function next() {
+  if (busy || !s) return;
+  busy = true;
+  const last = i >= (s.steps || []).length - 1;
+  if (last) { await call("skip"); busy = false; return; }
+  await call("next");
+  i++;
+  draw();
+  busy = false;
+}
+$("next").onclick = next;
+$("skip").onclick = () => call("skip");
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") call("skip");
+  else if (e.key === "Enter" || e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); next(); }
+});
+// Windows may move or show a moment later: their places again every second (while the tour runs).
+load();
+if (!mock) setInterval(async () => {
+  try {
+    const n = await (await fetch("/poe2/tour/state", { cache: "no-store" })).json();
+    if (n.step == null) return;
+    s = n; i = Math.min(n.step, (n.steps || []).length - 1); draw();
+  } catch {}
+}, 1000);
+window.addEventListener("resize", () => s && draw());
+</script>
+</body>
+</html>
