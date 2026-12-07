@@ -86,7 +86,12 @@ impl Line {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Drawing {
+    /// The recommended way (one line, the numbers lie on it).
     pub wege: Vec<String>,
+    /// 2.1.39: the walkable area's outline(s), drawn as faint ground.
+    pub flaeche: Vec<String>,
+    /// 2.1.39: side paths (to side areas, optional bosses), drawn dashed.
+    pub nebenwege: Vec<String>,
     pub punkte: Vec<Point>,
     /// Who drew it ("loyd.gg").
     pub von: String,
@@ -95,22 +100,45 @@ pub struct Drawing {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Point {
+    /// 1–9: its number on the way (the guide line with the same place); 0: no number.
     pub nr: u8,
     pub x: f64,
     pub y: f64,
-    /// "eingang", "ausgang", "wegpunkt", "boss", "ziel", "neben".
+    /// "eingang", "ausgang", "wegpunkt", "boss", "bossopt" (optional boss), "ziel", "neben".
     pub art: String,
+    /// 2.1.39: the area an exit or side point leads to (English name, as the route
+    /// names it) – its guide line gets this point's number.
+    pub gebiet: String,
+    /// 2.1.39: a short label (DE/EN/FR, at most 24 characters).
+    pub text: BTreeMap<String, String>,
+    /// 2.1.39: where the label stands: "l", "r", "o" (above), "u" (below); empty: by itself.
+    pub lage: String,
 }
 
-pub const POINT_KINDS: [&str; 6] = ["eingang", "ausgang", "wegpunkt", "boss", "ziel", "neben"];
+pub const POINT_KINDS: [&str; 7] = ["eingang", "ausgang", "wegpunkt", "boss", "bossopt", "ziel", "neben"];
+
+/// 2.1.39: our own drawings per area are shown (the old shape sketches stay off, `SHOW_SKETCHES`).
+pub const SHOW_DRAWN: bool = true;
 
 impl Drawing {
     /// Only path data and points inside the box: never markup, never a link.
     fn clean(mut self) -> Option<Self> {
-        self.wege.retain(|p| p.len() <= 2000 && !p.is_empty() && p.chars().all(|c| "MLCQSHVZAmlcqshvza0123456789 .,-".contains(c)));
+        let path_ok = |p: &String| p.len() <= 2000 && !p.is_empty() && p.chars().all(|c| "MLCQSHVZAmlcqshvza0123456789 .,-".contains(c));
+        self.wege.retain(path_ok);
         self.wege.truncate(12);
-        self.punkte.retain(|p| (1..=9).contains(&p.nr) && (0.0..=280.0).contains(&p.x) && (0.0..=150.0).contains(&p.y) && POINT_KINDS.contains(&p.art.as_str()));
-        self.punkte.truncate(12);
+        self.flaeche.retain(path_ok);
+        self.flaeche.truncate(6);
+        self.nebenwege.retain(path_ok);
+        self.nebenwege.truncate(12);
+        self.punkte.retain(|p| p.nr <= 9 && (0.0..=280.0).contains(&p.x) && (0.0..=150.0).contains(&p.y) && POINT_KINDS.contains(&p.art.as_str()));
+        for p in &mut self.punkte {
+            p.text.retain(|l, t| ["de", "en", "fr"].contains(&l.as_str()) && t.chars().count() <= 24);
+            p.gebiet.truncate(60);
+            if !["l", "r", "o", "u"].contains(&p.lage.as_str()) {
+                p.lage.clear();
+            }
+        }
+        self.punkte.truncate(16);
         self.von.truncate(40);
         (!self.wege.is_empty()).then_some(self)
     }
@@ -222,7 +250,7 @@ impl Sketches {
         let a = area.unwrap_or(&empty);
         let way = a.weg.get(lang).or_else(|| a.weg.get("en")).or_else(|| a.weg.get("de")).cloned();
         let drawn = a.skizze.as_ref();
-        let sketch = self.show && (drawn.is_some() || (a.geprueft && a.form.is_some()));
+        let sketch = (SHOW_DRAWN && drawn.is_some()) || (self.show && a.geprueft && a.form.is_some());
         // The places on our sketch a line can point at, in the order they get numbers.
         let open_ended = !matches!(a.form.as_deref(), Some("stadt") | Some("arena"));
         let place_of = |what: &str| -> Option<&'static str> {
@@ -237,6 +265,21 @@ impl Sketches {
                 "side" if !a.neben.is_empty() => Some("side"),
                 _ => None,
             }
+        };
+        // 2.1.39: on our own drawing, a line's number is its point's (by kind; a side
+        // area by the area the point leads to).
+        let drawn_nr = |what: &str, to: Option<&str>| -> Option<u8> {
+            let d = drawn.filter(|_| sketch)?;
+            let arts: &[&str] = match what {
+                "boss" => &["boss", "bossopt"],
+                "bossopt" => &["bossopt", "boss"],
+                "goal" => &["ziel", "boss"],
+                "exit" => &["ausgang"],
+                "side" => &["neben", "ausgang"],
+                _ => &[],
+            };
+            // The first kind named wins (a required boss before an optional one).
+            arts.iter().find_map(|art| d.punkte.iter().filter(|p| p.nr > 0 && p.art == *art).find(|p| to.is_none_or(|n| p.gebiet.eq_ignore_ascii_case(n))).map(|p| p.nr))
         };
         let mut points: Vec<(String, u8)> = Vec::new();
         let mut lines: Vec<Value> = Vec::new();
@@ -266,16 +309,17 @@ impl Sketches {
             let f = facts.cloned().unwrap_or_default();
             for (text, optional, boss, _) in f.steps.iter().filter(|s| !s.1) {
                 let _ = optional;
-                push("ziel", Some(text.clone()), None, place_of(if *boss { "boss" } else { "goal" }), None);
+                push("ziel", Some(text.clone()), None, place_of(if *boss { "boss" } else { "goal" }), drawn_nr(if *boss { "boss" } else { "goal" }, None));
             }
             if let Some(w) = &way {
-                push("weg", Some(w.clone()), None, place_of("exit"), None);
+                push("weg", Some(w.clone()), None, place_of("exit"), drawn_nr("exit", None));
             }
             for r in &f.rewards {
-                push("lohnt", Some(r.clone()), None, place_of("boss"), None);
+                // An area reward mostly comes from an optional boss (Crowbell, Candlemass), else the boss.
+                push("lohnt", Some(r.clone()), None, place_of("boss"), drawn_nr("bossopt", None));
             }
             for (text, _, boss, reward) in f.steps.iter().filter(|s| s.1 && s.3.is_some()) {
-                push("lohnt", Some(format!("{text} – {}", reward.clone().unwrap_or_default())), None, place_of(if *boss { "boss" } else { "goal" }), None);
+                push("lohnt", Some(format!("{text} – {}", reward.clone().unwrap_or_default())), None, place_of(if *boss { "boss" } else { "goal" }), drawn_nr(if *boss { "bossopt" } else { "goal" }, None));
             }
             for n in &a.neben {
                 let s = side(n);
@@ -283,8 +327,8 @@ impl Sketches {
                     continue;
                 }
                 match s.reward {
-                    Some(r) => push("lohnt", Some(r), Some(s.name), place_of("side"), None),
-                    None => push("skip", None, Some(s.name), place_of("side"), None),
+                    Some(r) => push("lohnt", Some(r), Some(s.name), place_of("side"), drawn_nr("side", Some(n))),
+                    None => push("skip", None, Some(s.name), place_of("side"), drawn_nr("side", Some(n))),
                 }
             }
             // 2.1.38b ("Den Dornengeist besiegen" under "Überspringen" read like an
@@ -302,7 +346,7 @@ impl Sketches {
             }
         }
         let points: Vec<Value> = match drawn {
-            Some(d) => d.punkte.iter().map(|p| json!({ "nr": p.nr, "x": p.x, "y": p.y, "art": p.art })).collect(),
+            Some(d) => d.punkte.iter().map(|p| json!({ "nr": (p.nr > 0).then_some(p.nr), "x": p.x, "y": p.y, "art": p.art, "label": p.text.get(lang).or_else(|| p.text.get("en")), "pos": (!p.lage.is_empty()).then_some(&p.lage) })).collect(),
             None => points.iter().map(|(at, n)| json!({ "nr": n, "at": at })).collect(),
         };
         let mut v = json!({
@@ -313,7 +357,7 @@ impl Sketches {
             "way": way,
         });
         if let Some(d) = drawn {
-            v["drawn"] = json!({ "paths": d.wege, "by": d.von });
+            v["drawn"] = json!({ "paths": d.wege, "area": d.flaeche, "sidePaths": d.nebenwege, "by": d.von });
         } else if sketch {
             v["shape"] = json!(a.form);
             v["waypoint"] = json!(a.wegpunkt);
@@ -350,17 +394,25 @@ mod tests {
         let side = |n: &str| Side { name: n.to_string(), needed: false, reward: None };
         // 2.1.38: the Riverbank's layout is not described by the source – only its lines.
         assert!(!s.find(Some("G1_1"), &[]).unwrap().geprueft);
+        // An old shape sketch (Keth, shown only when switched on).
+        let keth = s.find(Some("x2_keth"), &[]).unwrap();
+        let f = Facts { steps: vec![("Kabala besiegen".into(), false, true, None)], rewards: vec![], town: false };
+        let v = s.json(Some(keth), "de", Some(&f), &side);
+        assert_eq!(v["checked"], true);
+        assert_eq!(v["shape"], "offen");
+        assert_eq!(v["lines"][0]["kind"], "ziel");
+        assert_eq!(v["lines"][1]["kind"], "weg");
+        assert_eq!(v["lines"][1]["nr"], 1, "the way line is point 1 (the exit)");
+        // 2.1.39: our own drawing (Ogham Manor) – its numbers are the guide lines' numbers.
         let manor = s.find(Some("x1_ogham_manor"), &[]).unwrap();
-        let f = Facts { steps: vec![("Besiegen: Graf Geonor".into(), false, true, None)], rewards: vec![], town: false };
+        let f = Facts { steps: vec![("Graf Geonor besiegen".into(), false, true, None), ("Lichtmess besiegen".into(), true, true, None)], rewards: vec!["+20 Leben".into()], town: false };
         let v = s.json(Some(manor), "de", Some(&f), &side);
         assert_eq!(v["checked"], true);
-        assert_eq!(v["shape"], "stockwerke");
-        assert_eq!(v["boss"], "ende");
-        assert_eq!(v["lines"][0]["kind"], "ziel");
-        assert_eq!(v["lines"][0]["nr"], 1, "the boss line is point 1");
-        assert_eq!(v["lines"][1]["kind"], "weg");
-        assert_eq!(v["lines"][1]["nr"], 2, "the way line is point 2 (the exit)");
-        assert_eq!(v["points"].as_array().unwrap().len(), 2, "one point per line with a place");
+        assert!(v.get("shape").is_none() && !v["drawn"]["paths"].as_array().unwrap().is_empty());
+        assert_eq!((v["lines"][0]["kind"].as_str(), v["lines"][0]["nr"].as_u64()), (Some("ziel"), Some(2)), "Geonor is point 2: {v}");
+        let reward = v["lines"].as_array().unwrap().iter().find(|l| l["kind"] == "lohnt").unwrap();
+        assert_eq!(reward["nr"], 1, "the life reward is Candlemass, point 1");
+        assert!(v["points"].as_array().unwrap().iter().any(|p| p["label"] == "Etage 1"));
         let shrines = s.find(Some("x2_buried_shrines"), &[]).unwrap();
         let v = s.json(Some(shrines), "fr", None, &side);
         assert_eq!(v["checked"], false);
@@ -427,6 +479,50 @@ mod tests {
         }
     }
 
+    /// 2.1.39: our own sketches for act 1 – every area of the act on the way has one,
+    /// each different, inside the box, with an entrance, numbers 1–9 only once, and
+    /// side/exit points that name an area of the data.
+    #[test]
+    fn our_own_act_one_sketches() {
+        let s = Sketches::parse(BUILT_IN).unwrap();
+        let ids = ["G1_1", "x1_clearfell", "x1_mud_burrow", "x1_grelwood", "x1_red_vale", "x1_grim_tangle", "x1_cemetery", "x1_tomb_consort",
+            "x1_mausoleum", "x1_hunting_grounds", "x1_freythorn", "x1_ogham_farmlands", "x1_ogham_village", "x1_manor_ramparts", "x1_ogham_manor"];
+        let mut seen: Vec<String> = Vec::new();
+        for id in ids {
+            let a = s.find(Some(id), &[]).unwrap();
+            let d = a.skizze.as_ref().unwrap_or_else(|| panic!("{id}: a drawing"));
+            assert!(!d.flaeche.is_empty() && !d.wege.is_empty(), "{id}");
+            assert!(d.punkte.iter().any(|p| p.art == "eingang"), "{id}: an entrance");
+            let mut nrs: Vec<u8> = d.punkte.iter().map(|p| p.nr).filter(|n| *n > 0).collect();
+            let n0 = nrs.len();
+            nrs.sort();
+            nrs.dedup();
+            assert_eq!(nrs.len(), n0, "{id}: each number once");
+            for p in &d.punkte {
+                if !p.gebiet.is_empty() {
+                    assert!(s.find(None, &[p.gebiet.as_str()]).is_some(), "{id}: {} is an area", p.gebiet);
+                }
+                for l in ["de", "en", "fr"] {
+                    if !p.text.is_empty() {
+                        assert!(p.text.get(l).is_some_and(|t| !t.is_empty()), "{id}: label in {l}");
+                    }
+                }
+            }
+            let key = format!("{:?}{:?}", d.flaeche, d.wege);
+            assert!(!seen.contains(&key), "{id}: like another one");
+            seen.push(key);
+        }
+        // Loyd's own game: Clearfell – entrance left, waypoint and Mud Burrow bottom middle, exit top right.
+        let c = s.find(Some("x1_clearfell"), &[]).unwrap().skizze.clone().unwrap();
+        let at = |art: &str| c.punkte.iter().find(|p| p.art == art).map(|p| (p.x, p.y)).unwrap();
+        assert!(at("eingang").0 < 40.0 && at("wegpunkt").1 > 100.0 && (100.0..180.0).contains(&at("wegpunkt").0));
+        assert!(at("ausgang").0 > 220.0 && at("ausgang").1 < 50.0 && at("neben").1 > 100.0);
+        // The Grelwood: entrance left, waypoint bottom middle, Grim Tangle right, Red Vale top left.
+        let g = s.find(Some("x1_grelwood"), &[]).unwrap().skizze.clone().unwrap();
+        let to = |n: &str| g.punkte.iter().find(|p| p.gebiet == n).map(|p| (p.x, p.y)).unwrap();
+        assert!(to("The Red Vale").0 < 90.0 && to("The Red Vale").1 < 50.0 && to("The Grim Tangle").0 > 230.0);
+    }
+
     /// 2.1.38b (Loyd: the sketches look alike and do not match the real maps): no
     /// sketch, no numbers, no "no sketch" note – only the lines; the optional bosses
     /// as one line of short names ("Optional – kannst du auslassen: Dornengeist, Areagne").
@@ -435,7 +531,8 @@ mod tests {
         let s = Sketches::parse(BUILT_IN).unwrap();
         assert!(!s.show && !SHOW_SKETCHES);
         let side = |n: &str| Side { name: n.to_string(), needed: true, reward: None };
-        let grelwood = s.find(Some("x1_grelwood"), &[]).unwrap();
+        // An area without our own drawing (Keth): the old shape sketches stay off.
+        let grelwood = s.find(Some("x2_keth"), &[]).unwrap();
         for (lang, steps, want) in [
             ("de", ["Den Dornengeist besiegen", "Areagne, Vergessene Hexe, besiegen"], "Dornengeist, Areagne"),
             ("en", ["Defeat The Brambleghast", "Defeat Areagne, Forgotten Witch"], "Brambleghast, Areagne"),

@@ -558,17 +558,17 @@ document.body.classList.toggle("knob", PART === "knob");
 if (PART) document.body.classList.add("part-" + PART);
 // Text, language and look per part (DE/EN/FR).
 const T2 = {
-  de: { secMap: "Gebiets-Guide", gZiel: "Ziel hier", gWeg: "Weg", gLohnt: "Lohnt sich", gSkip: "Optional – kannst du auslassen", gSide: "{n} – Nebengebiet, nicht nötig", gWhole: "Ganzes Gebiet optional – keine dauerhafte Belohnung", gStart: "Start", gBy: "Skizze: {b}", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Keine Skizze – Aufbau nicht sicher belegt", mapNone: "Für dieses Gebiet gibt es noch keinen Guide.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
+  de: { secMap: "Gebiets-Guide", gZiel: "Ziel hier", gWeg: "Weg", gLohnt: "Lohnt sich", gSkip: "Optional – kannst du auslassen", gSide: "{n} – Nebengebiet, nicht nötig", gWhole: "Ganzes Gebiet optional – keine dauerhafte Belohnung", gStart: "Start", gBy: "Skizze: {b} – Weg im Großen, Karte wird jedes Mal neu gebaut", lgBoss: "Boss", lgOpt: "optionaler Boss", lgSide: "Nebengebiet", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Keine Skizze – Aufbau nicht sicher belegt", mapNone: "Für dieses Gebiet gibt es noch keinen Guide.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
     shapes: { schlauch: "Schlauch", offen: "Offene Fläche", ring: "Ring", verzweigt: "Verzweigung", hoehle: "Höhle", stockwerke: "Stockwerke", stadt: "Stadt", arena: "Arena" },
     secGear: "Ausrüstung", gearNone: "Noch nichts gemerkt – im Item-Fenster „Das trage ich“.", gearOpen: "Öffnen",
     restart: "↻ Neu starten", restartAsk: "Quest-Fortschritt von {n} auf null setzen?", yes: "Ja, neu starten", no: "Nein",
     unnamed: "Neuer Charakter – Name ab Stufe 2", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit", bClick: "Klick auf den Build, den du spielst – die App kann ihn nicht aus dem Spiel lesen.", prevNote: "Vorschau – so sieht es im Spiel aus. Danach erscheinen die Fenster nur, wenn du in PoE2 ein Gebiet betrittst.", prevOk: "Alles klar", waiting: "pausiert, bis dieser Charakter spielt", buildLater: "Die Builds deiner Klasse kommen mit deiner ersten Stufe." },
-  en: { secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gSkip: "Optional – you can leave it out", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b}", mapShape: "Basic shape – the area is built anew each time", mapCheck: "No sketch – the layout is not sure", mapNone: "No guide for this area yet.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
+  en: { secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gSkip: "Optional – you can leave it out", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b} – the way roughly, the map is built anew each time", lgBoss: "Boss", lgOpt: "optional boss", lgSide: "side area", mapShape: "Basic shape – the area is built anew each time", mapCheck: "No sketch – the layout is not sure", mapNone: "No guide for this area yet.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
     shapes: { schlauch: "Corridor", offen: "Open area", ring: "Loop", verzweigt: "Branching", hoehle: "Cave", stockwerke: "Floors", stadt: "Town", arena: "Arena" },
     secGear: "Gear", gearNone: "Nothing kept yet – in the item window “I wear this”.", gearOpen: "Open",
     restart: "↻ Start over", restartAsk: "Set the quest progress of {n} back to zero?", yes: "Yes, start over", no: "No",
     unnamed: "New character – name from level 2", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready", bClick: "Click the build you play – the app can't read it from the game.", prevNote: "Preview – this is how it looks in the game. After this the windows only show once you enter an area in PoE2.", prevOk: "Got it", waiting: "paused until this character plays", buildLater: "Your class's builds come with your first level." },
-  fr: { secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gSkip: "Facultatif – tu peux laisser", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b}", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Pas de croquis – forme pas sûre", mapNone: "Pas encore de guide pour cette zone.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
+  fr: { secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gSkip: "Facultatif – tu peux laisser", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b} – le chemin en gros, la carte change à chaque fois", lgBoss: "Boss", lgOpt: "boss facultatif", lgSide: "zone annexe", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Pas de croquis – forme pas sûre", mapNone: "Pas encore de guide pour cette zone.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
     shapes: { schlauch: "Couloir", offen: "Zone ouverte", ring: "Boucle", verzweigt: "Embranchements", hoehle: "Grotte", stockwerke: "Étages", stadt: "Ville", arena: "Arène" },
     secGear: "Équipement", gearNone: "Rien de gardé – dans la fenêtre d’objet « Je porte ça ».", gearOpen: "Ouvrir",
     restart: "↻ Recommencer", restartAsk: "Remettre à zéro la progression de quête de {n} ?", yes: "Oui, recommencer", no: "Non",
@@ -843,8 +843,27 @@ function mapSvg(m, t2) {
   const way = (d, w) => `<path d="${d}" fill="none" stroke="#0b0d12" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   let g = "";
   if (m.drawn) {
+    // 2.1.39: our own drawing per area (north up, as the game's map): the ground, side
+    // paths dashed, the way with its numbers, each kind of place with its own mark.
+    const n = (x) => Number(x) || 0;
+    for (const d of m.drawn.area || []) g += `<path d="${d}" fill="${GROUND}" stroke="${EDGE}" stroke-width="1.2" stroke-linejoin="round"/>`;
+    for (const d of m.drawn.sidePaths || []) g += `<path d="${d}" fill="none" stroke="#7fb6ff" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" opacity=".85"/>`;
     for (const d of m.drawn.paths || []) g += way(d, 3.5);
-    for (const p of m.points || []) g += p.art === "wegpunkt" && !p.nr ? "" : num(p.x, p.y, p.nr, PTC[p.art] || INK);
+    const label = (p) => {
+      if (!p.label) return "";
+      const d = p.nr ? 14 : 9, pos = p.pos || (n(p.x) < 200 ? "r" : "l");
+      const tx = pos === "r" ? n(p.x) + d : pos === "l" ? n(p.x) - d : n(p.x), ty = pos === "o" ? n(p.y) - d - 1 : pos === "u" ? n(p.y) + d + 8 : n(p.y) + 4;
+      return `<text x="${tx}" y="${ty}" text-anchor="${pos === "r" ? "start" : pos === "l" ? "end" : "middle"}" font-size="11" font-weight="700" font-family="Inter, sans-serif" fill="#f3e7c6" stroke="#0b0d12" stroke-width="3" paint-order="stroke">${esc(p.label)}</text>`;
+    };
+    for (const p of m.points || []) {
+      const x = n(p.x), y = n(p.y);
+      if (p.art === "wegpunkt") g += `<path d="M${x} ${y - 7} L${x + 7} ${y} L${x} ${y + 7} L${x - 7} ${y} Z" fill="#7fd8ff" stroke="#0b0d12" stroke-width="2"/>`;
+      else if (p.art === "eingang") g += `<circle cx="${x}" cy="${y}" r="5.5" fill="#0b0d12" stroke="#f3e7c6" stroke-width="2.5"/>`;
+      else if (p.art === "bossopt" && !p.nr) g += `<circle cx="${x}" cy="${y}" r="6.5" fill="rgba(255,107,92,.18)" stroke="#ff6b5c" stroke-width="2" stroke-dasharray="3 2.5"/>`;
+      else if (p.nr) g += num(x, y, p.nr, PTC[p.art] || (p.art === "bossopt" ? "#ff6b5c" : INK));
+      else g += `<circle cx="${x}" cy="${y}" r="6" fill="${PTC[p.art] || INK}" stroke="#0b0d12" stroke-width="2"/>`;
+      g += label(p);
+    }
     return `<svg class="sk" viewBox="0 0 ${W} ${H}" role="img" aria-hidden="true">${g}</svg>`;
   }
   const route = {
@@ -908,7 +927,15 @@ function drawMap(t2, eg, a) {
   if (m.checked && (m.shape || m.drawn)) {
     h += `<div class="skw">${mapSvg(m, t2)}</div>`;
     const leg = [];
-    if (m.waypoint) leg.push(`<span><i style="width:9px;height:9px;background:#7fd8ff;transform:rotate(45deg);display:inline-block"></i>${esc(t2.lgWp)}</span>`);
+    // 2.1.39: what the marks on our own drawings mean.
+    if (m.drawn) {
+      const arts = new Set((m.points || []).map((p) => p.art));
+      if (arts.has("wegpunkt")) leg.push(`<span><i style="width:8px;height:8px;background:#7fd8ff;transform:rotate(45deg);display:inline-block"></i>${esc(t2.lgWp)}</span>`);
+      if (arts.has("boss")) leg.push(`<span><i style="width:9px;height:9px;border-radius:50%;background:#ff6b5c;display:inline-block"></i>${esc(t2.lgBoss)}</span>`);
+      if (arts.has("bossopt")) leg.push(`<span><i style="width:8px;height:8px;border-radius:50%;border:2px dashed #ff6b5c;display:inline-block"></i>${esc(t2.lgOpt)}</span>`);
+      if (arts.has("neben")) leg.push(`<span><i style="width:12px;height:0;border-top:2px dashed #7fb6ff;display:inline-block"></i>${esc(t2.lgSide)}</span>`);
+    }
+    else if (m.waypoint) leg.push(`<span><i style="width:9px;height:9px;background:#7fd8ff;transform:rotate(45deg);display:inline-block"></i>${esc(t2.lgWp)}</span>`);
     if (leg.length) h += `<div class="amleg">${leg.join("")}</div>`;
     h += `<div class="amnote">${esc(m.drawn && m.drawn.by ? t2.gBy.replace("{b}", m.drawn.by) : t2.mapShape)}</div>`;
   }
