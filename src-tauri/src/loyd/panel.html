@@ -142,6 +142,16 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .gear .g span { flex: 1; min-width: 0; } .gear .g small { display: block; color: var(--mute); font-size: 11.5px; }
 .gear .g button { padding: 3px 10px; }
 .gear .none { color: var(--mute); margin-top: 8px; }
+/* 2.1.38 (TEST: the texts overwhelm): a symbol and the name only; a tap opens the details. */
+.features .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.features .tile { padding: 10px 11px; cursor: pointer; display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 0 9px; }
+.features .tile .ic2 { width: 34px; height: 34px; margin: 0; }
+.features .tile h4 { font: 700 15px/1.2 Inter, sans-serif; margin: 0; }
+.features .tile p, .features .tile .fbtn { grid-column: 1 / -1; }
+.features .tile p { margin-top: 8px; color: var(--ink); font-size: 13px; }
+.features .tile.open { grid-column: 1 / -1; border-color: var(--accent); }
+.features .tile h4::after { content: " ▸"; color: var(--mute); font-size: 12px; }
+.features .tile.open h4::after { content: " ▾"; }
 .tile.isnew { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 16px var(--glow); }
 /* 2.1.36: "Was kann die App?" – the game, a search, the sections; our icons. */
 .ftop { display: flex; gap: 10px; align-items: center; margin: 2px 0 10px; flex-wrap: wrap; }
@@ -505,10 +515,15 @@ async function load() {
     const escIco = (x) => esc(x).replace(/\u{1F4F1}\u{FE0F}?/gu, ico("phone")).replace(/\u{1F41E}\u{FE0F}?/gu, ico("bug"));
     const catName = (c) => t["cat" + c[0].toUpperCase() + c.slice(1)] || c;
     let cat = "all", find = "";
-    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? `<span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4><p>${escIco(f.text)}</p>` +
+    // 2.1.38 (TEST: the texts overwhelm): a tile shows its symbol and name; tapped, its words and buttons.
+    const opened = new Set();
+    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}${opened.has(f.id) ? " open" : ""}" data-fid="${esc(f.id)}" data-tip="pnFeat"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? ` <span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4>` +
+      (opened.has(f.id) ? `<p>${escIco(f.text)}</p>` +
       (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1" data-tip="pnFilter">${esc((FT[s.lang] || FT.de).install)}</button>` : "") +
-      (EXAMPLES[f.id] ? `<button class="b fbtn" data-example="${EXAMPLES[f.id]}" data-tip="pnExample">${esc(EXT[s.lang] || EXT.de)}</button>` : "") + `</div>`;
+      (EXAMPLES[f.id] ? `<button class="b fbtn" data-example="${EXAMPLES[f.id]}" data-tip="pnExample">${esc(EXT[s.lang] || EXT.de)}</button>` : "") : "") + `</div>`;
     document.addEventListener("click", (e) => {
+      const ti = e.target.closest(".tile[data-fid]");
+      if (ti && !e.target.closest("button")) { const id = ti.dataset.fid; if (opened.has(id)) opened.delete(id); else opened.add(id); list(); return; }
       if (e.target.closest("[data-filter]")) call("/poe2/filter?show=1");
       // "Beispiel zeigen" (2.1.31): made-up texts, nothing kept.
       const ex = e.target.closest("[data-example]");

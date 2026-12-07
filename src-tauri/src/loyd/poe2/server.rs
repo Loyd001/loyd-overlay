@@ -382,7 +382,14 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     let lay = &mut s.x.layout;
                     match param("do").as_deref() {
                         Some("collapse") => lay.collapsed = !lay.collapsed,
-                        Some("preset") => lay.set_preset(&param("v").unwrap_or_default()),
+                        Some("preset") => {
+                            // 2.1.38: the card's Einfach/Profi follows the windows' (one switch, not two).
+                            let v = param("v").unwrap_or_default();
+                            lay.set_preset(&v);
+                            if super::CARD_MODES.contains(&v.as_str()) {
+                                super::set_setting(super::CARD_MODE_KEY, &v);
+                            }
+                        }
                         Some("part") => {
                             let p = param("v").unwrap_or_default();
                             lay.set_on(&p, param("on").as_deref() == Some("1"));
@@ -574,6 +581,9 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                 // "Erster Start in 20 Sekunden": done / skipped, or again.
                 "/poe2/coach" => match param("do").as_deref() {
                     Some("again") => crate::loyd::guide::with(|g| g.start_coach()).unwrap_or(()),
+                    // 2.1.38: the tour – "Weiter" and "Überspringen".
+                    Some("tourNext") => crate::loyd::guide::with(|g| g.tour_next()).unwrap_or(()),
+                    Some("tourSkip") => crate::loyd::guide::with(|g| g.tour_skip()).unwrap_or(()),
                     _ => crate::loyd::guide::with(|g| g.coach_done()).unwrap_or(()),
                 },
                 // "🆕 X neue Funktionen": × closes it; "ansehen" opens the overview at the new ones.
@@ -616,6 +626,14 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                         if k == super::CARD_MODE_KEY {
                             for p in super::CARD_PARTS {
                                 super::set_setting(&format!("loyd.poe2.card.{p}"), "true");
+                            }
+                            // 2.1.38 (a tester switched to Profi and got no area guide): with the
+                            // part windows, Einfach/Profi anywhere (the windows' head, Karte
+                            // anpassen, the first start) is the windows' preset – every Profi
+                            // window shows at once, own switches cleared.
+                            if s.x.layout.follow_mode(&v) {
+                                let dir = s.dir_path().to_path_buf();
+                                s.x.layout.save(&dir);
                             }
                         }
                         super::set_setting(&k, &v);

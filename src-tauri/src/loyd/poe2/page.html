@@ -58,6 +58,24 @@ body.overlay .bar { display: flex; }
 .bar .sp { flex: 1; }
 .bar .btn { padding: 3px 8px; }
 .featBtn.town { border-color: transparent; background: var(--prim); color: var(--prim-ink); }
+/* 2.1.38: "✨ Funktionen" catches the eye (TEST: not seen) – gold, larger, a still glow (no animation). */
+.featBtn, .featBig { font-weight: 800; border-color: var(--accent) !important; box-shadow: 0 0 10px var(--glow); }
+.featBig { display: none; width: 100%; margin-top: 7px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--accent); background: linear-gradient(90deg, rgba(255, 200, 90, .22), rgba(255, 140, 60, .14)); color: var(--ink); font: 800 var(--t-m)/1.2 Inter, sans-serif; cursor: pointer; text-align: center; }
+body.part .featBig { display: block; }
+.featBig:hover { background: var(--prim); color: var(--prim-ink); }
+/* 2.1.38: the tour – a picture, a few words, dots, "Weiter". */
+.tour { display: none; position: relative; margin: 0 0 8px; padding: 10px 11px 9px; border-radius: 12px; border: 1.5px solid var(--accent); background: rgba(var(--bg), .97); box-shadow: 0 0 16px var(--glow); }
+body.overlay .tour:not([hidden]) { display: block; }
+.tour .tpic { display: flex; align-items: center; gap: 9px; }
+.tour .tpic i { font-style: normal; font-size: 30px; line-height: 1; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 200, 90, .16); border: 1px solid var(--accent); flex: none; }
+.tour .tpic b { font-size: var(--t-l, 15px); color: var(--accent); }
+.tour .tt { margin: 7px 0 2px; font-size: var(--t-m); line-height: 1.35; }
+.tour .keys { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-weight: 800; }
+.tour .keys kbd { font: 800 var(--t-m)/1 Inter, sans-serif; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--accent); background: var(--btn); color: var(--ink); }
+.tour .tb { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
+.tour .dots { flex: 1; letter-spacing: 3px; color: var(--accent); font-size: 12px; }
+.tour .go { font-weight: 800; padding: 5px 12px; border-radius: 8px; border: 1px solid transparent; background: var(--prim); color: var(--prim-ink); cursor: pointer; font-size: var(--t-m); }
+.tourHi { box-shadow: 0 0 0 2px var(--accent), 0 0 14px var(--glow) !important; border-radius: 9px; }
 .langSeg button { padding: 2px 6px; }
 .foot .btn.icon { width: 24px; height: 24px; padding: 3px; }
 #qrbox { margin-top: 8px; text-align: center; font-size: var(--t-s); color: var(--mute); }
@@ -215,6 +233,19 @@ body.overlay .step:hover { background: rgba(255, 255, 255, .045); }
 .ic.asc { border-radius: 8px; transform: rotate(45deg) scale(.8); background: linear-gradient(140deg, #ffe3a1, #c9a24a 60%, #5a3f10); }
 .ic.has { clip-path: none; background: none; box-shadow: none; transform: none; border-radius: 7px; overflow: hidden; }
 .ic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* 2.1.38: the way in the passive tree, numbered (baum.rs). */
+.build .bway { margin-top: 6px; border-radius: 8px; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); padding: 4px; }
+.build .bway svg { display: block; width: 100%; height: auto; }
+.build .bway .wl { stroke: rgba(255, 255, 255, .13); stroke-width: 1.2; }
+.build .bway .wd { fill: rgba(255, 255, 255, .22); }
+.build .bway .wp { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.build .bway .wc { fill: #1a1408; stroke: var(--accent); stroke-width: 1.6; }
+.build .bway .wc.big { fill: #3a2a0c; stroke-width: 2.4; }
+.build .bway .wn .wc { fill: var(--accent); }
+.build .bway .wn .wt { fill: #120c02; }
+.build .bway .wt { fill: var(--ink); font: 700 11px/1 Inter, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.build .bway .ws { fill: var(--accent); }
+.build .bway .wsay { font-size: var(--t-xs); color: var(--ink); margin: 4px 2px 1px; line-height: 1.35; }
 .build .bprog { margin-top: 8px; font-size: var(--t-xs); color: var(--mute); }
 .build .bprog i { display: block; height: 4px; margin-top: 3px; border-radius: 3px; background: rgba(255, 255, 255, .09); overflow: hidden; }
 .build .bprog i b { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--ember)); }
@@ -378,6 +409,7 @@ body.overlay .loghelp.obs-hide { display: grid; }
 </head>
 <body>
 <div class="card">
+  <div class="tour obs-hide" id="tour" hidden data-p="tour"></div>
   <div class="head" data-p="card">
     <span class="drag" id="dragArea"><span class="logo"></span><span class="brand">loyd<b>.gg</b></span></span>
     <span class="seg" id="modeSeg" data-tip="mode"><button class="hit" type="button" data-setmode="simple" id="mSimple" data-tip="mode"></button><button class="hit" type="button" data-setmode="pro" id="mPro" data-tip="mode"></button></span>
@@ -394,6 +426,7 @@ body.overlay .loghelp.obs-hide { display: grid; }
     <div class="actbar" id="actBar" hidden data-tip="actBar"><i id="actBarI"></i></div>
     <div class="tline infoLine" id="infoLine" data-tip="times"></div>
     <div class="charMenu" id="charMenu" hidden></div>
+    <button class="hit featBig" id="feat2" type="button" data-tip="feat"></button>
   </div>
   <div class="bar obs-hide" id="bar" data-p="bar"><button class="hit btn featBtn" id="feat" type="button" data-tip="feat"></button><button class="hit btn" id="search" type="button" data-tip="gloss"></button><span class="sp"></span><span class="seg langSeg" id="langSeg" data-tip="lang"><button class="hit" type="button" data-lang="de" data-tip="lang">DE</button><button class="hit" type="button" data-lang="en" data-tip="lang">EN</button><button class="hit" type="button" data-lang="fr" data-tip="lang">FR</button></span></div>
   <div class="strip ok obs-hide" id="repDone" hidden data-p="notes"><span id="repDoneT" data-tip="reportDone"></span><button class="mini hit" id="repNew" type="button" data-tip="reportNew"></button><button class="mini x hit" id="repX" type="button" data-tip="close">×</button></div>
@@ -484,6 +517,7 @@ const T = {
   de: { modeSimple: "Einfach", modePro: "Profi", secQuest: "Quest · Was jetzt?", secBoss: "Boss", secBossNext: "Boss im nächsten Gebiet", secBuild: "Dein Build", secTimes: "Zeiten", secEnd: "Endgame", autoOk1: "✓ 1 Schritt automatisch erkannt", autoOkN: "✓ {n} Schritte automatisch erkannt", doneN: "{n} erledigt", legAuto: "hakt sich selbst ab", legHand: "selbst abhaken", howAuto: "Hakt sich ab, sobald du ins nächste Gebiet der Route gehst.", howHand: "Selbst abhaken – das kann die App nicht sicher erkennen.", bossNextIn: "Im nächsten Gebiet: {a}", bNextPoint: "Nächster Punkt: {p}", shareWhere: "Gespeichert in: {p}", openFolder: "Ordner öffnen", recapBtn: "Rückblick", shareBtn: "Teilen", repDone: "✅ Deine Meldung wurde behoben: {a}", repDone0: "✅ Deine Meldung wurde behoben.", repNew: "Neue Meldung", guideBtn: "Anleitung", lexikon: "Lexikon", strip1: "1 neue Funktion – ansehen", stripN: "{n} neue Funktionen – ansehen", kCard: "Karte", kItem: "Item prüfen", kTree: "Passivbaum", kMouse: "Maus", kCtrl: "Strg",
     kOr: "oder",
     coach: [["Quest · Was jetzt?","Dein nächster Schritt. Schritte mit Blitz haken sich selbst ab, sobald du weiterziehst; Kästchen hakst du selbst ab. Klick auf einen Schritt: Tipp."],["Boss","Erscheint vor einem Boss: was er macht und wie du ausweichst."],["Dein Build","Nächster Passivpunkt und Gemme bei jedem Stufenaufstieg. Klick klappt auf."],["Item prüfen","Maus über ein Item, Strg+C (oder deine Taste): passt es, was ist es wert?"],["Einfach oder Profi","Oben umschalten: Einfach zeigt nur das Wichtigste, Profi alles."],["Funktionen","Alles Weitere – mit Beispielen zum Ausprobieren."]], coachNext: "Weiter", coachGo: "Los geht’s!", coachSkip: "Überspringen", coachOf: "{i} von {n}",
+    tour: [["🧭", "Was jetzt?", "Hier steht immer dein nächster Schritt."], ["🔍", "Item-Check", "Maus auf ein Item, dann:"], ["🌳", "Dein Build", "Build wählen – nach jedem Level siehst du den nächsten Punkt."], ["✨", "Funktionen", "Alles andere: der leuchtende ✨-Knopf."]], tourNext: "Weiter ➜", tourMouse: "🖱️ Maus", featBig: "✨ Funktionen",
     hideout: "Versteck", bSearches: "Such-Texte", egTitle: "🎉 Kampagne geschafft! Deine nächsten Ziele", egLink: "Endgame-Einstieg auf loyd.gg ↗", egAuto: "hakt sich von selbst ab", mapNow: "Karte läuft {t} · Tode {d}", mapAway: "Pause im Versteck · {t} · Tode {d}", mapsToday: "Heute: {n} Karten · Ø {avg} · {d}", mapsToday1: "Heute: 1 Karte · {d}", death1: "1 Tod", deathN: "{d} Tode", wsDanger: "⚠️ Wegstein war gefährlich", wsCareful: "🟡 Wegstein: aufpassen", wsSafe: "✅ Wegstein sicher", cardLook: "Karte anpassen", logMissing: "⚠️ Ich finde die Log-Datei von PoE2 nicht.", logStale: "⚠️ Die Log-Datei von PoE2 bewegt sich nicht – vielleicht die falsche?", logWhere: "Sie heißt Client.txt und liegt meist in …\Path of Exile 2\logs (Steam: …\steamapps\common\Path of Exile 2).", logPick: "📁 Ordner auswählen", mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", newArea: "🆕 Neues Gebiet – Daten kommen gleich.", newBoss: "Neuer Boss – Tipps folgen", newClass: "Neue Klasse – für diese Klasse kommen Builds bald.", bug: "Fehler melden", filterTodo: "Loot-Filter noch nicht ausgewählt – jetzt einrichten", foldTip: "Tipp: Ein Klick auf die Überschrift eines Kastens klappt ihn auf oder zu.", more: "mehr", liveWatch: "🔴 Loyd ist live – Zuschauen ↗", liveRace: "🔴 Loyd ist live – Rennen läuft! ↗", bTree: "Passivbaum", bTreeAt: "Im Passivbaum zeigen", bVendor: "Händler-Suche", bVendorDone: "Kopiert – beim Händler Strg+F, dann Strg+V", bShort: "Punkt: {p} · Gemme: {g}", missAct: "Nichts vergessen!", missN: "{n} Belohnungen liegen gelassen", miss1: "1 Belohnung liegen gelassen", missHide: "alle ausblenden", missWhere: "Gebiet: {area}", missAll: "alle weg", dodge: "So weichst du aus", helpTip: "💡 Tipp: {h} hilft hier", loydVs: "Loyd: {l} · du: {m}", loydAct: "Loyd {act}: {l}", recap: "Rückblick", bProgress: "Punkt {a} von {b} · Gemmen: Abschnitt {c} von {d}", bAscNow: "Jetzt Aszendenz holen: {t} – {w}", bAsc: "Aszendenz {n}:", bRec: "★ Empfohlen", bBudget: "Budget", bPhone: "📱 Handy", bPhoneHint: "Mit der Handy-Kamera scannen – die Route öffnet sich am aktuellen Schritt.", bPick: "Build wählen", bPickTitle: "Wähle deinen Build", bNone: "Keinen Build", bRank: "Rang", bChange: "Wechseln", bPoint: "Nächster Punkt:", bGem: "Nächste Gemme:", bAtPoint: "bei Punkt {p}", bFrom: "ab Stufe {l}", bSteps: "Nächste Schritte", bAhead: "Ich bin weiter", bGuide: "Ganzer Build-Guide ↗", bDone: "erledigt", featBtn: "Funktionen", tipSearch: "Begriffe suchen", tipSmaller: "Kleiner", tipBigger: "Größer", featTitle: "Was kann die App?", neu: "NEU", updReady: "Update {v} bereit – wird nach dem Spielen installiert.", updNow: "Jetzt installieren", updSure: "Overlay startet neu (Spiel läuft weiter) – nochmal klicken", almostDone: "{act} · fast geschafft", ofActDone: "von {act} geschafft", cardInvite: "Schaffst du’s schneller?", bossDmg: "Schaden", bossHelps: "hilft", bossGuide: "Ganzer Guide ↗", bossOptional: "optional", bossAct: "Akt-Boss", settings: "Einstellungen", cardProgress: "Fortschritt", cardDone: "erledigt", nothingMissed: "Nichts verpasst ✓", partial: "unvollständig – seit {time} gemessen", partialTip: "unvollständig gemessen, zählt nicht als Bestzeit", doneAct: "Akt {n} geschafft", doneCampaign: "Kampagne geschafft", faster: "{m} schneller als deine Bestzeit", slower: "{m} langsamer als deine Bestzeit", newBest: "Neue Bestzeit!", share: "Teilen", shared: "Bild kopiert – mit Strg+V z. B. in Discord einfügen.", savedOnly: "Bild gespeichert.", shareFail: "Bild konnte nicht gespeichert werden", inAct: "in {act}", best: "Bestzeit", min: "Min", cardLevel: "Stufe", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Deutscher Name noch nicht im Spiel geprüft", countOf: "{done} von {total} erledigt", actBoss: "Akt-Boss", qPh: "Begriff suchen (Deutsch oder Englisch)", qNone: "Nichts gefunden", qEmpty: "Die Begriffsliste von loyd.gg ist noch nicht da.", missTitle: "Nicht verpassen – noch nicht abgehakt in {area}:", act: "Akt", cruel: "Grausam", level: "Stufe", deaths: "Tode", ready: "Die Uhr startet, sobald du spielst.",
         noLog: "Client.txt nicht gefunden", noGame: "Path of Exile 2 läuft nicht", resetAgain: "Nochmal drücken zum Zurücksetzen",
         start: "Start", pause: "Pause", resume: "Weiter", split: "Akt fertig", reset: "Zurücksetzen",
@@ -494,6 +528,7 @@ const T = {
   en: { modeSimple: "Simple", modePro: "Pro", secQuest: "Quest · What now?", secBoss: "Boss", secBossNext: "Boss in the next area", secBuild: "Your build", secTimes: "Times", secEnd: "Endgame", autoOk1: "✓ 1 step recognised automatically", autoOkN: "✓ {n} steps recognised automatically", doneN: "{n} done", legAuto: "ticks itself", legHand: "tick it yourself", howAuto: "Ticks itself once you go on to the next area of the route.", howHand: "Tick it yourself – the app can't tell this for sure.", bossNextIn: "In the next area: {a}", bNextPoint: "Next point: {p}", shareWhere: "Saved in: {p}", openFolder: "Open folder", recapBtn: "Recap", shareBtn: "Share", repDone: "✅ Your report was fixed: {a}", repDone0: "✅ Your report was fixed.", repNew: "New report", guideBtn: "Guide", lexikon: "Glossary", strip1: "1 new feature – have a look", stripN: "{n} new features – have a look", kCard: "Card", kItem: "Check item", kTree: "Passive tree", kMouse: "Mouse", kCtrl: "Ctrl",
     kOr: "or",
     coach: [["Quest · What now?","Your next step. Steps with a bolt tick themselves once you move on; tick the boxes yourself. Click a step: a tip."],["Boss","Shows up before a boss: what it does and how to dodge."],["Your build","Next passive point and gem at every level up. A click opens it."],["Check an item","Mouse over an item, Ctrl+C (or your key): does it fit, what is it worth?"],["Simple or Pro","Switch at the top: Simple shows only what matters, Pro everything."],["Features","Everything else – with examples to try."]], coachNext: "Next", coachGo: "Let’s go!", coachSkip: "Skip", coachOf: "{i} of {n}",
+    tour: [["🧭", "What now?", "Your next step is always right here."], ["🔍", "Item check", "Mouse over an item, then:"], ["🌳", "Your build", "Pick a build – after every level you see the next point."], ["✨", "Features", "Everything else: the glowing ✨ button."]], tourNext: "Next ➜", tourMouse: "🖱️ Mouse", featBig: "✨ Features",
     hideout: "Hideout", bSearches: "Search texts", egTitle: "🎉 Campaign done! Your next goals", egLink: "Endgame start on loyd.gg ↗", egAuto: "ticks itself", mapNow: "Map running {t} · deaths {d}", mapAway: "Break in the hideout · {t} · deaths {d}", mapsToday: "Today: {n} maps · avg {avg} · {d}", mapsToday1: "Today: 1 map · {d}", death1: "1 death", deathN: "{d} deaths", wsDanger: "⚠️ Waystone was dangerous", wsCareful: "🟡 Waystone: watch out", wsSafe: "✅ Waystone safe", cardLook: "Customize the card", logMissing: "⚠️ I can't find PoE2's log file.", logStale: "⚠️ PoE2's log file isn't changing – maybe the wrong one?", logWhere: "It's called Client.txt and is usually in …\Path of Exile 2\logs (Steam: …\steamapps\common\Path of Exile 2).", logPick: "📁 Pick the folder", mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", newArea: "🆕 New area – data is on its way.", newBoss: "New boss – tips coming", newClass: "New class – builds for it are coming soon.", bug: "Report a bug", filterTodo: "Loot filter not picked yet – set it up", foldTip: "Tip: click a box's heading to fold it in or out.", more: "more", liveWatch: "🔴 Loyd is live – watch ↗", liveRace: "🔴 Loyd is live – the race is on! ↗", bTree: "Passive tree", bTreeAt: "Show in the passive tree", bVendor: "Vendor search", bVendorDone: "Copied – at the vendor Ctrl+F, then Ctrl+V", bShort: "Point: {p} · Gem: {g}", missAct: "Miss nothing!", missN: "{n} rewards left behind", miss1: "1 reward left behind", missHide: "hide all", missWhere: "Area: {area}", missAll: "clear all", dodge: "How to dodge", helpTip: "💡 Tip: {h} helps here", loydVs: "Loyd: {l} · you: {m}", loydAct: "Loyd {act}: {l}", recap: "Recap", bProgress: "Point {a} of {b} · Gems: section {c} of {d}", bAscNow: "Get your Ascendancy now: {t} – {w}", bAsc: "Ascendancy {n}:", bRec: "★ Our pick", bBudget: "Budget", bPhone: "📱 Phone", bPhoneHint: "Scan with your phone camera – the route opens at your current step.", bPick: "Pick a build", bPickTitle: "Pick your build", bNone: "No build", bRank: "Rank", bChange: "Change", bPoint: "Next point:", bGem: "Next gem:", bAtPoint: "at point {p}", bFrom: "from level {l}", bSteps: "Next steps", bAhead: "I'm further", bGuide: "Full build guide ↗", bDone: "done", featBtn: "Features", tipSearch: "Search terms", tipSmaller: "Smaller", tipBigger: "Bigger", featTitle: "What can the app do?", neu: "NEW", updReady: "Update {v} ready – installs after you play.", updNow: "Install now", updSure: "Overlay restarts (game keeps running) – click again", almostDone: "{act} · almost done", ofActDone: "of {act} done", cardInvite: "Can you do it faster?", bossDmg: "Damage", bossHelps: "helps", bossGuide: "Full guide ↗", bossOptional: "optional", bossAct: "Act boss", settings: "Settings", cardProgress: "Progress", cardDone: "done", nothingMissed: "Nothing missed ✓", partial: "incomplete – measured since {time}", partialTip: "measured in part, not a best time", doneAct: "Act {n} done", doneCampaign: "Campaign done", faster: "{m} faster than your best", slower: "{m} slower than your best", newBest: "New best time!", share: "Share", shared: "Picture copied – paste it with Ctrl+V, e.g. into Discord.", savedOnly: "Picture saved.", shareFail: "Picture could not be saved", inAct: "in {act}", best: "best", min: "min", cardLevel: "Level", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "German name not yet checked in the game", countOf: "{done} of {total} done", actBoss: "Act boss", qPh: "Search a term (German or English)", qNone: "Nothing found", qEmpty: "The loyd.gg term list is not there yet.", missTitle: "Don't miss – not ticked yet in {area}:", act: "Act", cruel: "Cruel", level: "Level", deaths: "Deaths", ready: "The clock starts as soon as you play.",
         noLog: "Client.txt not found", noGame: "Path of Exile 2 is not running", resetAgain: "Press again to reset",
         start: "Start", pause: "Pause", resume: "Resume", split: "Act done", reset: "Reset",
@@ -504,6 +539,7 @@ const T = {
   fr: { modeSimple: "Simple", modePro: "Pro", secQuest: "Quête · Et maintenant ?", secBoss: "Boss", secBossNext: "Boss dans la zone suivante", secBuild: "Ton build", secTimes: "Temps", secEnd: "Fin de jeu", autoOk1: "✓ 1 étape reconnue automatiquement", autoOkN: "✓ {n} étapes reconnues automatiquement", doneN: "{n} faites", legAuto: "se coche toute seule", legHand: "à cocher toi-même", howAuto: "Se coche dès que tu passes à la zone suivante de la route.", howHand: "À cocher toi-même – l’appli ne peut pas le savoir à coup sûr.", bossNextIn: "Dans la zone suivante : {a}", bNextPoint: "Point suivant : {p}", shareWhere: "Enregistrée dans : {p}", openFolder: "Ouvrir le dossier", recapBtn: "Bilan", shareBtn: "Partager", repDone: "✅ Ton signalement a été corrigé : {a}", repDone0: "✅ Ton signalement a été corrigé.", repNew: "Nouveau signalement", guideBtn: "Guide", lexikon: "Lexique", strip1: "1 nouvelle fonction – voir", stripN: "{n} nouvelles fonctions – voir", kCard: "Carte", kItem: "Vérifier un objet", kTree: "Arbre passif", kMouse: "Souris", kCtrl: "Ctrl",
     kOr: "ou",
     coach: [["Quête · Et maintenant ?","Ta prochaine étape. Les étapes avec un éclair se cochent seules quand tu avances ; coche les cases toi-même. Clic sur une étape : une astuce."],["Boss","Apparaît avant un boss : ce qu’il fait et comment esquiver."],["Ton build","Prochain point passif et gemme à chaque niveau. Un clic l’ouvre."],["Vérifier un objet","Souris sur un objet, Ctrl+C (ou ta touche) : il te va, il vaut quoi ?"],["Simple ou Pro","Bascule en haut : Simple montre l’essentiel, Pro tout."],["Fonctions","Tout le reste – avec des exemples à essayer."]], coachNext: "Suivant", coachGo: "C’est parti !", coachSkip: "Passer", coachOf: "{i} sur {n}",
+    tour: [["🧭", "Et maintenant ?", "Ta prochaine étape est toujours ici."], ["🔍", "Vérifier un objet", "Souris sur un objet, puis :"], ["🌳", "Ton build", "Choisis un build – à chaque niveau, tu vois le prochain point."], ["✨", "Fonctions", "Tout le reste : le bouton ✨ qui brille."]], tourNext: "Suivant ➜", tourMouse: "🖱️ Souris", featBig: "✨ Fonctions",
     hideout: "Repaire", bSearches: "Textes de recherche", egTitle: "🎉 Campagne terminée ! Tes prochains objectifs", egLink: "Débuter la fin de jeu sur loyd.gg ↗", egAuto: "se coche tout seul", mapNow: "Carte en cours {t} · morts {d}", mapAway: "Pause au repaire · {t} · morts {d}", mapsToday: "Aujourd’hui : {n} cartes · moy. {avg} · {d}", mapsToday1: "Aujourd’hui : 1 carte · {d}", death1: "1 mort", deathN: "{d} morts", wsDanger: "⚠️ Pierre de passage dangereuse", wsCareful: "🟡 Pierre de passage : attention", wsSafe: "✅ Pierre de passage sans danger", cardLook: "Personnaliser la carte", logMissing: "⚠️ Je ne trouve pas le fichier journal de PoE2.", logStale: "⚠️ Le fichier journal de PoE2 ne bouge pas – peut-être le mauvais ?", logWhere: "Il s’appelle Client.txt, en général dans …\Path of Exile 2\logs (Steam : …\steamapps\common\Path of Exile 2).", logPick: "📁 Choisir le dossier", mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", newArea: "🆕 Nouvelle zone – les données arrivent.", newBoss: "Nouveau boss – conseils à venir", newClass: "Nouvelle classe – des builds arrivent bientôt.", bug: "Signaler un bug", filterTodo: "Filtre de butin pas encore choisi – le régler", foldTip: "Astuce : un clic sur le titre d’un cadre le replie ou le déplie.", more: "plus", liveWatch: "🔴 Loyd est en live – regarder ↗", liveRace: "🔴 Loyd est en live – la course est lancée ! ↗", bTree: "Arbre passif", bTreeAt: "Montrer dans l’arbre passif", bVendor: "Recherche marchand", bVendorDone: "Copié – chez le marchand Ctrl+F, puis Ctrl+V", bShort: "Point : {p} · Gemme : {g}", missAct: "Rien oublier !", missN: "{n} récompenses oubliées", miss1: "1 récompense oubliée", missHide: "tout masquer", missWhere: "Zone : {area}", missAll: "tout effacer", dodge: "Comment esquiver", helpTip: "💡 Astuce : {h} aide ici", loydVs: "Loyd : {l} · toi : {m}", loydAct: "Loyd {act} : {l}", recap: "Bilan", bProgress: "Point {a} sur {b} · Gemmes : étape {c} sur {d}", bAscNow: "Va chercher ton Ascendance : {t} – {w}", bAsc: "Ascendance {n} :", bRec: "★ Conseillé", bBudget: "Budget", bPhone: "📱 Mobile", bPhoneHint: "Scanne avec l’appareil photo – la route s’ouvre à ton étape actuelle.", bPick: "Choisir un build", bPickTitle: "Choisis ton build", bNone: "Aucun build", bRank: "Rang", bChange: "Changer", bPoint: "Prochain point :", bGem: "Prochaine gemme :", bAtPoint: "au point {p}", bFrom: "dès le niveau {l}", bSteps: "Prochaines étapes", bAhead: "Je suis plus loin", bGuide: "Guide complet du build ↗", bDone: "fait", featBtn: "Fonctions", tipSearch: "Chercher des termes", tipSmaller: "Plus petit", tipBigger: "Plus grand", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "Mise à jour {v} prête – installée après la partie.", updNow: "Installer maintenant", updSure: "L’overlay redémarre (le jeu continue) – clique encore", almostDone: "{act} · presque fini", ofActDone: "de l'{act} fait", cardInvite: "Tu fais mieux ?", bossDmg: "Dégâts", bossHelps: "utile", bossGuide: "Guide complet ↗", bossOptional: "facultatif", bossAct: "Boss d'acte", settings: "Paramètres", cardProgress: "Progression", cardDone: "faits", nothingMissed: "Rien raté ✓", partial: "incomplet – mesuré depuis {time}", partialTip: "mesuré en partie, pas un record", doneAct: "Acte {n} terminé", doneCampaign: "Campagne terminée", faster: "{m} plus rapide que ton record", slower: "{m} plus lent que ton record", newBest: "Nouveau record !", share: "Partager", shared: "Image copiée – colle-la avec Ctrl+V, par ex. dans Discord.", savedOnly: "Image enregistrée.", shareFail: "Impossible d'enregistrer l'image", inAct: "en {act}", best: "record", min: "min", cardLevel: "Niveau", cardFooter: "Path of Exile 2 · loyd.gg Overlay", unchecked: "Nom allemand pas encore vérifié en jeu", countOf: "{done} sur {total} faits", actBoss: "Boss d'acte", qPh: "Chercher un terme (allemand ou anglais)", qNone: "Rien trouvé", qEmpty: "La liste de termes de loyd.gg n'est pas encore là.", missTitle: "À ne pas rater – pas encore coché dans {area} :", act: "Acte", cruel: "Cruel", level: "Niveau", deaths: "Morts", ready: "Le chrono démarre dès que tu joues.",
         noLog: "Client.txt introuvable", noGame: "Path of Exile 2 n'est pas lancé", resetAgain: "Appuie encore pour remettre à zéro",
         start: "Départ", pause: "Pause", resume: "Reprendre", split: "Acte fini", reset: "Remise à zéro",
@@ -522,17 +558,17 @@ document.body.classList.toggle("knob", PART === "knob");
 if (PART) document.body.classList.add("part-" + PART);
 // Text, language and look per part (DE/EN/FR).
 const T2 = {
-  de: { secMap: "Gebiets-Guide", gZiel: "Ziel hier", gWeg: "Weg", gLohnt: "Lohnt sich", gSkip: "Überspringen", gSide: "{n} – Nebengebiet, nicht nötig", gWhole: "Ganzes Gebiet optional – keine dauerhafte Belohnung", gStart: "Start", gBy: "Skizze: {b}", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Skizze wird zum Launch geprüft", mapNone: "Für dieses Gebiet gibt es noch keinen Guide.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
+  de: { secMap: "Gebiets-Guide", gZiel: "Ziel hier", gWeg: "Weg", gLohnt: "Lohnt sich", gSkip: "Überspringen", gSide: "{n} – Nebengebiet, nicht nötig", gWhole: "Ganzes Gebiet optional – keine dauerhafte Belohnung", gStart: "Start", gBy: "Skizze: {b}", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Keine Skizze – Aufbau nicht sicher belegt", mapNone: "Für dieses Gebiet gibt es noch keinen Guide.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
     shapes: { schlauch: "Schlauch", offen: "Offene Fläche", ring: "Ring", verzweigt: "Verzweigung", hoehle: "Höhle", stockwerke: "Stockwerke", stadt: "Stadt", arena: "Arena" },
     secGear: "Ausrüstung", gearNone: "Noch nichts gemerkt – im Item-Fenster „Das trage ich“.", gearOpen: "Öffnen",
     restart: "↻ Neu starten", restartAsk: "Quest-Fortschritt von {n} auf null setzen?", yes: "Ja, neu starten", no: "Nein",
     unnamed: "Neuer Charakter – Name ab Stufe 2", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit", bClick: "Klick auf den Build, den du spielst – die App kann ihn nicht aus dem Spiel lesen.", prevNote: "Vorschau – so sieht es im Spiel aus. Danach erscheinen die Fenster nur, wenn du in PoE2 ein Gebiet betrittst.", prevOk: "Alles klar", waiting: "pausiert, bis dieser Charakter spielt", buildLater: "Die Builds deiner Klasse kommen mit deiner ersten Stufe." },
-  en: { secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gSkip: "Skip", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b}", mapShape: "Basic shape – the area is built anew each time", mapCheck: "Sketch will be checked at launch", mapNone: "No guide for this area yet.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
+  en: { secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gSkip: "Skip", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b}", mapShape: "Basic shape – the area is built anew each time", mapCheck: "No sketch – the layout is not sure", mapNone: "No guide for this area yet.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
     shapes: { schlauch: "Corridor", offen: "Open area", ring: "Loop", verzweigt: "Branching", hoehle: "Cave", stockwerke: "Floors", stadt: "Town", arena: "Arena" },
     secGear: "Gear", gearNone: "Nothing kept yet – in the item window “I wear this”.", gearOpen: "Open",
     restart: "↻ Start over", restartAsk: "Set the quest progress of {n} back to zero?", yes: "Yes, start over", no: "No",
     unnamed: "New character – name from level 2", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready", bClick: "Click the build you play – the app can't read it from the game.", prevNote: "Preview – this is how it looks in the game. After this the windows only show once you enter an area in PoE2.", prevOk: "Got it", waiting: "paused until this character plays", buildLater: "Your class's builds come with your first level." },
-  fr: { secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gSkip: "À sauter", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b}", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Croquis vérifié au lancement", mapNone: "Pas encore de guide pour cette zone.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
+  fr: { secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gSkip: "À sauter", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b}", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Pas de croquis – forme pas sûre", mapNone: "Pas encore de guide pour cette zone.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
     shapes: { schlauch: "Couloir", offen: "Zone ouverte", ring: "Boucle", verzweigt: "Embranchements", hoehle: "Grotte", stockwerke: "Étages", stadt: "Ville", arena: "Arène" },
     secGear: "Équipement", gearNone: "Rien de gardé – dans la fenêtre d’objet « Je porte ça ».", gearOpen: "Ouvrir",
     restart: "↻ Recommencer", restartAsk: "Remettre à zéro la progression de quête de {n} ?", yes: "Oui, recommencer", no: "Non",
@@ -950,6 +986,7 @@ function draw() {
   $("mSimple").classList.toggle("on", simple); $("mPro").classList.toggle("on", !simple);
   for (const b of document.querySelectorAll("[data-lang]")) b.classList.toggle("on", b.dataset.lang === s.lang);
   setBtn($("feat"), "features", t.featBtn);
+  $("feat2").textContent = t.featBig || "✨ Funktionen";
   setBtn($("search"), "book", t.lexikon);
   // "Anleitung" plays the first start again (2.1.34); × hides it (Settings brings it back).
   setBtn($("guide"), "help", t.guideBtn);
@@ -1092,10 +1129,11 @@ function draw() {
   $("note").hidden = !note; $("note").textContent = note; $("note").classList.toggle("warn", !!s.resetArmed);
   $("bReset").classList.toggle("armed", !!s.resetArmed);
   drawCoach(t);
+  drawTour(t);
   // 2.1.37: a part window shows its part (and the notes when they are its).
   if (PART) {
     const els = [...document.querySelectorAll(".card > [data-p]")];
-    for (const el of els) el.classList.toggle("pon", el.dataset.p === PART || (el.dataset.p === "notes" && lay.notesIn === PART));
+    for (const el of els) el.classList.toggle("pon", el.dataset.p === PART || (el.dataset.p === "notes" && lay.notesIn === PART) || (el.dataset.p === "tour" && !!s.tour && s.tour.at === PART));
     // Nothing to show (a boss gone, a quest in the hideout): no frame, no place that takes the mouse.
     document.body.classList.toggle("empty", !els.some((el) => el.classList.contains("pon") && !el.hidden));
   }
@@ -1134,6 +1172,31 @@ function drawKeys(t) {
     if (sp.some((x) => x.offsetTop !== sp[0].offsetTop)) kb.classList.add("stack");
     kb.dataset.w = String(kb.clientWidth);
   }
+}
+
+/** 2.1.38 tour (TEST: "nicht intuitiv", "Funktionen" not seen): four steps, a picture
+ *  and a few words each, in the quest window (else the mini infos, or the one card);
+ *  every window lights up its own place of the step (the same step from the app). */
+function drawTour(t) {
+  // A preview shows it only when asked ("tour=1", the design pictures).
+  const tr = s.tour, here = !!tr && overlay && (!preview || /[?&]tour=1/.test(location.search)) && (PART ? tr.at === PART : tr.at === "card");
+  document.querySelectorAll(".tourHi").forEach((x) => x.classList.remove("tourHi"));
+  if (tr && overlay) {
+    const hi = [[$("now")], [$("keybar")], [$("build")], [$("feat"), $("feat2")]][tr.step] || [];
+    for (const el of hi) if (el && !el.hidden) el.classList.add("tourHi");
+  }
+  const box = $("tour");
+  box.hidden = !here;
+  if (!here) return;
+  const st = (t.tour || T.de.tour)[tr.step] || T.de.tour[0], last = tr.step >= tr.of - 1;
+  const ctrl = (s.lang === "de") ? "Strg" : "Ctrl";
+  setHtml(box, `<div class="tpic"><i>${st[0]}</i><b>${esc(st[1])}</b></div><div class="tt">${esc(st[2])}</div>` +
+    (tr.step === 1 ? `<div class="keys"><span>${esc(t.tourMouse)}</span>+<kbd>${ctrl}</kbd>+<kbd>C</kbd></div>` : "") +
+    // Step 3 without a build: one tap – the build window on, the list open.
+    (tr.step === 2 && !(s.build && s.build.slug) ? `<button class="btn hit" id="tourBuild" type="button" data-tip="buildPick" style="margin-top:7px">🌳 ${esc(t.bPick)}</button>` : "") +
+    `<div class="tb"><span class="dots">${Array.from({ length: tr.of }, (_, i) => i === tr.step ? "●" : "○").join("")}</span>` +
+    (last ? "" : `<button class="mini hit" id="tourSkip" type="button" data-tip="coachSkip">${esc(t.coachSkip)}</button>`) +
+    `<button class="go hit" id="tourNext" type="button" data-tip="coachNext">${esc(last ? t.coachGo : t.tourNext)}</button></div>`);
 }
 
 /** "Erster Start in 20 Sekunden" (2.1.32): three boxes, each pointing at its
@@ -1234,6 +1297,7 @@ function drawBuild2(t) {
     html = head + `<div class="bh"><img class="cls" src="/poe2/img/asc/${esc(b.img)}.webp" onerror="this.onerror=null;this.src='/poe2/img/klassen/${esc(b.clsImg)}.webp'" alt=""><b>${esc(b.title)}</b><button class="mini hit" data-bdo="picker" data-tip="buildChange">${esc(t.bChange)}</button></div>` +
       (b.asc && b.asc.due ? `<div class="due"><span>${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span><button class="mini hit" data-btick="${esc(b.asc.key)}" data-tip="tick">✓</button></div>` : "") +
       (b.node ? row(b.node.keystone ? "key" : "node", b.node.icon, t.bPoint, b.node.name, b.node.why, t.bAtPoint.replace("{p}", b.node.point), b.node.key) : "") +
+      wayHtml(b.way) +
       (b.gem ? row(b.gem.support ? "sup" : "gem", b.gem.icon, t.bGem, b.gem.text, b.gem.why, t.bFrom.replace("{l}", b.gem.from), b.gem.key) : "") +
       (b.asc ? `<div class="row" data-tip="asc">${icon("asc", b.asc.icon)}<div class="tx"><div class="lb">${esc(t.bAsc.replace("{n}", b.asc.trial))}</div><div class="nm">${esc(b.asc.nodes.join(", "))}</div></div></div>` : "") +
       `<div class="bprog" data-tip="buildBar">${esc(t.bProgress.replace("{a}", p.points).replace("{b}", p.pointsTotal).replace("{c}", p.section).replace("{d}", p.sections))}<i><b style="width:${pct}%"></b></i></div>` +
@@ -1243,6 +1307,21 @@ function drawBuild2(t) {
       (b.note ? `<div class="bnote">${esc(b.note)}</div>` : "");
   }
   if (html !== lastBuild) { lastBuild = html; box.innerHTML = html; }
+}
+
+/** 2.1.38: the way in the passive tree around the next point: the tree there (grey),
+ *  the build's way as one line, each point with its number (the next one filled),
+ *  and one sentence where it goes and why (baum.rs drawing). */
+function wayHtml(w) {
+  if (!w || !w.way || !w.way.length) return "";
+  const n = (x) => Number(x) || 0;
+  let g = (w.links || []).map((l) => `<line class="wl" x1="${n(l[0])}" y1="${n(l[1])}" x2="${n(l[2])}" y2="${n(l[3])}"/>`).join("");
+  g += (w.dots || []).map((d) => `<circle class="wd" cx="${n(d[0])}" cy="${n(d[1])}" r="${d[2] === 1 || d[2] === 2 ? 3 : 1.8}"/>`).join("");
+  g += w.segs ? w.segs.map((l) => `<line class="wp" x1="${n(l[0])}" y1="${n(l[1])}" x2="${n(l[2])}" y2="${n(l[3])}"/>`).join("")
+    : `<polyline class="wp" points="${w.way.map((p) => `${n(p.x)},${n(p.y)}`).join(" ")}"/>`;
+  g += w.way.map((p) => p.nr == null ? `<circle class="ws" cx="${n(p.x)}" cy="${n(p.y)}" r="4"/>`
+    : `<g class="${p.next ? "wn" : ""}"><circle class="wc${p.big ? " big" : ""}" cx="${n(p.x)}" cy="${n(p.y)}" r="${p.big ? 10 : 8.5}"/><text class="wt" x="${n(p.x)}" y="${n(p.y)}">${n(p.nr)}</text></g>`).join("");
+  return `<div class="bway" data-tip="buildWay"><svg viewBox="0 0 ${n(w.w)} ${n(w.h)}" role="img" aria-hidden="true">${g}</svg>${w.say ? `<div class="wsay">🧭 ${esc(w.say)}</div>` : ""}</div>`;
 }
 
 // Sounds (Settings → Töne): short, quiet, made here (no sound files).
@@ -1531,7 +1610,10 @@ document.addEventListener("click", async (e) => {
   else if (b.id === "missClose") await call("/poe2/dismiss");
   else if (b.id === "search") await call("/poe2/glossaryToggle");
   else if (b.id === "gear") await call("/poe2/cardpanel");
-  else if (b.id === "feat") await call("/poe2/features");
+  else if (b.id === "feat" || b.id === "feat2") await call("/poe2/features");
+  else if (b.id === "tourNext") await call("/poe2/coach?do=tourNext");
+  else if (b.id === "tourSkip") await call("/poe2/coach?do=tourSkip");
+  else if (b.id === "tourBuild") { await call("/poe2/layout?do=part&v=build&on=1"); await call("/poe2/build?do=picker"); }
   else if (b.id === "recap") await call("/poe2/recap");
   else if (b.dataset.bqr) { qrOpen = !qrOpen; lastBuild = ""; draw(); }
   else if (b.dataset.bpick !== undefined) await call(`/poe2/build?do=pick&arg=${encodeURIComponent(b.dataset.bpick)}`);

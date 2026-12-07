@@ -44,6 +44,9 @@ const KNOB_SIZE: f64 = 64.0;
 pub fn preset_parts(preset: &str) -> &'static [&'static str] {
     match preset {
         "simple" => &["info", "quest", "boss", ITEM],
+        // 2.1.38: Profi shows every Profi window at once, the area guide ("map") included.
+        // "Meine Ausrüstung" stays by its own switch: an eleventh window lay over the
+        // life orb on a 1440p screen (the real-window check).
         "pro" => &["info", "quest", "boss", "build", "times", "map", "keys", "endgame", "bar", ITEM],
         _ => &[ITEM],
     }
@@ -99,6 +102,17 @@ impl Layout {
             self.on.clear();
             self.collapsed = false;
         }
+    }
+
+    /// 2.1.38: Einfach/Profi picked anywhere (the windows' head, "Karte anpassen",
+    /// the first start): with the part windows it is their preset – every window
+    /// of it shows at once, own switches cleared. The one card keeps its preset.
+    pub fn follow_mode(&mut self, mode: &str) -> bool {
+        if self.windows() && matches!(mode, "simple" | "pro") {
+            self.set_preset(mode);
+            return true;
+        }
+        false
     }
 
     pub fn set_on(&mut self, part: &str, on: bool) {
@@ -538,12 +552,20 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         .filter(|(p, _)| **p != KNOB && !lay.places.contains_key(**p))
         .map(|(p, (_, _, mh))| (p.to_string(), mh.max(80.0)))
         .collect();
-    {
+    // 2.1.38: a window whose room changed gets its new height at once (the tour made
+    // the quest window taller for a while; afterwards the bar kept the room it had
+    // got then and lay over the life orb, as its own content had not changed).
+    let changed: Vec<(String, f64)> = {
         let mut st = state.lock();
+        let changed = max.iter().filter(|(p, m)| st.x.part_max.get(*p).is_none_or(|o| (*o - **m).abs() > 1.0)).map(|(p, m)| (p.clone(), *m)).collect();
         if st.x.part_max != max {
             st.x.part_max = max;
             st.dirty = true;
         }
+        changed
+    };
+    for (part, m) in changed {
+        size(app, &part, m, scale, Some(m));
     }
     for (part, (x, y, _)) in plan {
         if lay.places.contains_key(part) {
@@ -684,13 +706,31 @@ mod tests {
         assert!(l.is_on("map") && !l.is_on("boss"));
         l.set_preset("pro");
         assert!(l.is_on("map") && l.is_on("boss") && l.is_on("keys"), "a preset sets its own parts again");
-        assert!(!l.is_on("gear"), "Ausrüstung only by its switch");
+        // 2.1.38: Profi shows every Profi window, the guide too; the gear by its switch.
+        assert!(PARTS.iter().filter(|p| **p != "gear").all(|p| l.is_on(p)) && !l.is_on("gear"));
         l.set_preset("card");
         assert!(!l.windows() && l.mode().is_none());
         l.set_preset("nonsense");
         assert_eq!(l.preset, "card");
         l.set_on("nonsense", true);
         assert!(!l.on.contains_key("nonsense"));
+    }
+
+    /// 2.1.38 (a tester switched Einfach → Profi and got no area guide): the
+    /// switch on the windows' head or in "Karte anpassen" is the windows' preset.
+    #[test]
+    fn profi_picked_anywhere_shows_every_window_at_once() {
+        let mut l = Layout { preset: "simple".into(), ..Default::default() };
+        l.set_on("quest", false);
+        assert!(l.follow_mode("pro"));
+        assert_eq!(l.preset, "pro");
+        assert!(PARTS.iter().filter(|p| **p != "gear").all(|p| l.is_on(p)) && l.is_on(ITEM), "every Profi window, the area guide (map) too");
+        assert!(l.follow_mode("simple"));
+        assert!(!l.is_on("map") && l.is_on("quest"));
+        // The one card keeps its preset (its own Einfach/Profi draws it).
+        let mut c = Layout { preset: "card".into(), ..Default::default() };
+        assert!(!c.follow_mode("pro") && c.preset == "card");
+        assert!(!l.follow_mode("card") && !l.follow_mode("rubbish") && l.preset == "simple");
     }
 
     #[test]

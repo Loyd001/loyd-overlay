@@ -97,7 +97,14 @@ pub struct Saved {
     pub starts: u32,
     /// The tips closed with × (for good).
     pub tips_off: bool,
+    /// 2.1.38: the short tour (4 steps in the game: Was jetzt?, Item-Check,
+    /// Build, Funktionen) seen or skipped. Not set: a new install sees it after
+    /// the first start's questions, a player from before once after the update.
+    pub tour_done: bool,
 }
+
+/// 2.1.38: the tour's steps.
+pub const TOUR_STEPS: u8 = 4;
 
 /// 2.1.37b: the notes for new things go by themselves after this many game starts.
 pub const AUTO_OFF_STARTS: u32 = 3;
@@ -110,6 +117,8 @@ pub struct Guide {
     path: Option<PathBuf>,
     tip_now: Option<(String, i64)>,
     tip_next: i64,
+    /// 2.1.38: the tour's step now (0 …), the same for every window.
+    tour_step: u8,
 }
 
 fn tr(m: &BTreeMap<String, String>, lang: &str) -> String {
@@ -149,7 +158,7 @@ impl Guide {
             saved.version_before = std::mem::replace(&mut saved.version_now, version.into());
             saved.starts_since_update = 0;
         }
-        let g = Guide { features, tips, saved, path, tip_now: None, tip_next: 0 };
+        let g = Guide { features, tips, saved, path, tip_now: None, tip_next: 0, tour_step: 0 };
         g.save();
         g
     }
@@ -192,6 +201,34 @@ impl Guide {
     /// at the first start with PoE2 or again from "Was kann die App?".
     pub fn start_coach(&mut self) {
         self.saved.coach = true;
+        // 2.1.38: "Einführung erneut zeigen" shows the tour again.
+        self.saved.tour_done = false;
+        self.tour_step = 0;
+        self.save();
+    }
+
+    /// 2.1.38: the tour's step to show now (None: seen, or the first start's
+    /// questions still come first).
+    pub fn tour_due(&self) -> Option<u8> {
+        (!self.saved.tour_done && !self.saved.setup).then_some(self.tour_step.min(TOUR_STEPS - 1))
+    }
+
+    /// "Weiter": the next step; after the last the tour is done.
+    pub fn tour_next(&mut self) {
+        if self.saved.tour_done {
+            return;
+        }
+        self.tour_step += 1;
+        if self.tour_step >= TOUR_STEPS {
+            self.tour_skip();
+        }
+    }
+
+    /// "Überspringen" (or the last step's "Los geht's"): never again by itself.
+    pub fn tour_skip(&mut self) {
+        self.saved.tour_done = true;
+        self.saved.coach = false;
+        self.tour_step = 0;
         self.save();
     }
 
@@ -470,6 +507,22 @@ mod tests {
         assert!(g.setup_due(), "a new install asks");
         g.set_setup(false);
         assert!(!Guide::new(Some(&dir), "2.1.36").setup_due(), "answered: not again");
+        // 2.1.38: the tour – after the questions, 4 steps, then never again by itself.
+        assert_eq!(g.tour_due(), Some(0));
+        for n in 1..TOUR_STEPS {
+            g.tour_next();
+            assert_eq!(g.tour_due(), Some(n));
+        }
+        g.tour_next();
+        assert_eq!(g.tour_due(), None, "done after the last step");
+        assert_eq!(Guide::new(Some(&dir), "2.1.38").tour_due(), None, "kept: not after a restart");
+        g.start_coach();
+        assert_eq!(g.tour_due(), Some(0), "\"Einführung erneut zeigen\" shows it again");
+        g.tour_skip();
+        assert_eq!(Guide::new(Some(&dir), "2.1.38").tour_due(), None, "skipped: gone");
+        // A player from before (no tourDone in the file) sees it once after the update.
+        let old: Saved = serde_json::from_str(r#"{"introSeen":["poe2"],"versionNow":"2.1.37"}"#).unwrap();
+        assert!(!old.tour_done);
         // An update (settings there, no guide file yet): not asked.
         let upd = std::env::temp_dir().join(format!("loyd-guide-setup-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&upd);

@@ -311,11 +311,13 @@ mod tests {
         }
         // Checked ones have a sketch; unsure ones only the lines.
         let side = |n: &str| Side { name: n.to_string(), needed: false, reward: None };
-        let riverbank = s.find(Some("G1_1"), &[]).unwrap();
-        let f = Facts { steps: vec![("Besiegen: Der Aufgedunsene Müller".into(), false, true, None)], rewards: vec![], town: false };
-        let v = s.json(Some(riverbank), "de", Some(&f), &side);
+        // 2.1.38: the Riverbank's layout is not described by the source – only its lines.
+        assert!(!s.find(Some("G1_1"), &[]).unwrap().geprueft);
+        let manor = s.find(Some("x1_ogham_manor"), &[]).unwrap();
+        let f = Facts { steps: vec![("Besiegen: Graf Geonor".into(), false, true, None)], rewards: vec![], town: false };
+        let v = s.json(Some(manor), "de", Some(&f), &side);
         assert_eq!(v["checked"], true);
-        assert_eq!(v["shape"], "schlauch");
+        assert_eq!(v["shape"], "stockwerke");
         assert_eq!(v["boss"], "ende");
         assert_eq!(v["lines"][0]["kind"], "ziel");
         assert_eq!(v["lines"][0]["nr"], 1, "the boss line is point 1");
@@ -357,6 +359,34 @@ mod tests {
         let f = Facts { steps: vec![("Der Dornengeist".into(), true, true, None)], rewards: vec![], town: false };
         let v = s.json(Some(grelwood), "de", Some(&f), &|n| Side { name: n.into(), needed: true, reward: None });
         assert!(v["lines"].as_array().unwrap().iter().all(|l| !(l["kind"] == "skip" && l["text"].is_null() && l["side"].is_null())), "{v}");
+    }
+
+    /// 2.1.38 (a tester saw a clearly wrong sketch): a sketch only where the source
+    /// (poe2db.tw, acts 1–4, read 07.12.2026) describes the area's layout and it fits
+    /// our shape; a point only where its place is written there. A wrong sketch is
+    /// worse than none – this list changes only with a source.
+    #[test]
+    fn only_areas_the_source_describes_have_a_sketch() {
+        let s = Sketches::parse(BUILT_IN).unwrap();
+        let mut checked: Vec<(&str, &str)> = s.areas.iter().filter(|a| a.geprueft).map(|a| (a.namen["en"][0].as_str(), a.form.as_deref().unwrap())).collect();
+        checked.sort();
+        let mut want = vec![
+            ("Aggorat", "offen"), ("Apex of Filth", "offen"), ("Cemetery of the Eternals", "offen"), ("Hunting Grounds", "offen"),
+            ("Jungle Ruins", "offen"), ("Keth", "offen"), ("Mastodon Badlands", "offen"), ("Mawdun Mine", "schlauch"),
+            ("Mud Burrow", "schlauch"), ("Ogham Farmlands", "offen"), ("Ogham Manor", "stockwerke"), ("Temple of Kopec", "stockwerke"),
+            ("The Bone Pits", "offen"), ("The Drowned City", "offen"), ("The Grelwood", "offen"), ("The Grim Tangle", "schlauch"),
+            ("The Molten Vault", "schlauch"), ("The Red Vale", "offen"), ("The Titan Grotto", "hoehle"), ("The Venom Crypts", "hoehle"),
+            ("Tomb of the Consort", "hoehle"), ("Utzaal", "offen"), ("Valley of the Titans", "offen"), ("Volcanic Warrens", "hoehle"),
+        ];
+        want.sort();
+        assert_eq!(checked, want);
+        // Points only where the source names the place.
+        for a in s.areas.iter().filter(|a| a.geprueft) {
+            let en = a.namen["en"][0].as_str();
+            assert!(a.wegpunkt.is_none(), "no waypoint place is written in the source: {en}");
+            let boss_ok = matches!((en, a.boss.as_deref()), (_, None) | ("Ogham Manor" | "Temple of Kopec" | "The Molten Vault", Some("ende")) | ("Apex of Filth", Some("mitte")));
+            assert!(boss_ok, "boss place from the source only: {en}");
+        }
     }
 
     /// loyd.gg's own lines and drawing replace ours; a drawing is only paths and points.

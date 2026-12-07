@@ -84,7 +84,7 @@
       "cat": "campaign",
       "icon": "🧙",
       "status": "ok",
-      "since": "2.1.23",
+      "since": "2.1.38",
       "intro": true,
       "title": {
         "de": "Wähle deinen Build",
@@ -92,9 +92,9 @@
         "fr": "Choisis ton build"
       },
       "text": {
-        "de": "Build wählen – wir zeigen automatisch, wo du stehst: nächster Passivpunkt, Gemmen und Aszendenz, bei jedem Stufenaufstieg.",
-        "en": "Pick a build – we show where you are, automatically: next passive point, gems and Ascendancy, at every level up.",
-        "fr": "Choisis un build – on montre où tu en es, automatiquement : prochain point passif, gemmes et Ascendance, à chaque niveau."
+        "de": "Build wählen – nach jedem Level der nächste Passivpunkt, auch die kleinen, mit dem Weg im Baum.",
+        "en": "Pick a build – after every level the next passive point, the small ones too, with the way in the tree.",
+        "fr": "Choisis un build – à chaque niveau le prochain point passif, même les petits, avec le chemin dans l’arbre."
       },
       "introOrder": 2
     },
@@ -180,7 +180,7 @@
       "cat": "trade",
       "icon": "🔍",
       "status": "ok",
-      "since": "2.1.17",
+      "since": "2.1.38",
       "intro": false,
       "title": {
         "de": "Item-Check",
@@ -188,9 +188,9 @@
         "fr": "Vérification d’objet"
       },
       "text": {
-        "de": "Maus auf ein Item, Seitentaste 4 oder Strg+C: Wir erklären jede Eigenschaft und sagen, ob es sich lohnt. Das Fenster schließt sich von selbst.",
-        "en": "Point at an item, press mouse button 4 or Ctrl+C: we explain every property and tell you whether it is worth it. The window closes by itself.",
-        "fr": "Vise un objet, bouton 4 de la souris ou Ctrl+C : on explique chaque propriété et on te dit s’il vaut le coup. La fenêtre se ferme toute seule."
+        "de": "Maus auf ein Item, Strg+C: Wir vergleichen es mit deinem Teil am selben Platz – besser heißt anlegen. Auch Tränke und Talismane.",
+        "en": "Point at an item, Ctrl+C: we compare it with yours in the same place – better means wear it. Flasks and charms too.",
+        "fr": "Vise un objet, Ctrl+C : on le compare avec le tien au même emplacement – meilleur, tu l’équipes. Flacons et charmes aussi."
       }
     },
     {
@@ -850,17 +850,17 @@
       "cat": "help",
       "icon": "🚀",
       "status": "ok",
-      "since": "2.1.32",
+      "since": "2.1.38",
       "intro": false,
       "title": {
-        "de": "Erster Start in 20 Sekunden",
-        "en": "First start in 20 seconds",
-        "fr": "Premier lancement en 20 secondes"
+        "de": "Kurze Tour",
+        "en": "Short tour",
+        "fr": "Petite visite"
       },
       "text": {
-        "de": "Sechs kurze Hinweise direkt auf der Karte: Was jetzt?, Build-Begleiter, Boss-Tipps, Item prüfen, Zeiten & Rückblick, ✨ Funktionen. Nochmal: oben „▶ Erster Start nochmal“.",
-        "en": "Six short hints right on the card: what now?, build companion, boss tips, check an item, times & recap, ✨ Features. Again: “▶ First start again” at the top.",
-        "fr": "Six astuces directement sur la carte : et maintenant ?, compagnon de build, conseils boss, vérifier un objet, temps & bilan, ✨ Fonctions. À revoir : « ▶ Revoir le premier lancement » en haut."
+        "de": "4 Bilder im Spiel: Was jetzt?, Item-Check mit Strg+C, Build, ✨ Funktionen. Nochmal: oben „▶ Erster Start nochmal“.",
+        "en": "4 pictures in the game: what now?, item check with Ctrl+C, build, ✨ Features. Again: “▶ First start again” at the top.",
+        "fr": "4 images en jeu : et maintenant ?, vérif d’objet avec Ctrl+C, build, ✨ Fonctions. À revoir : « ▶ Revoir le premier lancement » en haut."
       }
     },
     {
@@ -915,9 +915,9 @@
         "fr": "Simple ou Pro"
       },
       "text": {
-        "de": "Oben auf der Karte umschalten: Einfach zeigt nur den nächsten Schritt, den Boss und deinen Build als eine Zeile – Profi zeigt alles.",
-        "en": "Switch at the top of the card: Simple shows only the next step, the boss and your build as one line – Pro shows everything.",
-        "fr": "À basculer en haut de la carte : Simple montre seulement la prochaine étape, le boss et ton build sur une ligne – Pro montre tout."
+        "de": "Einfach: nur das Wichtigste. Profi: alle Fenster, auch der Gebiets-Guide.",
+        "en": "Simple: only what matters. Pro: every window, the area guide too.",
+        "fr": "Simple : l’essentiel. Pro : toutes les fenêtres, guide de zone compris."
       }
     },
     {
@@ -972,9 +972,9 @@
         "fr": "Guide de zone"
       },
       "text": {
-        "de": "Was du im Gebiet tun musst, woran du dich orientierst, was sich lohnt und was du auslassen kannst – dazu eine große Skizze mit Nummern 1-2-3 zu den Zeilen.",
-        "en": "What to do in the area, how to find your way, what is worth it and what you can skip – with a large sketch whose numbers 1-2-3 match the lines.",
-        "fr": "Ce qu’il faut faire dans la zone, comment s’orienter, ce qui vaut le coup et ce qu’on peut sauter – avec un grand croquis numéroté 1-2-3 selon les lignes."
+        "de": "Was du im Gebiet tun musst, was sich lohnt, was du auslassen kannst – mit Skizze nur, wo der Aufbau sicher ist.",
+        "en": "What to do in the area, what is worth it, what you can skip – with a sketch only where the layout is sure.",
+        "fr": "Ce qu’il faut faire dans la zone, ce qui vaut le coup, ce qu’on peut sauter – avec un croquis seulement si la forme est sûre."
       }
     },
     {

@@ -46,6 +46,7 @@ pub mod craft;
 pub mod searches;
 pub mod parts;
 pub mod sketches;
+pub mod baum;
 pub mod names;
 mod wins;
 
@@ -558,7 +559,12 @@ impl Poe2 {
         // 2.1.37c: the short preview after the first start's questions (its note, "Alles klar").
         v["preview"] = json!(crate::loyd::games::preview_on());
         v["endgameNow"] = json!(self.x.maps.any(self.run.character.as_deref().unwrap_or("")));
-        v["coach"] = json!(crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
+        // 2.1.38: the tour (4 steps) in the quest window – or the mini infos, or the one card;
+        // the old boxes of the card only when the tour is done.
+        let tour = crate::loyd::guide::with(|g| g.tour_due()).flatten();
+        let tour_at = if !self.x.layout.windows() { "card" } else if self.x.layout.is_on("quest") && self.part_relevant("quest") { "quest" } else { "info" };
+        v["tour"] = tour.map_or(serde_json::Value::Null, |n| json!({ "step": n, "of": crate::loyd::guide::TOUR_STEPS, "at": tour_at }));
+        v["coach"] = json!(tour.is_none() && crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
         // 2.1.34: "❓ Anleitung" on the card (on unless "false").
         v["guideBtn"] = json!(self.on(GUIDE_BTN_KEY));
@@ -624,11 +630,19 @@ impl Poe2 {
         card["campaign"] = json!(move_first);
         card["boots"] = json!(item.is_boots());
         let chosen = self.picks.get(&who).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
-        let values = chosen.map(|b| b.values.clone()).unwrap_or_default();
-        card["hasBuild"] = json!(chosen.is_some());
-        if let Some(b) = chosen {
+        // 2.1.38: flasks and charms are compared with the ones worn, never by the build.
+        let flask = item.flask();
+        card["flask"] = json!(flask.map(|f| match f { items::Flask::Life => "life", items::Flask::Mana => "mana", items::Flask::Charm => "charm" }));
+        card["weapon"] = json!(item.weapon());
+        let values = chosen.filter(|_| flask.is_none()).map(|b| b.values.clone()).unwrap_or_default();
+        card["hasBuild"] = json!(chosen.is_some() && flask.is_none());
+        // The build's skills (every language, lower case): a weapon granting one counts more.
+        let uses: Vec<String> = chosen.map(|b| b.gems.iter().flat_map(|g| g.gem.0.values().map(|n| n.trim().to_lowercase())).collect()).unwrap_or_default();
+        if let Some(b) = chosen.filter(|_| flask.is_none()) {
             card["build"] = json!(b.asc.get(&lang).or_else(|| b.asc.get("en")));
             card["fit"] = items::fit(item, &self.item_stats, &values.want, &values.not).unwrap_or_default();
+            // 2.1.38: what to look for later when a better piece is not ideal for the build.
+            card["wants"] = json!(values.want.iter().filter(|w| !["life", "res", "move"].contains(&w.as_str())).take(3).collect::<Vec<_>>());
         }
         // Crafting-Coach (2.1.31): what the basic currency does with it.
         if self.on(craft::KEY) {
@@ -643,17 +657,27 @@ impl Poe2 {
             // with each, and which one it should replace (2.1.31).
             let twice = item.twice();
             let mine = self.x.worn.get(&who);
-            let places: Vec<u8> = if twice.is_some() { vec![1, 2] } else { vec![1] };
+            let places: Vec<u8> = (1..=twice.map_or(1, items::Twice::places)).collect();
             let worn: Vec<Option<items::Item>> = places.iter().map(|n| mine.and_then(|m| m.get(&item.slot_key(*n))).and_then(|t| items::parse(t))).collect();
             let same: Option<u8> = worn.iter().zip(&places).find(|(w, _)| w.as_ref().is_some_and(|w| w.text.trim() == item.text.trim())).map(|(_, n)| *n);
-            let cmps: Vec<Option<serde_json::Value>> = worn.iter().map(|w| w.as_ref().filter(|_| same.is_none()).map(|w| items::compare(item, w, &self.item_stats, &values.want, &values.not, move_first))).collect();
+            // 2.1.38: always against the piece in the same place; an empty place is "nothing".
+            let nothing = items::Item::nothing(item);
+            // An off hand where the set's main hand is a two-hander: not free (and not compared).
+            let blocked = |n: u8| {
+                item.off_hand() && twice == Some(items::Twice::Set) && mine.and_then(|m| m.get(&format!("set{n}:main"))).and_then(|t| items::parse(t)).is_some_and(|m| m.hands() == items::Hands::Two)
+            };
+            let cmps: Vec<Option<serde_json::Value>> = worn
+                .iter()
+                .zip(&places)
+                .map(|(w, n)| (same.is_none() && !(w.is_none() && blocked(*n))).then(|| items::compare_with(item, w.as_ref().unwrap_or(&nothing), &self.item_stats, &values.want, &values.not, move_first, &uses)))
+                .collect();
             // The one the new piece beats most (or an empty place).
-            let free = worn.iter().zip(&places).find(|(w, _)| w.is_none()).map(|(_, n)| *n);
+            let free = worn.iter().zip(&places).find(|(w, n)| w.is_none() && !blocked(**n)).map(|(_, n)| *n);
             let best = free.or_else(|| cmps.iter().zip(&places).filter_map(|(c, n)| c.as_ref().map(|c| (c["score"].as_f64().unwrap_or(0.0), *n))).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, n)| n));
             let best_cmp = best.and_then(|n| cmps.get(places.iter().position(|p| *p == n).unwrap_or(0)).cloned().flatten());
             card["worn"] = json!({
                 "slot": item.class,
-                "twice": twice.map(|t| match t { items::Twice::Ring => "ring", items::Twice::Set => "set" }),
+                "twice": twice.map(|t| match t { items::Twice::Ring => "ring", items::Twice::Set => "set", items::Twice::Charm => "charm" }),
                 "has": worn.iter().any(Option::is_some),
                 "places": worn.iter().map(Option::is_some).collect::<Vec<_>>(),
                 // 2.1.32: what is kept in each place (its × removes it).
@@ -662,6 +686,8 @@ impl Poe2 {
                 "sameAt": same,
                 "best": best,
                 "compare": best_cmp,
+                // 2.1.38: the place it goes to holds nothing (kept) – compared with nothing.
+                "empty": same.is_none() && free.is_some(),
             });
             // 2.1.35: a weapon set shown whole – main hand and off hand.
             if twice == Some(items::Twice::Set) {

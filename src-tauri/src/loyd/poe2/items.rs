@@ -230,6 +230,28 @@ pub struct Item {
     /// Held in a hand (a weapon by its attacks per second, a shield by its
     /// block, a quiver or focus by its class): two weapon sets (X).
     pub hand: bool,
+    /// 2.1.38: what the item does besides its property lines, compared with the
+    /// piece worn: a weapon's damage per second ("dps"), the skill it grants
+    /// ("skill:<name>", its level), a flask's recovery ("flask:amount",
+    /// "flask:speed") and uses ("uses"), a charm's duration ("charm:duration").
+    pub props: Vec<Prop>,
+}
+
+/// 2.1.38: one of an item's own values (see `Item::props`), with the line it came from.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Prop {
+    pub key: String,
+    pub value: f64,
+    pub line: String,
+}
+
+/// 2.1.38: what kind of flask or charm (life and mana flasks have a place each,
+/// charms up to three) – compared with the one worn, never by the build.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flask {
+    Life,
+    Mana,
+    Charm,
 }
 
 /// A place that comes twice (2.1.31): two rings, or a hand in two weapon sets.
@@ -237,6 +259,14 @@ pub struct Item {
 pub enum Twice {
     Ring,
     Set,
+    /// 2.1.38: charms – up to three places.
+    Charm,
+}
+
+impl Twice {
+    pub fn places(self) -> u8 {
+        if self == Twice::Charm { 3 } else { 2 }
+    }
 }
 
 impl Item {
@@ -260,7 +290,9 @@ impl Item {
     /// Rings (two) or a hand (two weapon sets); None: one place.
     pub fn twice(&self) -> Option<Twice> {
         let c = self.class.to_lowercase();
-        if c == "rings" || c == "ringe" || c.contains("anneau") || c == "ring" {
+        if self.flask() == Some(Flask::Charm) {
+            Some(Twice::Charm)
+        } else if c == "rings" || c == "ringe" || c.contains("anneau") || c == "ring" {
             Some(Twice::Ring)
         } else if self.hand || ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w)) || is_weapon_class(&c) {
             Some(Twice::Set)
@@ -275,8 +307,31 @@ impl Item {
         match self.twice() {
             Some(Twice::Set) => format!("set{}:{}", n.clamp(1, 2), if self.off_hand() { "off" } else { "main" }),
             Some(Twice::Ring) => format!("{}#{}", self.slot(), n.clamp(1, 2)),
+            Some(Twice::Charm) => format!("{}#{}", self.slot(), n.clamp(1, 3)),
             None => self.slot(),
         }
+    }
+
+    /// 2.1.38: a life or mana flask, or a charm, by the game's item class (DE/EN/FR).
+    pub fn flask(&self) -> Option<Flask> {
+        let c = self.class.to_lowercase();
+        if ["charm", "talisman", "charme"].iter().any(|w| c.contains(w)) {
+            Some(Flask::Charm)
+        } else if ["flask", "fläschchen", "flacon", "flasche"].iter().any(|w| c.contains(w)) {
+            Some(if c.contains("mana") { Flask::Mana } else { Flask::Life })
+        } else {
+            None
+        }
+    }
+
+    /// 2.1.38: a weapon in the main hand ("Besser als deine jetzige Waffe").
+    pub fn weapon(&self) -> bool {
+        self.twice() == Some(Twice::Set) && !self.off_hand()
+    }
+
+    /// 2.1.38: an empty place – what an item is compared with when nothing is worn there.
+    pub fn nothing(like: &Item) -> Item {
+        Item { class: like.class.clone(), rarity: Rarity::Normal, name: String::new(), base: None, level: None, unidentified: false, corrupted: false, mods: Vec::new(), lang: like.lang.clone(), needs: Vec::new(), defence: Vec::new(), text: String::new(), hand: like.hand, props: Vec::new() }
     }
 
     /// A shield, quiver or focus: the off hand of a weapon set.
@@ -324,6 +379,97 @@ const ARMOUR: [&str; 3] = ["armour", "rüstung", "armure"];
 const EVASION: [&str; 3] = ["evasion rating", "ausweichwert", "évasion"];
 const ES: [&str; 3] = ["energy shield", "energieschild", "bouclier d'énergie"];
 const HAND: [&str; 6] = ["attacks per second", "angriffe pro sekunde", "attaques par seconde", "block chance", "blockchance", "chances de blocage"];
+/// 2.1.38: a weapon's damage lines (any element) – their middle times the attacks per second.
+const DAMAGE: [&str; 18] = [
+    "physical damage", "elemental damage", "chaos damage", "fire damage", "cold damage", "lightning damage",
+    "physischer schaden", "elementarschaden", "chaosschaden", "feuerschaden", "kälteschaden", "blitzschaden",
+    "dégâts physiques", "dégâts élémentaires", "dégâts de chaos", "dégâts de feu", "dégâts de froid", "dégâts de foudre",
+];
+
+/// 2.1.38: a number as the game writes it in one word ("3.00", "3,00", "60").
+fn word_number(w: &str) -> Option<f64> {
+    let t = w.trim_matches(|c: char| !(c.is_ascii_digit() || c == '.' || c == ','));
+    if !t.starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    t.replace(',', ".").parse().ok()
+}
+
+/// 2.1.38: "Grants Skill: Level 5 Spark" (DE "Gewährt Fertigkeit: Stufe 5 …", FR
+/// "… compétence : Niveau 5 …") → ("spark", 5). By its words, the label's exact
+/// wording in German and French is not pinned down.
+pub fn granted_skill(line: &str) -> Option<(String, u32)> {
+    let (l, v) = line.split_once(':')?;
+    let l = l.to_lowercase();
+    let skill = ["skill", "fertigkeit", "compétence"].iter().any(|w| l.contains(w));
+    let grants = ["grant", "gewähr", "verleih", "confère", "octroie", "accorde", "donne"].iter().any(|w| l.contains(w));
+    if !skill || !grants {
+        return None;
+    }
+    let words: Vec<&str> = v.split_whitespace().collect();
+    let (level, name) = match words.as_slice() {
+        [w, n, rest @ ..] if w.chars().all(char::is_alphabetic) && n.parse::<u32>().is_ok() && !rest.is_empty() => (n.parse().unwrap_or(1), rest.join(" ")),
+        _ => (1, words.join(" ")),
+    };
+    let name = name.trim().to_lowercase();
+    (!name.is_empty()).then_some((name, level))
+}
+
+/// 2.1.38: an item's own values from its property lines (before "Item Level").
+fn props_of(lines: &[&str], flask: Option<Flask>) -> Vec<Prop> {
+    let mut out: Vec<Prop> = Vec::new();
+    let (mut damage, mut aps, mut dmg_line) = (0.0, None::<f64>, String::new());
+    for l in lines {
+        if let Some((name, level)) = granted_skill(l) {
+            out.push(Prop { key: format!("skill:{name}"), value: level as f64, line: l.to_string() });
+            continue;
+        }
+        if let Some(v) = labelled(l, &DAMAGE) {
+            for part in v.split(',') {
+                let nums: Vec<f64> = part.split(|c: char| !c.is_ascii_digit()).filter_map(|x| x.parse::<f64>().ok()).collect();
+                damage += match nums.as_slice() { [a, b, ..] => (a + b) / 2.0, [a] => *a, _ => 0.0 };
+            }
+            if dmg_line.is_empty() {
+                dmg_line = l.to_string();
+            }
+            continue;
+        }
+        if let Some(v) = labelled(l, &HAND[..3]) {
+            aps = v.split_whitespace().next().and_then(word_number);
+            continue;
+        }
+        let Some(kind) = flask else { continue };
+        let low = l.to_lowercase();
+        let words: Vec<&str> = l.split_whitespace().collect();
+        let nums: Vec<(usize, f64)> = words.iter().enumerate().filter_map(|(i, w)| word_number(w).map(|n| (i, n))).collect();
+        let secs = |i: usize| words.get(i + 1).is_some_and(|w| { let w = w.to_lowercase(); w.starts_with("sec") || w.starts_with("sek") });
+        if ["charge", "ladung"].iter().any(|w| low.contains(w)) {
+            // "Consumes 10 of 60 Charges on use": uses = 60 / 10 (not "Currently has 60 Charges").
+            if let [(_, used), (_, max), ..] = nums.as_slice() {
+                if *used > 0.0 {
+                    out.push(Prop { key: "uses".into(), value: max / used, line: l.to_string() });
+                }
+            }
+            continue;
+        }
+        let duration = nums.iter().find(|(i, _)| secs(*i)).map(|(_, n)| *n);
+        let amount = nums.iter().find(|(i, _)| !secs(*i)).map(|(_, n)| *n);
+        match (kind, amount, duration) {
+            (Flask::Life | Flask::Mana, Some(a), d) if ["life", "leben", "vie", "mana"].iter().any(|w| low.contains(w)) => {
+                out.push(Prop { key: "flask:amount".into(), value: a, line: l.to_string() });
+                if let Some(d) = d.filter(|d| *d > 0.0) {
+                    out.push(Prop { key: "flask:speed".into(), value: a / d, line: l.to_string() });
+                }
+            }
+            (Flask::Charm, None, Some(d)) => out.push(Prop { key: "charm:duration".into(), value: d, line: l.to_string() }),
+            _ => {}
+        }
+    }
+    if damage > 0.0 {
+        out.push(Prop { key: "dps".into(), value: (damage * aps.unwrap_or(1.0) * 10.0).round() / 10.0, line: dmg_line });
+    }
+    out
+}
 
 /// The attribute a word of the requirements names ("31 Dex", "Stä: 20").
 fn attribute(word: &str) -> Option<&'static str> {
@@ -399,6 +545,7 @@ pub fn parse(text: &str) -> Option<Item> {
     let mut needs: Vec<String> = Vec::new();
     let mut defence: Vec<(String, f64)> = Vec::new();
     let mut hand = false;
+    let mut before: Vec<&str> = Vec::new();
     for (i, sec) in sections.iter().enumerate().skip(1) {
         let req = sec.first().is_some_and(|l| {
             let low = l.to_lowercase();
@@ -415,6 +562,7 @@ pub fn parse(text: &str) -> Option<Item> {
         }
         for l in sec {
             if after_level.is_none() {
+                before.push(l);
                 hand |= labelled(l, &HAND).is_some();
                 for (key, labels) in [("armour", &ARMOUR), ("evasion", &EVASION), ("es", &ES)] {
                     if let Some(v) = labelled(l, labels).and_then(first_number) {
@@ -446,7 +594,26 @@ pub fn parse(text: &str) -> Option<Item> {
                 .collect()
         })
         .unwrap_or_default();
-    Some(Item { class, rarity, name, base, level, unidentified, corrupted, mods, lang, needs, defence, text: text.to_string(), hand })
+    let mut it = Item { class, rarity, name, base, level, unidentified, corrupted, mods, lang, needs, defence, text: text.to_string(), hand, props: Vec::new() };
+    // The item level's own line is no property; the rest before it are.
+    before.retain(|l| labelled(l, &ITEM_LEVEL).is_none());
+    it.props = props_of(&before, it.flask());
+    // The granted skill stands after "Item Level" in the game's text (a "Label: value" line, no mod).
+    if !it.props.iter().any(|p| p.key.starts_with("skill:")) {
+        for l in after_level.map_or(&[][..], |from| &sections[from.min(sections.len())..]).iter().flatten() {
+            if let Some((name, level)) = granted_skill(l) {
+                it.props.push(Prop { key: format!("skill:{name}"), value: level as f64, line: l.to_string() });
+            }
+        }
+    }
+    // A charm's or flask's lines after the item level can hold its recovery too.
+    if it.flask().is_some() && !it.props.iter().any(|p| p.key.starts_with("flask:") || p.key == "charm:duration") {
+        let after: Vec<&str> = it.mods.iter().map(String::as_str).collect();
+        let more = props_of(&after, it.flask());
+        let more: Vec<Prop> = more.into_iter().filter(|p| !it.props.iter().any(|q| q.key == p.key)).collect();
+        it.props.extend(more);
+    }
+    Some(it)
 }
 
 /// What the window shows, in `lang` (the overlay's language): the item, each
@@ -576,7 +743,22 @@ fn line_value(line: &str) -> f64 {
 /// The new item against the one worn in its place: only what differs, each
 /// with its line and up (🟢) or down (🔴), and in all "better", "worse" or
 /// "same" (the build's wants count more, its "not" not at all).
+///
+/// 2.1.38 (TEST: a wand with +18 % spell damage, +19 mana and +1 to lightning
+/// spells against a worn wand with nothing was "Nein, verkaufen" – and the
+/// other way round too): the same answer whichever of the two is checked
+/// (`compare(a, b)` is `compare(b, a)` turned round); an empty place is
+/// `Item::nothing`; what the build does not want counts a little (more than
+/// nothing), not zero; a weapon's damage per second and the skill it grants
+/// count (`uses`: the build's skills, lower case, any language).
 pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[String], move_first: bool) -> Value {
+    compare_with(new, worn, stats, want, not, move_first, &[])
+}
+
+/// How much the build's "not" still counts (a little better than nothing).
+const NOT_WEIGHT: f64 = 0.25;
+
+pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[String], move_first: bool, uses: &[String]) -> Value {
     type Lines = std::collections::BTreeMap<String, (f64, String)>;
     let lines = |it: &Item| -> Lines {
         let mut m = Lines::new();
@@ -587,6 +769,9 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
         for (k, v) in &it.defence {
             m.insert(format!("defence:{k}"), (*v, k.clone()));
         }
+        for p in &it.props {
+            m.insert(format!("prop:{}", p.key), (p.value, p.line.clone()));
+        }
         m
     };
     let (a, b) = (lines(new), lines(worn));
@@ -594,9 +779,22 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
         if let Some(k) = key.strip_prefix("defence:") {
             return if want.iter().any(|w| w == k) { 3.0 } else { 1.0 };
         }
+        if let Some(p) = key.strip_prefix("prop:") {
+            return match p {
+                "dps" if want.iter().any(|w| w == "attack") => 3.0,
+                "dps" if not.iter().any(|w| w == "attack") => NOT_WEIGHT,
+                "dps" => 1.5,
+                // The skill the build uses counts most; another one is still a skill.
+                s if s.starts_with("skill:") => if uses.iter().any(|u| u == &s["skill:".len()..]) { 3.0 } else { 1.0 },
+                "flask:amount" => 3.0,
+                "charm:duration" => 2.0,
+                "uses" => 1.5,
+                _ => 1.0,
+            };
+        }
         let tags = stats.tags(line, &it.lang);
         if tags.iter().any(|t| not.contains(t)) {
-            return 0.0;
+            return NOT_WEIGHT;
         }
         let w = stats.explain(line, &it.lang, "en").map_or(1, |(_, _, w)| w.max(1)) as f64;
         if tags.iter().any(|t| want.contains(t)) { w * 1.5 } else { w }
@@ -616,13 +814,14 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
         }
         let (line, it) = if la.is_empty() { (&lb, worn) } else { (&la, new) };
         let w = weight(k, line, it);
-        if w > 0.0 {
+        if w > NOT_WEIGHT {
             if d > 0.0 { gains += 1 } else { losses += 1 }
         }
         let share = if va > 0.0 && vb > 0.0 { d / va.max(vb) } else { d.signum() };
         score += w * share;
         let shown = match k.strip_prefix("defence:") {
             Some(def) => json!({ "defence": def, "diff": d.round() }),
+            None if k == "prop:dps" => json!({ "prop": "dps", "diff": d.round() }),
             None if va > 0.0 && vb > 0.0 => json!({ "line": la, "was": lb, "diff": (d * 10.0).round() / 10.0 }),
             None => json!({ "line": line, "only": if va > 0.0 { "new" } else { "worn" } }),
         };
@@ -630,7 +829,18 @@ pub fn compare(new: &Item, worn: &Item, stats: &Stats, want: &[String], not: &[S
     }
     // The ones that count most first, at most eight.
     diffs.sort_by(|x, y| y.0.total_cmp(&x.0));
-    let mut verdict = if score >= 0.8 { "better" } else if score <= -0.8 { "worse" } else { "same" };
+    // 2.1.38: a flask or charm is better by any clear step (a charm 4 s instead of 3 s).
+    let step = if new.flask().is_some() { 0.2 } else { 0.8 };
+    let mut verdict = if score >= step { "better" } else if score <= -step { "worse" } else { "same" };
+    // 2.1.38: an empty place – anything that gives something is better than nothing.
+    let empty = |it: &Item| it.mods.is_empty() && it.defence.is_empty() && it.props.is_empty();
+    if empty(worn) && !empty(new) {
+        verdict = "better";
+        score = score.max(1.0);
+    } else if empty(new) && !empty(worn) {
+        verdict = "worse";
+        score = score.min(-1.0);
+    }
     // 2.1.32 (TEST-23): boots in the campaign – more movement speed wins,
     // whatever else is lost ("verlierst 6, gewinnst 2" must not overrule it).
     // + 0.0: an empty sum is -0.0 in Rust ("-0 % statt 10 %", TEST-24).
@@ -669,6 +879,9 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     let worn = &card["worn"];
     let same = worn["same"].as_bool().unwrap_or(false);
     let cmp = worn["compare"]["verdict"].as_str();
+    // 2.1.38: the place was empty (nothing kept there) – compared with nothing.
+    let empty = worn["empty"].as_bool().unwrap_or(false);
+    let flask = card["flask"].is_string();
     let mv = &worn["compare"]["move"];
     let move_gain = mv.is_object() && !mv["lost"].as_bool().unwrap_or(false);
     let move_boots = b("boots") && b("campaign") && card["valuable"].as_array().is_some_and(|v| v.iter().any(|x| x == "moveSpeed"));
@@ -676,6 +889,7 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     let worth = price_ok && price["worth"].as_bool().unwrap_or(false);
     let unique = s("rarity") == Some("unique");
     let not_worse = cmp != Some("worse");
+    let bad_fit = matches!(fit, "bad" | "part");
     // (recommendation, head, reason, the build's words after it, the price in the head)
     let (v, head, why, fits, with_price): (&str, &str, &str, bool, bool) = if base == "identify" || !b("wearable") {
         (base, base, s("why").unwrap_or(""), false, false)
@@ -687,9 +901,29 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
         if top == Some("bad") {
             top = Some("part");
         }
-        ("wear", "wear", "moveWins", true, false)
-    } else if cmp == Some("better") && fit != "bad" {
-        ("wear", "wear", "wearBetter", true, true)
+        ("wear", if empty { "wearEmpty" } else { "wear" }, "moveWins", true, false)
+    } else if cmp == Some("better") {
+        // 2.1.38: better than what you wear now → wear it, even if it is not
+        // ideal for the build in the long run (then what to look for) – never
+        // "sell" (TEST: a wand better than the worn one was "Nein, verkaufen").
+        if top == Some("bad") {
+            top = Some("part");
+        }
+        let head = if empty { "wearEmpty" } else if b("weapon") { "wearBetterWeapon" } else if flask { "wearBetterFlask" } else { "wearBetter" };
+        let why = if empty { "wearEmptyWhy" } else if bad_fit { "wearNotIdeal" } else if flask { "flaskBetter" } else { "wearWhy" };
+        ("wear", head, why, bad_fit, false)
+    } else if flask {
+        // 2.1.38: flasks and charms by what they do, not by the build.
+        if cmp == Some("same") {
+            ("keep", "flaskSame", "flaskSameWhy", false, false)
+        } else if worth {
+            ("trade", "trade", "flaskWorse", false, true)
+        } else {
+            ("sell", "sell", "flaskWorse", false, false)
+        }
+    } else if cmp == Some("same") && !worth && fit != "good" {
+        // About as good as yours: no need to swap.
+        ("sell", "sell", "sameSell", true, false)
     } else if move_boots && not_worse {
         if top == Some("bad") {
             top = Some("part");
@@ -752,6 +986,118 @@ mod tests {
     const BOOTS_DE: &str = "Gegenstandsklasse: Stiefel\nSeltenheit: Selten\nGrabes Pfad\nGeschnürte Stiefel\n--------\nAusweichwert: 72 (augmentiert)\n--------\nErfordert: Stufe 22, 31 Ges\n--------\nGegenstandsstufe: 27\n--------\n+28 zu maximalem Leben\n+24% zu Kältewiderstand\n20% erhöhte Bewegungsgeschwindigkeit\n+11 zu Geschick\n";
     const BOOTS_FR: &str = "Classe d'objet: Bottes\nRareté: Rare\nSentier funeste\nBottes lacées\n--------\nÉvasion: 72 (augmenté)\n--------\nPrérequis: Niveau 22, 31 Dex\n--------\nNiveau de l'objet: 27\n--------\n+28 de Vie maximale\n+24% à la Résistance au froid\n20% d'Augmentation de la Vitesse de déplacement\n+11 de Dextérité\n";
 
+    // 2.1.38 (TEST, Skelett-Build Infernalistin): a worn wand without stats against
+    // one with +18 % spell damage, +19 mana, +1 to lightning spells and another skill.
+    const WAND_PLAIN: &str = "Gegenstandsklasse: Zauberstäbe\nSeltenheit: Normal\nVerkümmerter Zauberstab\n--------\nErfordert: Stufe 1, 11 Int\n--------\nGegenstandsstufe: 5\n--------\nGewährt Fertigkeit: Stufe 1 Chaosblitz\n";
+    const WAND_SPARK: &str = "Gegenstandsklasse: Zauberstäbe\nSeltenheit: Magisch\nZauberstab der Funken\n--------\nErfordert: Stufe 8, 22 Int\n--------\nGegenstandsstufe: 12\n--------\nGewährt Fertigkeit: Stufe 3 Funken\n--------\n18% erhöhter Zauberschaden\n+19 zu maximalem Mana\n+1 auf die Stufe aller Blitz-Zauberfertigkeiten\n";
+    const LIFE_BIG: &str = "Item Class: Life Flasks\nRarity: Normal\nMedium Life Flask\n--------\nRecovers 140 Life over 3.00 Seconds\nConsumes 10 of 60 Charges on use\nCurrently has 60 Charges\n--------\nRequires: Level 10\n--------\nItem Level: 12\n--------\nRight click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.\n";
+    const LIFE_SMALL: &str = "Item Class: Life Flasks\nRarity: Normal\nLesser Life Flask\n--------\nRecovers 80 Life over 3.00 Seconds\nConsumes 10 of 60 Charges on use\nCurrently has 60 Charges\n--------\nItem Level: 3\n--------\nRight click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.\n";
+    const LIFE_DE: &str = "Gegenstandsklasse: Lebensfläschchen\nSeltenheit: Magisch\nMittleres Lebensfläschchen des Arztes\n--------\nStellt über 3,00 Sekunden 140 Leben wieder her\nVerbraucht 10 von 60 Ladungen bei Benutzung\n--------\nGegenstandsstufe: 12\n--------\n25% erhöhte Wiederherstellungsmenge\n";
+    const CHARM_LONG: &str = "Item Class: Charms\nRarity: Normal\nThawing Charm\n--------\nLasts 4.00 Seconds\nConsumes 20 of 40 Charges on use\nCurrently has 40 Charges\n--------\nItem Level: 10\n--------\nUsed when you become Frozen\n";
+    const CHARM_SHORT: &str = "Item Class: Charms\nRarity: Normal\nThawing Charm\n--------\nLasts 3.00 Seconds\nConsumes 20 of 40 Charges on use\nCurrently has 40 Charges\n--------\nItem Level: 5\n--------\nUsed when you become Frozen\n";
+
+    fn minion_build() -> (Vec<String>, Vec<String>) {
+        let v = |l: &[&str]| l.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        (v(&["es", "int", "minion", "spirit"]), v(&["str", "dex", "attack", "melee", "projectile"]))
+    }
+
+    /// The card as mod.rs builds it, for one item against the piece worn (None: an empty place).
+    fn rec_for(new: &Item, worn: Option<&Item>, price: &Value) -> Value {
+        let s = stats();
+        let (want, not) = minion_build();
+        let flask = new.flask().is_some();
+        let mut card = card_json(new, &s, "de");
+        let nothing = Item::nothing(new);
+        let cmp = compare_with(new, worn.unwrap_or(&nothing), &s, &want, &not, true, &["funken".to_string()][..0]);
+        card["hasBuild"] = json!(!flask);
+        card["weapon"] = json!(new.weapon());
+        card["flask"] = if flask { json!("x") } else { json!(null) };
+        if !flask {
+            card["fit"] = fit(new, &s, &want, &not).unwrap_or_default();
+        }
+        card["worn"] = json!({ "same": false, "empty": worn.is_none(), "compare": cmp });
+        recommend(&card, price)
+    }
+
+    #[test]
+    fn a_granted_skill_is_read_in_three_languages() {
+        assert_eq!(granted_skill("Grants Skill: Level 5 Spark"), Some(("spark".into(), 5)));
+        assert_eq!(granted_skill("Gewährt Fertigkeit: Stufe 1 Chaosblitz"), Some(("chaosblitz".into(), 1)));
+        assert_eq!(granted_skill("Octroie la compétence : Niveau 3 Étincelles"), Some(("étincelles".into(), 3)));
+        assert_eq!(granted_skill("Physical Damage: 5-10"), None);
+        let w = parse(WAND_SPARK).unwrap();
+        assert!(w.weapon() && w.props.iter().any(|p| p.key == "skill:funken" && p.value == 3.0), "{:?}", w.props);
+    }
+
+    /// 2.1.38: always against the piece in the same place, the same answer
+    /// whichever of the two is checked; better than yours → wear, never sell.
+    #[test]
+    fn the_better_wand_wins_whichever_is_checked() {
+        let s = stats();
+        let (want, not) = minion_build();
+        let (plain, spark) = (parse(WAND_PLAIN).unwrap(), parse(WAND_SPARK).unwrap());
+        let up = compare(&spark, &plain, &s, &want, &not, true);
+        let down = compare(&plain, &spark, &s, &want, &not, true);
+        assert_eq!((up["verdict"].as_str(), down["verdict"].as_str()), (Some("better"), Some("worse")), "{up} {down}");
+        assert_eq!(up["score"].as_f64().unwrap(), -down["score"].as_f64().unwrap(), "one answer, turned round");
+        for price in [json!(null), json!({ "state": "ok", "worth": true }), json!({ "state": "ok", "worth": false })] {
+            // Spark checked, the plain one worn: wear it – "Besser als deine jetzige Waffe".
+            let r = rec_for(&spark, Some(&plain), &price);
+            assert_eq!((r["v"].as_str(), r["head"].as_str()), (Some("wear"), Some("wearBetterWeapon")), "{r}");
+            assert_ne!(r["top"], "bad", "never ✗ Nein over an Anziehen");
+            // The other way round: the plain one checked, Spark worn – never wear it.
+            let r = rec_for(&plain, Some(&spark), &price);
+            assert!(["sell", "trash", "trade"].contains(&r["v"].as_str().unwrap()), "{r}");
+        }
+        // The same piece again (another copy): about the same – no swap.
+        let same = compare(&spark, &parse(WAND_SPARK).unwrap(), &s, &want, &not, true);
+        assert_eq!(same["verdict"], "same");
+        let r = rec_for(&spark, Some(&parse(WAND_SPARK).unwrap()), &json!(null));
+        assert_ne!(r["v"], "wear");
+    }
+
+    /// An empty place counts as nothing: anything that gives something is better.
+    #[test]
+    fn an_empty_place_is_nothing() {
+        for text in [WAND_PLAIN, WAND_SPARK, BOOTS_DE, LIFE_SMALL, CHARM_SHORT] {
+            let it = parse(text).unwrap();
+            let r = rec_for(&it, None, &json!({ "state": "ok", "worth": false }));
+            assert_eq!((r["v"].as_str(), r["head"].as_str()), (Some("wear"), Some("wearEmpty")), "{text} {r}");
+        }
+    }
+
+    /// 2.1.38: flasks and charms against the ones worn, not by the build: more per
+    /// sip / longer = better; sold only when worse than the one worn.
+    #[test]
+    fn flasks_and_charms_against_the_ones_worn() {
+        let s = stats();
+        let (big, small, de) = (parse(LIFE_BIG).unwrap(), parse(LIFE_SMALL).unwrap(), parse(LIFE_DE).unwrap());
+        assert_eq!(big.flask(), Some(Flask::Life));
+        assert!(big.props.iter().any(|p| p.key == "flask:amount" && p.value == 140.0), "{:?}", big.props);
+        assert!(big.props.iter().any(|p| p.key == "uses" && p.value == 6.0), "{:?}", big.props);
+        assert!(de.props.iter().any(|p| p.key == "flask:amount" && p.value == 140.0), "German: {:?}", de.props);
+        assert!(de.props.iter().any(|p| p.key == "flask:speed" && (p.value - 46.7).abs() < 0.1), "3,00 Sekunden: {:?}", de.props);
+        assert_eq!(compare(&big, &small, &s, &[], &[], false)["verdict"], "better");
+        assert_eq!(compare(&small, &big, &s, &[], &[], false)["verdict"], "worse");
+        assert_eq!(compare(&de, &big, &s, &[], &[], false)["verdict"], "better", "the same flask with more recovered");
+        let (long, short) = (parse(CHARM_LONG).unwrap(), parse(CHARM_SHORT).unwrap());
+        assert_eq!(long.twice(), Some(Twice::Charm));
+        assert_eq!(long.slot_key(3), "charms#3");
+        assert_eq!(compare(&long, &short, &s, &[], &[], false)["verdict"], "better");
+        assert_eq!(compare(&short, &long, &s, &[], &[], false)["verdict"], "worse");
+        for price in [json!(null), json!({ "state": "ok", "worth": false })] {
+            let r = rec_for(&big, Some(&small), &price);
+            assert_eq!((r["v"].as_str(), r["head"].as_str()), (Some("wear"), Some("wearBetterFlask")), "{r}");
+            assert!(r["top"].is_null(), "not by the build");
+            assert_eq!(rec_for(&small, Some(&big), &price)["v"], "sell", "worse than yours: sell");
+            assert_eq!(rec_for(&small, Some(&parse(LIFE_SMALL).unwrap()), &price)["v"], "keep", "the same: no swap, not sold");
+            assert_eq!(rec_for(&long, Some(&short), &price)["v"], "wear");
+            assert_eq!(rec_for(&short, Some(&long), &price)["v"], "sell");
+        }
+        // Never "Nein" by the build for a flask (it was "✗ Nein" for every flask before).
+        assert!(rec_for(&big, Some(&small), &json!(null))["fits"] == false);
+    }
+
     /// TEST-29: "Feuerwiderstand hilft", not "Widerstände hilft".
     #[test]
     fn resistances_are_named_one_by_one() {
@@ -802,6 +1148,10 @@ mod tests {
                                         }
                                         if v == "wear" {
                                             assert!(top != Some("bad"), "{case}");
+                                        }
+                                        // 2.1.38: better than the piece worn → wear it, never sell.
+                                        if cmp == Some("better") && !same {
+                                            assert_eq!(v, "wear", "better than yours: wear it – {case}");
                                         }
                                         n += 1;
                                     }

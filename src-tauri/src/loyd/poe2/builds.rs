@@ -114,6 +114,8 @@ pub struct Node {
     pub why: Text,
     /// Its icon as builds.json names it ("/img/poe2/knoten/x.webp").
     pub icon: String,
+    /// 2.1.38: a small point on the way to the next big one (baum.rs).
+    pub small: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -270,29 +272,49 @@ impl Builds {
                             keystone: n.get("art").and_then(Value::as_str) == Some("keystone"),
                             why: Text::from(pick(&n, &f.why)),
                             icon: icon_of(Some(&n)),
+                            small: false,
                         })
                     })
                     .collect();
                 nodes.sort_by_key(|n| n.point);
+                // 2.1.38: every point on the way, named as the game does for the class (baum.rs).
+                let attr = b.get("attribute").and_then(|a| a.get("braucht")).and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_str);
+                let nodes = super::baum::get().expand(pick(b, &f.cls).and_then(Value::as_str).unwrap_or(""), nodes, attr);
                 let sections: Vec<&Value> = pick(b, &f.gems).and_then(Value::as_array).into_iter().flatten().collect();
                 let froms = fill_levels(&sections.iter().map(|s| pick(s, &f.from).and_then(Value::as_u64).map(|l| l as u32)).collect::<Vec<_>>());
                 let gems: Vec<GemStep> = sections
                     .iter()
                     .zip(froms)
                     .flat_map(|(s, from)| pick(s, &f.new).and_then(Value::as_array).cloned().unwrap_or_default().into_iter().map(move |x| (from, x)))
-                    .map(|(from, x)| GemStep {
-                        from,
-                        icon: if pick(&x, &f.kind).and_then(Value::as_str) == Some("gemme") { icon_of(pick(&x, &f.gem)) } else { icon_of(pick(&x, &f.support)) },
-                        gem: Text::from(pick(&x, &f.gem)),
-                        support: (pick(&x, &f.kind).and_then(Value::as_str) != Some("gemme")).then(|| Text::from(pick(&x, &f.support))).filter(|t| !t.0.is_empty()),
-                        why: Text::from(pick(&x, &f.why)),
+                    .filter_map(|(from, x)| {
+                        // 2.1.38: gem names as the game has them (GGG's trade lists DE/EN/FR, 07.12.2026).
+                        let gem = official_gem(pick(&x, &f.gem))?;
+                        Some(GemStep {
+                            from,
+                            icon: if pick(&x, &f.kind).and_then(Value::as_str) == Some("gemme") { icon_of(pick(&x, &f.gem)) } else { icon_of(pick(&x, &f.support)) },
+                            gem,
+                            support: (pick(&x, &f.kind).and_then(Value::as_str) != Some("gemme")).then(|| official_gem(pick(&x, &f.support))).flatten().filter(|t| !t.0.is_empty()),
+                            why: Text::from(pick(&x, &f.why)),
+                        })
                     })
                     .collect();
                 let asc_steps = pick(b, &f.asc_path)
                     .and_then(Value::as_array)
                     .into_iter()
                     .flatten()
-                    .filter_map(|a| Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node: Text::from(pick(a, &f.asc_node)), icon: icon_of(pick(a, &f.asc_node)) }))
+                    .filter_map(|a| {
+                        // 2.1.38: only Ascendancy points the game has (by id or English name), named officially.
+                        let tree = super::baum::get();
+                        let raw = pick(a, &f.asc_node);
+                        let mut node = Text::from(raw);
+                        if tree.ready() {
+                            let asc_en = Text::from(pick(b, &f.asc)).get("en").unwrap_or("").to_string();
+                            let id = raw.and_then(|n| n.get("id")).and_then(Value::as_u64).map(|i| i as u32);
+                            let real = tree.asc_node(&asc_en, id, node.get("en").unwrap_or(""))?.to_string();
+                            node = tree.asc_text(&real, &node);
+                        }
+                        Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node, icon: icon_of(raw) })
+                    })
                     .collect();
                 let for_whom = pick(b, &f.for_whom).or_else(|| ex.get("fuerWen"));
                 Some(Build {
@@ -593,6 +615,22 @@ fn t3<'a>(lang: &str, de: &'a str, en: &'a str, fr: &'a str) -> &'a str {
     }
 }
 
+/// 2.1.38 (the guide must name only what the game has): a gem's name from
+/// builds.json, checked against GGG's trade lists (DE/EN/FR, read 07.12.2026):
+/// the names there are kept; "Spectre" is the game's "Bind Spectre"; a gem
+/// loyd.gg marks as not official ("inoffiziell") with no such gem in the game
+/// is dropped (with its support steps). Skills granted by an Ascendancy, a
+/// weapon or a keystone are not in the lists but are real – kept.
+fn official_gem(v: Option<&Value>) -> Option<Text> {
+    let t = Text::from(v);
+    let unofficial = v.and_then(|x| x.get("inoffiziell")).and_then(Value::as_bool).unwrap_or(false);
+    match t.get("en") {
+        Some("Spectre") => Some(Text::from(Some(&json!({ "en": "Bind Spectre", "de": "Schemen unterwerfen", "fr": "Adjonction spectrale" })))),
+        _ if unofficial => None,
+        _ => Some(t),
+    }
+}
+
 fn name(t: &Text, lang: &str) -> String {
     t.get(lang).unwrap_or("?").to_string()
 }
@@ -761,6 +799,9 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
         "asc": asc, "ascName": b.asc.get(lang),
         "tree": tree_url(&b.slug, level, lang),
+        // 2.1.38: the way in the passive tree, numbered, around the next point, and where it goes.
+        "way": super::baum::get().drawing(&b.cls, &b.nodes, nodes.first().map(|n| n.point), lang),
+        "small": nodes.first().map(|n| n.small),
         // The next gems for the vendor search (builds.rs vendor_search).
         "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.first().map(|(_, g)| name(g.support.as_ref().unwrap_or(&g.gem), lang)) },
     })
@@ -910,6 +951,35 @@ mod tests {
         assert!(p.builds["minion-army-infernalist"].told_sections.contains(&16), "moved into its build");
     }
 
+    /// 2.1.38 (TEST: "Raw Power" is not in the game): every passive point is named
+    /// as the game names it for the build's class, every gem is one the game has.
+    #[test]
+    fn names_are_the_games() {
+        let bs = builds();
+        let tree = super::super::baum::get();
+        for b in &bs.builds {
+            let class = super::super::baum::class_of(&b.cls);
+            for n in &b.nodes {
+                let id: u32 = n.id.parse().unwrap();
+                // An attribute point says which attribute to pick ("Attribute: Strength").
+                if tree.name_en(id, class) == Some("Attribute") && n.name.get("en").is_some_and(|x| x.starts_with("Attribute: ")) {
+                    continue;
+                }
+                assert_eq!(n.name.get("en"), tree.name_en(id, class), "{} point {}", b.slug, n.point);
+            }
+            assert!(b.nodes.len() as u32 >= b.points_total.saturating_sub(12), "{}: every point on the way ({} of {})", b.slug, b.nodes.len(), b.points_total);
+            for g in &b.gems {
+                for t in [Some(&g.gem), g.support.as_ref()].into_iter().flatten() {
+                    assert!(!matches!(t.get("en"), Some("Spectre" | "Skeletal Warrior")), "{}: {:?}", b.slug, t);
+                }
+            }
+        }
+        let witch = bs.get("minion-army-infernalist").unwrap();
+        assert!(witch.nodes.iter().any(|n| n.name.get("en") == Some("Raw Destruction")));
+        assert!(!witch.nodes.iter().any(|n| n.name.get("en") == Some("Raw Power")));
+        assert!(witch.gems.iter().any(|g| g.gem.get("de") == Some("Schemen unterwerfen")));
+    }
+
     /// Level 1 to 40 with Boneshatter Titan: the notes come at the right
     /// levels, a section once, the first trial with its nodes.
     #[test]
@@ -925,8 +995,10 @@ mod tests {
             }
         }
         let at = |l: u32| notes.iter().find(|(x, _)| *x == l).map(|(_, n)| n.clone()).unwrap_or_default();
-        assert!(at(6).contains("Nimm als Nächstes Brutal") || at(7).contains("Nimm als Nächstes Brutal"), "{:?}", &notes[..6]);
-        assert!(at(3).contains("Punkte Richtung Brutal"), "{}", at(3));
+        // 2.1.38: every point on the way – after each level up exactly the next one.
+        assert!((2..=12).all(|l| at(l).contains("Passivpunkt: Nimm als Nächstes")), "{:?}", &notes[..10]);
+        assert!((2..=12).any(|l| at(l).contains("Nimm als Nächstes Brutal")), "{:?}", &notes[..10]);
+        assert!(at(2).contains("Attribut: Stärke"), "an attribute point says which one: {}", at(2));
         assert!(at(16).contains("Schmiedehammer") && at(16).contains("ungeschliffenen Gemmen"), "{}", at(16));
         assert!(notes.iter().any(|(_, n)| n.contains("Aszendenz 1: nimm Steinhaut")), "trial 1");
         assert_eq!(notes.iter().filter(|(_, n)| n.contains("Schmiedehammer")).count(), 1, "a section is told once");

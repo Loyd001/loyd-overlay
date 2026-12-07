@@ -1,0 +1,434 @@
+//! 2.1.38 Passivbaum: the game's passive tree as data (src/data/poe2/passivbaum.json,
+//! made from Path of Building PoE2's export of the game files, 0.5.5, with the
+//! game's German and French names), so the build guide can
+//! - name every point by its id as the game does for the class (TEST: the guide
+//!   said "Raw Power" – for a witch that node is "Raw Destruction"; loyd.gg's
+//!   builds.json is loaded anew at run time, so the names are fixed here, not
+//!   only in the file), and drop points the game does not have,
+//! - list EVERY point on the way, the small ones too, in the order they are
+//!   taken (the shortest way from what is taken to the build's next big point),
+//! - draw that way numbered, with one sentence where it goes and why.
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::sync::OnceLock;
+
+use serde_json::{Value, json};
+
+use super::builds::Node;
+use super::route::Text;
+
+pub const BUILT_IN: &str = include_str!("../../../../src/data/poe2/passivbaum.json");
+pub const FORMAT: &str = "loyd-poe2-baum";
+
+/// A node of the main tree: its place, kind (0 small, 1 notable, 2 keystone,
+/// 3 attribute, 4 jewel socket, 5 class start) and English name.
+#[derive(Debug, Clone)]
+pub struct Knoten {
+    pub x: f64,
+    pub y: f64,
+    pub art: u8,
+    pub name: String,
+}
+
+#[derive(Debug, Default)]
+pub struct Baum {
+    pub knoten: HashMap<u32, Knoten>,
+    adj: HashMap<u32, Vec<u32>>,
+    starts: HashMap<String, u32>,
+    optionen: HashMap<u32, HashMap<String, String>>,
+    aszendenz: HashMap<u32, (String, String)>,
+    namen: HashMap<String, (String, String)>,
+    warum: HashMap<String, Text>,
+    pub stand: String,
+}
+
+/// The tree built in (read once).
+pub fn get() -> &'static Baum {
+    static B: OnceLock<Baum> = OnceLock::new();
+    B.get_or_init(|| Baum::parse(BUILT_IN).unwrap_or_default())
+}
+
+/// The game's class name for builds.json's ("witch" → "Witch").
+pub fn class_of(cls: &str) -> &'static str {
+    match cls {
+        "warrior" => "Warrior",
+        "ranger" => "Ranger",
+        "huntress" => "Huntress",
+        "mercenary" => "Mercenary",
+        "monk" => "Monk",
+        "witch" => "Witch",
+        "sorceress" => "Sorceress",
+        "druid" => "Druid",
+        _ => "",
+    }
+}
+
+fn text3(de: &str, en: &str, fr: &str) -> Text {
+    Text(BTreeMap::from([("de".to_string(), de.to_string()), ("en".to_string(), en.to_string()), ("fr".to_string(), fr.to_string())]))
+}
+
+/// An attribute's official name ("int" → Intelligenz / Intelligence / Intelligence).
+fn attribute_text(a: &str) -> Option<Text> {
+    Some(match a {
+        "str" => text3("Stärke", "Strength", "Force"),
+        "dex" => text3("Geschick", "Dexterity", "Dextérité"),
+        "int" => text3("Intelligenz", "Intelligence", "Intelligence"),
+        _ => return None,
+    })
+}
+
+impl Baum {
+    pub fn parse(text: &str) -> Option<Baum> {
+        let v: Value = serde_json::from_str(text).ok()?;
+        if v.get("format").and_then(Value::as_str) != Some(FORMAT) {
+            return None;
+        }
+        let mut b = Baum { stand: v.get("stand").and_then(Value::as_str).unwrap_or("").to_string(), ..Default::default() };
+        for (id, k) in v.get("knoten")?.as_object()? {
+            let (Ok(id), Some(k)) = (id.parse::<u32>(), k.as_array()) else { continue };
+            let (Some(x), Some(y), Some(art), Some(name)) = (k.first().and_then(Value::as_f64), k.get(1).and_then(Value::as_f64), k.get(2).and_then(Value::as_u64), k.get(3).and_then(Value::as_str)) else { continue };
+            b.knoten.insert(id, Knoten { x, y, art: art as u8, name: name.to_string() });
+            for to in k.get(4).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_u64) {
+                b.adj.entry(id).or_default().push(to as u32);
+                b.adj.entry(to as u32).or_default().push(id);
+            }
+        }
+        for (c, id) in v.get("starts").and_then(Value::as_object).into_iter().flatten() {
+            if let Some(id) = id.as_u64() {
+                b.starts.insert(c.clone(), id as u32);
+            }
+        }
+        for (id, m) in v.get("optionen").and_then(Value::as_object).into_iter().flatten() {
+            let Ok(id) = id.parse::<u32>() else { continue };
+            let m: HashMap<String, String> = m.as_object().into_iter().flatten().filter_map(|(c, n)| Some((c.clone(), n.as_str()?.to_string()))).collect();
+            b.optionen.insert(id, m);
+        }
+        for (id, a) in v.get("aszendenz").and_then(Value::as_object).into_iter().flatten() {
+            if let (Ok(id), Some(asc), Some(name)) = (id.parse::<u32>(), a.get(0).and_then(Value::as_str), a.get(1).and_then(Value::as_str)) {
+                b.aszendenz.insert(id, (asc.to_string(), name.to_string()));
+            }
+        }
+        for (en, n) in v.get("namen").and_then(Value::as_object).into_iter().flatten() {
+            if let (Some(de), Some(fr)) = (n.get(0).and_then(Value::as_str), n.get(1).and_then(Value::as_str)) {
+                b.namen.insert(en.clone(), (de.to_string(), fr.to_string()));
+            }
+        }
+        for (k, t) in v.get("warum").and_then(Value::as_object).into_iter().flatten() {
+            b.warum.insert(k.clone(), Text::from(Some(t)));
+        }
+        (!b.knoten.is_empty() && !b.starts.is_empty()).then_some(b)
+    }
+
+    /// The data read (else everything stays as builds.json says).
+    pub fn ready(&self) -> bool {
+        !self.knoten.is_empty()
+    }
+
+    /// A node's English name as the game shows it to `class` (switchable nodes differ).
+    pub fn name_en(&self, id: u32, class: &str) -> Option<&str> {
+        let k = self.knoten.get(&id)?;
+        Some(self.optionen.get(&id).and_then(|o| o.get(class)).map_or(k.name.as_str(), String::as_str))
+    }
+
+    /// The official name in DE/EN/FR; None for German/French when we do not have them.
+    pub fn official(&self, en: &str) -> Option<Text> {
+        self.namen.get(en).map(|(de, fr)| text3(de, en, fr))
+    }
+
+    /// A node's name: the official one, else (no German/French here) the build's
+    /// when its English is the game's, else English for all.
+    fn name_text(&self, en: &str, build: Option<&Text>) -> Text {
+        if let Some(t) = self.official(en) {
+            return t;
+        }
+        match build.filter(|t| t.get("en") == Some(en)) {
+            Some(t) => t.clone(),
+            None => text3(en, en, en),
+        }
+    }
+
+    /// An Ascendancy node of `asc` by its id (when given) or English name.
+    pub fn asc_node(&self, asc: &str, id: Option<u32>, en: &str) -> Option<&str> {
+        if let Some((a, n)) = id.and_then(|i| self.aszendenz.get(&i)) {
+            return (a == asc).then_some(n.as_str());
+        }
+        self.aszendenz.values().find(|(a, n)| a == asc && n == en).map(|(_, n)| n.as_str())
+    }
+
+    /// The Ascendancy node's official name in DE/EN/FR (the build's words when
+    /// its English is the game's and we have no translation).
+    pub fn asc_text(&self, en: &str, build: &Text) -> Text {
+        self.name_text(en, Some(build))
+    }
+
+    /// The shortest way from what is taken to `target` (its nodes in order,
+    /// the target last); never through another class's start.
+    fn way(&self, have: &HashSet<u32>, target: u32) -> Option<Vec<u32>> {
+        let starts: HashSet<u32> = self.starts.values().copied().collect();
+        let mut prev: HashMap<u32, Option<u32>> = HashMap::new();
+        let mut q: VecDeque<u32> = VecDeque::new();
+        let mut from: Vec<u32> = have.iter().copied().collect();
+        from.sort_unstable();
+        for f in from {
+            prev.insert(f, None);
+            q.push_back(f);
+        }
+        while let Some(x) = q.pop_front() {
+            if x == target {
+                break;
+            }
+            let mut next: Vec<u32> = self.adj.get(&x).cloned().unwrap_or_default();
+            next.sort_unstable();
+            for y in next {
+                if prev.contains_key(&y) || (starts.contains(&y) && y != target) {
+                    continue;
+                }
+                prev.insert(y, Some(x));
+                q.push_back(y);
+            }
+        }
+        prev.get(&target)?;
+        let mut out = Vec::new();
+        let mut x = target;
+        while !have.contains(&x) {
+            out.push(x);
+            x = (*prev.get(&x)?)?;
+        }
+        out.reverse();
+        Some(out)
+    }
+
+    /// The build's big points (loyd.gg) → every point on the way, in order,
+    /// numbered 1, 2, 3 … (point N ≈ after level N+1). Names as the game shows
+    /// them to the class; a big point the game does not have, or cannot be
+    /// reached, is dropped. `attr`: the attribute the build raises (attribute
+    /// nodes: which one to pick). A class we do not know: unchanged.
+    pub fn expand(&self, cls: &str, nodes: Vec<Node>, attr: Option<&str>) -> Vec<Node> {
+        let class = class_of(cls);
+        let Some(&start) = self.starts.get(class) else { return nodes };
+        let mut nodes = nodes;
+        nodes.sort_by_key(|n| n.point);
+        let mut have: HashSet<u32> = HashSet::from([start]);
+        let mut out: Vec<Node> = Vec::new();
+        for n in nodes {
+            let Some(id) = n.id.parse::<u32>().ok() else { continue };
+            let Some(en) = self.name_en(id, class) else { continue };
+            let renamed = n.name.get("en") != Some(en);
+            let name = self.name_text(en, Some(&n.name));
+            let why = if renamed { self.warum.get(&format!("{class}:{id}")).cloned().unwrap_or_default() } else { n.why.clone() };
+            if have.contains(&id) {
+                continue;
+            }
+            let Some(way) = self.way(&have, id) else { continue };
+            for x in way {
+                have.insert(x);
+                if x == id {
+                    let icon = if renamed { String::new() } else { n.icon.clone() };
+                    out.push(Node { id: id.to_string(), name: name.clone(), point: 0, keystone: n.keystone, why: why.clone(), icon, small: false });
+                    continue;
+                }
+                let k = &self.knoten[&x];
+                let (to_de, to_en, to_fr) = (name.get("de").unwrap_or(en), name.get("en").unwrap_or(en), name.get("fr").unwrap_or(en));
+                let (small_name, small_why) = match (k.art, attr.and_then(attribute_text)) {
+                    (3, Some(a)) => (
+                        text3(&format!("Attribut: {}", a.get("de").unwrap_or("")), &format!("Attribute: {}", a.get("en").unwrap_or("")), &format!("Attribut : {}", a.get("fr").unwrap_or(""))),
+                        text3(&format!("+5 {} wählen – auf dem Weg zu „{to_de}“", a.get("de").unwrap_or("")), &format!("Pick +5 {} – on the way to “{to_en}”", a.get("en").unwrap_or("")), &format!("Choisis +5 {} – en route vers « {to_fr} »", a.get("fr").unwrap_or(""))),
+                    ),
+                    _ => (
+                        self.name_text(self.name_en(x, class).unwrap_or(&k.name), None),
+                        text3(&format!("Auf dem Weg zu „{to_de}“"), &format!("On the way to “{to_en}”"), &format!("En route vers « {to_fr} »")),
+                    ),
+                };
+                out.push(Node { id: x.to_string(), name: small_name, point: 0, keystone: k.art == 2, why: small_why, icon: String::new(), small: true });
+            }
+        }
+        for (i, n) in out.iter_mut().enumerate() {
+            n.point = i as u32 + 1;
+        }
+        out
+    }
+
+    /// The way drawn around the next point (`next`: its number), in a 280×170
+    /// box: the tree's nodes and links there (grey), the build's way as one
+    /// line with numbers, and one sentence where it goes and why.
+    pub fn drawing(&self, cls: &str, path: &[Node], next: Option<u32>, lang: &str) -> Value {
+        let class = class_of(cls);
+        let Some(&start) = self.starts.get(class) else { return Value::Null };
+        let ids: Vec<(u32, &Node)> = path.iter().filter_map(|n| Some((n.id.parse::<u32>().ok()?, n))).filter(|(id, _)| self.knoten.contains_key(id)).collect();
+        if ids.is_empty() {
+            return Value::Null;
+        }
+        let next = next.unwrap_or(ids.last().map_or(1, |(_, n)| n.point));
+        let at = ids.iter().position(|(_, n)| n.point >= next).unwrap_or(ids.len() - 1);
+        // The next big point (the goal of this stretch).
+        let goal = ids[at..].iter().find(|(_, n)| !n.small).or(ids.last()).map(|(id, n)| (*id, *n));
+        let goal_at = goal.and_then(|(g, _)| ids.iter().position(|(id, _)| *id == g)).unwrap_or(at);
+        let from = at.saturating_sub(6);
+        let to = (goal_at + 4).min(ids.len() - 1).max(at);
+        let shown: Vec<(u32, &Node)> = ids[from..=to].to_vec();
+        // Where the stretch starts: the point before it, or the class start.
+        let before = if from == 0 { start } else { ids[from - 1].0 };
+        // A fixed scale (points next to each other ~20–30 px apart, the numbers
+        // readable): around the stretch from the last point taken to the goal when
+        // it fits, else around the next point; the rest of the way runs off the edge.
+        let (bw, bh) = (280.0, 170.0);
+        let s = 0.2;
+        let (vw, vh) = (bw / s, bh / s);
+        let xy = |id: u32| self.knoten.get(&id).map(|k| (k.x, k.y)).unwrap_or_default();
+        let taken = if at == 0 { start } else { ids[at - 1].0 };
+        let (a, g, nx) = (xy(taken), xy(goal.map_or(ids[at].0, |(g, _)| g)), xy(ids[at].0));
+        let (cx, cy) = if (a.0 - g.0).abs() < vw * 0.8 && (a.1 - g.1).abs() < vh * 0.8 { ((a.0 + g.0) / 2.0, (a.1 + g.1) / 2.0) } else { nx };
+        let (x0, y0, x1, y1) = (cx - vw / 2.0, cy - vh / 2.0, cx + vw / 2.0, cy + vh / 2.0);
+        let px = |x: f64, y: f64| [((x - x0) * s).round(), ((y - y0) * s).round()];
+        let inside = |k: &Knoten| k.x >= x0 && k.x <= x1 && k.y >= y0 && k.y <= y1;
+        let mut near: Vec<(u32, &Knoten)> = self.knoten.iter().filter(|(_, k)| inside(k)).map(|(id, k)| (*id, k)).collect();
+        near.sort_by_key(|(id, _)| *id);
+        let links: Vec<[f64; 4]> = near
+            .iter()
+            .flat_map(|(id, k)| self.adj.get(id).into_iter().flatten().filter(move |o| **o > *id).filter_map(move |o| self.knoten.get(o).filter(|ko| inside(ko)).map(|ko| (k, ko))))
+            .map(|(a, b)| {
+                let (p, q) = (px(a.x, a.y), px(b.x, b.y));
+                [p[0], p[1], q[0], q[1]]
+            })
+            .collect();
+        let dots: Vec<Value> = near.iter().map(|(_, k)| { let p = px(k.x, k.y); json!([p[0], p[1], k.art]) }).collect();
+        // Numbers where they do not cover each other: the next point first, then the
+        // big ones, then the rest by nearness to the next; only inside the box.
+        let mut order: Vec<(u32, &Node)> = shown.clone();
+        let np = px(nx.0, nx.1);
+        order.sort_by(|(ia, na), (ib, nb)| {
+            let d = |id: u32| { let p = xy(id); let q = px(p.0, p.1); (q[0] - np[0]).hypot(q[1] - np[1]) };
+            ((na.point != next), na.small, d(*ia) as i64).cmp(&((nb.point != next), nb.small, d(*ib) as i64))
+        });
+        let mut labelled: Vec<(u32, [f64; 2])> = Vec::new();
+        for (id, _) in &order {
+            let p = xy(*id);
+            let q = px(p.0, p.1);
+            let room = (8.0..=bw - 8.0).contains(&q[0]) && (8.0..=bh - 8.0).contains(&q[1]);
+            if room && labelled.iter().all(|(_, o)| (o[0] - q[0]).hypot(o[1] - q[1]) >= 19.0) {
+                labelled.push((*id, q));
+            }
+        }
+        let way: Vec<Value> = std::iter::once((before, None))
+            .chain(shown.iter().map(|(id, n)| (*id, Some(*n))))
+            .filter_map(|(id, n)| {
+                let k = self.knoten.get(&id)?;
+                let p = px(k.x, k.y);
+                let nr = n.filter(|_| labelled.iter().any(|(l, _)| *l == id)).map(|n| n.point);
+                Some(json!({ "x": p[0], "y": p[1], "nr": nr, "big": n.is_some_and(|n| !n.small), "next": n.is_some_and(|n| n.point == next) }))
+            })
+            .collect();
+        // The sentence: from the last point taken towards the goal, left or right and why.
+        let say = goal.map(|(g, gn)| {
+            let here = self.knoten.get(&before).map(|k| (k.x, k.y)).unwrap_or_default();
+            let there = self.knoten.get(&g).map(|k| (k.x, k.y)).unwrap_or_default();
+            let (dx, dy) = (there.0 - here.0, there.1 - here.1);
+            let side = if dx.abs() < 120.0 { "" } else if dx < 0.0 { "l" } else { "r" };
+            let up = if dy.abs() < 120.0 || dy.abs() < dx.abs() / 2.0 { "" } else if dy < 0.0 { "u" } else { "d" };
+            let dir = |l: &str| -> String {
+                let h = match (side, l) { ("l", "de") => "links", ("r", "de") => "rechts", ("l", "fr") => "à gauche", ("r", "fr") => "à droite", ("l", _) => "left", ("r", _) => "right", _ => "" };
+                let v = match (up, l) { ("u", "de") => "oben", ("d", "de") => "unten", ("u", "fr") => "vers le haut", ("d", "fr") => "vers le bas", ("u", _) => "up", ("d", _) => "down", _ => "" };
+                [h, v].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" ")
+            };
+            let left = ids[at..=goal_at].len();
+            let name = gn.name.get(lang).unwrap_or("").to_string();
+            let why = gn.why.get(lang).unwrap_or("").trim_end_matches('.').to_string();
+            let d = dir(lang);
+            match lang {
+                "de" => format!("{} zu „{name}“ ({left} {}, kürzester Weg){}", if d.is_empty() { "Weiter".to_string() } else { format!("Nach {d}") }, if left == 1 { "Punkt" } else { "Punkte" }, if why.is_empty() { String::new() } else { format!(": {why}.") }),
+                "fr" => format!("{} vers « {name} » ({left} {}, le plus court){}", if d.is_empty() { "Continue".to_string() } else { format!("Va {d}") }, if left == 1 { "point" } else { "points" }, if why.is_empty() { String::new() } else { format!(" : {why}.") }),
+                _ => format!("{} to “{name}” ({left} {}, shortest way){}", if d.is_empty() { "Go on".to_string() } else { format!("Go {d}") }, if left == 1 { "point" } else { "points" }, if why.is_empty() { String::new() } else { format!(": {why}.") }),
+            }
+        });
+        // The way's own links: each point to the one it hangs on (the one before it
+        // when they touch, else an earlier one or the class start) – the way can fork.
+        let all_ids: Vec<u32> = ids.iter().map(|(id, _)| *id).collect();
+        let segs: Vec<[f64; 4]> = shown
+            .iter()
+            .filter_map(|(id, _)| {
+                let i = all_ids.iter().position(|x| x == id)?;
+                let near = |o: &u32| self.adj.get(id).is_some_and(|a| a.contains(o));
+                let parent = all_ids[..i].iter().rev().find(|o| near(o)).copied().or_else(|| near(&start).then_some(start))?;
+                let (a, b) = (xy(parent), xy(*id));
+                let (p, q) = (px(a.0, a.1), px(b.0, b.1));
+                Some([p[0], p[1], q[0], q[1]])
+            })
+            .collect();
+        json!({ "w": bw, "h": bh, "links": links, "dots": dots, "way": way, "segs": segs, "say": say })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(id: u32, en: &str, point: u32) -> Node {
+        Node { id: id.to_string(), name: text3(en, en, en), point, why: text3("w", "w", "w"), ..Default::default() }
+    }
+
+    #[test]
+    fn the_built_in_tree_reads() {
+        let b = get();
+        assert!(b.knoten.len() > 4000, "the whole main tree");
+        assert_eq!(b.starts.get("Witch"), Some(&54447));
+        assert_eq!(b.starts.get("Sorceress"), Some(&54447), "witch and sorceress share a start");
+    }
+
+    /// TEST: "Raw Power" – for a witch the game shows "Raw Destruction".
+    #[test]
+    fn switchable_points_are_named_for_the_class() {
+        let b = get();
+        assert_eq!(b.name_en(51184, "Witch"), Some("Raw Destruction"));
+        assert_eq!(b.name_en(51184, "Sorceress"), Some("Raw Power"));
+        let out = b.expand("witch", vec![node(51184, "Raw Power", 5)], Some("int"));
+        let last = out.last().unwrap();
+        assert_eq!(last.name.get("en"), Some("Raw Destruction"));
+        assert_eq!(last.name.get("de"), Some("Rohe Zerstörung"), "the game's German name");
+        assert!(last.why.get("de").unwrap().contains("Diener"), "the reason fits the real point");
+        assert!(last.icon.is_empty(), "not the other point's picture");
+    }
+
+    /// Every point on the way, numbered in order; the big ones where the build has them.
+    #[test]
+    fn every_point_on_the_way_in_order() {
+        let b = get();
+        let out = b.expand("witch", vec![node(51184, "Raw Power", 5), node(3823, "Elemental Force", 8)], Some("int"));
+        assert!(out.len() >= 3, "small points before the big ones: {}", out.len());
+        assert!(out.iter().enumerate().all(|(i, n)| n.point == i as u32 + 1), "numbered 1, 2, 3 …");
+        assert_eq!(out.iter().filter(|n| !n.small).count(), 2);
+        // Each point touches one taken before it (a way, no jumps).
+        let mut have: HashSet<u32> = HashSet::from([54447]);
+        for n in &out {
+            let id: u32 = n.id.parse().unwrap();
+            assert!(b.adj[&id].iter().any(|o| have.contains(o)), "point {} is linked to the way", n.point);
+            have.insert(id);
+        }
+        // A point the game does not have is dropped.
+        let out2 = b.expand("witch", vec![node(999_999_999, "Nothing", 1), node(51184, "Raw Power", 5)], None);
+        assert!(out2.iter().all(|n| n.id != "999999999"));
+    }
+
+    #[test]
+    fn the_way_is_drawn_with_numbers_and_a_sentence() {
+        let b = get();
+        let out = b.expand("witch", vec![node(51184, "Raw Power", 5), node(3823, "Elemental Force", 8)], Some("int"));
+        let d = b.drawing("witch", &out, Some(1), "de");
+        let way = d["way"].as_array().unwrap();
+        assert!(way.len() >= 2 && way[1]["nr"] == 1 && way[1]["next"] == true, "{d}");
+        let nx = way.iter().find(|p| p["next"] == true).unwrap();
+        assert!((0.0..=280.0).contains(&nx["x"].as_f64().unwrap()) && (0.0..=170.0).contains(&nx["y"].as_f64().unwrap()), "the next point is in the picture");
+        // Numbers never cover each other.
+        let nrs: Vec<(f64, f64)> = way.iter().filter(|p| !p["nr"].is_null()).map(|p| (p["x"].as_f64().unwrap(), p["y"].as_f64().unwrap())).collect();
+        for (i, a) in nrs.iter().enumerate() {
+            for b in &nrs[i + 1..] {
+                assert!((a.0 - b.0).hypot(a.1 - b.1) >= 19.0, "{nrs:?}");
+            }
+        }
+        let say = d["say"].as_str().unwrap();
+        assert!(say.contains("Rohe Zerstörung") && say.contains("kürzester Weg"), "{say}");
+        assert!(!d["dots"].as_array().unwrap().is_empty() && !d["links"].as_array().unwrap().is_empty());
+    }
+}
