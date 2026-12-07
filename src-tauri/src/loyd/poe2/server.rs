@@ -161,10 +161,22 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     let running = crate::loyd::games::running_now();
                     Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running, "layout": s.x.layout.json() }))
                 }
-                Some("features") => crate::loyd::guide::with(|x| {
-                    x.used("features");
-                    x.features_json(&lang)
-                }),
+                Some("features") => {
+                    // 2.1.39: the large tiles – the area guide as a window or in the card, a build to show.
+                    let (windows, build) = {
+                        let s = state.lock();
+                        (s.x.layout.windows(), s.tree_url_at(None).is_some())
+                    };
+                    crate::loyd::guide::with(|x| {
+                        x.used("features");
+                        x.features_json(&lang)
+                    })
+                    .map(|mut v| {
+                        v["windows"] = serde_json::json!(windows);
+                        v["hasBuild"] = serde_json::json!(build);
+                        v
+                    })
+                }
                 _ => {
                     let mut n = crate::loyd::guide::note_json();
                     n["lang"] = serde_json::json!(lang);

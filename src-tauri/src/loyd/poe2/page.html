@@ -60,7 +60,11 @@ body.overlay .bar { display: flex; }
 .featBtn.town { border-color: transparent; background: var(--prim); color: var(--prim-ink); }
 /* 2.1.38: "✨ Funktionen" catches the eye (TEST: not seen) – gold, larger, a still glow (no animation). */
 .featBtn, .featBig { font-weight: 800; border-color: var(--accent) !important; box-shadow: 0 0 10px var(--glow); }
-.featBig { display: none; width: 100%; margin-top: 7px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--accent); background: linear-gradient(90deg, rgba(255, 200, 90, .22), rgba(255, 140, 60, .14)); color: var(--ink); font: 800 var(--t-m)/1.2 Inter, sans-serif; cursor: pointer; text-align: center; }
+.featBig { display: none; width: 100%; margin-top: 8px; padding: 9px 10px; border-radius: 11px; border: 1.5px solid var(--accent); background: linear-gradient(90deg, rgba(255, 200, 90, .34), rgba(255, 140, 60, .22)); color: var(--ink); font: 800 calc(var(--t-m) + 2px)/1.2 Inter, sans-serif; letter-spacing: .02em; cursor: pointer; text-align: center; }
+/* 2.1.39 (a tester did not see it): larger, gold, and it glows softly three times after the start – then calm. */
+.featBig, .featBtn { animation: featGlow 2.6s ease-in-out 3; }
+@keyframes featGlow { 0%, 100% { box-shadow: 0 0 8px var(--glow); } 50% { box-shadow: 0 0 22px var(--glow), 0 0 0 2px rgba(255, 200, 90, .45); } }
+.featBtn { background: linear-gradient(90deg, rgba(255, 200, 90, .30), rgba(255, 140, 60, .18)) !important; font-size: calc(var(--t-m) + 1px) !important; }
 body.part .featBig { display: block; }
 .featBig:hover { background: var(--prim); color: var(--prim-ink); }
 /* 2.1.38: the tour – a picture, a few words, dots, "Weiter". */

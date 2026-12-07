@@ -150,8 +150,20 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .features .tile p, .features .tile .fbtn { grid-column: 1 / -1; }
 .features .tile p { margin-top: 8px; color: var(--ink); font-size: 13px; }
 .features .tile.open { grid-column: 1 / -1; border-color: var(--accent); }
-.features .tile h4::after { content: " ▸"; color: var(--mute); font-size: 12px; }
-.features .tile.open h4::after { content: " ▾"; }
+.features .tile { cursor: default; } .features .tile.act { cursor: pointer; } .features .tile.act:hover { border-color: var(--accent); }
+.features .tile.done { border-color: #6ff0a0; }
+/* 2.1.39: the first page – eight large tiles, a symbol and a word or three. */
+.home { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 8px 2px 4px; }
+.home > button { cursor: pointer; min-height: 150px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font: 800 18px/1.15 Inter, "Segoe UI", sans-serif; text-align: center; padding: 12px 8px; transition: transform .12s, box-shadow .12s; }
+.home > button .ic2 { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; color: var(--accent); background: rgba(var(--accent-rgb), .14); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .35); }
+.home > button .ic2 .ico { width: 40px; height: 40px; }
+.home > button:hover, .home > button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 20px var(--glow); transform: translateY(-2px); }
+.home > button.more { border-style: dashed; color: var(--soft); }
+.home > button.done { border-color: #6ff0a0; box-shadow: 0 0 0 1px #6ff0a0 inset; }
+.ihint { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 14px; border-radius: 16px; border: 1px solid var(--accent); background: rgba(var(--accent-rgb), .08); font: 700 18px Inter, "Segoe UI", sans-serif; }
+.ihint .keys { display: flex; align-items: center; gap: 6px; }
+.ihint kbd { font: 800 18px/1 Inter, sans-serif; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--btn); color: var(--ink); }
+.mrow { display: flex; gap: 8px; margin-bottom: 12px; }
 .tile.isnew { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 16px var(--glow); }
 /* 2.1.36: "Was kann die App?" – the game, a search, the sections; our icons. */
 .ftop { display: flex; gap: 10px; align-items: center; margin: 2px 0 10px; flex-wrap: wrap; }
@@ -511,27 +523,68 @@ async function load() {
     // 2.1.37: "Extras" last (the race against Loyd at the end of the list).
     const CATS = { poe2: ["campaign", "trade", "endgame", "help", "extra"], aion2: ["meter", "help"] };
     const CICO = { campaign: "quest", trade: "item", endgame: "endgame", help: "help", meter: "recap", extra: "flag" };
-    // Emoji inside a text become our icons (2.1.37: "📱" showed as a broken box).
-    const escIco = (x) => esc(x).replace(/\u{1F4F1}\u{FE0F}?/gu, ico("phone")).replace(/\u{1F41E}\u{FE0F}?/gu, ico("bug"));
     const catName = (c) => t["cat" + c[0].toUpperCase() + c.slice(1)] || c;
     let cat = "all", find = "";
-    // 2.1.38 (TEST: the texts overwhelm): a tile shows its symbol and name; tapped, its words and buttons.
-    const opened = new Set();
-    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}${opened.has(f.id) ? " open" : ""}" data-fid="${esc(f.id)}" data-tip="pnFeat"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? ` <span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4>` +
-      (opened.has(f.id) ? `<p>${escIco(f.text)}</p>` +
-      (f.id === "lootFilter" ? `<button class="b p fbtn" data-filter="1" data-tip="pnFilter">${esc((FT[s.lang] || FT.de).install)}</button>` : "") +
-      (EXAMPLES[f.id] ? `<button class="b fbtn" data-example="${EXAMPLES[f.id]}" data-tip="pnExample">${esc(EXT[s.lang] || EXT.de)}</button>` : "") : "") + `</div>`;
-    document.addEventListener("click", (e) => {
+    // 2.1.39 (a tester: "zu viel Text", the TikTok generation): eight large tiles – a symbol and
+    // one to three words; a tap does it. Everything else under "Mehr", names only, no help texts:
+    // a short sentence as the Mini-Info at most.
+    const HT = {
+      de: { map: "Gebiets-Guide", tree: "Passivbaum", item: "Item-Check", prog: "Fortschritt", win: "Fenster", set: "Einstellungen", filter: "Loot-Filter", more: "Mehr", back: "← Zurück", tour: "▶ Tour nochmal ansehen", itemHow: "Maus auf ein Item, dann", mouse: "🖱️ Maus", gear: "Meine Ausrüstung", ok: "✓",
+        tip: { map: "Zeigt dir, wo’s im Gebiet langgeht.", tree: "Dein nächster Passivpunkt.", item: "Lohnt sich das Item? Strg+C im Spiel.", prog: "Deine Zeiten und Akte auf einen Blick.", win: "Fenster an, aus und anordnen.", set: "Sprache, Tasten, Updates.", filter: "Wichtiges leuchtet im Spiel auf.", more: "Alle anderen Funktionen." } },
+      en: { map: "Area guide", tree: "Passive tree", item: "Item check", prog: "Progress", win: "Windows", set: "Settings", filter: "Loot filter", more: "More", back: "← Back", tour: "▶ Watch the tour again", itemHow: "Mouse over an item, then", mouse: "🖱️ Mouse", gear: "My gear", ok: "✓",
+        tip: { map: "Shows you the way through the area.", tree: "Your next passive point.", item: "Is the item worth it? Ctrl+C in the game.", prog: "Your times and acts at a glance.", win: "Windows on, off and in place.", set: "Language, keys, updates.", filter: "What matters lights up in the game.", more: "Everything else." } },
+      fr: { map: "Guide de zone", tree: "Arbre passif", item: "Vérif d’objet", prog: "Progression", win: "Fenêtres", set: "Paramètres", filter: "Filtre de butin", more: "Plus", back: "← Retour", tour: "▶ Revoir la visite", itemHow: "Souris sur un objet, puis", mouse: "🖱️ Souris", gear: "Mon équipement", ok: "✓",
+        tip: { map: "Te montre le chemin dans la zone.", tree: "Ton prochain point passif.", item: "L’objet vaut le coup ? Ctrl+C en jeu.", prog: "Tes temps et actes d’un coup d’œil.", win: "Fenêtres : afficher, masquer, placer.", set: "Langue, touches, mises à jour.", filter: "L’important brille en jeu.", more: "Tout le reste." } },
+    };
+    const H = HT[s.lang] || HT.de;
+    const ctrl = (s.lang === "de" ? "Strg" : "Ctrl");
+    // What a tap does (the same calls as the card's buttons); then this window goes.
+    const treeOpen = async () => { if (s.hasBuild) await call("/poe2/build?do=tree"); else { await call("/poe2/layout?do=part&v=build&on=1"); await call("/poe2/build?do=picker"); } };
+    const ACT = {
+      map: () => (s.windows ? call("/poe2/layout?do=part&v=map&on=1") : call("/poe2/layout?do=menu")),
+      tree: treeOpen, prog: () => call("/poe2/recap"), win: () => call("/poe2/layout?do=menu"),
+      set: () => call("/poe2/settings"), filter: () => call("/poe2/filter?show=1"),
+    };
+    // "Mehr": a tap on a name does the same where there is something to do.
+    const FACT = { areaMap: "map", passiveTree: "tree", buildGuide: "tree", recap: "prog", charProgress: "prog", bestTimes: "prog", baukasten: "win", cardLook: "win", cardViews: "win", lootFilter: "filter", itemCheck: "item",
+      myGear: () => call("/poe2/gear"), searchTexts: () => call("/poe2/searches"), glossary: () => call("/poe2/glossaryToggle"), firstStart: () => call("/poe2/coach?do=again"),
+      waystoneCheck: () => call("/poe2/example?what=waystone"), craftCoach: () => call("/poe2/example?what=craft"), mapTracker: () => call("/poe2/example?what=maps"), endgamePlan: () => call("/poe2/example?what=maps") };
+    const HOME = [["map", "map"], ["tree", "tree"], ["item", "item"], ["prog", "recap"], ["win", "box"], ["set", "settings"], ["filter", "filter"], ["more", "plus"]];
+    let itemHint = false;
+    const home = () => {
+      document.documentElement.dataset.game = "poe2";
+      $("again").style.display = "none";
+      $("main").innerHTML = `<div class="home">${HOME.map(([k, i]) => `<button type="button" data-home="${k}" data-tipx="${esc(H.tip[k])}" class="${k === "more" ? "more" : ""}${k === "item" && itemHint ? " on" : ""}"><span class="ic2">${ico(i)}</span><span>${esc(H[k])}</span></button>`).join("")}` +
+        (itemHint ? `<div class="ihint"><span>${esc(H.itemHow)}</span><span class="keys"><kbd>${esc(H.mouse)}</kbd>+<kbd>${ctrl}</kbd>+<kbd>C</kbd></span><button class="b" type="button" data-tip="pnGear" id="hgear">${ico("gear")} ${esc(H.gear)}</button></div>` : "") + `</div>`;
+      if ($("hgear")) $("hgear").onclick = () => call("/poe2/gear");
+      for (const b of document.querySelectorAll("[data-home]")) b.onclick = async () => {
+        const k = b.dataset.home;
+        if (k === "more") { more(); return; }
+        if (k === "item") { itemHint = !itemHint; home(); return; }
+        b.classList.add("done");
+        await ACT[k]();
+        call("/panel/fclose");
+      };
+    };
+    const more = () => { $("again").style.display = ""; show(); };
+    // A tooltip: the first sentence of its text (no help texts on the page).
+    const first = (x) => { const m = String(x || "").match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(x || "")).trim().slice(0, 80); };
+    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}${FACT[f.id] ? " act" : ""}" data-fid="${esc(f.id)}" data-tipx="${esc(first(f.text))}"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? ` <span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4></div>`;
+    document.addEventListener("click", async (e) => {
       const ti = e.target.closest(".tile[data-fid]");
-      if (ti && !e.target.closest("button")) { const id = ti.dataset.fid; if (opened.has(id)) opened.delete(id); else opened.add(id); list(); return; }
-      if (e.target.closest("[data-filter]")) call("/poe2/filter?show=1");
-      // "Beispiel zeigen" (2.1.31): made-up texts, nothing kept.
-      const ex = e.target.closest("[data-example]");
-      if (ex) { call(`/poe2/example?what=${ex.dataset.example}`); ex.textContent = (EXD[s.lang] || EXD.de)[ex.dataset.example] || ex.textContent; }
+      const a = ti && FACT[ti.dataset.fid];
+      if (!a) return;
+      if (a === "item") { itemHint = true; home(); return; }
+      ti.classList.add("done");
+      if (typeof a === "function") await a(); else { await ACT[a](); call("/panel/fclose"); }
+      // "Beispiel zeigen" (2.1.31): made-up texts, nothing kept – the window stays.
+      const ex = { waystoneCheck: "waystone", craftCoach: "craft", mapTracker: "maps", endgamePlan: "maps" }[ti.dataset.fid];
+      if (ex) { const h = ti.querySelector("h4"); if (h) h.textContent = (EXD[s.lang] || EXD.de)[ex]; }
     });
     // 2.1.36: sections (Kampagne · Handel & Items · Endgame · Einstellungen & Hilfe), a search on top.
     const list = () => {
-      const mine = s.features.filter((f) => f.game === tab || f.game === "all");
+      // 2.1.39: no help questions on the page ("Hakt sich selbst ab?", "Virenscanner meldet …?").
+      const mine = s.features.filter((f) => (f.game === tab || f.game === "all") && !/\?\s*$/.test(f.title || ""));
       const k = find.trim().toLowerCase();
       const hit = (f) => !k || `${f.title} ${f.text}`.toLowerCase().includes(k);
       const now = mine.filter((f) => f.badge !== "bald" && hit(f)), soon = mine.filter((f) => f.badge === "bald" && hit(f));
@@ -545,7 +598,8 @@ async function load() {
     };
     const show = () => {
       document.documentElement.dataset.game = tab;
-      $("main").innerHTML = `<div class="ftop"><div class="tabs"><button data-tab="poe2" class="${tab === "poe2" ? "on" : ""}" data-tip="pnTab">${esc(t.poe2)}</button><button data-tab="aion2" class="${tab === "aion2" ? "on" : ""}" data-tip="pnTab">${esc(t.aion2)}</button></div>` +
+      $("main").innerHTML = `<div class="mrow"><button class="b" type="button" id="mback" data-tip="pnBack">${esc(H.back)}</button><button class="b p" type="button" id="mtour" data-tip="pnTour">${esc(H.tour)}</button></div>` +
+        `<div class="ftop"><div class="tabs"><button data-tab="poe2" class="${tab === "poe2" ? "on" : ""}" data-tip="pnTab">${esc(t.poe2)}</button><button data-tab="aion2" class="${tab === "aion2" ? "on" : ""}" data-tip="pnTab">${esc(t.aion2)}</button></div>` +
         `<input class="find" id="find" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(t.findPh)}" value="${esc(find)}" data-tip="pnSearch"></div>` +
         `<div class="chips">${["all", ...CATS[tab]].map((c) => `<button data-cat="${c}" class="${c === cat ? "on" : ""}" data-tip="pnCat">${esc(c === "all" ? t.catAll : catName(c))}</button>`).join("")}</div><div id="flist"></div>`;
       list();
@@ -553,8 +607,10 @@ async function load() {
       for (const b of document.querySelectorAll("[data-tab]")) b.addEventListener("click", () => { tab = b.dataset.tab; cat = "all"; show(); });
       for (const b of document.querySelectorAll("[data-cat]")) b.addEventListener("click", () => { cat = b.dataset.cat; for (const x of document.querySelectorAll("[data-cat]")) x.classList.toggle("on", x === b); list(); });
       $("find").addEventListener("input", () => { find = $("find").value; list(); });
+      $("mback").onclick = home;
+      $("mtour").onclick = async () => { await call("/poe2/coach?do=again"); call("/panel/fclose"); };
     };
-    show();
+    if (game === "aion2" || q.get("focus") || q.get("scroll") || q.get("more")) more(); else home();
     if (q.get("focus") === "new") { const n = document.querySelector(".tile.isnew"); if (n) n.scrollIntoView({ block: "start" }); }
     // The end of the list (pictures; "Extras" is last).
     if (q.get("scroll") === "end") setTimeout(() => { const all = document.querySelectorAll(".tile"); if (all.length) all[all.length - 1].scrollIntoView({ block: "end" }); }, 300);
