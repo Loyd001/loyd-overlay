@@ -485,15 +485,27 @@ pub fn shown_labels() -> Vec<String> {
     SHOWN.lock().iter().filter(|(_, v)| **v).map(|(k, _)| k.clone()).collect()
 }
 
-/// A part's height as its content needs (CSS px, before the zoom).
-pub fn size(app: &tauri::AppHandle, part: &str, h: f64, scale: f64) {
+/// A part's height as its content needs (CSS px, before the zoom). 2.1.37e (the
+/// WebView2 resize leak): at its home place a window is as tall as its place in
+/// the layout (`slot`) – it is not resized when its content changes; the rest stays
+/// see-through and lets clicks through. Moved by hand: `steady_height`.
+pub fn size(app: &tauri::AppHandle, part: &str, h: f64, scale: f64, slot: Option<f64>) {
     use tauri::Manager;
     let Some(w) = app.get_webview_window(&label(part)) else { return };
     if part == KNOB {
         return;
     }
     let max = super::max_height(&w);
-    let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, h.clamp(30.0, 1600.0).min(max)));
+    let f = w.scale_factor().unwrap_or(1.0).max(0.5);
+    let now = w.outer_size().map(|z| z.height as f64 / f).unwrap_or(0.0);
+    let want = match slot.filter(|s| *s >= 60.0) {
+        Some(s) => s,
+        None => super::steady_height(now, h.clamp(30.0, 1600.0)),
+    }
+    .min(max);
+    if (want - now).abs() > 1.0 {
+        let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, want));
+    }
 }
 
 /// 2.1.37b (TEST-29: the mini infos grew over the quest window – the old card

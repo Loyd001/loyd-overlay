@@ -1425,8 +1425,22 @@ async function share(d) {
   draw();
 }
 
+// 2.1.37f: a window that does not show neither asks nor draws (the card behind the
+// part windows, a part folded in, the game in the back) – it only asks now and then
+// whether it shows again. The pages load anew when the app says so (`reloadSeq`, at
+// an area change during the loading screen; place, lock and settings are the app's).
+let hiddenNow = false, quietTicks = 0, reloadSeen = null, drawnOnce = false;
+const shows = (st) => !overlay || preview || (PART ? (st.partsShown || []).includes(PART) : st.cardShown !== false);
 async function poll() {
+  if (hiddenNow && quietTicks++ % 3) return;
   try { const res = await fetch("/poe2/state", { cache: "no-store" }); s = await res.json(); at = Date.now(); } catch { /* closed */ }
+  if (s && overlay && !preview) {
+    if (reloadSeen === null) reloadSeen = s.reloadSeq;
+    else if (s.reloadSeq > reloadSeen) { location.reload(); return; }
+    hiddenNow = !shows(s) && drawnOnce;
+    if (hiddenNow) return;
+    drawnOnce = true;
+  }
   // Once: what this page kept before 2.1.27 goes to the settings.
   if (!foldMoved && !preview && s && s.card && !(s.card.fold && Object.keys(s.card.fold).length) && Object.keys(foldLocal).length) {
     foldMoved = true;
@@ -1562,7 +1576,7 @@ poll();
 setInterval(poll, 1000);
 // 2.1.37: a part window draws 4× a second only where a clock runs (times, mini infos,
 // endgame); the others once a second and on every click (the card as before).
-if (!PART || ["times", "info", "endgame"].includes(PART)) setInterval(draw, 250);
+if (!PART || ["times", "info", "endgame"].includes(PART)) setInterval(() => { if (!hiddenNow) draw(); }, 250);
 </script>
 </body>
 </html>

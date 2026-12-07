@@ -668,7 +668,8 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     // 2.1.37c: how tall the part's content really is (before it scrolls): the
                     // layout plans with that, not with the window it has now.
                     if let (Some(p), Some(need)) = (part, param("need").and_then(|n| n.parse::<f64>().ok())) {
-                        s.x.part_need.insert(p.to_string(), need.clamp(30.0, 4000.0));
+                        // In steps of 60 px: small changes of the content never move the layout.
+                        s.x.part_need.insert(p.to_string(), (need.clamp(30.0, 4000.0) / 60.0).ceil() * 60.0);
                     }
                     ops.push(match part {
                         Some(p) => super::WindowOp::PartSize(p, h),

@@ -223,6 +223,11 @@ pub struct Extra {
     pub part_max: std::collections::BTreeMap<String, f64>,
     /// 2.1.37c: how tall each part's content is (before it scrolls), as its page says.
     pub part_need: std::collections::BTreeMap<String, f64>,
+    /// 2.1.37f (the WebView2 memory growth with area changes, UEBERGABE.md): the
+    /// overlay pages load anew at an area change (the game's loading screen) once
+    /// `RELOAD_EVERY_MS` have passed – the pages see `reloadSeq` grow.
+    pub reload_seq: u64,
+    pub last_reload: i64,
     /// 2.1.37 Gebietskarte: our own sketches of the areas (sketches.rs).
     pub sketches: sketches::Sketches,
 }
@@ -546,6 +551,10 @@ impl Poe2 {
         // 2.1.37b: the clock waits for the character picked by hand; at the character selection.
         v["waiting"] = json!(self.x.unconfirmed);
         v["inMenu"] = json!(self.x.in_menu);
+        // 2.1.37f: which windows show (a hidden one neither asks nor draws) and the reload.
+        v["reloadSeq"] = json!(self.x.reload_seq);
+        v["partsShown"] = json!(parts::shown_labels().iter().filter_map(|l| parts::part_of(l)).collect::<Vec<_>>());
+        v["cardShown"] = json!(!self.x.layout.windows() && !self.x.layout.collapsed);
         // 2.1.37c: the short preview after the first start's questions (its note, "Alles klar").
         v["preview"] = json!(crate::loyd::games::preview_on());
         v["endgameNow"] = json!(self.x.maps.any(self.run.character.as_deref().unwrap_or("")));
@@ -1194,6 +1203,14 @@ impl Poe2 {
             parser::Event::Area { id, level } => {
                 changed |= self.x.in_menu;
                 self.x.in_menu = false;
+                // 2.1.37f: during the loading screen the pages load anew now and then.
+                if live && reload_due(self.x.last_reload, at) {
+                    if self.x.last_reload > 0 {
+                        self.x.reload_seq += 1;
+                        crate::loyd::diag::line("poe2: overlay pages load anew (loading screen)");
+                    }
+                    self.x.last_reload = at;
+                }
                 let first_after_select = std::mem::take(&mut self.x.after_select);
                 let fresh_start = *id == self.patterns.start.area && *level == self.patterns.start.area_level;
                 if self.run.character.is_none() && !fresh_start {
@@ -1566,6 +1583,16 @@ impl Poe2 {
 
 /// Whose log it is, from the log written before the overlay started: the
 /// name that levelled up most there (party members level up in it too).
+/// 2.1.37f: how often at most the overlay pages load anew (at an area change).
+pub const RELOAD_EVERY_MS: i64 = 30 * 60_000;
+
+/// Whether the pages load anew at an area change at `now` (none yet: the clock starts).
+pub fn reload_due(last: i64, now: i64) -> bool {
+    // A measurement may ask for a shorter time (LOYD_RELOAD_MS, test runs only).
+    let every = std::env::var("LOYD_RELOAD_MS").ok().and_then(|v| v.parse().ok()).filter(|v: &i64| *v >= 60_000).unwrap_or(RELOAD_EVERY_MS);
+    last == 0 || now - last >= every
+}
+
 /// 2.1.37e: whether a change of the game (running or not) means the login: a game
 /// started or ended while the app runs – not the app starting with the game already
 /// there (then the log read at the start says where you are).
@@ -1986,8 +2013,8 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::TradeHeight(h) => wins::trade_height(app, h),
         WindowOp::TradeDrag => wins::trade_drag(app),
         WindowOp::PartSize(p, h) => {
-            let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
-            parts::size(app, p, h, scale);
+            let (scale, slot) = STATE.get().map(|s| { let s = s.lock(); (s.scale, s.x.part_max.get(p).copied()) }).unwrap_or((1.0, None));
+            parts::size(app, p, h, scale, slot);
             if let Some(state) = STATE.get() {
                 parts::relayout(app, state);
             }
@@ -2010,9 +2037,26 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::CardHeight(h) => {
             let scale = STATE.get().map(|s| s.lock().scale).unwrap_or(1.0);
             // Never taller than the screen (1366×768, 150 %: the card ran off the bottom).
-            let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, card_height(h).min(max_height(&w))));
+            // 2.1.37e: its height changes seldom (steady_height – the WebView2 resize leak).
+            let f = w.scale_factor().unwrap_or(1.0).max(0.5);
+            let now = w.outer_size().map(|z| z.height as f64 / f).unwrap_or(0.0);
+            let want = steady_height(now, card_height(h)).min(max_height(&w));
+            if (want - now).abs() > 1.0 {
+                let _ = w.set_size(tauri::LogicalSize::new(WINDOW_SIZE.0 * scale, want));
+            }
         }
     }
+}
+
+/// 2.1.37e (45-minute measurement: +2.6 MB a minute in the WebView2 renderer, +1.4 in
+/// its browser process; found: each resize of a see-through WebView2 window leaves
+/// memory behind – +10.6 MB a minute with a resize every second, +2.0 without): a
+/// window's height changes seldom. Taller when the content needs it (in steps of
+/// 40 px), shorter only when it is clearly too tall (more than 120 px); the rest
+/// stays see-through and lets clicks through as before.
+pub fn steady_height(current: f64, want: f64) -> f64 {
+    let step = |h: f64| (h / 40.0).ceil() * 40.0;
+    if want > current + 0.5 || want < current - 120.0 { step(want) } else { current }
 }
 
 /// 2.1.33: the card takes or lets through the mouse. A change, or once a
@@ -4081,6 +4125,45 @@ mod tests {
         assert!(p.progress.done("Lyra", "x1_grelwood-s1"), "kept for the one playing");
     }
 
+    /// 2.1.37f: the pages load anew at an area change, at most every 30 minutes.
+    #[test]
+    fn the_pages_load_anew_at_an_area_change_now_and_then() {
+        let mut p = Poe2::for_test();
+        let area = |id: &str| parser::Event::Area { id: id.into(), level: 2 };
+        p.apply_event(&area("G1_2"), 1_000, true);
+        assert_eq!(p.x.reload_seq, 0, "the first area starts the clock");
+        p.apply_event(&area("G1_town"), 10 * 60_000, true);
+        assert_eq!(p.x.reload_seq, 0, "10 minutes: not yet");
+        p.apply_event(&area("G1_2"), 31 * 60_000, true);
+        assert_eq!(p.x.reload_seq, 1, "after 30 minutes, at the next area change");
+        p.apply_event(&area("G1_town"), 32 * 60_000, true);
+        assert_eq!(p.x.reload_seq, 1);
+        p.apply_event(&area("G1_3"), 70 * 60_000, false);
+        assert_eq!(p.x.reload_seq, 1, "the log read at the start never reloads");
+    }
+
+    /// The 45-minute measurement: each resize of a see-through WebView2 window leaves
+    /// memory behind – heights change seldom (taller in steps, shorter only clearly).
+    #[test]
+    fn window_heights_change_seldom() {
+        assert_eq!(steady_height(300.0, 280.0), 300.0, "a little shorter: stays");
+        assert_eq!(steady_height(300.0, 200.0), 300.0, "100 px shorter: stays");
+        assert_eq!(steady_height(300.0, 150.0), 160.0, "clearly too tall: shorter, in a step");
+        assert_eq!(steady_height(300.0, 301.0), 320.0, "taller: a step at once");
+        assert_eq!(steady_height(320.0, 318.0), 320.0);
+        // A content that changes a little every second: no resize at all.
+        let mut h = steady_height(0.0, 250.0);
+        let mut resizes = 0;
+        for want in [250.0, 262.0, 241.0, 255.0, 270.0, 233.0, 249.0, 278.0, 246.0, 251.0] {
+            let n = steady_height(h, want);
+            if n != h {
+                resizes += 1;
+            }
+            h = n;
+        }
+        assert!(resizes <= 1, "{resizes} resizes");
+    }
+
     /// TEST-32: a build picked is still there after the app starts again (kept in
     /// poe2-build.json in the app's folder, read at the start).
     #[test]
@@ -4876,7 +4959,13 @@ fn item_op(app: &tauri::AppHandle, op: WindowOp) {
             focus_game();
         }
         WindowOp::ItemHeight(h) => {
-            let _ = w.set_size(tauri::LogicalSize::new(ITEM_WIDTH, h.clamp(80.0, max_height(&w))));
+            // 2.1.37e: its height changes seldom (steady_height – the WebView2 resize leak).
+            let f = w.scale_factor().unwrap_or(1.0).max(0.5);
+            let now = w.outer_size().map(|z| z.height as f64 / f).unwrap_or(0.0);
+            let want = steady_height(now, h.clamp(80.0, max_height(&w))).min(max_height(&w));
+            if (want - now).abs() > 1.0 {
+                let _ = w.set_size(tauri::LogicalSize::new(ITEM_WIDTH, want));
+            }
             // 2.1.37b: taller now – still whole on the screen (TEST-29: it went past the bottom).
             if let (Ok(p), Ok(sz), Some(m)) = (w.outer_position(), w.outer_size(), w.current_monitor().ok().flatten()) {
                 let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
