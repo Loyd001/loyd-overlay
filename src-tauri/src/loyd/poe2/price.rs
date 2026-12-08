@@ -397,17 +397,24 @@ pub fn checker() -> &'static Mutex<Checker> {
 
 /// The current league from the trade site's list: the first that is not
 /// Standard, Hardcore, HC, SSF or Ruthless.
+/// 2.1.39 (Loyd's stream, "Schürze von Emiran": "Preis gerade nicht abrufbar"): between two
+/// leagues (before 1.0) the list holds only Standard and Hardcore – then Standard (the
+/// trade site answered every price with an error before, as "no league").
 pub fn current_league(list: &Value) -> Option<String> {
-    list.get("result")?
+    let ids: Vec<&str> = list
+        .get("result")?
         .as_array()?
         .iter()
         .filter(|l| l.get("realm").and_then(Value::as_str).is_none_or(|r| r == "poe2"))
         .filter_map(|l| l.get("id").and_then(Value::as_str))
+        .collect();
+    ids.iter()
         .find(|id| {
             let low = id.to_lowercase();
             !["standard", "hardcore"].contains(&low.as_str()) && !low.starts_with("hc ") && !low.contains("ssf") && !low.contains("ruthless")
         })
-        .map(str::to_string)
+        .or_else(|| ids.iter().find(|id| id.eq_ignore_ascii_case("standard")))
+        .map(|s| s.to_string())
 }
 
 /// The price from the first offers: lowest and the fifth (or last) as a
@@ -808,6 +815,10 @@ x
         assert_eq!(summarize_exchange(&ex), Some(165.0));
         let leagues = json!({ "result": [{ "id": "Forbidden Rites", "realm": "poe2" }, { "id": "HC Forbidden Rites", "realm": "poe2" }, { "id": "Standard", "realm": "poe2" }] });
         assert_eq!(current_league(&leagues).as_deref(), Some("Forbidden Rites"));
+        // 2.1.39: between two leagues (the trade site's list on 08.12.2026): Standard.
+        let between = json!({ "result": [{ "id": "Standard", "realm": "poe2" }, { "id": "Hardcore", "realm": "poe2" }] });
+        assert_eq!(current_league(&between).as_deref(), Some("Standard"));
+        assert_eq!(current_league(&json!({ "result": [] })), None);
         assert_eq!(enc("Forbidden Rites"), "Forbidden%20Rites");
         assert_eq!(currency_name("exalted", "de"), "Erhabene");
     }
