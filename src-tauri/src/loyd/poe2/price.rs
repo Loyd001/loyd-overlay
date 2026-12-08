@@ -480,7 +480,11 @@ pub fn rank(typical: &Value) -> f64 {
 
 /// The exchange's rate: the median of the first offers, how much `have`
 /// for one `want`.
-pub fn summarize_exchange(ex: &Value) -> Option<f64> {
+/// 2.1.39 (TEST-37: "Ungeschnittene Unterstützungsgemme (Stufe 1) ≈ 3 Erhabene" – the offers
+/// were 1, 1, 1, 1, 2, 5, 5, 5, 10, 10 …, the middle of ten is far above what it goes for): the
+/// typical rate is the middle of the cheapest offers (a third of them, 3 to 5), the dear ones
+/// left out; with the number of offers (fewer than 3: unsure).
+pub fn summarize_exchange(ex: &Value) -> Option<(f64, usize)> {
     let mut rates: Vec<f64> = ex
         .get("result")?
         .as_object()?
@@ -491,10 +495,21 @@ pub fn summarize_exchange(ex: &Value) -> Option<f64> {
             let get = o.get("item")?.get("amount")?.as_f64()?;
             (get > 0.0).then(|| pay / get)
         })
-        .take(10)
         .collect();
     rates.sort_by(|a, b| a.total_cmp(b));
-    rates.get(rates.len() / 2).copied()
+    let n = rates.len();
+    let k = n.div_ceil(3).clamp(3, 5).min(n);
+    let cheap = &rates[..k];
+    cheap.get(k / 2).copied().map(|r| (r, n))
+}
+
+/// 2.1.39: fewer offers than this – the price is said to be unsure, no plain number.
+pub const FEW_OFFERS: u64 = 3;
+
+/// 2.1.39: how long the league list is kept: 3 hours, but only 30 minutes while there is no
+/// league of the season (Standard) – on launch day the new league is taken within half an hour.
+pub fn league_fresh(league: &str) -> Duration {
+    if league.eq_ignore_ascii_case("standard") { Duration::from_secs(30 * 60) } else { LEAGUE_FRESH }
 }
 
 /// Only GGG's own trade pages are opened.
@@ -569,12 +584,13 @@ pub fn league(dir: &Path, set: Option<String>, ua: &str) -> Result<String, Strin
         return Ok(l.trim().to_string());
     }
     if let Some((at, l)) = checker().lock().league.clone() {
-        if at.elapsed() < LEAGUE_FRESH {
+        if at.elapsed() < league_fresh(&l) {
             return Ok(l);
         }
     }
     let file = dir.join("poe2-leagues.json");
-    let fresh = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|m| m.elapsed().ok()).is_some_and(|e| e < LEAGUE_FRESH);
+    let kept = std::fs::read_to_string(&file).ok().and_then(|t| current_league(&serde_json::from_str(&t).unwrap_or_default())).unwrap_or_default();
+    let fresh = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|m| m.elapsed().ok()).is_some_and(|e| e < league_fresh(&kept));
     let text = match std::fs::read_to_string(&file).ok().filter(|_| fresh) {
         Some(t) => t,
         None => {
@@ -640,8 +656,8 @@ fn run(q: &Query, league: &str, ua: &str) -> Result<Value, String> {
             let f = request("fetch", &format!("{site}/api/trade2/fetch/{}?query={}", ids.join(","), enc(&id)), None, ua)?;
             let fv: Value = serde_json::from_str(&f.body).map_err(|e| format!("fetch {}: {e}", f.status))?;
             let (lo, hi, typical) = summarize_fetch(&fv).ok_or("no prices")?;
-            let worth = worth(&typical, total);
-            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "worth": worth, "total": total, "url": url }))
+            let worth = worth(&typical, total) && total >= FEW_OFFERS;
+            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "worth": worth, "total": total, "unsure": total < FEW_OFFERS, "url": url }))
         }
         Query::Exchange { lang, want, have } => {
             let site = host(lang);
@@ -650,7 +666,8 @@ fn run(q: &Query, league: &str, ua: &str) -> Result<Value, String> {
             let v: Value = serde_json::from_str(&a.body).map_err(|e| format!("exchange {}: {e}", a.status))?;
             let url = v.get("id").and_then(Value::as_str).map(|id| format!("{site}/trade2/exchange/poe2/{}/{}", enc(league), enc(id)));
             Ok(match summarize_exchange(&v) {
-                Some(rate) => json!({ "state": "rate", "want": want, "have": have, "rate": rate, "total": v.get("total"), "url": url }),
+                // 2.1.39: 1 Exalted is the least one pays – "fast wertlos", not a price.
+                Some((rate, n)) => json!({ "state": "rate", "want": want, "have": have, "rate": rate, "total": v.get("total"), "offers": n, "unsure": (n as u64) < FEW_OFFERS, "floor": have == "exalted" && rate <= 1.0, "url": url }),
                 None => json!({ "state": "noRate", "url": url }),
             })
         }
@@ -812,7 +829,18 @@ x
         let ex = json!({ "result": { "a": { "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": 330 }, "item": { "currency": "divine", "amount": 2 } }] } },
                                      "b": { "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": 160 }, "item": { "currency": "divine", "amount": 1 } }] } },
                                      "c": { "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": 170 }, "item": { "currency": "divine", "amount": 1 } }] } } } });
-        assert_eq!(summarize_exchange(&ex), Some(165.0));
+        assert_eq!(summarize_exchange(&ex), Some((165.0, 3)));
+        // 2.1.39: the trade site's real answer for "Uncut Support Gem (Level 1)" in Standard (08.12.2026):
+        // 1, 1, 1, 1, 2, 5, 5, 5, 10, 10, 15, 20, 20, 20 … Exalted each – it goes for 1 (the floor).
+        let real = [1, 1, 1, 1, 2, 5, 5, 5, 10, 10, 15, 20, 20, 20, 25, 30, 50];
+        let offers: serde_json::Map<String, Value> = real.iter().enumerate().map(|(i, p)| (format!("o{i}"), json!({ "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": p }, "item": { "currency": "uncut-support-gem-1", "amount": 1 } }] } }))).collect();
+        assert_eq!(summarize_exchange(&json!({ "result": offers })), Some((1.0, 17)));
+        // Ten gems for one Exalted: 0.1 each.
+        let bulk = json!({ "result": { "a": { "listing": { "offers": [{ "exchange": { "currency": "exalted", "amount": 1 }, "item": { "currency": "x", "amount": 10 } }] } } } });
+        assert_eq!(summarize_exchange(&bulk), Some((0.1, 1)));
+        // The league list: kept 30 minutes on Standard (launch day), 3 hours in a league.
+        assert_eq!(league_fresh("Standard"), Duration::from_secs(1800));
+        assert_eq!(league_fresh("Forbidden Rites"), LEAGUE_FRESH);
         let leagues = json!({ "result": [{ "id": "Forbidden Rites", "realm": "poe2" }, { "id": "HC Forbidden Rites", "realm": "poe2" }, { "id": "Standard", "realm": "poe2" }] });
         assert_eq!(current_league(&leagues).as_deref(), Some("Forbidden Rites"));
         // 2.1.39: between two leagues (the trade site's list on 08.12.2026): Standard.
