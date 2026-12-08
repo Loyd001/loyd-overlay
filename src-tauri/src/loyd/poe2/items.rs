@@ -1505,6 +1505,26 @@ mod tests {
         }
     }
 
+    /// 2.1.39 (TEST-37, a not identified Stachelkeule): "Erst identifizieren" only – the item
+    /// window says so (no "nichts zu erklären", no 📌: not wearable until identified).
+    #[test]
+    fn not_identified_says_identify_only() {
+        let s = stats();
+        let it = parse("Gegenstandsklasse: Einhandstreitkolben
+Seltenheit: Selten
+Stachelkeule
+--------
+Gegenstandsstufe: 12
+--------
+Nicht identifiziert
+").unwrap();
+        assert!(it.unidentified && !it.wearable() && it.mods.is_empty());
+        let c = card_json(&it, &s, "de");
+        assert_eq!((c["verdict"].as_str(), c["wearable"].as_bool()), (Some("identify"), Some(false)));
+        let page = include_str!("item.html");
+        assert!(page.contains("it.verdict !== \"identify\") ul.append(el(\"li\", \"x\", t.none))") && page.contains("t.idFirst"));
+    }
+
     /// 2.1.39 (Loyd's stream, "Schürze von Emiran": 3 of 4 properties shown): every
     /// property, also one without a number; headings, the quote and "Verderbt" stay out;
     /// a bleed line says it does nothing for a witch, the bleed on you helps everyone.
