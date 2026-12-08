@@ -60,14 +60,17 @@ const TOKEN = "__LOYD_TOKEN__";
 const T = {
   de: { goal: ["🧭", "Dein Ziel", "Hier steht immer dein nächster Schritt."], map: ["🗺️", "Gebiets-Guide", "Zeigt dir den Weg durchs Gebiet."],
     item: ["🔍", "Item-Check", "Maus auf ein Item, dann Strg+C – ich sag dir, ob’s besser ist."], build: ["🌳", "Dein Build", "Nach jedem Level siehst du hier deinen nächsten Passivpunkt."],
+    buildfile: ["🎮", "Im Spiel anzeigen", "Ein Klick – dein Build leuchtet im Passivbaum des Spiels (P)."],
     feat: ["✨", "Funktionen", "Alles andere steckt hinter dem goldenen Knopf ✨"], knob: ["⭕", "loyd.gg-Knopf", "Klick klappt alles ein und aus, Rechtsklick ordnet die Fenster."],
     next: "Weiter ➜", skip: "Überspringen", go: "Los geht’s ✓", mouse: "🖱️ Maus", ctrl: "Strg" },
   en: { goal: ["🧭", "Your goal", "Your next step is always right here."], map: ["🗺️", "Area guide", "Shows you the way through the area."],
     item: ["🔍", "Item check", "Mouse over an item, then Ctrl+C – I tell you if it’s better."], build: ["🌳", "Your build", "After every level you see your next passive point here."],
+    buildfile: ["🎮", "Show in game", "One click – your build lights up in the game’s passive tree (P)."],
     feat: ["✨", "Features", "Everything else is behind the golden button ✨"], knob: ["⭕", "loyd.gg knob", "A click folds everything in and out, right click arranges the windows."],
     next: "Next ➜", skip: "Skip", go: "Let’s go ✓", mouse: "🖱️ Mouse", ctrl: "Ctrl" },
   fr: { goal: ["🧭", "Ton objectif", "Ta prochaine étape est toujours ici."], map: ["🗺️", "Guide de zone", "Te montre le chemin dans la zone."],
     item: ["🔍", "Vérif d’objet", "Souris sur un objet, puis Ctrl+C – je te dis s’il est mieux."], build: ["🌳", "Ton build", "À chaque niveau, tu vois ici ton prochain point passif."],
+    buildfile: ["🎮", "Voir en jeu", "Un clic – ton build s’allume dans l’arbre passif du jeu (P)."],
     feat: ["✨", "Fonctions", "Tout le reste est derrière le bouton doré ✨"], knob: ["⭕", "Bouton loyd.gg", "Un clic replie tout, clic droit range les fenêtres."],
     next: "Suivant ➜", skip: "Passer", go: "C’est parti ✓", mouse: "🖱️ Souris", ctrl: "Ctrl" },
 };
@@ -111,7 +114,8 @@ function point(st) {
   const pad = 6, sp = $("spot");
   Object.assign(sp.style, { left: `${r.x - pad}px`, top: `${r.y - pad}px`, width: `${r.w + 2 * pad}px`, height: `${r.h + 2 * pad}px` });
   // "bottom": the lowest 70 px of the window (the ✨ button there).
-  const t = st.at === "bottom" ? { x: r.x, y: r.y + Math.max(0, r.h - 70), w: r.w, h: Math.min(70, r.h) } : r;
+  // "top": the highest 150 px (the golden "Im Spiel anzeigen" card, 2.1.39).
+  const t = st.at === "bottom" ? { x: r.x, y: r.y + Math.max(0, r.h - 70), w: r.w, h: Math.min(70, r.h) } : st.at === "top" ? { x: r.x, y: r.y, w: r.w, h: Math.min(150, r.h) } : r;
   const c = $("card").getBoundingClientRect();
   const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
   // The point of the target nearest the card's middle, the arrow stops just before it.

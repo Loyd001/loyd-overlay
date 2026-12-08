@@ -177,6 +177,11 @@ impl Guide {
         f.status == "ok" && newer(&f.since, &self.saved.version_before) && !self.saved.used.contains(&f.id)
     }
 
+    /// 2.1.39: used (or declined) once – e.g. "buildFile", "buildFileNo".
+    pub fn was_used(&self, id: &str) -> bool {
+        self.saved.used.iter().any(|u| u == id)
+    }
+
     /// A function was used: no more NEU, no more tips about it.
     pub fn used(&mut self, id: &str) {
         if !self.saved.used.iter().any(|u| u == id) {

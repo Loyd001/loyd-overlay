@@ -43,13 +43,20 @@ pub fn steps(windows: bool, shown: &dyn Fn(&str) -> bool) -> Vec<Step> {
         add("map", part(&["map"]), "center", true);
         add("item", None, "center", false);
         add("build", part(&["build"]), "center", true);
+        // 2.1.39 (Loyd: "niemand findet das"): "Im Spiel anzeigen" – the golden card on top of the build window.
+        add("buildfile", part(&["build"]), "top", true);
         add("feat", part(&["info", "bar"]), "bottom", true);
         add("knob", part(&[parts::KNOB]), "center", true);
     } else {
         add("goal", card(), "center", false);
         add("item", None, "center", false);
         add("build", card(), "center", false);
+        add("buildfile", card(), "center", false);
         add("feat", card(), "bottom", false);
+    }
+    // At most six steps: the knob only when there is room.
+    if out.len() > 6 {
+        out.retain(|s| s.id != "knob");
     }
     out
 }
@@ -180,10 +187,11 @@ mod tests {
         assert_eq!(s[0].target.as_deref(), Some("loyd-poe2-p-quest"));
         assert_eq!(s[2].at, "bottom", "the ✨ button sits at the bottom of the mini infos");
         let p = steps(true, &pro);
-        assert_eq!(ids(&p), ["goal", "map", "item", "build", "feat", "knob"]);
+        assert_eq!(ids(&p), ["goal", "map", "item", "build", "buildfile", "feat"]);
+        assert_eq!(p[4].at, "top", "the golden card sits on top of the build window");
         assert!(p.len() <= 6);
         let c = steps(false, &|_| false);
-        assert_eq!(ids(&c), ["goal", "item", "build", "feat"]);
+        assert_eq!(ids(&c), ["goal", "item", "build", "buildfile", "feat"]);
         assert!(c.iter().all(|s| s.id == "item" || s.target.as_deref() == Some(super::super::WINDOW_LABEL)), "all in one card: the card");
         // The quest window off: the mini infos instead.
         let no_quest = |p: &str| p == "info";
@@ -209,7 +217,7 @@ mod tests {
     #[test]
     fn every_step_in_three_languages() {
         let page = include_str!("tour.html");
-        for id in ["goal", "map", "item", "build", "feat", "knob"] {
+        for id in ["goal", "map", "item", "build", "buildfile", "feat", "knob"] {
             assert_eq!(page.matches(&format!("{id}: [")).count(), 3, "{id}: DE, EN, FR");
         }
         assert!(!page.to_lowercase().contains("bann"));

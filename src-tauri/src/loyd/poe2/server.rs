@@ -142,7 +142,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             }
             let out = match super::filter::folder() {
                 Some(game) => match super::buildfile::write(&game, &b, &lang) {
-                    Ok(p) => serde_json::json!({ "ok": true, "file": p.file_name().map(|f| f.to_string_lossy().to_string()) }),
+                    Ok(p) => {
+                        // 2.1.39: done once – the big golden card goes.
+                        crate::loyd::guide::with(|g| g.used("buildFile"));
+                        fresh_state();
+                        serde_json::json!({ "ok": true, "file": p.file_name().map(|f| f.to_string_lossy().to_string()) })
+                    }
                     Err(e) => serde_json::json!({ "ok": false, "error": e }),
                 },
                 None => serde_json::json!({ "ok": false, "error": "noGame" }),
@@ -657,6 +662,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     // 2.1.39: „Neu: Tour ansehen?“ – Ja / Nein.
                     Some("tourNewsYes") => crate::loyd::guide::with(|g| g.tour_news_answer(true)).unwrap_or(()),
                     Some("tourNewsNo") => crate::loyd::guide::with(|g| g.tour_news_answer(false)).unwrap_or(()),
+                    // 2.1.39: "Nein danke" on the golden "Im Spiel anzeigen" card.
+                    Some("bfNo") => crate::loyd::guide::with(|g| g.used("buildFileNo")).unwrap_or(()),
                     _ => crate::loyd::guide::with(|g| g.coach_done()).unwrap_or(()),
                 },
                 // "🆕 X neue Funktionen": × closes it; "ansehen" opens the overview at the new ones.
