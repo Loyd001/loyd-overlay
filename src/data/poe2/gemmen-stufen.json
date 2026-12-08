@@ -1,0 +1,1150 @@
+{
+ "format": "loyd-poe2-gemmen",
+ "version": 1,
+ "stand": "0.5 (Spieldaten vom 2026-12-08)",
+ "hinweis": "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md.",
+ "gemmen": {
+  "Arc": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Arctic Armour": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Armour Piercing Rounds": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Barrage": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Blasphemy": {
+   "tier": 8,
+   "kind": "spirit"
+  },
+  "Bone Cage": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Boneshatter": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Bonestorm": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Chaos Bolt": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Charge Regulation": {
+   "tier": 14,
+   "kind": "spirit"
+  },
+  "Charged Staff": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Combat Frenzy": {
+   "tier": 8,
+   "kind": "spirit"
+  },
+  "Comet": {
+   "tier": 11,
+   "kind": "skill"
+  },
+  "Contagion": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Dark Effigy": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Despair": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Detonate Dead": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Disengage": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Elemental Weakness": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Essence Drain": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Explosive Grenade": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Explosive Spear": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Falling Thunder": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Fangs of Frost": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Ferocious Roar": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Firebolt": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Firestorm": {
+   "tier": 11,
+   "kind": "skill"
+  },
+  "Flame Wall": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Flash Grenade": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Forge Hammer": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Fortifying Cry": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Fragmentation Rounds": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Freezing Mark": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Freezing Salvo": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Frost Bomb": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Frost Darts": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Frost Wall": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Frostbolt": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Frozen Locus": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Furious Slam": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Fury of the Mountain": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Galvanic Shards": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Gas Arrow": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Gas Grenade": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Glacial Cascade": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Hammer of the Gods": {
+   "tier": 13,
+   "kind": "skill"
+  },
+  "Hand of Chayula": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Herald of Ash": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Herald of Ice": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Herald of Plague": {
+   "tier": 8,
+   "kind": "spirit"
+  },
+  "Herald of Thunder": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Hollow Focus": {
+   "tier": 0,
+   "kind": "spirit"
+  },
+  "Ice Nova": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Ice Strike": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Ice-Tipped Arrows": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Infernal Cry": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Killing Palm": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Leap Slam": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Lightning Arrow": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Lightning Bolt": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Lightning Rod": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Lightning Spear": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Living Bomb": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Malice": {
+   "tier": 0,
+   "kind": "spirit"
+  },
+  "Mana Remnants": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Mana Tempest": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Maul": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Mirage Archer": {
+   "tier": 8,
+   "kind": "spirit"
+  },
+  "Mortar Cannon": {
+   "tier": 11,
+   "kind": "skill"
+  },
+  "Oil Grenade": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Orb of Storms": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Pain Offering": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Parry": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Perfect Strike": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Permafrost Bolts": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Poisonburst Arrow": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Pounce": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Primal Bounty": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Raging Spirits": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Rampage": {
+   "tier": 11,
+   "kind": "skill"
+  },
+  "Refutation": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Rolling Slam": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Savage Fury": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Scavenged Plating": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Seismic Cry": {
+   "tier": 11,
+   "kind": "skill"
+  },
+  "Shard Scavenger": {
+   "tier": 8,
+   "kind": "spirit"
+  },
+  "Shattering Palm": {
+   "tier": 11,
+   "kind": "skill"
+  },
+  "Shield Charge": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Shield Wall": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Shockwave Totem": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Sigil of Power": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Siphon Elements": {
+   "tier": 8,
+   "kind": "spirit"
+  },
+  "Skeletal Cleric": {
+   "tier": 13,
+   "kind": "spirit"
+  },
+  "Skeletal Sniper": {
+   "tier": 0,
+   "kind": "spirit"
+  },
+  "Skeletal Warrior": {
+   "tier": 0,
+   "kind": "spirit"
+  },
+  "Snap": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Sniper's Mark": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Sorcery Ward": {
+   "tier": 0,
+   "kind": "spirit"
+  },
+  "Spark": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Storm Lance": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Storm Wave": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Stormblast Bolts": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Stormcaller Arrow": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Summon Infernal Hound": {
+   "tier": 0,
+   "kind": "spirit"
+  },
+  "Tempest Bell": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Tempest Flurry": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Temporal Chains": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Tornado Shot": {
+   "tier": 11,
+   "kind": "skill"
+  },
+  "Toxic Growth": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Twister": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Unearth": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Vine Arrow": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Vivid Stampede": {
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Volcano": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Voltaic Mark": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Vulnerability": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Walking Calamity": {
+   "tier": 13,
+   "kind": "skill"
+  },
+  "War Banner": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Wave of Frost": {
+   "tier": 7,
+   "kind": "skill"
+  },
+  "Whirling Slash": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Wild Protector": {
+   "tier": 0,
+   "kind": "spirit"
+  },
+  "Wind Dancer": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Withering Presence": {
+   "tier": 4,
+   "kind": "spirit"
+  }
+ },
+ "unterstuetzungen": {
+  "Adhesive Grenades II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Aftershock I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Arcane Surge": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Armour Break I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Armour Demolisher I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Astral Projection": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Blind I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Blind II": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Branching Fissures I": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Brink I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Brutality I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Brutality II": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Brutality III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Burgeon I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Bursting Plague": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Cadence": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Cannibalism I": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Chain I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Chain II": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Chain III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Chaos Attunement": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Chaos Mastery": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Charge Profusion I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Charged Mark": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Charged Shots I": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Clarity I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Clarity II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Close Combat I": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Cold Attunement": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Cold Mastery": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Cold Penetration": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Concentrated Area": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Considered Casting": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Controlled Destruction": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Cooldown Recovery I": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Cooldown Recovery II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Crater": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Crescendo I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Crescendo III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Cursed Ground": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Danse Macabre": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Deadly Poison I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Decaying Hex": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Deep Freeze": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Deliberation": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Double Barrel I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Echoing Cry": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Efficiency I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Efficiency II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Elemental Armament I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Elemental Armament II": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Elemental Army": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Elemental Focus": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Encroaching Ground": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Enraged Warcry II": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Eternal Mark": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Execrate": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Execute I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Execute II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Feeding Frenzy I": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Feeding Frenzy II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Fire Attunement": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Fire Exposure": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Fire Mastery": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Fire Penetration I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Fist of War I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Fist of War II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Focused Curse": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Freeze": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Frost Nexus": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Frozen Spite": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Harmonic Remnants II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Heavy Swing": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Heft": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Heightened Charges": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Heightened Curse": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Hourglass": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Ice Bite I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Ice Bite II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Icicle": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Ignite I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Impact Shockwave": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Impale": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Innervate": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Knockback": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Last Gasp": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Life Drain": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Life Leech III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Lightning Attunement": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Lightning Mastery": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Long Fuse II": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Longshot II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Loyalty": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Magnified Area I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Magnified Area II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Maim": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Mark for Death": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Mark for Death II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Mark of Siphoning": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Mark of Siphoning II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Meat Shield I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Meat Shield II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Minion Splash I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Minion Splash II": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Momentum": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Multishot I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Multishot II": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Muster": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Overabundance I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Overabundance II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Overreach": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Perpetual Charge": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Persistent Ground I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Persistent Ground III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Pierce II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Pin I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Poison II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Potent Exposure": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Projectile Acceleration I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Projectile Acceleration III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Prolonged Duration I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Prolonged Duration II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Rage I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Rage II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Rage III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Raging Cry": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Rapid Attacks I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Rapid Attacks II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Rapid Attacks III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Rapid Casting I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Rapid Casting II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Remnant Potency I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Remnant Potency II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Remnant Potency III": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Retreat I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Retreat III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Ricochet I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Rising Tempest": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Sacrificial Lamb I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Second Wind III": {
+   "tier": 5,
+   "kind": "support"
+  },
+  "Shock": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Short Fuse I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Slow Potency": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Spell Cascade": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Spell Echo": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Stomping Ground": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Streamlined Rounds": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Stun I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Stun II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Swift Affliction I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Swift Affliction II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Tireless": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Unleash": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Upheaval I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Urgent Totems I": {
+   "tier": 2,
+   "kind": "support"
+  },
+  "Urgent Totems II": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Urgent Totems III": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Wildshards I": {
+   "tier": 3,
+   "kind": "support"
+  },
+  "Window of Opportunity I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Withering Touch": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Zenith I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Zenith II": {
+   "tier": 3,
+   "kind": "support"
+  }
+ }
+}

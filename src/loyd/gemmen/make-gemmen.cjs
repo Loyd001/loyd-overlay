@@ -1,0 +1,56 @@
+// loyd.gg Overlay – Gemmen-Stufen für die Gemmenschneiden-Hilfe (2.1.39).
+// node make-gemmen.cjs <Gems.lua> <builds.json> <gemmen-stufen.json>
+// Liest aus den Spieldaten (Path of Building PoE2, src/Data/Gems.lua) nur Name, Stufe (Tier)
+// und Art (Fertigkeit, Unterstützung, Wille) der Gemmen, die unsere Builds nutzen.
+// Empfehlungen kommen nie von hier, nur aus builds.json. Anleitung: LIESMICH.md.
+//
+// Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+const fs = require("fs");
+const [lua, buildsFile, out, stand] = process.argv.slice(2);
+const src = fs.readFileSync(lua, "utf8");
+// One entry: name = "...", tags = { ... }, Tier = n
+const gems = {};
+const re = /\n\t\["[^"]+"\] = \{([\s\S]*?)\n\t\},/g;
+let m;
+while ((m = re.exec(src))) {
+  const body = m[1];
+  const name = (body.match(/\n\t\tname = "([^"]+)"/) || [])[1];
+  const tier = (body.match(/\n\t\tTier = (\d+)/) || [])[1];
+  if (!name || tier === undefined) continue;
+  const tags = (body.match(/\n\t\ttags = \{([\s\S]*?)\n\t\t\}/) || [])[1] || "";
+  const support = /\bsupport = true/.test(tags);
+  const spirit = /\bpersistent = true/.test(tags) || /\bbuff = true/.test(tags) && /\bpersistent/.test(tags);
+  const kind = support ? "support" : spirit ? "spirit" : "skill";
+  // The same name can be a skill and a support ("Unleash"): kept apart.
+  const key = (support ? "S:" : "G:") + name;
+  if (!(key in gems) || gems[key].tier > +tier) gems[key] = { tier: +tier, kind };
+}
+const builds = JSON.parse(fs.readFileSync(buildsFile, "utf8")).builds;
+const used = new Set();
+for (const b of builds) for (const s of b.gemmen || []) {
+  for (const g of s.gruppen || []) {
+    if (g.gemme && !g.gemme.basic && g.gemme.en) used.add("G:" + g.gemme.en);
+    for (const u of g.unterstuetzungen || []) if (u.en) used.add("S:" + u.en);
+  }
+  for (const n of s.neu || []) {
+    // As the app reads it (builds.rs): "art" "gemme" is a skill, anything else a support.
+    if (n.art === "gemme") { if (n.gemme && n.gemme.en && !n.gemme.basic) used.add("G:" + n.gemme.en); }
+    else if (n.unterstuetzung && n.unterstuetzung.en) used.add("S:" + n.unterstuetzung.en);
+  }
+}
+const list = {}, sup = {}, missing = [];
+for (const k of [...used].sort()) {
+  const n = k.slice(2);
+  // A skill the build lists as another skill's support (a warcry, a curse): a skill.
+  if (!gems[k] && k.startsWith("S:") && gems["G:" + n]) { list[n] = gems["G:" + n]; continue; }
+  if (!gems[k]) { missing.push(n); continue; }
+  (k.startsWith("S:") ? sup : list)[n] = gems[k];
+}
+fs.writeFileSync(out, JSON.stringify({
+  format: "loyd-poe2-gemmen", version: 1, stand: stand || "0.5",
+  hinweis: "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md.",
+  gemmen: list,
+  unterstuetzungen: sup,
+}, null, 1) + "\n");
+console.log("gems in data:", Object.keys(gems).length, "used:", used.size, "found:", Object.keys(list).length + Object.keys(sup).length, "missing:", missing.length ? missing.join(", ") : "-");

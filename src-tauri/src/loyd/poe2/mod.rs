@@ -50,6 +50,8 @@ pub mod baum;
 pub mod names;
 // 2.1.39: the big tour with arrows over the windows.
 pub mod tour;
+// 2.1.39: Gemmenschneiden-Hilfe (Ctrl+C over an uncut gem).
+pub mod cut;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -715,6 +717,13 @@ impl Poe2 {
             if let Some(p) = item.props.iter().find(|p| p.key.strip_prefix("skill:").is_some_and(|n| uses.iter().any(|u| u == n))) {
                 card["skillForBuild"] = json!(p.line.split_once(':').map_or(p.line.as_str(), |(_, v)| v.trim()));
             }
+        }
+        // 2.1.39: an uncut gem – what to cut from it for the build (cut.rs).
+        if let Some((kind, level)) = cut::uncut_of(item) {
+            card["cut"] = match chosen {
+                Some(b) => cut::advice(b, kind, level, self.run.level, &lang),
+                None => json!({ "kind": kind.key(), "level": level, "noBuild": true }),
+            };
         }
         // Crafting-Coach (2.1.31): what the basic currency does with it.
         if self.on(craft::KEY) {
