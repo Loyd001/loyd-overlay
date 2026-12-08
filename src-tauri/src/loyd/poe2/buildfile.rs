@@ -348,5 +348,15 @@ mod tests {
         new.title = crate::loyd::poe2::route::Text::from(Some(&serde_json::json!({ "de": "Giftexplosionspfeil · Pfadfinderin" })));
         assert_eq!(short_name(&new, "de"), "loyd Druide", "the class when nothing else fits");
         assert_eq!(FORMAT, "1 (Experimental)");
+        // 2.1.39 (TEST-38): the golden card and the "done" note say the tab in the game's
+        // Gemmenschneiden window, by the name the game shows (DE/EN/FR).
+        let bs = all();
+        let card = builds::card_json(&bs, bs.get("minion-army-infernalist").unwrap(), &Default::default(), 6, 1, "de");
+        assert_eq!(card["gameName"], "loyd Skelett");
+        let page = include_str!("page.html");
+        assert_eq!(page.matches("bfCut: \"").count(), 3, "DE/EN/FR");
+        assert!(page.contains("Auch beim Gemmenschneiden: oben der Reiter „{n}“"));
+        assert_eq!(page.matches("${bfCut()}").count(), 2, "golden card and done note");
+        assert!(page.contains("Blaues Symbol oben links → „{n}“ wählen") && page.matches("<li>${bfName(x)}</li>").count() == 2, "the name to pick, as in the game");
     }
 }

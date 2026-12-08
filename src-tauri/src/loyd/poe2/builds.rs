@@ -800,7 +800,8 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         })
     });
     json!({
-        "slug": b.slug, "title": b.title.get(lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
+        // 2.1.39: its name in the game (the Gemmenschneiden tab), said in the card.
+        "slug": b.slug, "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
         // Points as the game counts them (TEST-15: "bei Punkt 17" but "Punkt 3

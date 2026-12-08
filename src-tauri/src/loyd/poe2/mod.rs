@@ -4595,6 +4595,25 @@ Erfordert: Stufe 28, 40 Int
 {new}"));
         p.x.item_price = Some(price::with_names(json!({ "state": "ok", "lo": { "amount": 1, "currency": "exalted" }, "hi": { "amount": 10, "currency": "exalted" }, "typical": { "amount": 2, "currency": "exalted" }, "worth": true, "total": 22, "url": "https://www.pathofexile.com/trade2/search/poe2/Forbidden%20Rites/abc", "league": "Forbidden Rites" }), "de"));
         std::fs::write(format!("{out}/item-better.json"), p.item_json().to_string()).unwrap();
+        // 2.1.39 (TEST-38): an uncut skill gem at level 6 – ask, "Benutzen", a neutral price.
+        p.run.level = 6;
+        p.note_clipboard("Gegenstandsklasse: Ungeschnittene Fertigkeitengemmen
+Seltenheit: Währung
+Ungeschnittene Fertigkeitengemme (Stufe 2)
+--------
+Erzeugt eine Fertigkeitengemme oder stuft eine bestehende Gemme auf Stufe 2 hoch.
+--------
+Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
+");
+        p.x.item_price = Some(price::with_names(json!({ "state": "rate", "want": "uncut-skill-gem-2", "have": "exalted", "rate": 1.0, "offers": 17, "unsure": false, "floor": true, "url": "https://www.pathofexile.com/trade2/exchange/poe2/Standard/abc", "league": "Standard" }), "de"));
+        std::fs::write(format!("{out}/item-uncut.json"), p.item_json().to_string()).unwrap();
+        p.note_clipboard("Gegenstandsklasse: Währung
+Seltenheit: Währung
+Ungeschnittene Unterstützungsgemme (Stufe 1)
+--------
+Erzeugt eine Unterstützungsgemme.
+");
+        std::fs::write(format!("{out}/item-uncut-sup.json"), p.item_json().to_string()).unwrap();
         let strh = "Gegenstandsklasse: Helme
 Seltenheit: Selten
 Eisenwille
