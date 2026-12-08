@@ -52,6 +52,8 @@ pub mod names;
 pub mod tour;
 // 2.1.39: Gemmenschneiden-Hilfe (Ctrl+C over an uncut gem).
 pub mod cut;
+// 2.1.39: the build as a .build file for the game's Build Planner.
+pub mod buildfile;
 mod wins;
 
 use std::path::{Path, PathBuf};

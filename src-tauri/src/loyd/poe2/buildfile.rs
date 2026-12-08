@@ -1,0 +1,254 @@
+//! 2.1.39: a build as a `.build` file for PoE2's own Build Planner (GGG's developer docs,
+//! "Build File Format", "Version: 1 (Experimental)", pathofexile.com/developer/docs/game).
+//! "Im Spiel anzeigen" at the build writes `loydgg-<build>.build` into
+//! Dokumente\My Games\Path of Exile 2\BuildPlanner – only on the player's click, only our own
+//! file names, never over a file that is not ours; the folder is made only when it is
+//! missing (the game's own folder must be there). The same file can be downloaded
+//! (`/poe2/buildfile.build?slug=…`, for loyd.gg later).
+//!
+//! Content from our data only: the passive points of `builds.json`/`passivbaum.json` (the
+//! whole way), the gems by level (`neu`), the Ascendancy. The game's ids (passive
+//! `stringId`, Ascendancy `internalId`, gem `gameId`) are in `src/data/poe2/build-ids.json`,
+//! made from the game data (`src/loyd/buildplaner/LIESMICH.md`) – for 1.0 that file anew.
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use serde_json::{Value, json};
+
+use super::builds::Build;
+
+pub const IDS: &str = include_str!("../../../../src/data/poe2/build-ids.json");
+/// The format version of GGG's docs this file follows (checked again at 1.0, UEBERGABE.md).
+pub const FORMAT: &str = "1 (Experimental)";
+/// Who wrote the file: a file of that name without it is not ours (never overwritten).
+pub const AUTHOR: &str = "loyd.gg";
+
+fn ids() -> &'static Value {
+    static I: OnceLock<Value> = OnceLock::new();
+    I.get_or_init(|| serde_json::from_str(IDS).unwrap_or_default())
+}
+
+/// Text for the game's markup (`<b>{…}`): no braces or angle brackets of our own.
+fn plain(s: &str) -> String {
+    s.chars().filter(|c| !matches!(c, '{' | '}' | '<' | '>')).collect::<String>().trim().to_string()
+}
+
+/// The file's name: `loydgg-<slug>.build` (letters, digits and "-" only).
+pub fn file_name(slug: &str) -> String {
+    let s: String = slug.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
+    format!("loydgg-{}.build", s.trim_matches('-'))
+}
+
+/// The `Build` object (GGG's docs): name (required), author, link, description,
+/// ascendancy, passives (in the order to take them), skills with their supports, each
+/// from the character level our build adds it.
+pub fn build_json(b: &Build, lang: &str) -> Value {
+    let id = ids();
+    let title = b.title.get(lang).unwrap_or(b.slug.as_str()).to_string();
+    let mut out = json!({ "name": plain(&format!("loyd.gg – {title}")), "author": AUTHOR });
+    if let Some(u) = b.url.as_ref().filter(|u| u.starts_with("https://loyd.gg/") || u.starts_with('/')) {
+        out["link"] = json!(if u.starts_with('/') { format!("https://loyd.gg{u}") } else { u.clone() });
+    }
+    let asc_en = b.asc.get("en").unwrap_or("");
+    let desc = [b.asc.get(lang).unwrap_or(""), b.for_whom.get(lang).unwrap_or("")].iter().filter(|s| !s.is_empty()).map(|s| plain(s)).collect::<Vec<_>>().join(" · ");
+    if !desc.is_empty() {
+        out["description"] = json!(desc);
+    }
+    if let Some(a) = id["aszendenz"][asc_en].as_str() {
+        out["ascendancy"] = json!(a);
+    }
+    // Passives: every point of the way, in order; a named one says which point it is and why.
+    let mut seen = std::collections::HashSet::new();
+    let passives: Vec<Value> = b
+        .nodes
+        .iter()
+        .filter_map(|n| {
+            let sid = id["passive"][&n.id].as_str()?;
+            if !seen.insert(sid.to_string()) {
+                return None;
+            }
+            let why = n.why.get(lang).map(plain).unwrap_or_default();
+            Some(if n.small || why.is_empty() {
+                json!(sid)
+            } else {
+                json!({ "id": sid, "additional_text": format!("<b>{{{}}}\n{}", plain(&format!("{} {}", n.point, n.name.get(lang).unwrap_or(""))), why) })
+            })
+        })
+        .collect();
+    if !passives.is_empty() {
+        out["passives"] = json!(passives);
+    }
+    // Skills from the level they come, their supports from theirs.
+    let gem_id = |t: &super::route::Text, support: bool| -> Option<String> {
+        let en = t.get("en")?;
+        let table = if support { &id["unterstuetzungen"] } else { &id["gemmen"] };
+        table[en].as_str().or_else(|| id["gemmen"][en].as_str()).map(str::to_string)
+    };
+    let mut skills: Vec<(String, Value)> = Vec::new();
+    for st in &b.gems {
+        let Some(skill) = gem_id(&st.gem, false) else { continue };
+        let from = st.from.max(1);
+        let pos = match skills.iter().position(|(s, _)| *s == skill) {
+            Some(p) => p,
+            None => {
+                let mut v = json!({ "id": skill, "level_interval": [from, 100] });
+                if st.support.is_none() {
+                    if let Some(w) = st.why.get(lang).map(plain).filter(|w| !w.is_empty()) {
+                        v["additional_text"] = json!(w);
+                    }
+                }
+                skills.push((skill.clone(), v));
+                skills.len() - 1
+            }
+        };
+        if let Some(sup) = st.support.as_ref().and_then(|s| gem_id(s, true)).filter(|s| *s != skill) {
+            let v = &mut skills[pos].1;
+            if v.get("support_skills").is_none() {
+                v["support_skills"] = json!([]);
+            }
+            let list = v["support_skills"].as_array_mut().expect("list");
+            if !list.iter().any(|x| x["id"] == sup.as_str()) {
+                let mut s = json!({ "id": sup, "level_interval": [from, 100] });
+                if let Some(w) = st.why.get(lang).map(plain).filter(|w| !w.is_empty()) {
+                    s["additional_text"] = json!(w);
+                }
+                list.push(s);
+            }
+        }
+    }
+    if !skills.is_empty() {
+        out["skills"] = json!(skills.into_iter().map(|(_, v)| v).collect::<Vec<_>>());
+    }
+    out
+}
+
+/// PoE2's Build Planner folder (Dokumente\My Games\Path of Exile 2\BuildPlanner).
+pub fn folder() -> Option<PathBuf> {
+    super::filter::folder().map(|d| d.join("BuildPlanner"))
+}
+
+/// Writes the build into `game` (the game's own folder): its `BuildPlanner` made only when
+/// missing; a file of our name that we did not write is never replaced. The file's path,
+/// or why not ("noGame", "notOurs", "write").
+pub fn write(game: &Path, b: &Build, lang: &str) -> Result<PathBuf, &'static str> {
+    if !game.is_dir() {
+        return Err("noGame");
+    }
+    let dir = game.join("BuildPlanner");
+    if !dir.is_dir() && std::fs::create_dir(&dir).is_err() {
+        return Err("write");
+    }
+    let path = dir.join(file_name(&b.slug));
+    if let Ok(old) = std::fs::read_to_string(&path) {
+        let ours = serde_json::from_str::<Value>(&old).ok().is_some_and(|v| v["author"] == AUTHOR);
+        if !ours {
+            return Err("notOurs");
+        }
+    }
+    let text = serde_json::to_string_pretty(&build_json(b, lang)).map_err(|_| "write")?;
+    crate::atomic_file::write(&path, text.as_bytes()).map_err(|_| "write")?;
+    Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::loyd::poe2::builds;
+
+    fn all() -> builds::Builds {
+        let fields: builds::Fields = serde_json::from_str(builds::BUILT_IN_FIELDS).unwrap();
+        builds::Builds::parse(builds::BUILT_IN, &fields).unwrap()
+    }
+
+    fn uint(v: &Value) -> bool {
+        v.as_u64().is_some()
+    }
+
+    /// GGG's level_interval: a uint or an array of uints.
+    fn interval_ok(v: &Value) -> bool {
+        uint(v) || v.as_array().is_some_and(|a| !a.is_empty() && a.iter().all(uint))
+    }
+
+    fn markup_ok(s: &str) -> bool {
+        // Our own text has no braces of its own: every "{" belongs to a "<key>{".
+        s.matches('{').count() == s.matches('}').count() && !s.contains("{}")
+    }
+
+    /// Every build as GGG's docs describe the file: a `Build` object with the required
+    /// `name`, only the documented keys and types; passives as table ids (strings like
+    /// "ailments38") or objects with `id`; skills and supports as metadata paths with
+    /// `level_interval` and `additional_text`; the Ascendancy as its internal id.
+    #[test]
+    fn every_build_is_a_valid_build_file() {
+        const TOP: [&str; 8] = ["name", "author", "link", "description", "ascendancy", "passives", "skills", "inventory_slots"];
+        for b in &all().builds {
+            for lang in ["de", "en", "fr"] {
+                let v = build_json(b, lang);
+                let o = v.as_object().unwrap();
+                assert!(v["name"].as_str().is_some_and(|n| !n.is_empty()), "{}: name", b.slug);
+                assert!(o.keys().all(|k| TOP.contains(&k.as_str())), "{}: only documented keys {:?}", b.slug, o.keys());
+                for k in ["author", "link", "description", "ascendancy"] {
+                    assert!(v.get(k).is_none_or(|x| x.is_string()), "{}: {k} a string", b.slug);
+                }
+                let asc = v["ascendancy"].as_str().unwrap_or_else(|| panic!("{}: ascendancy", b.slug));
+                assert!(asc.chars().last().is_some_and(|c| c.is_ascii_digit() || c == 'b') && asc.chars().next().unwrap().is_ascii_uppercase(), "{asc}");
+                let passives = v["passives"].as_array().unwrap_or_else(|| panic!("{}: passives", b.slug));
+                assert!(passives.len() >= 20, "{}: the way ({})", b.slug, passives.len());
+                for p in passives {
+                    let id = p.as_str().or_else(|| p["id"].as_str()).unwrap_or_else(|| panic!("{p}"));
+                    assert!(!id.is_empty() && !id.chars().all(|c| c.is_ascii_digit()), "a table id, not the number: {id}");
+                    if let Some(t) = p.get("additional_text") {
+                        assert!(t.as_str().is_some_and(markup_ok), "{t}");
+                        assert!(p.as_object().unwrap().keys().all(|k| ["id", "level_interval", "weapon_set", "additional_text"].contains(&k.as_str())));
+                    }
+                }
+                for s in v["skills"].as_array().unwrap_or_else(|| panic!("{}: skills", b.slug)) {
+                    assert!(s["id"].as_str().is_some_and(|i| (i.starts_with("Metadata/Items/Gems/") || i.starts_with("Metadata/Items/Gem/"))), "{s}");
+                    assert!(interval_ok(&s["level_interval"]), "{s}");
+                    assert!(s.as_object().unwrap().keys().all(|k| ["id", "level_interval", "additional_text", "support_skills"].contains(&k.as_str())));
+                    for x in s["support_skills"].as_array().into_iter().flatten() {
+                        assert!(x["id"].as_str().is_some_and(|i| (i.starts_with("Metadata/Items/Gems/") || i.starts_with("Metadata/Items/Gem/"))) && interval_ok(&x["level_interval"]), "{x}");
+                        assert!(x.as_object().unwrap().keys().all(|k| ["id", "level_interval", "additional_text"].contains(&k.as_str())));
+                    }
+                    assert!(s.get("additional_text").is_none_or(|t| t.as_str().is_some_and(markup_ok)));
+                }
+            }
+        }
+    }
+
+    /// Only our own file, only on the click: the folder made only when missing (and only in
+    /// the game's own folder), a file of our name that is not ours never replaced, ours
+    /// written again.
+    #[test]
+    fn writes_only_our_own_file() {
+        // A sample to look at (scratch only, when asked): LOYD_BUILDFILE_SAMPLE=<path>.
+        if let Some(p) = std::env::var_os("LOYD_BUILDFILE_SAMPLE") {
+            let b = all().get("minion-army-infernalist").unwrap().clone();
+            std::fs::write(p, serde_json::to_string_pretty(&build_json(&b, "de")).unwrap()).unwrap();
+        }
+        let b = all().get("minion-army-infernalist").unwrap().clone();
+        let root = std::env::temp_dir().join(format!("loyd-buildfile-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let game = root.join("Path of Exile 2");
+        assert_eq!(write(&game, &b, "de"), Err("noGame"), "no game folder: nothing made");
+        assert!(!root.exists());
+        std::fs::create_dir_all(&game).unwrap();
+        let p = write(&game, &b, "de").unwrap();
+        assert_eq!(p, game.join("BuildPlanner").join("loydgg-minion-army-infernalist.build"));
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
+        assert_eq!((v["author"].as_str(), v["ascendancy"].as_str()), (Some("loyd.gg"), Some("Witch1")));
+        assert!(write(&game, &b, "en").is_ok(), "ours again");
+        std::fs::write(&p, r#"{"name":"Mein eigener","author":"Loyd"}"#).unwrap();
+        assert_eq!(write(&game, &b, "de"), Err("notOurs"));
+        assert!(std::fs::read_to_string(&p).unwrap().contains("Mein eigener"), "untouched");
+        std::fs::write(game.join("BuildPlanner").join("fremd.build"), "x").unwrap();
+        assert_eq!(std::fs::read_dir(game.join("BuildPlanner")).unwrap().count(), 2, "nothing else written");
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(file_name("A b/c"), "loydgg-a-b-c.build");
+        assert_eq!(FORMAT, "1 (Experimental)");
+    }
+}

@@ -119,6 +119,37 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
             };
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.to_string().as_bytes())
         }
+        // 2.1.39: "Im Spiel anzeigen" – the chosen build as loydgg-<build>.build in the game's
+        // BuildPlanner folder (only on this click; buildfile.rs), or the same file as a download.
+        "/poe2/buildfile" | "/poe2/buildfile.build" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            let (b, lang) = {
+                let s = state.lock();
+                let who = s.run.character.clone().unwrap_or_default();
+                let slug = param("slug").or_else(|| s.picks.get(&who).and_then(|p| p.slug.clone()));
+                (slug.and_then(|sl| s.builds.get(&sl).cloned()), super::language(s.dir_path()))
+            };
+            let Some(b) = b else { return respond(&mut stream, "404 Not Found", "text/plain", b"no build") };
+            if path == "/poe2/buildfile.build" {
+                let text = serde_json::to_string_pretty(&super::buildfile::build_json(&b, &lang)).unwrap_or_default();
+                let head = format!("application/octet-stream
+Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&b.slug));
+                return respond(&mut stream, "200 OK", &head, text.as_bytes());
+            }
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let out = match super::filter::folder() {
+                Some(game) => match super::buildfile::write(&game, &b, &lang) {
+                    Ok(p) => serde_json::json!({ "ok": true, "file": p.file_name().map(|f| f.to_string_lossy().to_string()) }),
+                    Err(e) => serde_json::json!({ "ok": false, "error": e }),
+                },
+                None => serde_json::json!({ "ok": false, "error": "noGame" }),
+            };
+            crate::loyd::diag::line(&format!("build file: {out}"));
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", out.to_string().as_bytes())
+        }
         "/poe2/tour/do" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
