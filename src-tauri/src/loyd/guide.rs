@@ -101,6 +101,9 @@ pub struct Saved {
     /// Build, Funktionen) seen or skipped. Not set: a new install sees it after
     /// the first start's questions, a player from before once after the update.
     pub tour_done: bool,
+    /// 2.1.39: the hint „Neu: Tour ansehen?“ answered – or not needed (the big tour seen).
+    /// Not set with `tour_done`: a player who saw 2.1.38's small tour gets it once.
+    pub tour_news: bool,
 }
 
 /// 2.1.38: the tour's steps.
@@ -228,8 +231,24 @@ impl Guide {
     /// "Überspringen" (or the last step's "Los geht's"): never again by itself.
     pub fn tour_skip(&mut self) {
         self.saved.tour_done = true;
+        // 2.1.39: the big tour seen – no hint about it.
+        self.saved.tour_news = true;
         self.saved.coach = false;
         self.tour_step = 0;
+        self.save();
+    }
+
+    /// 2.1.39: „Neu: Tour ansehen?“ – once for a player who saw 2.1.38's small tour.
+    pub fn tour_news_due(&self) -> bool {
+        self.saved.tour_done && !self.saved.tour_news && !self.saved.setup
+    }
+
+    /// 2.1.39: „Ja“ starts the big tour, „Nein“ (or ×) closes the hint; never again.
+    pub fn tour_news_answer(&mut self, yes: bool) {
+        self.saved.tour_news = true;
+        if yes {
+            self.start_coach();
+        }
         self.save();
     }
 
@@ -521,6 +540,27 @@ mod tests {
         assert_eq!(g.tour_due(), Some(0), "\"Einführung erneut zeigen\" shows it again");
         g.tour_skip();
         assert_eq!(Guide::new(Some(&dir), "2.1.38").tour_due(), None, "skipped: gone");
+        // 2.1.39: the big tour seen – no „Neu: Tour“ hint.
+        assert!(!g.tour_news_due());
+        // 2.1.39: a player who saw 2.1.38's small tour (tourDone, no tourNews): the hint once;
+        // „Ja“ starts the big tour, after it nothing again; „Nein“ – never again.
+        let upd39 = std::env::temp_dir().join(format!("loyd-guide-news-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&upd39);
+        std::fs::create_dir_all(&upd39).unwrap();
+        std::fs::write(upd39.join(FILE), r#"{"introSeen":["poe2"],"versionNow":"2.1.38","versionBefore":"2.1.37","tourDone":true}"#).unwrap();
+        let mut n = Guide::new(Some(&upd39), "2.1.39");
+        assert!(n.tour_news_due() && n.tour_due().is_none(), "the hint, not the tour");
+        n.tour_news_answer(true);
+        assert!(!n.tour_news_due() && n.tour_due() == Some(0), "Ja: the big tour");
+        n.tour_skip();
+        let n2 = Guide::new(Some(&upd39), "2.1.39");
+        assert!(!n2.tour_news_due() && n2.tour_due().is_none(), "never again");
+        std::fs::write(upd39.join(FILE), r#"{"versionNow":"2.1.38","tourDone":true}"#).unwrap();
+        let mut no = Guide::new(Some(&upd39), "2.1.39");
+        no.tour_news_answer(false);
+        let no2 = Guide::new(Some(&upd39), "2.1.39");
+        assert!(!no2.tour_news_due() && no2.tour_due().is_none(), "Nein: never again");
+        let _ = std::fs::remove_dir_all(&upd39);
         // A player from before (no tourDone in the file) sees it once after the update.
         let old: Saved = serde_json::from_str(r#"{"introSeen":["poe2"],"versionNow":"2.1.37"}"#).unwrap();
         assert!(!old.tour_done);

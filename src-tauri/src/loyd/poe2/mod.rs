@@ -597,6 +597,8 @@ impl Poe2 {
         let _ = tour_at;
         v["tour"] = serde_json::Value::Null;
         v["coach"] = json!(tour.is_none() && crate::loyd::guide::with(|g| g.coach_due()).unwrap_or(false));
+        // 2.1.39: „Neu: Tour ansehen?“ once for a player who saw 2.1.38's small tour.
+        v["tourNews"] = json!(tour.is_none() && crate::loyd::guide::with(|g| g.tour_news_due()).unwrap_or(false));
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
         // 2.1.34: "❓ Anleitung" on the card (on unless "false").
         v["guideBtn"] = json!(self.on(GUIDE_BTN_KEY));

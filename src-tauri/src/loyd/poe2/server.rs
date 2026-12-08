@@ -623,6 +623,9 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     // 2.1.38: the tour – "Weiter" and "Überspringen".
                     Some("tourNext") => crate::loyd::guide::with(|g| g.tour_next()).unwrap_or(()),
                     Some("tourSkip") => crate::loyd::guide::with(|g| g.tour_skip()).unwrap_or(()),
+                    // 2.1.39: „Neu: Tour ansehen?“ – Ja / Nein.
+                    Some("tourNewsYes") => crate::loyd::guide::with(|g| g.tour_news_answer(true)).unwrap_or(()),
+                    Some("tourNewsNo") => crate::loyd::guide::with(|g| g.tour_news_answer(false)).unwrap_or(()),
                     _ => crate::loyd::guide::with(|g| g.coach_done()).unwrap_or(()),
                 },
                 // "🆕 X neue Funktionen": × closes it; "ansehen" opens the overview at the new ones.
