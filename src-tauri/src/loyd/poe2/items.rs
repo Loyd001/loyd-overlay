@@ -410,6 +410,8 @@ const REQUIRES: [&str; 6] = ["requires", "requirements", "erfordert", "anforderu
 const ARMOUR: [&str; 3] = ["armour", "rüstung", "armure"];
 const EVASION: [&str; 3] = ["evasion rating", "ausweichwert", "évasion"];
 const ES: [&str; 3] = ["energy shield", "energieschild", "bouclier d'énergie"];
+/// 2.1.39: a sceptre's spirit ("Spirit: 100", "Wille: 117", "Esprit : 100").
+const SPIRIT: [&str; 3] = ["spirit", "wille", "esprit"];
 const HAND: [&str; 6] = ["attacks per second", "angriffe pro sekunde", "attaques par seconde", "block chance", "blockchance", "chances de blocage"];
 /// 2.1.38: a weapon's damage lines (any element) – their middle times the attacks per second.
 const DAMAGE: [&str; 18] = [
@@ -468,6 +470,11 @@ fn props_of(lines: &[&str], flask: Option<Flask>) -> Vec<Prop> {
         }
         if let Some(v) = labelled(l, &HAND[..3]) {
             aps = v.split_whitespace().next().and_then(word_number);
+            continue;
+        }
+        // 2.1.39 (TEST-37, sceptre "Wille: 117"): a sceptre's spirit – for minions and auras.
+        if let Some(v) = labelled(l, &SPIRIT).and_then(first_number) {
+            out.push(Prop { key: "spirit".into(), value: v, line: l.to_string() });
             continue;
         }
         let Some(kind) = flask else { continue };
@@ -664,6 +671,30 @@ fn is_property_line(l: &str) -> bool {
         || low.starts_with("– ")
         || CORRUPTED.contains(&low.as_str())
         || UNIDENTIFIED.iter().any(|u| low.starts_with(u)))
+}
+
+/// 2.1.39 (TEST-37, a sceptre's "Gewährt Fertigkeit: Stufe 5 Skelettkrieger" for a skeleton
+/// build): the skill an item grants and its level, as the item says it ("Skelettkrieger", 5).
+pub fn granted(item: &Item) -> Option<(String, u32)> {
+    let p = item.props.iter().find(|p| p.key.starts_with("skill:"))?;
+    let v = p.line.split_once(':').map_or(p.line.as_str(), |(_, v)| v).trim();
+    let words: Vec<&str> = v.split_whitespace().collect();
+    let name = match words.as_slice() {
+        [w, n, rest @ ..] if w.chars().all(char::is_alphabetic) && n.parse::<u32>().is_ok() && !rest.is_empty() => rest.join(" "),
+        _ => v.to_string(),
+    };
+    Some((name, p.value as u32))
+}
+
+/// 2.1.39: a granted skill fits the build – one of its gems (`uses`, every language), or a minion
+/// skill (skeletons, zombies, spectres …) for a build that wants minions.
+pub fn granted_fits(name: &str, uses: &[String], want: &[String]) -> bool {
+    let n = name.trim().to_lowercase();
+    if uses.iter().any(|u| *u == n) {
+        return true;
+    }
+    const MINION: [&str; 12] = ["skelett", "skeletal", "skeleton", "squelett", "zombie", "spectre", "spectr", "gespenst", "schemen", "ghoul", "ghul", "revenant"];
+    want.iter().any(|w| w == "minion") && MINION.iter().any(|m| n.contains(m))
 }
 
 /// 2.1.39: a line about what happens to you ("… on you", "auf Euch", "sur vous").
@@ -991,6 +1022,8 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
                 "flask:amount" => 3.0,
                 "charm:duration" => 2.0,
                 "uses" => 1.5,
+                // 2.1.39: spirit carries minions and auras.
+                "spirit" if want.iter().any(|w| w == "minion" || w == "spirit") => 3.0,
                 _ => 1.0,
             };
         }

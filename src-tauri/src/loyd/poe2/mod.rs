@@ -713,6 +713,42 @@ impl Poe2 {
                 card["classFit"] = items::fit(item, &self.item_stats, &cv.want, &cv.not).unwrap_or_default();
             }
         }
+        // 2.1.39 (TEST-37, sceptre "Runen-Weber": "Gewährt Fertigkeit: Stufe 5 Skelettkrieger", "Wille: 117",
+        // only "Teilweise – Stärke eher nicht" for a skeleton build): the granted skill on top, and when it
+        // fits the build (one of its gems, or a minion skill for a minion build) a big plus; spirit counts
+        // for minions and auras.
+        let want_now: Vec<String> = if chosen.is_some() { values.want.clone() } else { cls.map(|c| builds::Values::of_class(c).want).unwrap_or_default() };
+        if let Some((name, level)) = items::granted(item) {
+            let fits = flask.is_none() && items::granted_fits(&name, &uses, &want_now);
+            card["grants"] = json!({ "name": name, "level": level, "forBuild": fits });
+            if fits {
+                for k in ["fit", "classFit"] {
+                    if card[k].is_object() {
+                        card[k]["verdict"] = json!("good");
+                        if let Some(g) = card[k]["good"].as_array_mut() {
+                            g.insert(0, json!("skill"));
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(sp) = item.props.iter().find(|p| p.key == "spirit") {
+            card["spirit"] = json!(sp.value);
+            if want_now.iter().any(|w| w == "minion" || w == "spirit") {
+                for k in ["fit", "classFit"] {
+                    if card[k].is_object() {
+                        if let Some(g) = card[k]["good"].as_array_mut() {
+                            if !g.iter().any(|x| x == "spirit") {
+                                g.push(json!("spirit"));
+                            }
+                        }
+                        if card[k]["verdict"] == "bad" {
+                            card[k]["verdict"] = json!("part");
+                        }
+                    }
+                }
+            }
+        }
         // 2.1.39: every property listed; one that does nothing for the build (else the class)
         // says so in a few words ("bringt dir nichts – du verursachst kein Bluten").
         if flask.is_none() {
@@ -738,8 +774,9 @@ impl Poe2 {
                 card["weaponFits"] = json!(kinds.contains(&kind));
                 card["buildKinds"] = json!(kinds);
             }
-            if let Some(p) = item.props.iter().find(|p| p.key.strip_prefix("skill:").is_some_and(|n| uses.iter().any(|u| u == n))) {
-                card["skillForBuild"] = json!(p.line.split_once(':').map_or(p.line.as_str(), |(_, v)| v.trim()));
+            // 2.1.39: also a minion skill for a minion build (the sceptre's Skelettkrieger).
+            if let Some((name, _)) = items::granted(item).filter(|(n, _)| items::granted_fits(n, &uses, &want_now)) {
+                card["skillForBuild"] = json!(name);
             }
         }
         // 2.1.39: an uncut gem – what to cut from it for the build (cut.rs).
@@ -4840,6 +4877,49 @@ Item Level: 25
         assert!(p.x.worn["Ich"].contains_key("set1:main"), "only main/off");
         let bow = |c: &str| items::parse(&item(c, "B", 1)).unwrap().hands();
         assert_eq!(bow("Bows"), items::Hands::Bow);
+    }
+
+    /// 2.1.39 (TEST-37, sceptre "Runen-Weber": "Gewährt Fertigkeit: Stufe 5 Skelettkrieger", "Wille: 117";
+    /// the app said only "Teilweise – Stärke eher nicht"): the skill on top and a big plus for the
+    /// skeleton build, spirit counted; the German words read.
+    #[test]
+    fn a_granted_skill_and_spirit_count() {
+        let mut p = Poe2::for_test();
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.run.character = Some("Furzkopf".into());
+        p.picks.insert("Furzkopf".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let sceptre = "Gegenstandsklasse: Zepter
+Seltenheit: Selten
+Runen-Weber
+Zepter
+--------
+Wille: 117
+--------
+Anforderungen:
+Stufe: 12
+Stärke: 20
+Intelligenz: 20
+--------
+Gegenstandsstufe: 14
+--------
+Gewährt Fertigkeit: Stufe 5 Skelettkrieger
+--------
++22 zu maximalem Mana
++23 zu maximalem Mana
++12 zu Stärke
+";
+        assert!(p.note_clipboard(sceptre));
+        let c = p.item.clone().unwrap();
+        assert_eq!((c["grants"]["name"].as_str(), c["grants"]["level"].as_u64(), c["grants"]["forBuild"].as_bool()), (Some("Skelettkrieger"), Some(5), Some(true)), "{c}");
+        assert_eq!(c["spirit"].as_f64(), Some(117.0));
+        assert_eq!(c["fit"]["verdict"], "good", "{}", c["fit"]);
+        assert!(c["fit"]["good"].as_array().unwrap().iter().any(|g| g == "skill") && c["fit"]["good"].as_array().unwrap().iter().any(|g| g == "spirit"));
+        assert_eq!(c["skillForBuild"], "Skelettkrieger");
+        assert!(c["mods"].as_array().unwrap().iter().any(|m| m["line"] == "+45 zu maximalem Mana"), "one mana line");
+        // A warrior: a skeleton skill is no plus.
+        assert!(!items::granted_fits("Skelettkrieger", &[], &["armour".into(), "melee".into()]));
+        assert!(items::granted_fits("Skeletal Warrior", &[], &["minion".into()]));
     }
 
     /// 2.1.39 (TEST-37, Lichtfall camp: "Gebietsstufe 15" and a level warning beside "Stadt"):
