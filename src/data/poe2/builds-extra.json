@@ -1,5 +1,5 @@
 {
-  "_comment": "loyd.gg Overlay, Build-Begleiter: what loyd.gg's builds.json does not have yet (wishes in LOYDGG-WUENSCHE.md). Fields of the same name in builds.json win. empfohlen: one per class (best rank, then easiest). fuerWen: one short line, our own words. pruefungen: the Ascendancy trials (PoE2 0.5; from guides, not official patch notes: check at launch). klassen: the official class and Ascendancy names (game data via poe2db.tw, 2026-12-04), English name → cls, de, fr, base (a base class).",
+  "_comment": "loyd.gg Overlay, Build-Begleiter: what loyd.gg's builds.json does not have yet (wishes in LOYDGG-WUENSCHE.md). Fields of the same name in builds.json win. empfohlen: one per class (best rank, then easiest). fuerWen: one short line, our own words. pruefungen: the Ascendancy trials (PoE2 0.5; from guides, not official patch notes: check at launch). klassen: the official class and Ascendancy names (game data via poe2db.tw, 2026-12-04), English name → cls, de, fr, base (a base class). kurzname: the build's name in the game's Build Planner (≤ 14 characters, one per build; TEST-38).",
   "pruefungen": [
     {
       "nr": 1,
@@ -708,5 +708,107 @@
       "Talisman",
       "Staff"
     ]
+  },
+  "kurzname": {
+    "boneshatter-titan": {
+      "de": "loyd Titan",
+      "en": "loyd Titan",
+      "fr": "loyd Brise-os"
+    },
+    "shield-wall-warbringer": {
+      "de": "loyd Schild",
+      "en": "loyd Shield",
+      "fr": "loyd Bouclier"
+    },
+    "lightning-arrow-deadeye": {
+      "de": "loyd Pfeil",
+      "en": "loyd Arrow",
+      "fr": "loyd Flèche"
+    },
+    "poisonburst-arrow-pathfinder": {
+      "de": "loyd Gift",
+      "en": "loyd Poison",
+      "fr": "loyd Poison"
+    },
+    "twister-spirit-walker": {
+      "de": "loyd Wirbel",
+      "en": "loyd Twister",
+      "fr": "loyd Trombe"
+    },
+    "lightning-spear-amazon": {
+      "de": "loyd Speer",
+      "en": "loyd Spear",
+      "fr": "loyd Lance"
+    },
+    "minion-army-infernalist": {
+      "de": "loyd Skelett",
+      "en": "loyd Skeleton",
+      "fr": "loyd Squelette"
+    },
+    "essence-drain-lich": {
+      "de": "loyd Nekro",
+      "en": "loyd Lich",
+      "fr": "loyd Liche"
+    },
+    "arc-stormweaver": {
+      "de": "loyd Sturm",
+      "en": "loyd Arc",
+      "fr": "loyd Arc"
+    },
+    "frostbolt-comet-disciple-of-varashta": {
+      "de": "loyd Frost",
+      "en": "loyd Frostbolt",
+      "fr": "loyd Givre"
+    },
+    "grenade-mercenary": {
+      "de": "loyd Granate",
+      "en": "loyd Grenade",
+      "fr": "loyd Grenade"
+    },
+    "permafrost-bolts-witchhunter": {
+      "de": "loyd Bolzen",
+      "en": "loyd Bolts",
+      "fr": "loyd Carreaux"
+    },
+    "whirling-assault-martial-artist": {
+      "de": "loyd Angriff",
+      "en": "loyd Whirling",
+      "fr": "loyd Assaut"
+    },
+    "ice-strike-invoker": {
+      "de": "loyd Eisschlag",
+      "en": "loyd Invoker",
+      "fr": "loyd Frappe"
+    },
+    "walking-calamity-shaman": {
+      "de": "loyd Schamane",
+      "en": "loyd Shaman",
+      "fr": "loyd Chaman"
+    },
+    "galvanic-shards-gemling-legionnaire": {
+      "de": "loyd Splitter",
+      "en": "loyd Galvanic",
+      "fr": "loyd Éclats"
+    },
+    "bonestorm-blood-mage": {
+      "de": "loyd Knochen",
+      "en": "loyd Bonestorm",
+      "fr": "loyd Ossements"
+    },
+    "volcano-oracle": {
+      "de": "loyd Vulkan",
+      "en": "loyd Volcano",
+      "fr": "loyd Volcan"
+    },
+    "ice-nova-chronomancer": {
+      "de": "loyd Eisnova",
+      "en": "loyd Ice Nova",
+      "fr": "loyd Nova"
+    },
+    "tempest-flurry-acolyte-of-chayula": {
+      "de": "loyd Chayula",
+      "en": "loyd Tempest",
+      "fr": "loyd Déluge"
+    }
   }
 }

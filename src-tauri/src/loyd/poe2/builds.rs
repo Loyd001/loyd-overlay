@@ -149,6 +149,9 @@ pub struct Build {
     pub sum: i64,
     pub recommended: bool,
     pub for_whom: Text,
+    /// 2.1.39 (TEST-38): its name in the game's Build Planner, ≤ 14 characters
+    /// (builds-extra.json `kurzname`; buildfile.rs).
+    pub short: Text,
     pub nodes: Vec<Node>,
     pub gems: Vec<GemStep>,
     pub asc_steps: Vec<AscStep>,
@@ -346,6 +349,7 @@ impl Builds {
                     sum: pick(b, &f.sum).and_then(Value::as_i64).unwrap_or(0),
                     recommended: pick(b, &f.recommended).or_else(|| ex.get("empfohlen")).and_then(Value::as_bool).unwrap_or(false),
                     for_whom: Text::from(for_whom),
+                    short: Text::from(extra.get("kurzname").and_then(|k| k.get(&slug))),
                     slug,
                     nodes,
                     gems,

@@ -49,10 +49,12 @@ pub fn file_name(slug: &str) -> String {
     format!("loydgg-{}.build", s.trim_matches('-'))
 }
 
-/// 2.1.39 (TEST-37: "loyd.gg – Skelett-Scharfsch…" cut in the game's planner): a name of at
-/// most `NAME_MAX` characters – "loyd.gg " and the skill, else the Ascendancy, else the skill's
-/// first word and the class ("loyd.gg Skelett-Hexe"), else that word, else cut.
-pub const NAME_MAX: usize = 20;
+/// 2.1.39 (TEST-37/38: "LOYD.GG SKELETT-H…" still cut in the game's Gemmenschneiden tab, the game
+/// writes it in wide capitals): a name of at most `NAME_MAX` characters, one per build – our own
+/// (builds-extra.json `kurzname`, "loyd Skelett"), else "loyd " and the skill, the Ascendancy,
+/// the skill's or the Ascendancy's first word, else cut.
+pub const NAME_MAX: usize = 14;
+pub const NAME_PREFIX: &str = "loyd ";
 
 fn class_name(cls: &str, lang: &str) -> &'static str {
     let n: [&str; 3] = match cls {
@@ -70,15 +72,17 @@ fn class_name(cls: &str, lang: &str) -> &'static str {
 }
 
 pub fn short_name(b: &Build, lang: &str) -> String {
+    if let Some(own) = b.short.0.get(lang).map(|s| plain(s)).filter(|s| s.starts_with(NAME_PREFIX) && s.chars().count() <= NAME_MAX) {
+        return own;
+    }
     let title = plain(b.title.get(lang).unwrap_or(b.slug.as_str()));
     let (skill, asc) = title.split_once(" · ").map_or((title.clone(), String::new()), |(s, a)| (s.trim().to_string(), a.trim().to_string()));
-    let first = skill.split([' ', '-']).next().unwrap_or("").to_string();
-    let cls = class_name(&b.cls, lang);
-    let tries = [skill.clone(), asc, if cls.is_empty() { String::new() } else { format!("{first}-{cls}") }, first];
-    let fits = |s: &String| !s.is_empty() && format!("loyd.gg {s}").chars().count() <= NAME_MAX;
+    let first = |s: &str| s.split([' ', '-']).next().unwrap_or("").to_string();
+    let tries = [skill.clone(), asc.clone(), first(&skill), first(&asc), class_name(&b.cls, lang).to_string()];
+    let fits = |s: &String| !s.is_empty() && format!("{NAME_PREFIX}{s}").chars().count() <= NAME_MAX;
     match tries.iter().find(|s| fits(s)) {
-        Some(s) => format!("loyd.gg {s}"),
-        None => format!("loyd.gg {skill}").chars().take(NAME_MAX).collect::<String>().trim_end().to_string(),
+        Some(s) => format!("{NAME_PREFIX}{s}"),
+        None => format!("{NAME_PREFIX}{skill}").chars().take(NAME_MAX).collect::<String>().trim_end().to_string(),
     }
 }
 
@@ -227,7 +231,7 @@ mod tests {
             for lang in ["de", "en", "fr"] {
                 let v = build_json(b, lang);
                 let o = v.as_object().unwrap();
-                assert!(v["name"].as_str().is_some_and(|n| !n.is_empty() && n.chars().count() <= NAME_MAX && n.starts_with("loyd.gg ")), "{}: short name {}", b.slug, v["name"]);
+                assert!(v["name"].as_str().is_some_and(|n| !n.is_empty() && n.chars().count() <= NAME_MAX && n.starts_with(NAME_PREFIX)), "{}: short name {}", b.slug, v["name"]);
                 assert!(o.keys().all(|k| TOP.contains(&k.as_str())), "{}: only documented keys {:?}", b.slug, o.keys());
                 for k in ["author", "link", "description", "ascendancy"] {
                     assert!(v.get(k).is_none_or(|x| x.is_string()), "{}: {k} a string", b.slug);
@@ -326,9 +330,23 @@ mod tests {
         assert_eq!(std::fs::read_dir(game.join("BuildPlanner")).unwrap().count(), 2, "nothing else written");
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(file_name("A b/c"), "loydgg-a-b-c.build");
-        // 2.1.39: short names the game's planner shows whole (Loyd's example).
-        assert_eq!(short_name(&b, "de"), "loyd.gg Skelett-Hexe");
-        assert_eq!(short_name(all().get("arc-stormweaver").unwrap(), "de"), "loyd.gg Lichtbogen");
+        // 2.1.39 (TEST-38): short names the game's tab shows whole (Loyd's example), one per build
+        // in every language; without our own name: the skill or its first word.
+        assert_eq!(short_name(&b, "de"), "loyd Skelett");
+        for lang in ["de", "en", "fr"] {
+            let mut seen = std::collections::HashSet::new();
+            for x in &all().builds {
+                let n = short_name(x, lang);
+                assert!(n.starts_with(NAME_PREFIX) && n.chars().count() <= NAME_MAX, "{}: {n}", x.slug);
+                assert_eq!(x.short.0.get(lang), Some(&n), "{}: our own name", x.slug);
+                assert!(seen.insert(n.clone()), "{lang}: {n} twice");
+            }
+        }
+        let mut new = all().get("volcano-oracle").unwrap().clone();
+        new.short = Default::default();
+        assert_eq!(short_name(&new, "de"), "loyd Vulkan");
+        new.title = crate::loyd::poe2::route::Text::from(Some(&serde_json::json!({ "de": "Giftexplosionspfeil · Pfadfinderin" })));
+        assert_eq!(short_name(&new, "de"), "loyd Druide", "the class when nothing else fits");
         assert_eq!(FORMAT, "1 (Experimental)");
     }
 }
