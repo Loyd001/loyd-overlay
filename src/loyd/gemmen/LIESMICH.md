@@ -12,6 +12,9 @@ Mit 1.0 (11.12.) ändern sich Stufen und Gemmen – dann **nur diese Datei** neu
    enthält die Spieldaten: Name, `Tier`, Tags).
 2. Erst `builds.json` auf den 1.0-Stand bringen (loyd.gg), dann
    `node make-gemmen.cjs Gems.lua ../../data/poe2/builds.json ../../data/poe2/gemmen-stufen.json "1.0 (Spieldaten vom <Datum>)"`.
+   Fertigkeiten, die builds.json anders nennt als das Spiel (z. B. „Spectre“ = „Bind Spectre“, „Skeletal Warrior“
+   ohne Übersetzung), stehen in `src/data/poe2/gemmen-namen.json`; das Skript nutzt sie. Meldet es „missing“, dort
+   ergänzen (offizieller Name DE/EN/FR aus GGGs Handelslisten, `spieldaten` = Name in Gems.lua).
    Das Skript nimmt nur Gemmen, die unsere Builds nutzen, und meldet, welche es nicht findet (umbenannt?).
 3. Tests: `cargo test --lib --no-default-features --features desktop cut` (höchstens 4 Gemmen ohne Stufe erlaubt).
 

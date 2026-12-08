@@ -615,20 +615,30 @@ fn t3<'a>(lang: &str, de: &'a str, en: &'a str, fr: &'a str) -> &'a str {
     }
 }
 
+/// 2.1.39: skills builds.json names otherwise than the game (`gemmen-namen.json`).
+pub const GEM_NAMES: &str = include_str!("../../../../src/data/poe2/gemmen-namen.json");
+
+fn gem_names() -> &'static Value {
+    static N: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    N.get_or_init(|| serde_json::from_str(GEM_NAMES).unwrap_or_default())
+}
+
 /// 2.1.38 (the guide must name only what the game has): a gem's name from
 /// builds.json, checked against GGG's trade lists (DE/EN/FR, read 07.12.2026):
-/// the names there are kept; "Spectre" is the game's "Bind Spectre"; a gem
-/// loyd.gg marks as not official ("inoffiziell") with no such gem in the game
-/// is dropped (with its support steps). Skills granted by an Ascendancy, a
-/// weapon or a keystone are not in the lists but are real – kept.
+/// the names there are kept; those builds.json names otherwise ("Spectre" =
+/// "Bind Spectre", "Companion" = "Tame Beast", "Skeletal Warrior" untranslated)
+/// come from `gemmen-namen.json`. 2.1.39 (TEST-38: the game's planner tab was empty
+/// for Skelettkrieger): "inoffiziell" alone does not drop a skill – only one the game
+/// data does not know (not in `gemmen-namen.json`, no game id in `build-ids.json`).
 fn official_gem(v: Option<&Value>) -> Option<Text> {
     let t = Text::from(v);
-    let unofficial = v.and_then(|x| x.get("inoffiziell")).and_then(Value::as_bool).unwrap_or(false);
-    match t.get("en") {
-        Some("Spectre") => Some(Text::from(Some(&json!({ "en": "Bind Spectre", "de": "Schemen unterwerfen", "fr": "Adjonction spectrale" })))),
-        _ if unofficial => None,
-        _ => Some(t),
+    let en = t.get("en").unwrap_or("").to_string();
+    if let Some(n) = gem_names()["namen"].get(&en) {
+        let pick = |k: &str| n[k].as_str().unwrap_or("").to_string();
+        return Some(Text(BTreeMap::from([("en".into(), pick("en")), ("de".into(), pick("de")), ("fr".into(), pick("fr"))])));
     }
+    let unofficial = v.and_then(|x| x.get("inoffiziell")).and_then(Value::as_bool).unwrap_or(false);
+    (!unofficial || super::buildfile::known_gem(&en)).then_some(t)
 }
 
 fn name(t: &Text, lang: &str) -> String {
@@ -970,10 +980,15 @@ mod tests {
             assert!(b.nodes.len() as u32 >= b.points_total.saturating_sub(12), "{}: every point on the way ({} of {})", b.slug, b.nodes.len(), b.points_total);
             for g in &b.gems {
                 for t in [Some(&g.gem), g.support.as_ref()].into_iter().flatten() {
-                    assert!(!matches!(t.get("en"), Some("Spectre" | "Skeletal Warrior")), "{}: {:?}", b.slug, t);
-                }
+                    assert!(!matches!(t.get("en"), Some("Spectre" | "Companion")), "{}: {:?}", b.slug, t);                }
             }
         }
+        // 2.1.39 (TEST-38): Skelettkrieger is the sceptre's skill – a real one, named as the game does.
+        let sw: Vec<&GemStep> = bs.get("minion-army-infernalist").unwrap().gems.iter().filter(|g| g.gem.get("en") == Some("Skeletal Warrior")).collect();
+        assert!(sw.len() >= 4, "the skill and its supports: {}", sw.len());
+        assert_eq!((sw[0].gem.get("de"), sw[0].gem.get("fr")), (Some("Skelettkrieger"), Some("Invocation de Guerriers squelettiques")));
+        let deadeye = bs.get("lightning-arrow-deadeye").unwrap();
+        assert!(deadeye.gems.iter().any(|g| g.gem.get("de") == Some("Bestie zähmen")));
         let witch = bs.get("minion-army-infernalist").unwrap();
         assert!(witch.nodes.iter().any(|n| n.name.get("en") == Some("Raw Destruction")));
         assert!(!witch.nodes.iter().any(|n| n.name.get("en") == Some("Raw Power")));

@@ -31,16 +31,20 @@ while ((m = re.exec(src))) {
   if (!(name in gemIds[k])) gemIds[k][name] = id;
 }
 const builds = JSON.parse(fs.readFileSync(buildsFile, "utf8")).builds;
+// 2.1.39: names builds.json gives otherwise than the game (gemmen-namen.json, as builds.rs reads them).
+const N = JSON.parse(fs.readFileSync(require("path").join(__dirname, "../../data/poe2/gemmen-namen.json"), "utf8")).namen;
+const off = (e) => (e && N[e] ? N[e].en : e);
+const inData = (k, e) => gemIds[k][(N[e] && N[e].spieldaten) || off(e)];
 const gems = {}, supports = {}, missing = [];
 for (const b of builds) for (const s of b.gemmen || []) for (const n of s.neu || []) {
   if (n.art === "gemme") {
     const e = n.gemme && n.gemme.en;
-    if (e && !n.gemme.basic) (gemIds.G[e] ? (gems[e] = gemIds.G[e]) : missing.push(e));
+    if (e && !n.gemme.basic) (inData("G", e) ? (gems[off(e)] = inData("G", e)) : missing.push(e));
   } else {
     const e = n.unterstuetzung && n.unterstuetzung.en;
-    if (e) (gemIds.S[e] ? (supports[e] = gemIds.S[e]) : gemIds.G[e] ? (gems[e] = gemIds.G[e]) : missing.push(e));
+    if (e) (inData("S", e) ? (supports[off(e)] = inData("S", e)) : inData("G", e) ? (gems[off(e)] = inData("G", e)) : missing.push(e));
     const g = n.gemme && n.gemme.en;
-    if (g && gemIds.G[g]) gems[g] = gemIds.G[g];
+    if (g && inData("G", g)) gems[off(g)] = inData("G", g);
   }
 }
 const sort = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));

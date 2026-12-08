@@ -1,0 +1,11 @@
+{
+ "format": "loyd-poe2-gemmen-namen",
+ "version": 1,
+ "stand": "0.5 (geprüft 2026-12-08)",
+ "hinweis": "Fertigkeiten, die builds.json (loyd.gg) anders nennt als das Spiel. Schlüssel = englischer Name in builds.json, Wert = offizieller Name DE/EN/FR (GGGs Handelslisten: Gemmen-Namen bzw. Zeile „Gewährt Fertigkeit“) und `spieldaten` = Name in Path of Building PoE2 (Data/Gems.lua), falls anders. Benutzt von builds.rs (Anzeige, .build) und den Skripten make-ids.cjs / make-gemmen.cjs. Eine Fertigkeit hier ist echt, auch wenn loyd.gg sie „inoffiziell“ nennt.",
+ "namen": {
+  "Spectre": { "en": "Bind Spectre", "de": "Schemen unterwerfen", "fr": "Adjonction spectrale", "spieldaten": "Spectre: {0}" },
+  "Companion": { "en": "Tame Beast", "de": "Bestie zähmen", "fr": "Domptage de bête" },
+  "Skeletal Warrior": { "en": "Skeletal Warrior", "de": "Skelettkrieger", "fr": "Invocation de Guerriers squelettiques" }
+ }
+}

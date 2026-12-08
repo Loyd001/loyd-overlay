@@ -20,6 +20,10 @@
    "tier": 5,
    "kind": "skill"
   },
+  "Bind Spectre": {
+   "tier": 0,
+   "kind": "spirit"
+  },
   "Blasphemy": {
    "tier": 8,
    "kind": "spirit"
@@ -418,6 +422,10 @@
   },
   "Summon Infernal Hound": {
    "tier": 0,
+   "kind": "spirit"
+  },
+  "Tame Beast": {
+   "tier": 7,
    "kind": "spirit"
   },
   "Tempest Bell": {

@@ -32,6 +32,12 @@ fn ids() -> &'static Value {
     I.get_or_init(|| serde_json::from_str(IDS).unwrap_or_default())
 }
 
+/// 2.1.39: the game data has this skill or support (a game id in `build-ids.json`).
+pub fn known_gem(en: &str) -> bool {
+    let id = ids();
+    id["gemmen"][en].is_string() || id["unterstuetzungen"][en].is_string()
+}
+
 /// Text for the game's markup (`<b>{…}`): no braces or angle brackets of our own.
 fn plain(s: &str) -> String {
     s.chars().filter(|c| !matches!(c, '{' | '}' | '<' | '>')).collect::<String>().trim().to_string()
@@ -250,6 +256,45 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// 2.1.39 (TEST-38: the game's "loyd.gg" tab was empty for Skelettkrieger): every skill
+    /// a build uses (builds.json, raw – also those loyd.gg calls "inoffiziell") is in the
+    /// file with each of its supports, so the tab is filled for every skill of the build.
+    #[test]
+    fn every_skill_of_a_build_has_its_gems_in_the_file() {
+        let raw: Value = serde_json::from_str(builds::BUILT_IN).unwrap();
+        let names: Value = serde_json::from_str(builds::GEM_NAMES).unwrap();
+        let off = |en: &str| names["namen"][en]["en"].as_str().unwrap_or(en).to_string();
+        let id_of = |en: &str| ids()["gemmen"][&off(en)].as_str().or_else(|| ids()["unterstuetzungen"][&off(en)].as_str()).map(str::to_string);
+        let all = all();
+        for rb in raw["builds"].as_array().unwrap() {
+            let slug = rb["slug"].as_str().unwrap();
+            let b = all.get(slug).unwrap();
+            let v = build_json(b, "de");
+            let skills = v["skills"].as_array().unwrap();
+            for step in rb["gemmen"].as_array().into_iter().flatten().flat_map(|s| s["neu"].as_array().cloned().unwrap_or_default()) {
+                let gem = &step["gemme"];
+                if gem["basic"].as_bool() == Some(true) {
+                    continue;
+                }
+                let en = gem["en"].as_str().unwrap();
+                let gid = id_of(en).unwrap_or_else(|| panic!("{slug}: {en} has no game id"));
+                let s = skills.iter().find(|s| s["id"] == gid.as_str()).unwrap_or_else(|| panic!("{slug}: {en} not in the file"));
+                if step["art"] != "gemme" {
+                    let sup = step["unterstuetzung"]["en"].as_str().unwrap();
+                    let sid = id_of(sup).unwrap_or_else(|| panic!("{slug}: {sup} has no game id"));
+                    assert!(sid == gid || s["support_skills"].as_array().is_some_and(|l| l.iter().any(|x| x["id"] == sid.as_str())), "{slug}: {sup} for {en}");
+                }
+            }
+        }
+        // Loyd's build: Skelettkrieger with Letzter Atemzug, Opferlamm I, Fleischschild II.
+        let w = build_json(all.get("minion-army-infernalist").unwrap(), "de");
+        let sw = w["skills"].as_array().unwrap().iter().find(|s| s["id"] == "Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill").expect("Skelettkrieger");
+        assert_eq!(sw["support_skills"].as_array().map(Vec::len), Some(3), "{sw}");
+        assert!(w["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gems/SkillGemSummonSpectre"), "Schemen unterwerfen");
+        let d = build_json(all.get("lightning-arrow-deadeye").unwrap(), "de");
+        assert!(d["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gem/SkillGemTameBeast"), "Bestie zähmen");
     }
 
     /// Only our own file, only on the click: the folder made only when missing (and only in

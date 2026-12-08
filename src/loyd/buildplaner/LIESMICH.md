@@ -22,4 +22,7 @@ mit `Metadata/Items/Gem/` (Einzahl) – so auch GGGs Beispiel; beides ist echt.
 2. Spieldaten des neuen Stands von Path of Building PoE2 holen: `src/TreeData/<Stand>/tree.json` und `src/Data/Gems.lua`.
 3. Erst `passivbaum.json` (siehe `../passivbaum/LIESMICH.md`) und `builds.json` auf 1.0 bringen, dann
    `node make-ids.cjs tree.json Gems.lua ../../data/poe2/builds.json ../../data/poe2/passivbaum.json ../../data/poe2/build-ids.json "1.0 (Spieldaten vom <Datum>)"`.
+   Fertigkeiten, die builds.json anders nennt als das Spiel (z. B. „Spectre“ = „Bind Spectre“, „Skeletal Warrior“
+   ohne Übersetzung), stehen in `src/data/poe2/gemmen-namen.json`; das Skript nutzt sie. Meldet es „missing“, dort
+   ergänzen (offizieller Name DE/EN/FR aus GGGs Handelslisten, `spieldaten` = Name in Gems.lua).
 4. Tests: `cargo test --lib --no-default-features --features desktop buildfile`.

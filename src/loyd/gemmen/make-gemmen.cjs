@@ -27,21 +27,27 @@ while ((m = re.exec(src))) {
   if (!(key in gems) || gems[key].tier > +tier) gems[key] = { tier: +tier, kind };
 }
 const builds = JSON.parse(fs.readFileSync(buildsFile, "utf8")).builds;
+// 2.1.39: names builds.json gives otherwise than the game (gemmen-namen.json, as builds.rs reads them).
+const N = JSON.parse(fs.readFileSync(require("path").join(__dirname, "../../data/poe2/gemmen-namen.json"), "utf8")).namen;
+const off = (e) => (e && N[e] ? N[e].en : e);
+const dataName = {};
+for (const e in N) if (N[e].spieldaten) dataName[N[e].en] = N[e].spieldaten;
 const used = new Set();
 for (const b of builds) for (const s of b.gemmen || []) {
   for (const g of s.gruppen || []) {
-    if (g.gemme && !g.gemme.basic && g.gemme.en) used.add("G:" + g.gemme.en);
-    for (const u of g.unterstuetzungen || []) if (u.en) used.add("S:" + u.en);
+    if (g.gemme && !g.gemme.basic && g.gemme.en) used.add("G:" + off(g.gemme.en));
+    for (const u of g.unterstuetzungen || []) if (u.en) used.add("S:" + off(u.en));
   }
   for (const n of s.neu || []) {
     // As the app reads it (builds.rs): "art" "gemme" is a skill, anything else a support.
-    if (n.art === "gemme") { if (n.gemme && n.gemme.en && !n.gemme.basic) used.add("G:" + n.gemme.en); }
-    else if (n.unterstuetzung && n.unterstuetzung.en) used.add("S:" + n.unterstuetzung.en);
+    if (n.art === "gemme") { if (n.gemme && n.gemme.en && !n.gemme.basic) used.add("G:" + off(n.gemme.en)); }
+    else if (n.unterstuetzung && n.unterstuetzung.en) used.add("S:" + off(n.unterstuetzung.en));
   }
 }
 const list = {}, sup = {}, missing = [];
 for (const k of [...used].sort()) {
   const n = k.slice(2);
+  if (dataName[n] && !gems[k] && gems[k.slice(0, 2) + dataName[n]]) gems[k] = gems[k.slice(0, 2) + dataName[n]];
   // A skill the build lists as another skill's support (a warcry, a curse): a skill.
   if (!gems[k] && k.startsWith("S:") && gems["G:" + n]) { list[n] = gems["G:" + n]; continue; }
   if (!gems[k]) { missing.push(n); continue; }
