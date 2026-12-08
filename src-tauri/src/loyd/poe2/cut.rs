@@ -88,7 +88,8 @@ pub fn uncut_of(item: &Item) -> Option<(Kind, u32)> {
     }
     let kind = if ["support", "unterstützung", "soutien"].iter().any(|w| what.contains(w)) {
         Kind::Support
-    } else if ["spirit", "willen", "esprit"].iter().any(|w| what.contains(w)) {
+    // TEST-38: the German game says "Wille-Gemme" (GGG's trade list), not "Willensgemme".
+    } else if ["spirit", "wille", "esprit"].iter().any(|w| what.contains(w)) {
         Kind::Spirit
     } else {
         Kind::Skill
@@ -212,9 +213,9 @@ Rechtsklicke, um eine Unterstützungsgemme zu schneiden.
         assert_eq!(uncut_of(&de_sup), Some((Kind::Support, 1)));
         let de_spirit = items::parse("Gegenstandsklasse: Währung
 Seltenheit: Währung
-Ungeschnittene Willensgemme (Stufe 4)
+Ungeschnittene Wille-Gemme (Stufe 4)
 --------
-Erzeugt eine Willensgemme.
+Erzeugt eine Wille-Gemme.
 ").unwrap();
         assert_eq!(uncut_of(&de_spirit), Some((Kind::Spirit, 4)));
         let en_lvl = items::parse("Item Class: Currency
@@ -231,6 +232,32 @@ Gemme de soutien non taillée (Niveau 3)
 Crée une gemme de soutien.
 ").unwrap();
         assert_eq!(uncut_of(&fr_lvl), Some((Kind::Support, 3)));
+        // The official names (GGG's trade lists DE/EN/FR, 08.12.2026).
+        for (name, want) in [
+            ("Ungeschnittene Fertigkeitengemme (Stufe 2)", (Kind::Skill, 2)),
+            ("Ungeschnittene Unterstützungsgemme (Stufe 1)", (Kind::Support, 1)),
+            ("Ungeschnittene Wille-Gemme (Stufe 4)", (Kind::Spirit, 4)),
+            ("Uncut Skill Gem (Level 2)", (Kind::Skill, 2)),
+            ("Uncut Support Gem (Level 1)", (Kind::Support, 1)),
+            ("Uncut Spirit Gem (Level 4)", (Kind::Spirit, 4)),
+            ("Gemme d'aptitude brute (Niveau 2)", (Kind::Skill, 2)),
+            ("Gemme de soutien brute (Niveau 1)", (Kind::Support, 1)),
+            ("Gemme d'esprit brute (Niveau 4)", (Kind::Spirit, 4)),
+        ] {
+            let it = items::parse(&format!("Item Class: Currency
+Rarity: Currency
+{name}
+--------
+x
+")).unwrap();
+            assert_eq!(uncut_of(&it), Some(want), "{name}");
+        }
+        // The item window says them so (DE/EN/FR), the level as the game writes it.
+        let page = include_str!("item.html");
+        for w in ["Ungeschnittene Fertigkeitengemme", "Ungeschnittene Unterstützungsgemme", "Ungeschnittene Wille-Gemme", "(Stufe {n})", "Uncut Skill Gem", "Uncut Support Gem", "Uncut Spirit Gem", "(Level {n})", "Gemme d'aptitude brute", "Gemme de soutien brute", "Gemme d'esprit brute", "(Niveau {n})"] {
+            assert!(page.contains(w), "{w}");
+        }
+        assert!(!page.contains("Fertigkeitsgemme") && !page.contains("Willensgemme"), "not our own words");
         let boots = items::parse("Item Class: Boots\nRarity: Rare\nX\nY\n--------\nItem Level: 2\n--------\n+10 to maximum Life\n").unwrap();
         assert_eq!(uncut_of(&boots), None);
     }

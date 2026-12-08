@@ -712,7 +712,7 @@ pub fn level_up_note(bs: &Builds, b: &Build, p: &mut Progress, level: u32, lang:
             if more > 0 {
                 s.push_str(&format!(" (+{more} {})", t3(lang, "weitere", "more", "autres")));
             }
-            s.push_str(t3(lang, " – aus ungeschliffenen Gemmen schleifen", " – cut them from uncut gems", " – à tailler dans des gemmes brutes"));
+            s.push_str(t3(lang, " – aus ungeschnittenen Gemmen schneiden", " – cut them from uncut gems", " – à tailler dans des gemmes brutes"));
             parts.push(s);
         }
     }
@@ -1014,7 +1014,7 @@ mod tests {
         assert!((2..=12).all(|l| at(l).contains("Passivpunkt: Nimm als Nächstes")), "{:?}", &notes[..10]);
         assert!((2..=12).any(|l| at(l).contains("Nimm als Nächstes Brutal")), "{:?}", &notes[..10]);
         assert!(at(2).contains("Attribut: Stärke"), "an attribute point says which one: {}", at(2));
-        assert!(at(16).contains("Schmiedehammer") && at(16).contains("ungeschliffenen Gemmen"), "{}", at(16));
+        assert!(at(16).contains("Schmiedehammer") && at(16).contains("ungeschnittenen Gemmen"), "{}", at(16));
         assert!(notes.iter().any(|(_, n)| n.contains("Aszendenz 1: nimm Steinhaut")), "trial 1");
         assert_eq!(notes.iter().filter(|(_, n)| n.contains("Schmiedehammer")).count(), 1, "a section is told once");
         let card = card_json(&bs, b, pick.progress().unwrap(), 40, 3, "de");
