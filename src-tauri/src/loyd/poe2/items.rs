@@ -340,6 +340,27 @@ impl Item {
         self.twice() == Some(Twice::Set) && !self.off_hand()
     }
 
+    /// 2.1.39: a weapon for one hand – it can be held in the off hand too (two weapons in a set).
+    pub fn one_handed_weapon(&self) -> bool {
+        self.weapon() && self.hands() == Hands::One
+    }
+
+    /// 2.1.39: a quiver (only with a bow).
+    pub fn quiver(&self) -> bool {
+        let c = self.class.to_lowercase();
+        ["quiver", "köcher", "carquois"].iter().any(|w| c.contains(w))
+    }
+
+    /// 2.1.39: the key for a hand chosen by the player: a one-handed weapon may go to the
+    /// off hand ("set1:off"); shields, quivers, foci always do; everything else as `slot_key`.
+    pub fn slot_key_in(&self, n: u8, hand: Option<&str>) -> String {
+        if hand == Some("off") && self.one_handed_weapon() {
+            format!("set{}:off", n.clamp(1, 2))
+        } else {
+            self.slot_key(n)
+        }
+    }
+
     /// 2.1.38: an empty place – what an item is compared with when nothing is worn there.
     pub fn nothing(like: &Item) -> Item {
         Item { class: like.class.clone(), rarity: Rarity::Normal, name: String::new(), base: None, level: None, unidentified: false, corrupted: false, mods: Vec::new(), lang: like.lang.clone(), needs: Vec::new(), defence: Vec::new(), text: String::new(), hand: like.hand, props: Vec::new() }

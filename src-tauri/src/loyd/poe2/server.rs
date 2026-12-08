@@ -577,7 +577,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
                     }
                 }
                 // "📌 Das trage ich" (the item shown is the one worn).
-                "/poe2/item/wear" => s.wear_item(param("n").and_then(|n| n.parse().ok()).unwrap_or(1)),
+                "/poe2/item/wear" => s.wear_item(param("n").and_then(|n| n.parse().ok()).unwrap_or(1), param("hand").as_deref()),
                 // 2.1.32: × at a kept place: free again.
                 "/poe2/item/unwear" => match param("hand") {
                     // 2.1.35: one hand of a weapon set.

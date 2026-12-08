@@ -234,7 +234,7 @@ function render(s) {
       wear.append(el("span", "", w.same ? `${t.worn} (${place(w.sameAt)})` : w.has ? t.replaceWhich : t.wearWhich));
       for (const n of [1, 2]) {
         const st = w.sets[n - 1] || {}, box = el("div", "wset");
-        const pick = btn(n === w.best && !w.same ? "sug" : "", `📌 ${place(n)}`, "itPlace", async () => { await call(`/poe2/item/wear?n=${n}`); pick.textContent = t.saved; poll(true); });
+        const pick = btn(n === w.best && w.bestHand !== "off" && !w.same ? "sug" : "", `📌 ${place(n)}`, "itPlace", async () => { await call(`/poe2/item/wear?n=${n}`); pick.textContent = t.saved; poll(true); });
         if (w.same && w.sameAt === n) pick.disabled = true;
         box.append(pick);
         const hand = (label, name, h, note) => {
@@ -245,6 +245,12 @@ function render(s) {
         };
         hand(t.mainHand, st.main, "main");
         hand(st.bow ? t.quiverHand : t.offHand, st.off, "off", st.both && !st.off ? t.bothHands : "");
+        // 2.1.39: a one-handed weapon may go to the off hand (two weapons in one set).
+        if (w.oneHand) {
+          const two = btn(n === w.best && w.bestHand === "off" && !w.same ? "sug" : "", `📌 ${place(n)} · ${t.offHand}`, "itPlaceOff", async () => { await call(`/poe2/item/wear?n=${n}&hand=off`); two.textContent = t.saved; poll(true); });
+          if (w.same && w.sameAt === n && w.sameHand === "off") two.disabled = true;
+          box.append(two);
+        }
         wear.append(box);
       }
       if (w.best && w.compare && !w.same) wear.append(el("span", "", t.replaces.replace("{p}", place(w.best))));
@@ -252,7 +258,7 @@ function render(s) {
       wear.append(el("span", "", w.same ? `${t.worn} (${place(w.sameAt)})` : w.has ? t.replaceWhich : t.wearWhich));
       for (const n of (w.places || [0, 0]).map((_, i) => i + 1)) {
         const row = el("div", "pl"), kept = (w.places || [])[n - 1];
-        const pick = btn(n === w.best && !w.same ? "sug" : "", `📌 ${place(n)}`, "itPlace", async () => { await call(`/poe2/item/wear?n=${n}`); pick.textContent = t.saved; poll(true); });
+        const pick = btn(n === w.best && w.bestHand !== "off" && !w.same ? "sug" : "", `📌 ${place(n)}`, "itPlace", async () => { await call(`/poe2/item/wear?n=${n}`); pick.textContent = t.saved; poll(true); });
         if (w.same && w.sameAt === n) pick.disabled = true;
         row.append(pick, el("span", kept ? "nm" : "nm free", kept ? names[n - 1] || "✓" : t.free));
         if (kept) row.append(unwear(n));

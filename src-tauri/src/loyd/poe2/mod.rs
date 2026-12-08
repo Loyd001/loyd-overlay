@@ -253,6 +253,34 @@ fn set_json(mine: Option<&std::collections::BTreeMap<String, String>>, n: u8) ->
     })
 }
 
+/// 2.1.39: a piece put into its place; a weapon set stays possible as in the game – a
+/// two-handed weapon takes both hands (a bow keeps its quiver), something in the off
+/// hand frees the hand of a two-hander (a quiver stays with a bow).
+pub fn wear_into(m: &mut std::collections::BTreeMap<String, String>, key: &str, text: String) {
+    if let Some((set, hand)) = key.split_once(':').filter(|(s, _)| s.starts_with("set")) {
+        let other = format!("{set}:{}", if hand == "main" { "off" } else { "main" });
+        let new = items::parse(&text);
+        let old = m.get(&other).and_then(|t| items::parse(t));
+        let clash = match (hand, new.as_ref(), old.as_ref()) {
+            ("main", Some(n), Some(o)) => match n.hands() {
+                items::Hands::Two => true,
+                items::Hands::Bow => !o.quiver(),
+                items::Hands::One => o.quiver(),
+            },
+            ("off", Some(n), Some(o)) => match o.hands() {
+                items::Hands::Two => true,
+                items::Hands::Bow => !n.quiver(),
+                items::Hands::One => n.quiver(),
+            },
+            _ => false,
+        };
+        if clash {
+            m.remove(&other);
+        }
+    }
+    m.insert(key.to_string(), text);
+}
+
 /// 2.1.35: weapon-set pieces kept by their class before ("zauberstäbe#1")
 /// move to their set's hand ("set1:main"); true when something moved.
 pub fn migrate_worn(worn: &mut std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>) -> bool {
@@ -688,13 +716,22 @@ impl Poe2 {
             // 2.1.38c (TEST: an empty weapon set 2 was "Platz frei" for any weapon): a hand
             // is compared with the weapon set the player uses – set 1, else the one that
             // holds something; an empty set 2 is no free place.
-            let places: Vec<u8> = if twice == Some(items::Twice::Set) {
+            // 2.1.39: each place with its key – a one-handed weapon is compared with the main
+            // hand and, when the set holds a second weapon, with that one in the off hand too.
+            let keys: Vec<(u8, String)> = if twice == Some(items::Twice::Set) {
                 let holds = |n: u8| mine.is_some_and(|m| m.contains_key(&format!("set{n}:main")) || m.contains_key(&format!("set{n}:off")));
-                vec![if !holds(1) && holds(2) { 2 } else { 1 }]
+                let n = if !holds(1) && holds(2) { 2 } else { 1 };
+                let mut k = vec![(n, item.slot_key(n))];
+                let off = format!("set{n}:off");
+                if item.one_handed_weapon() && mine.and_then(|m| m.get(&off)).and_then(|t| items::parse(t)).is_some_and(|o| o.weapon()) {
+                    k.push((n, off));
+                }
+                k
             } else {
-                (1..=twice.map_or(1, items::Twice::places)).collect()
+                (1..=twice.map_or(1, items::Twice::places)).map(|n| (n, item.slot_key(n))).collect()
             };
-            let worn: Vec<Option<items::Item>> = places.iter().map(|n| mine.and_then(|m| m.get(&item.slot_key(*n))).and_then(|t| items::parse(t))).collect();
+            let places: Vec<u8> = keys.iter().map(|(n, _)| *n).collect();
+            let worn: Vec<Option<items::Item>> = keys.iter().map(|(_, k)| mine.and_then(|m| m.get(k)).and_then(|t| items::parse(t))).collect();
             let same: Option<u8> = worn.iter().zip(&places).find(|(w, _)| w.as_ref().is_some_and(|w| w.text.trim() == item.text.trim())).map(|(_, n)| *n);
             // 2.1.38: always against the piece in the same place; an empty place is "nothing".
             let nothing = items::Item::nothing(item);
@@ -708,9 +745,13 @@ impl Poe2 {
                 .map(|(w, n)| (same.is_none() && !(w.is_none() && blocked(*n))).then(|| items::compare_with(item, w.as_ref().unwrap_or(&nothing), &self.item_stats, &values.want, &values.not, move_first, &uses)))
                 .collect();
             // The one the new piece beats most (or an empty place).
-            let free = worn.iter().zip(&places).find(|(w, n)| w.is_none() && !blocked(**n)).map(|(_, n)| *n);
-            let best = free.or_else(|| cmps.iter().zip(&places).filter_map(|(c, n)| c.as_ref().map(|c| (c["score"].as_f64().unwrap_or(0.0), *n))).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, n)| n));
-            let best_cmp = best.and_then(|n| cmps.get(places.iter().position(|p| *p == n).unwrap_or(0)).cloned().flatten());
+            let free_at = worn.iter().zip(&places).position(|(w, n)| w.is_none() && !blocked(*n));
+            let free = free_at.map(|i| places[i]);
+            // 2.1.39: by index (two hands of one set have the same set number).
+            let best_at = free_at.or_else(|| cmps.iter().enumerate().filter_map(|(i, c)| c.as_ref().map(|c| (c["score"].as_f64().unwrap_or(0.0), i))).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, i)| i));
+            let best = best_at.map(|i| places[i]);
+            let best_cmp = best_at.and_then(|i| cmps.get(i).cloned().flatten());
+            let best_hand = best_at.and_then(|i| keys[i].1.split_once(':').map(|(_, h)| h.to_string()));
             card["worn"] = json!({
                 "slot": item.class,
                 "twice": twice.map(|t| match t { items::Twice::Ring => "ring", items::Twice::Set => "set", items::Twice::Charm => "charm" }),
@@ -728,6 +769,10 @@ impl Poe2 {
             // 2.1.35: a weapon set shown whole – main hand and off hand.
             if twice == Some(items::Twice::Set) {
                 card["worn"]["hand"] = json!(if item.off_hand() { "off" } else { "main" });
+                // 2.1.39: two weapons in a set – the one-handed weapon may go to the off hand.
+                card["worn"]["oneHand"] = json!(item.one_handed_weapon());
+                card["worn"]["bestHand"] = json!(best_hand);
+                card["worn"]["sameHand"] = json!(keys.iter().zip(&worn).find(|(_, w)| w.as_ref().is_some_and(|w| w.text.trim() == item.text.trim())).and_then(|((_, k), _)| k.split_once(':').map(|(_, h)| h.to_string())));
                 card["worn"]["sets"] = json!([1u8, 2].iter().map(|n| set_json(mine, *n)).collect::<Vec<_>>());
             }
         }
@@ -744,14 +789,17 @@ impl Poe2 {
     }
 
     /// "📌 Das trage ich": the item shown is the one worn in its place now.
-    pub fn wear_item(&mut self, place: u8) {
+    /// 2.1.39: `hand` "off" puts a one-handed weapon into the off hand (two weapons in a set).
+    pub fn wear_item(&mut self, place: u8, hand: Option<&str>) {
         // An example ("Beispiel zeigen") is never kept as worn (TEST-23).
         if self.x.item_example {
             return;
         }
         let Some(item) = self.x.item_item.as_ref().filter(|i| i.wearable()) else { return };
         let who = self.run.character.clone().unwrap_or_default();
-        self.x.worn.entry(who).or_default().insert(item.slot_key(place), item.text.clone());
+        let key = item.slot_key_in(place, hand);
+        let text = item.text.clone();
+        wear_into(self.x.worn.entry(who).or_default(), &key, text);
         let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
         self.item = self.item_card();
         self.item_seq += 1;
@@ -4432,7 +4480,7 @@ Gegenstandsstufe: 25
 +10% zu Kältewiderstand
 ";
         p.note_clipboard(worn);
-        p.wear_item(1);
+        p.wear_item(1, None);
         let new = "Gegenstandsstufe: 30
 --------
 +52 zu maximalem Energieschild
@@ -4510,7 +4558,7 @@ Item Level: 25
         let card = p.item.clone().unwrap();
         assert_eq!(card["fit"]["verdict"], "good", "{card}");
         assert_eq!((card["hasBuild"].as_bool(), card["worn"]["has"].as_bool()), (Some(true), Some(false)));
-        p.wear_item(1);
+        p.wear_item(1, None);
         assert!(p.item.as_ref().unwrap()["worn"]["same"].as_bool().unwrap(), "the one worn");
         let better = helmet.replace("+30 to maximum Energy Shield", "+60 to maximum Energy Shield").replace("Storm Crown", "Doom Crown");
         assert!(p.note_clipboard(&better));
@@ -4723,10 +4771,10 @@ Item Level: 25
         assert!(p.note_clipboard(&item("Shields", "Schild", 20)));
         let w = &p.item.as_ref().unwrap()["worn"];
         assert_eq!((w["hand"].as_str(), w["sets"][0]["main"].as_str(), w["sets"][0]["off"].is_null()), (Some("off"), Some("Alter Stab"), true), "{w}");
-        p.wear_item(1);
+        p.wear_item(1, None);
         // A two-handed staff in set 2: both hands taken; a bow: the quiver's hand stays.
         assert!(p.note_clipboard(&item("Staves", "Großer Stab", 30)));
-        p.wear_item(2);
+        p.wear_item(2, None);
         assert!(p.note_clipboard(&item("Wands", "Neuer Stab", 15)));
         let w = &p.item.as_ref().unwrap()["worn"];
         assert_eq!((w["sets"][0]["off"].as_str(), w["sets"][1]["both"].as_bool()), (Some("Schild"), Some(true)), "{w}");
@@ -4738,6 +4786,55 @@ Item Level: 25
         assert!(p.x.worn["Ich"].contains_key("set1:main"), "only main/off");
         let bow = |c: &str| items::parse(&item(c, "B", 1)).unwrap().hands();
         assert_eq!(bow("Bows"), items::Hands::Bow);
+    }
+
+    /// 2.1.39 (Loyd's stream: no second weapon in set 1): two one-handed weapons per set,
+    /// in set 1 and set 2; a two-hander takes both hands, a shield frees a two-hander's
+    /// hand; the comparison uses the right hand; 2.1.38's kept gear reads as before.
+    #[test]
+    fn two_weapons_in_one_set() {
+        let item = |c: &str, name: &str, l: u32| format!("Item Class: {c}\nRarity: Rare\n{name}\nY\n--------\nItem Level: 40\n--------\n+{l} to maximum Life\n");
+        let mut p = Poe2::for_test();
+        p.run.character = Some("Ich".into());
+        // 2.1.38's file: a wand in set 1's main hand, a focus in its off hand – unchanged.
+        let mut old = std::collections::BTreeMap::new();
+        old.insert("set1:main".to_string(), item("Wands", "Alter Stab", 10));
+        old.insert("set1:off".to_string(), item("Foci", "Fokus", 10));
+        let mut worn: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>> = Default::default();
+        worn.insert("Ich".into(), old);
+        assert!(!migrate_worn(&mut worn), "2.1.38's keys stay as they are");
+        p.x.worn = worn;
+        assert!(p.note_clipboard(&item("Wands", "Neuer Stab", 20)));
+        let w = p.item.as_ref().unwrap()["worn"].clone();
+        assert_eq!((w["oneHand"].as_bool(), w["bestHand"].as_str()), (Some(true), Some("main")), "against the main hand, not the focus: {w}");
+        // Two one-handed maces in set 1 and in set 2.
+        for n in [1u8, 2] {
+            assert!(p.note_clipboard(&item("One Hand Maces", &format!("Keule A{n}"), 20)));
+            p.wear_item(n, None);
+            assert!(p.note_clipboard(&item("One Hand Maces", &format!("Keule B{n}"), 30)));
+            p.wear_item(n, Some("off"));
+            let m = &p.x.worn["Ich"];
+            assert!(m[&format!("set{n}:main")].contains(&format!("Keule A{n}")) && m[&format!("set{n}:off")].contains(&format!("Keule B{n}")), "set {n}: {m:?}");
+        }
+        // A third mace: compared with both of set 1, the weaker one is the one to swap.
+        assert!(p.note_clipboard(&item("One Hand Maces", "Keule C", 25)));
+        let w = p.item.as_ref().unwrap()["worn"].clone();
+        assert_eq!((w["best"].as_u64(), w["bestHand"].as_str()), (Some(1), Some("main")), "the 20-life mace goes: {w}");
+        assert_eq!(w["sets"][0]["off"].as_str(), Some("Keule B1"));
+        // A shield never goes to a "main" key, a two-hander takes both hands.
+        assert!(p.note_clipboard(&item("Two Hand Maces", "Hammer", 50)));
+        p.wear_item(1, Some("off"));
+        assert!(p.x.worn["Ich"]["set1:main"].contains("Hammer") && !p.x.worn["Ich"].contains_key("set1:off"), "a two-hander: both hands");
+        assert!(p.note_clipboard(&item("Shields", "Schild", 10)));
+        p.wear_item(1, None);
+        assert!(p.x.worn["Ich"]["set1:off"].contains("Schild") && !p.x.worn["Ich"].contains_key("set1:main"), "a shield frees the two-hander's hands");
+        // A bow keeps its quiver.
+        let mut m = std::collections::BTreeMap::new();
+        wear_into(&mut m, "set2:off", item("Quivers", "Köcher", 5));
+        wear_into(&mut m, "set2:main", item("Bows", "Bogen", 5));
+        assert!(m.contains_key("set2:off") && m.contains_key("set2:main"));
+        wear_into(&mut m, "set2:off", item("Shields", "Schild", 5));
+        assert!(!m.contains_key("set2:main"), "no shield with a bow");
     }
 
     /// 2.1.34 (TEST-24): windows from the card open beside it without a gap, on
@@ -4860,10 +4957,10 @@ Item Level: 50
         assert!(p.note_clipboard(&ring(20)));
         let w = &p.item.as_ref().unwrap()["worn"];
         assert_eq!((w["twice"].as_str(), w["best"].as_u64(), w["has"].as_bool()), (Some("ring"), Some(1), Some(false)));
-        p.wear_item(1);
+        p.wear_item(1, None);
         assert!(p.note_clipboard(&ring(30)));
         assert_eq!(p.item.as_ref().unwrap()["worn"]["best"], 2, "the right hand is still free");
-        p.wear_item(2);
+        p.wear_item(2, None);
         assert!(p.note_clipboard(&ring(60)));
         let w = &p.item.as_ref().unwrap()["worn"];
         assert_eq!((w["places"][0].as_bool(), w["places"][1].as_bool(), w["best"].as_u64()), (Some(true), Some(true), Some(1)), "replace the weaker one (left, +20): {w}");
@@ -4922,9 +5019,9 @@ Item Level: 10
                 p.picks.insert("Me".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
             }
             assert!(p.note_clipboard(&sceptre(10)));
-            p.wear_item(1);
+            p.wear_item(1, None);
             assert!(p.note_clipboard(shield));
-            p.wear_item(1);
+            p.wear_item(1, None);
             // The spear: against weapon set 1 (not the empty set 2), the wrong kind – sold.
             assert!(p.note_clipboard(spear));
             let it = p.item.as_ref().unwrap().clone();
