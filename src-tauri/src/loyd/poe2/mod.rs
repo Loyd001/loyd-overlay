@@ -781,6 +781,9 @@ impl Poe2 {
         }
         // 2.1.39: an uncut gem – what to cut from it for the build (cut.rs).
         if let Some((kind, level)) = cut::uncut_of(item) {
+            // TEST-38: not "Behalten – Währung", but how to use it.
+            card["verdict"] = json!("use");
+            card["why"] = json!("uncutUse");
             card["cut"] = match chosen {
                 Some(b) => cut::advice(b, kind, level, self.run.level, &lang),
                 None => json!({ "kind": kind.key(), "level": level, "noBuild": true }),
@@ -4920,6 +4923,32 @@ Gewährt Fertigkeit: Stufe 5 Skelettkrieger
         // A warrior: a skeleton skill is no plus.
         assert!(!items::granted_fits("Skelettkrieger", &[], &["armour".into(), "melee".into()]));
         assert!(items::granted_fits("Skeletal Warrior", &[], &["minion".into()]));
+    }
+
+    /// 2.1.39 (TEST-38: an uncut gem said "Behalten – Währung brauchst du zum Verbessern und
+    /// Handeln"): it says how to use it instead.
+    #[test]
+    fn an_uncut_gem_is_used_not_kept() {
+        let mut p = Poe2::for_test();
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.run.character = Some("Furzkopf".into());
+        p.picks.insert("Furzkopf".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let gem = "Gegenstandsklasse: Ungeschnittene Fertigkeitengemmen
+Seltenheit: Währung
+Ungeschnittene Fertigkeitengemme (Stufe 2)
+--------
+Erzeugt eine Fertigkeitengemme oder stuft eine bestehende Gemme auf Stufe 2 hoch.
+--------
+Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
+";
+        assert!(p.note_clipboard(gem));
+        let c = p.item.clone().unwrap();
+        assert!(c["cut"].is_object(), "{c}");
+        let r = items::recommend(&c, &json!(null));
+        assert_eq!((r["v"].as_str(), r["head"].as_str(), r["why"].as_str()), (Some("use"), Some("use"), Some("uncutUse")), "{r}");
+        let page = include_str!("item.html");
+        assert_eq!(page.matches("uncutUse: \"").count(), 3, "DE/EN/FR");
     }
 
     /// 2.1.39 (TEST-37, Lichtfall camp: "Gebietsstufe 15" and a level warning beside "Stadt"):
