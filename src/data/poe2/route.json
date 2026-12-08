@@ -121,7 +121,8 @@
         "de": "Beira of the Rotten Pack besiegen",
         "en": "Defeat Beira of the Rotten Pack",
         "fr": "Vaincre Beira of the Rotten Pack"
-       }
+       },
+       "optional": true
       }
      ],
      "rewards": [
@@ -446,7 +447,8 @@
         "de": "The King in the Mists besiegen",
         "en": "Defeat The King in the Mists",
         "fr": "Vaincre The King in the Mists"
-       }
+       },
+       "optional": true
       }
      ],
      "rewards": [

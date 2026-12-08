@@ -138,6 +138,7 @@ body.overlay .tour:not([hidden]) { display: block; }
 .fh { cursor: pointer; }
 .fh .more { color: var(--accent); font-size: var(--t-xs); font-weight: 700; margin-left: auto; padding-left: 6px; white-space: nowrap; }
 .steps { list-style: none; display: grid; gap: 2px; }
+.optTag { color: var(--mute); font-weight: 500; font-size: .9em; }
 .step { display: flex; gap: 7px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; color: var(--ink);
   font: var(--t-m)/1.35 Inter, sans-serif; cursor: default; padding: 3px 4px; border-radius: 7px; }
 body.overlay .step { cursor: pointer; }
@@ -733,7 +734,10 @@ function drawNow(t) {
   $("xp").hidden = !xp; $("xp").textContent = xp;
   // Steps, then the area's rewards (gold; ★ = permanent, "don't miss").
   const list = [...((a && a.steps) || []), ...((a && a.rewards) || []).map((r) => ({ ...r, isReward: true }))];
-  const open = list.filter((x) => !x.done), doneL = list.filter((x) => x.done);
+  // 2.1.39 (Loyd: both Grelwood bosses "optional" in the boss box but tasks in the list): what
+  // you must do first, then what not to miss, the optional ones last and marked so.
+  const rank = (x) => (x.isReward ? 1 : x.optional ? 2 : 0);
+  const open = list.filter((x) => !x.done).sort((p, q) => rank(p) - rank(q)), doneL = list.filter((x) => x.done);
   // Einfach: the step now and the next one; Profi: every open one.
   const shown = simple ? open.slice(0, 2) : open;
   if (tipOpen && !list.some((x) => x.id === tipOpen)) tipOpen = null;
@@ -755,6 +759,7 @@ function drawNow(t) {
     return `<li><button type="button" class="step hit${st.done ? " done" : ""}${tipOpen === st.id ? " open" : ""}${autoN && i === 0 && !st.done ? " flash" : ""}" data-step="${esc(st.id)}" data-done="${st.done ? 1 : 0}" data-tip="${auto ? "stepAuto" : "stepHand"}">` +
       `<span class="ck${auto ? " auto" : ""}">${st.done ? ico("check") : auto ? ico("auto") : ""}</span><span class="tx${st.isReward ? " reward" : st.actBoss ? " actboss" : ""}">${label}` +
       (st.reward && st.reward.text ? ` <span class="reward">${st.reward.permanent ? "★ " : ""}${esc(st.reward.text)}</span>` : "") +
+      (st.optional && !st.isReward ? ` <small class="optTag">(${esc(t.bossOptional)})</small>` : "") +
       `</span></button></li>` + (tipOpen === st.id ? stepTip(st, auto) : "");
   };
   setHtml($("steps"), shown.map(stepHtml).join(""));

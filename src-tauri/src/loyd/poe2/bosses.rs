@@ -186,6 +186,38 @@ pub fn download(dir: &Path, f: &Fields) -> Result<bool, String> {
 mod tests {
     use super::*;
 
+    /// 2.1.39 (Loyd's stream: in the Grelwood both bosses "optional" in the box but tasks in
+    /// the list): the boss box and the route say the same for every boss of acts 1–4; the
+    /// ones the sources call optional are (Grelwood both, Beira, the Devourer, the Crowbell,
+    /// the Rotten Druid, the King in the Mists).
+    #[test]
+    fn boss_box_and_route_agree_on_optional() {
+        let route: Value = serde_json::from_str(super::super::route::BUILT_IN_ROUTE).unwrap();
+        let bosses: Value = serde_json::from_str(BUILT_IN).unwrap();
+        let mut steps = std::collections::BTreeMap::new();
+        for a in route["acts"].as_array().unwrap() {
+            for ar in a["areas"].as_array().into_iter().flatten() {
+                for s in ar["steps"].as_array().into_iter().flatten() {
+                    if s["type"] == "boss" {
+                        steps.insert(s["id"].as_str().unwrap().to_string(), s["optional"].as_bool().unwrap_or(false));
+                    }
+                }
+            }
+        }
+        for b in bosses["bosses"].as_array().unwrap() {
+            let id = b["id"].as_str().unwrap();
+            if let Some(opt) = steps.get(id) {
+                assert_eq!(b["optional"].as_bool().unwrap_or(false), *opt, "{id}: boss box and route differ");
+            }
+        }
+        for id in ["x1_grelwood-s1", "x1_grelwood-s2", "x1_clearfell-s1", "x1_mud_burrow-s1", "x1_hunting_grounds-s1", "x1_grim_tangle-s1", "x1_freythorn-s1"] {
+            assert_eq!(steps.get(id), Some(&true), "{id} is optional");
+        }
+        for id in ["x1_red_vale-s1", "x1_ogham_manor-s2", "x2_dreadnought-s1"] {
+            assert_eq!(steps.get(id), Some(&false), "{id} is needed");
+        }
+    }
+
     fn fields() -> Fields {
         serde_json::from_str(BUILT_IN_FIELDS).unwrap()
     }

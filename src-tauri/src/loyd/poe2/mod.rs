@@ -4220,7 +4220,8 @@ mod tests {
         assert_eq!(p.run.character.as_deref(), Some("Lyra"), "the existing character, not a new one");
         assert_eq!(p.run.level, 16);
         let done = p.state_json(1)["count"]["done"].as_u64().unwrap();
-        assert!(done > 10, "its progress up to Ogham Manor: {done}");
+        // 2.1.39: Beira and the King in the Mists are optional now – they stay yours (9 ticked).
+        assert!(done > 8, "its progress up to Ogham Manor: {done}");
         // The new character logs in again where it was (the Riverbank): still the new one.
         let mut q = Poe2::for_test();
         q.route = p.route.clone();
