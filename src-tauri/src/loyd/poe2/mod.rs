@@ -257,6 +257,13 @@ fn set_json(mine: Option<&std::collections::BTreeMap<String, String>>, n: u8) ->
     })
 }
 
+/// 2.1.39: a town or hideout by the game's area id ("G1_town" … "G6_town", interludes, hideouts) –
+/// also those the route does not know yet (acts 5 and 6). The log gives them a level; it means nothing.
+pub fn is_town_id(id: &str) -> bool {
+    let l = id.to_ascii_lowercase();
+    l.ends_with("_town") || l.contains("_town_") || l.contains("hideout")
+}
+
 /// 2.1.39: the test instance's own data folder ("gg.loyd.overlay.test") – never the real app's.
 pub fn is_test_dir(dir: &Path) -> bool {
     dir.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".test"))
@@ -1221,7 +1228,7 @@ impl Poe2 {
             let name = self.run.area_name.clone().or_else(|| map.then(|| maps::pretty(id)));
             // A hideout: no "new area" note (2.1.31).
             let hideout = id.to_ascii_lowercase().contains("hideout");
-            return json!({ "id": id, "name": name, "known": false, "map": map, "hideout": hideout, "level": self.run.area_level, "boss": !boss_box.is_empty(), "bossBox": boss_box, "bossDeaths": self.x.boss_deaths.as_ref().filter(|(b, _)| b == id).map_or(0, |(_, n)| *n) });
+            return json!({ "id": id, "name": name, "known": false, "map": map, "hideout": hideout, "town": is_town_id(id), "level": self.run.area_level, "boss": !boss_box.is_empty(), "bossBox": boss_box, "bossDeaths": self.x.boss_deaths.as_ref().filter(|(b, _)| b == id).map_or(0, |(_, n)| *n) });
         };
         let steps: Vec<_> = a.steps.iter().map(|s| json!({
             "id": s.id,
@@ -1248,7 +1255,10 @@ impl Poe2 {
                 to.name.get(&lang).map(str::to_string)
             }),
             "nextAct": a.next_act,
-            "town": a.town,
+            // 2.1.39 (TEST-37: "Gebietsstufe 15" and "9 Stufen unter dem Gebiet" in the Lichtfall camp – the
+            // log gives towns a level too): a town or hideout by the route or by the game's id.
+            "town": a.town || is_town_id(id),
+            "hideout": id.to_ascii_lowercase().contains("hideout"),
             "actBoss": a.act_boss,
             "bossTips": a.boss_tips.iter().filter_map(|t| t.get(&lang)).collect::<Vec<_>>(),
             "rewards": a.rewards.iter().map(|r| json!({
@@ -4830,6 +4840,24 @@ Item Level: 25
         assert!(p.x.worn["Ich"].contains_key("set1:main"), "only main/off");
         let bow = |c: &str| items::parse(&item(c, "B", 1)).unwrap().hands();
         assert_eq!(bow("Bows"), items::Hands::Bow);
+    }
+
+    /// 2.1.39 (TEST-37, Lichtfall camp: "Gebietsstufe 15" and a level warning beside "Stadt"):
+    /// every town of acts 1–6, the interludes and hideouts is a town by its id; the route's towns too;
+    /// the page shows neither the level nor the warning there.
+    #[test]
+    fn towns_have_no_level_warning() {
+        for id in ["G1_town", "G2_town", "G3_town", "G4_town", "G5_town", "G6_town", "P1_town", "P2_town", "HideoutFelled", "G4_town_kingsmarch"] {
+            assert!(is_town_id(id), "{id}");
+        }
+        for id in ["G1_1", "G1_15", "G2_10", "x1_grelwood", "MapTownship"] {
+            assert!(!is_town_id(id), "{id}");
+        }
+        let r: serde_json::Value = serde_json::from_str(route::BUILT_IN_ROUTE).unwrap();
+        let towns: Vec<&str> = r["acts"].as_array().unwrap().iter().flat_map(|a| a["areas"].as_array().unwrap()).filter(|a| a["town"] == true).filter_map(|a| a["id"].as_str()).collect();
+        assert!(towns.len() >= 4 && towns.contains(&"x2_ardura_caravan"), "acts 1–4 have their towns (the caravan by the route): {towns:?}");
+        let page = include_str!("page.html");
+        assert!(page.contains("!a.town && !a.hideout ? xpNote(") && page.contains("a.level && !a.town && !a.hideout ?"));
     }
 
     /// 2.1.39 (Loyd's stream: no second weapon in set 1): two one-handed weapons per set,

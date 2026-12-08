@@ -717,7 +717,7 @@ function drawNow(t) {
   // 2.1.36: the head – the area large, act and area level, the act's progress.
   const map = !!(a && a.map);
   $("areaName").textContent = a ? (a.name || (a.hideout ? t.hideout : a.id)) : (run.areaName || "");
-  $("areaMeta").textContent = a ? [map || eg ? t.secEnd : (a.act || run.act) ? actName(a.act || run.act, t) : "", a.level ? `${t.areaLevel} ${a.level}` : ""].filter(Boolean).join(" · ") : "";
+  $("areaMeta").textContent = a ? [map || eg ? t.secEnd : (a.act || run.act) ? actName(a.act || run.act, t) : "", a.level && !a.town && !a.hideout ? `${t.areaLevel} ${a.level}` : ""].filter(Boolean).join(" · ") : "";
   // 2.1.37: who plays – a click switches to another of your characters; a new one
   // shows "Neuer Charakter" until its first level up names it.
   const t2 = T2[s.lang] || T2.de;
@@ -741,7 +741,8 @@ function drawNow(t) {
   const autoN = s.autoTick;
   $("autoMsg").hidden = !autoN;
   if (autoN) setHtml($("autoMsg"), ico("check") + `<span>${esc(autoN === 1 ? t.autoOk1 : t.autoOkN.replace("{n}", autoN))}</span>`);
-  const xp = a && !simple ? xpNote(run.level, a.level, t) : "";
+  // 2.1.39: no level warning in towns and hideouts (the log's level there means nothing).
+  const xp = a && !simple && !a.town && !a.hideout ? xpNote(run.level, a.level, t) : "";
   $("xp").hidden = !xp; $("xp").textContent = xp;
   // Steps, then the area's rewards (gold; ★ = permanent, "don't miss").
   const list = [...((a && a.steps) || []), ...((a && a.rewards) || []).map((r) => ({ ...r, isReward: true }))];
