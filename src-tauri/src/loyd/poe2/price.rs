@@ -666,7 +666,7 @@ fn run(q: &Query, league: &str, ua: &str) -> Result<Value, String> {
             let v: Value = serde_json::from_str(&a.body).map_err(|e| format!("exchange {}: {e}", a.status))?;
             let url = v.get("id").and_then(Value::as_str).map(|id| format!("{site}/trade2/exchange/poe2/{}/{}", enc(league), enc(id)));
             Ok(match summarize_exchange(&v) {
-                // 2.1.39: 1 Exalted is the least one pays – "fast wertlos", not a price.
+                // 2.1.39: 1 Exalted is the least one pays – "günstig (≈ 1 Erhabene)", not a price.
                 Some((rate, n)) => json!({ "state": "rate", "want": want, "have": have, "rate": rate, "total": v.get("total"), "offers": n, "unsure": (n as u64) < FEW_OFFERS, "floor": have == "exalted" && rate <= 1.0, "url": url }),
                 None => json!({ "state": "noRate", "url": url }),
             })
@@ -849,5 +849,14 @@ x
         assert_eq!(current_league(&json!({ "result": [] })), None);
         assert_eq!(enc("Forbidden Rites"), "Forbidden%20Rites");
         assert_eq!(currency_name("exalted", "de"), "Erhabene");
+        // 2.1.39 (TEST-38: "≤ 1 Erhabene – fast wertlos"; on a new league 1 Exalted is a lot): neutral words.
+        let page = include_str!("item.html");
+        for w in ["günstig (≈ 1 {h})", "cheap (≈ 1 {h})", "bon marché (≈ 1 {h})"] {
+            assert!(page.contains(w), "{w}");
+        }
+        let low = page.to_lowercase();
+        for w in ["wertlos", "worthless", "sans valeur"] {
+            assert!(!low.contains(w), "{w}");
+        }
     }
 }
