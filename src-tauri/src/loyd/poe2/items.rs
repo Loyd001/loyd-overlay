@@ -585,6 +585,41 @@ fn labelled<'a>(line: &'a str, labels: &[&str]) -> Option<&'a str> {
     labels.contains(&l.as_str()).then(|| v.trim_matches(|c: char| c.is_whitespace() || c == '\u{a0}'))
 }
 
+/// 2.1.39: a line that is a property (not a heading, a quote, a state or a hint).
+fn is_property_line(l: &str) -> bool {
+    let low = l.trim().to_lowercase();
+    !(low.is_empty()
+        || low.starts_with('{')
+        || low.starts_with('"')
+        || low.starts_with('“')
+        || low.starts_with('„')
+        || low.starts_with('«')
+        || low.starts_with("- ")
+        || low.starts_with("– ")
+        || CORRUPTED.contains(&low.as_str())
+        || UNIDENTIFIED.iter().any(|u| low.starts_with(u)))
+}
+
+/// 2.1.39: a property that does nothing for the build: "bleed" (it makes you bleed
+/// enemies, the build does not attack), or "tag" with the thing it is about that the
+/// build does not use ("dex"); None when it helps or nothing is known.
+pub fn useless(line: &str, stats: &Stats, game: &str, want: &[String], not: &[String]) -> Option<(&'static str, String)> {
+    if want.is_empty() {
+        return None;
+    }
+    let tags = stats.tags(line, game);
+    if tags.iter().any(|t| want.contains(t)) {
+        return None;
+    }
+    let l = line.to_lowercase();
+    let on_you = ["on you", "against you", "auf euch", "auf dich", "gegen euch", "sur vous", "sur toi", "contre vous"].iter().any(|w| l.contains(w));
+    let attacks = want.iter().any(|w| ["attack", "melee", "projectile"].contains(&w.as_str()));
+    if tags.iter().any(|t| t == "bleed") && !on_you && !attacks {
+        return Some(("bleed", "bleed".into()));
+    }
+    tags.iter().find(|t| not.contains(t)).map(|t| ("tag", t.clone()))
+}
+
 /// The item in a copied text; None for anything else (the clipboard holds
 /// many things, only a PoE2 item text is read).
 pub fn parse(text: &str) -> Option<Item> {
@@ -653,13 +688,19 @@ pub fn parse(text: &str) -> Option<Item> {
             }
         }
     }
-    // Property lines: after "Item Level", with a number, not "Label: value".
+    // Property lines: after "Item Level", not "Label: value".
+    // 2.1.39 (Loyd's stream: "Bluten, das Ihr verursacht, ist verschlimmert" was missing –
+    // a property without a number): every line of a property section, also without a
+    // number. A section is one when a line in it has a number or the game's "{ … }"
+    // heading (Ctrl+Alt+C); a unique's words in quotes, "Corrupted", "Right click to
+    // drink" and the like stand in sections of their own and stay out.
     let mods = after_level
         .map(|from| {
             sections[from.min(sections.len())..]
                 .iter()
+                .filter(|sec| sec.iter().any(|l| l.starts_with('{') || (l.chars().any(|c| c.is_ascii_digit()) && !l.contains(": ") && !l.contains(" : "))))
                 .flatten()
-                .filter(|l| l.chars().any(|c| c.is_ascii_digit()) && !l.contains(": ") && !l.contains(" : "))
+                .filter(|l| !l.contains(": ") && !l.contains(" : ") && is_property_line(l))
                 .map(|l| l.to_string())
                 .collect()
         })
@@ -1413,6 +1454,37 @@ mod tests {
                 assert!(e.texts.get(l).is_some_and(|x| !x.is_empty()), "{} {l}: official text", e.key);
             }
         }
+    }
+
+    /// 2.1.39 (Loyd's stream, "Schürze von Emiran": 3 of 4 properties shown): every
+    /// property, also one without a number; headings, the quote and "Verderbt" stay out;
+    /// a bleed line says it does nothing for a witch, the bleed on you helps everyone.
+    #[test]
+    fn every_property_also_without_a_number() {
+        let s = stats();
+        let de = "Gegenstandsklasse: Körperrüstungen\nSeltenheit: Einzigartig\nSchürze von Emiran\nEremiten-Gewandung\n--------\nAusweichwert: 21 (augmentiert)\nEnergieschild: 21 (augmentiert)\n--------\nGegenstandsstufe: 2\n--------\n{ Einzigartige Eigenschaft — Verteidigung }\n30(30-50)% erhöhter Energieschild und Ausweichen\n+20(10-20) zu Geschick\nBluten, das Ihr verursacht, ist verschlimmert\n43(60-40)% verkürzte Dauer von Bluten auf Euch\n--------\n\"Bereite die Streckbank vor, Junge. Und sei vorsichtig mit den Haken!\"\n– Die letzten Worte des Foltermeisters\n--------\nVerderbt\n";
+        let it = parse(de).unwrap();
+        assert_eq!(it.mods.len(), 4, "{:?}", it.mods);
+        assert!(it.mods.iter().any(|m| m == "Bluten, das Ihr verursacht, ist verschlimmert"));
+        assert!(it.corrupted);
+        let en = "Item Class: Body Armours\nRarity: Unique\nApron of Emiran\nHermit Garb\n--------\nEvasion Rating: 21\n--------\nItem Level: 2\n--------\n+20 to Dexterity\nBleeding you inflict is Aggravated\n--------\n\"Prepare the rack, boy.\"\n";
+        assert_eq!(parse(en).unwrap().mods, ["+20 to Dexterity", "Bleeding you inflict is Aggravated"]);
+        let fr = "Classe d'objet: Armures\nRareté: Unique\nTablier d'Emiran\nX\n--------\nNiveau de l'objet: 2\n--------\n+20 à la Dextérité\nLe Saignement que vous infligez est aggravé\n--------\n";
+        assert_eq!(parse(fr).unwrap().mods.len(), 2);
+        // A flask's hint in its own section is no property.
+        let flask = "Item Class: Life Flasks\nRarity: Normal\nLesser Life Flask\n--------\nRecovers 50 Life over 3 Seconds\n--------\nItem Level: 2\n--------\nRight click to drink. Can only hold charges while in belt.\n--------\n";
+        assert!(parse(flask).unwrap().mods.is_empty());
+        // For a witch (spells, minions): the bleed does nothing, Dexterity hardly; the bleed on you is fine.
+        let want: Vec<String> = ["es", "int", "spell", "minion"].map(String::from).to_vec();
+        let not: Vec<String> = ["str", "dex", "attack"].map(String::from).to_vec();
+        assert_eq!(useless("Bluten, das Ihr verursacht, ist verschlimmert", &s, "de", &want, &not).map(|x| x.0), Some("bleed"));
+        assert_eq!(useless("Bleeding you inflict is Aggravated", &s, "en", &want, &not).map(|x| x.0), Some("bleed"));
+        assert_eq!(useless("Le Saignement que vous infligez est aggravé", &s, "fr", &want, &not).map(|x| x.0), Some("bleed"));
+        assert_eq!(useless("43(60-40)% verkürzte Dauer von Bluten auf Euch", &s, "de", &want, &not), None);
+        assert_eq!(useless("+20(10-20) zu Geschick", &s, "de", &want, &not), Some(("tag", "dex".to_string())));
+        assert_eq!(useless("30(30-50)% erhöhter Energieschild und Ausweichen", &s, "de", &want, &not), None, "energy shield helps");
+        let warrior: Vec<String> = ["armour", "str", "melee", "attack"].map(String::from).to_vec();
+        assert_eq!(useless("Bleeding you inflict is Aggravated", &s, "en", &warrior, &[]), None, "an attacker bleeds them");
     }
 
     /// TEST-17: no "Noch keine Erklärung" – common lines get a family's

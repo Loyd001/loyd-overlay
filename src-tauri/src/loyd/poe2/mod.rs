@@ -685,6 +685,20 @@ impl Poe2 {
                 card["classFit"] = items::fit(item, &self.item_stats, &cv.want, &cv.not).unwrap_or_default();
             }
         }
+        // 2.1.39: every property listed; one that does nothing for the build (else the class)
+        // says so in a few words ("bringt dir nichts – du verursachst kein Bluten").
+        if flask.is_none() {
+            let cv = cls.filter(|_| chosen.is_none()).map(builds::Values::of_class);
+            let (want, not) = match &cv { Some(c) => (&c.want, &c.not), None => (&values.want, &values.not) };
+            if let Some(list) = card["mods"].as_array_mut() {
+                for m in list.iter_mut() {
+                    let line = m["line"].as_str().unwrap_or("").to_string();
+                    if let Some((kind, tag)) = items::useless(&line, &self.item_stats, &item.lang, want, not) {
+                        m["no"] = json!({ "kind": kind, "tag": tag });
+                    }
+                }
+            }
+        }
         // 2.1.38c: a weapon of a kind the build (else the class) uses – or one that grants a
         // skill the build uses (then said).
         if let Some(kind) = item.weapon_kind() {

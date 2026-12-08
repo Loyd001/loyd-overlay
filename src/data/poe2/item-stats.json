@@ -1623,6 +1623,7 @@
     }
   ],
   "tagWords": {
+    "bleed": { "en": ["bleed"], "de": ["blut"], "fr": ["saignement", "saigner"] },
     "_comment": "Build-Abgleich (items.rs): words in a property line → what it is about.",
     "life": {
       "en": [
