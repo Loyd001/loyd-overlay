@@ -43,13 +43,45 @@ pub fn file_name(slug: &str) -> String {
     format!("loydgg-{}.build", s.trim_matches('-'))
 }
 
+/// 2.1.39 (TEST-37: "loyd.gg – Skelett-Scharfsch…" cut in the game's planner): a name of at
+/// most `NAME_MAX` characters – "loyd.gg " and the skill, else the Ascendancy, else the skill's
+/// first word and the class ("loyd.gg Skelett-Hexe"), else that word, else cut.
+pub const NAME_MAX: usize = 20;
+
+fn class_name(cls: &str, lang: &str) -> &'static str {
+    let n: [&str; 3] = match cls {
+        "warrior" => ["Krieger", "Warrior", "Guerrier"],
+        "ranger" => ["Waldläuferin", "Ranger", "Rôdeuse"],
+        "huntress" => ["Jägerin", "Huntress", "Chasseresse"],
+        "mercenary" => ["Söldner", "Mercenary", "Mercenaire"],
+        "monk" => ["Mönch", "Monk", "Moine"],
+        "witch" => ["Hexe", "Witch", "Sorcière"],
+        "sorceress" => ["Zauberin", "Sorceress", "Ensorceleuse"],
+        "druid" => ["Druide", "Druid", "Druide"],
+        _ => ["", "", ""],
+    };
+    match lang { "en" => n[1], "fr" => n[2], _ => n[0] }
+}
+
+pub fn short_name(b: &Build, lang: &str) -> String {
+    let title = plain(b.title.get(lang).unwrap_or(b.slug.as_str()));
+    let (skill, asc) = title.split_once(" · ").map_or((title.clone(), String::new()), |(s, a)| (s.trim().to_string(), a.trim().to_string()));
+    let first = skill.split([' ', '-']).next().unwrap_or("").to_string();
+    let cls = class_name(&b.cls, lang);
+    let tries = [skill.clone(), asc, if cls.is_empty() { String::new() } else { format!("{first}-{cls}") }, first];
+    let fits = |s: &String| !s.is_empty() && format!("loyd.gg {s}").chars().count() <= NAME_MAX;
+    match tries.iter().find(|s| fits(s)) {
+        Some(s) => format!("loyd.gg {s}"),
+        None => format!("loyd.gg {skill}").chars().take(NAME_MAX).collect::<String>().trim_end().to_string(),
+    }
+}
+
 /// The `Build` object (GGG's docs): name (required), author, link, description,
 /// ascendancy, passives (in the order to take them), skills with their supports, each
 /// from the character level our build adds it.
 pub fn build_json(b: &Build, lang: &str) -> Value {
     let id = ids();
-    let title = b.title.get(lang).unwrap_or(b.slug.as_str()).to_string();
-    let mut out = json!({ "name": plain(&format!("loyd.gg – {title}")), "author": AUTHOR });
+    let mut out = json!({ "name": short_name(b, lang), "author": AUTHOR });
     if let Some(u) = b.url.as_ref().filter(|u| u.starts_with("https://loyd.gg/") || u.starts_with('/')) {
         out["link"] = json!(if u.starts_with('/') { format!("https://loyd.gg{u}") } else { u.clone() });
     }
@@ -189,7 +221,7 @@ mod tests {
             for lang in ["de", "en", "fr"] {
                 let v = build_json(b, lang);
                 let o = v.as_object().unwrap();
-                assert!(v["name"].as_str().is_some_and(|n| !n.is_empty()), "{}: name", b.slug);
+                assert!(v["name"].as_str().is_some_and(|n| !n.is_empty() && n.chars().count() <= NAME_MAX && n.starts_with("loyd.gg ")), "{}: short name {}", b.slug, v["name"]);
                 assert!(o.keys().all(|k| TOP.contains(&k.as_str())), "{}: only documented keys {:?}", b.slug, o.keys());
                 for k in ["author", "link", "description", "ascendancy"] {
                     assert!(v.get(k).is_none_or(|x| x.is_string()), "{}: {k} a string", b.slug);
@@ -249,6 +281,9 @@ mod tests {
         assert_eq!(std::fs::read_dir(game.join("BuildPlanner")).unwrap().count(), 2, "nothing else written");
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(file_name("A b/c"), "loydgg-a-b-c.build");
+        // 2.1.39: short names the game's planner shows whole (Loyd's example).
+        assert_eq!(short_name(&b, "de"), "loyd.gg Skelett-Hexe");
+        assert_eq!(short_name(all().get("arc-stormweaver").unwrap(), "de"), "loyd.gg Lichtbogen");
         assert_eq!(FORMAT, "1 (Experimental)");
     }
 }
