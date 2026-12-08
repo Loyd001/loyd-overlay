@@ -82,7 +82,8 @@ fn roman(s: &str) -> Option<u32> {
 /// An uncut gem and its level, by the copied text (DE/EN/FR); None for anything else.
 pub fn uncut_of(item: &Item) -> Option<(Kind, u32)> {
     let what = format!("{} {}", item.class, item.name).to_lowercase();
-    if !["uncut", "ungeschliffen", "non taill", "brut"].iter().any(|w| what.contains(w)) {
+    // 2.1.39 (TEST-37, the German game: "Ungeschnittene Fertigkeitengemme (Stufe 2)").
+    if !["uncut", "ungeschnitten", "ungeschliffen", "non taill", "non-taill", "brut"].iter().any(|w| what.contains(w)) {
         return None;
     }
     let kind = if ["support", "unterstützung", "soutien"].iter().any(|w| what.contains(w)) {
@@ -133,6 +134,27 @@ pub fn advice(b: &Build, kind: Kind, level: u32, char_level: u32, lang: &str) ->
             later.push((st.from, name, *tier));
         }
     }
+    // 2.1.39: an uncut skill gem can also raise a gem you have to its level. The build's main
+    // skill (the one with the most supports, needed by now) is the one worth raising; a skill that
+    // just became needed (the last three levels) is better cut new.
+    let mut main: Option<(usize, String)> = None;
+    if kind != Kind::Support {
+        for st in b.gems.iter().filter(|s| s.support.is_none() && s.from <= char_level.max(1)) {
+            let en = st.gem.get("en").unwrap_or("").to_lowercase();
+            if !tier_of(&en, false).is_some_and(|(t, k)| *t >= 1 && k == kind.key()) {
+                continue;
+            }
+            let n = b.gems.iter().filter(|s| s.support.is_some() && s.gem.get("en").unwrap_or("").to_lowercase() == en).count();
+            if main.as_ref().is_none_or(|(m, _)| n > *m) {
+                main = Some((n, st.gem.get(lang).unwrap_or("").to_string()));
+            }
+        }
+    }
+    let fresh = fits.iter().any(|f| f.0 + 3 > char_level && f.0 <= char_level + 2);
+    let mode = match (&main, fresh) {
+        (Some(_), false) => "up",
+        _ => "new",
+    };
     // Needed now or just before: the newest first (an old one you likely have); later ones after.
     let (mut now, mut soon): (Vec<_>, Vec<_>) = fits.into_iter().partition(|f| f.0 <= char_level.max(1) + 2);
     now.sort_by(|a, b| b.0.cmp(&a.0));
@@ -141,7 +163,8 @@ pub fn advice(b: &Build, kind: Kind, level: u32, char_level: u32, lang: &str) ->
     let wait = later.into_iter().min_by_key(|l| l.0).map(|(from, name, tier)| json!({ "name": name, "tier": tier, "from": from }));
     // A low skill gem: fine for a new skill, a skill you have grows with a higher one.
     let low = kind != Kind::Support && level + 4 < char_level;
-    json!({ "kind": kind.key(), "level": level, "pick": pick, "wait": if pick.is_empty() { wait } else { None }, "low": low })
+    let up = main.map(|(_, name)| json!({ "name": name, "level": level }));
+    json!({ "kind": kind.key(), "level": level, "pick": pick, "wait": if pick.is_empty() { wait } else { None }, "low": low, "up": up, "mode": mode })
 }
 
 #[cfg(test)]
@@ -156,6 +179,9 @@ mod tests {
 
     #[test]
     fn uncut_gems_in_three_languages() {
+        // 2.1.39: the last item text is kept only in the test instance's folder.
+        assert!(crate::loyd::poe2::is_test_dir(std::path::Path::new("C:/x/AppData/Roaming/gg.loyd.overlay.test")));
+        assert!(!crate::loyd::poe2::is_test_dir(std::path::Path::new("C:/x/AppData/Roaming/gg.loyd.overlay")));
         let en = items::parse("Item Class: Uncut Skill Gems\nRarity: Currency\nUncut Skill Gem\n--------\nLevel: 5\n--------\nCreates a Skill Gem or levels an existing gem to level 5\n--------\n").unwrap();
         assert_eq!(uncut_of(&en), Some((Kind::Skill, 5)));
         let de = items::parse("Gegenstandsklasse: Ungeschliffene Unterstützungsgemmen\nSeltenheit: Währung\nUngeschliffene Unterstützungsgemme\n--------\nStufe: 3\n--------\n").unwrap();
@@ -164,6 +190,46 @@ mod tests {
         assert_eq!(uncut_of(&fr), Some((Kind::Spirit, 4)));
         let roman_name = items::parse("Item Class: Uncut Skill Gems\nRarity: Currency\nUncut Skill Gem (XIII)\n--------\nStack Size: 1/1\n--------\n").unwrap();
         assert_eq!(uncut_of(&roman_name), Some((Kind::Skill, 13)));
+        // 2.1.39: the German game's real wording (TEST-37 screenshots).
+        let de_skill = items::parse("Gegenstandsklasse: Ungeschnittene Fertigkeitengemmen
+Seltenheit: Währung
+Ungeschnittene Fertigkeitengemme (Stufe 2)
+--------
+Erzeugt eine Fertigkeitengemme oder stuft eine bestehende Gemme auf Stufe 2 hoch.
+--------
+Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
+").unwrap();
+        assert_eq!(uncut_of(&de_skill), Some((Kind::Skill, 2)));
+        let de_sup = items::parse("Gegenstandsklasse: Währung
+Seltenheit: Währung
+Ungeschnittene Unterstützungsgemme (Stufe 1)
+--------
+Erzeugt eine Unterstützungsgemme.
+--------
+Rechtsklicke, um eine Unterstützungsgemme zu schneiden.
+").unwrap();
+        assert_eq!(uncut_of(&de_sup), Some((Kind::Support, 1)));
+        let de_spirit = items::parse("Gegenstandsklasse: Währung
+Seltenheit: Währung
+Ungeschnittene Willensgemme (Stufe 4)
+--------
+Erzeugt eine Willensgemme.
+").unwrap();
+        assert_eq!(uncut_of(&de_spirit), Some((Kind::Spirit, 4)));
+        let en_lvl = items::parse("Item Class: Currency
+Rarity: Currency
+Uncut Skill Gem (Level 7)
+--------
+Creates a Skill Gem or levels up an existing Skill Gem to level 7
+").unwrap();
+        assert_eq!(uncut_of(&en_lvl), Some((Kind::Skill, 7)));
+        let fr_lvl = items::parse("Classe d'objet: Objets monétaires
+Rareté: Objet monétaire
+Gemme de soutien non taillée (Niveau 3)
+--------
+Crée une gemme de soutien.
+").unwrap();
+        assert_eq!(uncut_of(&fr_lvl), Some((Kind::Support, 3)));
         let boots = items::parse("Item Class: Boots\nRarity: Rare\nX\nY\n--------\nItem Level: 2\n--------\n+10 to maximum Life\n").unwrap();
         assert_eq!(uncut_of(&boots), None);
     }
@@ -189,6 +255,12 @@ mod tests {
             assert!(!name.is_empty() && p["into"].is_null() && p["tier"].as_u64().unwrap() >= 1, "{name}");
         }
         assert_eq!(s["low"], true, "level 13 at 30 is low for a skill you have");
+        // 2.1.39: a skill gem at level 30 – raise the main skill (most supports) rather than cut new.
+        assert_eq!(s["mode"], "up", "{s}");
+        assert!(s["up"]["name"].as_str().is_some_and(|n| !n.is_empty()) && s["up"]["level"] == 13, "{s}");
+        // At level 1 a skill just became needed: cut it new.
+        assert_eq!(advice(&b, Kind::Skill, 1, 1, "de")["mode"], "new");
+        assert!(advice(&b, Kind::Support, 3, 30, "de")["up"].is_null(), "supports are not raised");
         // Every gem the builds use has its tier (but the two the game has under other names).
         let fields: builds::Fields = serde_json::from_str(builds::BUILT_IN_FIELDS).unwrap();
         let all = builds::Builds::parse(builds::BUILT_IN, &fields).unwrap();

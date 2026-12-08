@@ -257,6 +257,14 @@ fn set_json(mine: Option<&std::collections::BTreeMap<String, String>>, n: u8) ->
     })
 }
 
+/// 2.1.39: the test instance's own data folder ("gg.loyd.overlay.test") – never the real app's.
+pub fn is_test_dir(dir: &Path) -> bool {
+    dir.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".test"))
+}
+
+/// 2.1.39: the last item text, kept in the test instance only.
+pub const LAST_ITEM_FILE: &str = "letzter-item-text.txt";
+
 /// 2.1.39: a piece put into its place; a weapon set stays possible as in the game – a
 /// two-handed weapon takes both hands (a bow keeps its quiver), something in the off
 /// hand frees the hand of a two-hander (a quiver stays with a bow).
@@ -641,6 +649,11 @@ impl Poe2 {
     pub fn note_clipboard(&mut self, text: &str) -> bool {
         let Some(item) = items::parse(text) else { return false };
         self.x.item_example = std::mem::take(&mut self.x.next_is_example);
+        // 2.1.39 (TEST-37): only in the test instance the last item text is kept, so Loyd can send
+        // the game's real wording (letzter-item-text.txt in the test's own data folder; nothing else).
+        if is_test_dir(&self.dir) && !self.x.item_example {
+            let _ = crate::atomic_file::write(&self.dir.join(LAST_ITEM_FILE), text.as_bytes());
+        }
         self.x.item_item = Some(item);
         self.x.item_no += 1;
         self.x.price_tries = 0;
