@@ -4574,7 +4574,8 @@ Item Level: 25
         assert_eq!((card["hasBuild"].as_bool(), card["worn"]["has"].as_bool()), (Some(true), Some(false)));
         p.wear_item(1, None);
         assert!(p.item.as_ref().unwrap()["worn"]["same"].as_bool().unwrap(), "the one worn");
-        let better = helmet.replace("+30 to maximum Energy Shield", "+60 to maximum Energy Shield").replace("Storm Crown", "Doom Crown");
+        // 2.1.39: the flat energy shield of a helmet is in its value (40 → 70), as in the game.
+        let better = helmet.replace("+30 to maximum Energy Shield", "+60 to maximum Energy Shield").replace("Energy Shield: 40", "Energy Shield: 70").replace("Storm Crown", "Doom Crown");
         assert!(p.note_clipboard(&better));
         assert_eq!(p.item.as_ref().unwrap()["worn"]["compare"]["verdict"], "better");
         assert!(std::fs::read_to_string(p.dir_path().join(WORN)).unwrap().contains("Storm Crown"), "kept per character");

@@ -600,6 +600,25 @@ fn is_property_line(l: &str) -> bool {
         || UNIDENTIFIED.iter().any(|u| low.starts_with(u)))
 }
 
+/// 2.1.39: a line about what happens to you ("… on you", "auf Euch", "sur vous").
+fn on_you(line: &str) -> bool {
+    let l = line.to_lowercase();
+    ["on you", "against you", "auf euch", "auf dich", "gegen euch", "sur vous", "sur toi", "contre vous"].iter().any(|w| l.contains(w))
+}
+
+/// 2.1.39: an armour piece's own defence line ("30% increased Energy Shield and Evasion",
+/// "+15 to maximum Energy Shield"): the game has put it into the piece's values already
+/// (Energy Shield: 21) – counted there, not a second time.
+pub fn local_defence(item: &Item, line: &str, stats: &Stats) -> bool {
+    if item.defence.is_empty() {
+        return false;
+    }
+    let tags = stats.tags(line, &item.lang);
+    let l = line.to_lowercase();
+    let other = ["recharge", "aufladung", "regenera", "récupér", "recover", "wiederherst", "leech", "raub", "vol ", "on you", "auf euch", "sur vous"];
+    !tags.is_empty() && tags.iter().all(|t| ["es", "evasion", "armour"].contains(&t.as_str())) && !other.iter().any(|w| l.contains(w))
+}
+
 /// 2.1.39: a property that does nothing for the build: "bleed" (it makes you bleed
 /// enemies, the build does not attack), or "tag" with the thing it is about that the
 /// build does not use ("dex"); None when it helps or nothing is known.
@@ -611,8 +630,7 @@ pub fn useless(line: &str, stats: &Stats, game: &str, want: &[String], not: &[St
     if tags.iter().any(|t| want.contains(t)) {
         return None;
     }
-    let l = line.to_lowercase();
-    let on_you = ["on you", "against you", "auf euch", "auf dich", "gegen euch", "sur vous", "sur toi", "contre vous"].iter().any(|w| l.contains(w));
+    let on_you = on_you(line);
     let attacks = want.iter().any(|w| ["attack", "melee", "projectile"].contains(&w.as_str()));
     if tags.iter().any(|t| t == "bleed") && !on_you && !attacks {
         return Some(("bleed", "bleed".into()));
@@ -874,6 +892,10 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
     let lines = |it: &Item| -> Lines {
         let mut m = Lines::new();
         for l in &it.mods {
+            // 2.1.39: the piece's own defence % is in its values already – not counted twice.
+            if local_defence(it, l, stats) {
+                continue;
+            }
             let e = m.entry(norm(l)).or_insert((0.0, l.clone()));
             e.0 += line_value(l);
         }
@@ -904,7 +926,8 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
             };
         }
         let tags = stats.tags(line, &it.lang);
-        if tags.iter().any(|t| not.contains(t)) {
+        // 2.1.39: also what does nothing for the build (bleeding for a witch).
+        if tags.iter().any(|t| not.contains(t)) || useless(line, stats, &it.lang, want, not).is_some() {
             return NOT_WEIGHT;
         }
         let w = stats.explain(line, &it.lang, "en").map_or(1, |(_, _, w)| w.max(1)) as f64;
@@ -915,6 +938,9 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
     // How many lines got better or worse (the one-line summary, TEST-18);
     // lines the build does not want do not count.
     let (mut gains, mut losses) = (0u32, 0u32);
+    // 2.1.39: the reason in words – what counts, with its numbers; what the build hardly needs.
+    let wants_def = want.iter().any(|w| ["es", "evasion", "armour"].contains(&w.as_str()));
+    let mut reasons: Vec<(f64, f64, Value)> = Vec::new();
     let keys: std::collections::BTreeSet<&String> = a.keys().chain(b.keys()).collect();
     for k in keys {
         let (va, la) = a.get(k).cloned().unwrap_or((0.0, String::new()));
@@ -937,6 +963,17 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
             None => json!({ "line": line, "only": if va > 0.0 { "new" } else { "worn" } }),
         };
         diffs.push((w * share.abs(), json!({ "up": d > 0.0, "shown": shown, "w": w })));
+        let def = k.strip_prefix("defence:");
+        let name: Option<String> = match def {
+            Some(dk) => Some(dk.to_string()),
+            None if k == "prop:dps" => Some("dps".into()),
+            None if k.starts_with("prop:") || on_you(line) => None,
+            None => stats.tags(line, &it.lang).first().map(|t| if t == "res" { res_kind(line).map_or_else(|| t.clone(), |r| format!("res:{r}")) } else { t.clone() }),
+        };
+        let meh = w <= NOT_WEIGHT || def.is_some_and(|dk| wants_def && !want.iter().any(|x| x == dk));
+        let both = va > 0.0 && vb > 0.0 && (def.is_some() || !k.starts_with("prop:") || k == "prop:dps");
+        let r = |v: f64| (v * 10.0).round() / 10.0;
+        reasons.push((w, share.abs(), json!({ "up": d > 0.0, "name": name, "line": line, "new": both.then(|| r(va)), "old": both.then(|| r(vb)), "meh": meh })));
     }
     // The ones that count most first, at most eight.
     diffs.sort_by(|x, y| y.0.total_cmp(&x.0));
@@ -968,7 +1005,19 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
         score = score.min(-1.0);
     }
     let mv = (move_wins || move_loses).then(|| json!({ "new": sn, "worn": sw, "lost": move_loses }));
-    json!({ "verdict": verdict, "gains": gains, "losses": losses, "score": (score * 10.0).round() / 10.0, "move": mv, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>() })
+    // 2.1.39: what matters most first; at most two gains, two losses, three "hardly needed".
+    reasons.sort_by(|x, y| y.0.total_cmp(&x.0).then(y.1.total_cmp(&x.1)));
+    let pick = |up: bool, min: f64| reasons.iter().filter(|(w, _, v)| v["up"] == up && v["meh"] == false && *w >= min).take(2).map(|(_, _, v)| v.clone()).collect::<Vec<_>>();
+    let mut meh: Vec<String> = Vec::new();
+    for (_, _, v) in &reasons {
+        if let Some(n) = v["name"].as_str().filter(|_| v["meh"] == true) {
+            if !meh.iter().any(|m| m == n) && meh.len() < 3 {
+                meh.push(n.to_string());
+            }
+        }
+    }
+    let reason = json!({ "up": pick(true, 1.0), "down": pick(false, 1.5), "meh": meh });
+    json!({ "verdict": verdict, "gains": gains, "losses": losses, "score": (score * 10.0).round() / 10.0, "move": mv, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>(), "reason": reason, "newRarity": new.rarity.key(), "wornRarity": worn.rarity.key() })
 }
 
 /// The simple rating: "keep", "sell", "trash" or "identify", and why (a
@@ -1485,6 +1534,37 @@ mod tests {
         assert_eq!(useless("30(30-50)% erhöhter Energieschild und Ausweichen", &s, "de", &want, &not), None, "energy shield helps");
         let warrior: Vec<String> = ["armour", "str", "melee", "attack"].map(String::from).to_vec();
         assert_eq!(useless("Bleeding you inflict is Aggravated", &s, "en", &warrior, &[]), None, "an attacker bleeds them");
+    }
+
+    /// 2.1.39 (Loyd's stream: "Bessere Werte: 2, schlechtere: 2 → anziehen!" confused):
+    /// the reason with numbers – more energy shield (28 instead of 21) and cold
+    /// resistance; evasion, dexterity and bleeding hardly matter for an Infernalist; the
+    /// apron's "30 % erhöhter Energieschild und Ausweichen" is in its 21 already (not
+    /// counted twice); the same answer whichever of the two is checked.
+    #[test]
+    fn the_reason_with_numbers() {
+        let s = stats();
+        let apron = parse("Gegenstandsklasse: Körperrüstungen\nSeltenheit: Einzigartig\nSchürze von Emiran\nEremiten-Gewandung\n--------\nAusweichwert: 21 (augmentiert)\nEnergieschild: 21 (augmentiert)\n--------\nGegenstandsstufe: 2\n--------\n30(30-50)% erhöhter Energieschild und Ausweichen\n+20(10-20) zu Geschick\nBluten, das Ihr verursacht, ist verschlimmert\n43(60-40)% verkürzte Dauer von Bluten auf Euch\n--------\n\"Bereite die Streckbank vor.\"\n").unwrap();
+        let robe = parse("Gegenstandsklasse: Körperrüstungen\nSeltenheit: Magisch\nZerrissene Robe der Robbe\n--------\nEnergieschild: 28\n--------\nGegenstandsstufe: 2\n--------\n+10% zu Kältewiderstand\n--------\n").unwrap();
+        assert!(local_defence(&apron, "30(30-50)% erhöhter Energieschild und Ausweichen", &s));
+        assert!(!local_defence(&robe, "+10% zu Kältewiderstand", &s));
+        let want: Vec<String> = ["es", "int", "spell", "minion", "life", "res"].map(String::from).to_vec();
+        let not: Vec<String> = ["str", "dex", "attack", "melee", "projectile"].map(String::from).to_vec();
+        let c = compare(&robe, &apron, &s, &want, &not, false);
+        assert_eq!(c["verdict"], "better", "{c}");
+        let up = c["reason"]["up"].as_array().unwrap();
+        let es = up.iter().find(|x| x["name"] == "es").unwrap_or_else(|| panic!("{c}"));
+        assert_eq!((es["new"].as_f64(), es["old"].as_f64()), (Some(28.0), Some(21.0)));
+        assert!(up.iter().any(|x| x["name"] == "res:cold"), "{c}");
+        let meh: Vec<&str> = c["reason"]["meh"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        assert!(meh.contains(&"evasion") && meh.contains(&"dex"), "{meh:?}");
+        assert!(c["reason"]["down"].as_array().unwrap().is_empty(), "nothing that counts is lost: {c}");
+        assert!(!c["diffs"].to_string().contains("erhöhter Energieschild"), "the local % is in the 21 already");
+        assert_eq!((c["newRarity"].as_str(), c["wornRarity"].as_str()), (Some("magic"), Some("unique")));
+        // The other way round: the same answer.
+        let back = compare(&apron, &robe, &s, &want, &not, false);
+        assert_eq!(back["verdict"], "worse");
+        assert!(back["reason"]["down"].as_array().unwrap().iter().any(|x| x["name"] == "es" && x["new"] == 21.0 && x["old"] == 28.0), "{back}");
     }
 
     /// TEST-17: no "Noch keine Erklärung" – common lines get a family's
