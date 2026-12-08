@@ -4901,6 +4901,46 @@ Item Level: 25
         assert_eq!(bow("Bows"), items::Hands::Bow);
     }
 
+    /// 2.1.39 release (update from 2.1.38): the data folder as 2.1.38 leaves it is read unchanged –
+    /// the gear kept per character (two weapon sets), each character's build and its progress, the
+    /// run, the settings; nothing is rewritten on load.
+    #[test]
+    fn data_from_2_1_38_is_kept() {
+        let dir = std::env::temp_dir().join(format!("loyd-poe2-238-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let item = |c: &str, n: &str, l: &str| format!("Item Class: {c}\nRarity: Rare\n{n}\nX\n--------\nItem Level: 25\n--------\n{l}\n");
+        let worn = serde_json::to_string_pretty(&json!({
+            "Furzkopf": { "helmet": item("Helmets", "Sturmkrone", "+30 to maximum Life"), "set1:main": item("Wands", "Alter Stab", "+10 to maximum Life"), "set2:off": item("Foci", "Fokus", "+5 to maximum Mana") },
+            "Zweiter": { "ring:left": item("Rings", "Ring", "+9 to Strength") },
+        }))
+        .unwrap();
+        let worn = worn.as_str();
+        let picks = r#"{"Furzkopf":{"slug":"minion-army-infernalist","none":false,"builds":{"minion-army-infernalist":{"ticked":["n:1","g:0"],"unticked":["g:3"],"told_sections":[1,2],"told_trials":[1],"trials_done":[1]},"boneshatter-titan":{"ticked":["n:5"],"unticked":[],"told_sections":[1],"told_trials":[],"trials_done":[]}}},"Zweiter":{"slug":null,"none":true,"builds":{}}}"#;
+        let settings = r#"{"loyd.poe2.cardMode":"pro","loyd.poe2.onlyInFront":"1"}"#;
+        let run = r#"{"character":"Furzkopf","class":"Hexe","level":23,"act":2,"cruel":false,"deaths":4}"#;
+        for (f, t) in [(WORN, worn), (builds::FILE, picks), ("settings.json", settings), ("poe2-run.json", run)] {
+            std::fs::write(dir.join(f), t).unwrap();
+        }
+        let x = Extra::load(&dir);
+        let want: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>> = serde_json::from_str(worn).unwrap();
+        assert_eq!(x.worn, want, "gear kept as it was");
+        assert_eq!(std::fs::read_to_string(dir.join(WORN)).unwrap(), worn, "not rewritten");
+        let mut p: builds::Picks = read_json(&dir.join(builds::FILE));
+        p.values_mut().for_each(builds::Pick::migrate);
+        let f = &p["Furzkopf"];
+        assert_eq!(f.slug.as_deref(), Some("minion-army-infernalist"));
+        let pr = &f.builds["minion-army-infernalist"];
+        assert!(pr.ticked.contains("n:1") && pr.unticked.contains("g:3") && pr.trials_done.contains(&1), "{pr:?}");
+        assert!(f.builds["boneshatter-titan"].ticked.contains("n:5"), "each build its own progress");
+        assert!(p["Zweiter"].none, "a character without a build stays so");
+        assert_eq!(setting(&dir, CARD_MODE_KEY).as_deref(), Some("pro"));
+        assert_eq!(setting(&dir, FRONT_KEY).as_deref(), Some("1"));
+        let r = load_run(&dir);
+        assert_eq!((r.character.as_deref(), r.level, r.act, r.deaths), (Some("Furzkopf"), 23, 2, 4));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// 2.1.39 (TEST-37, sceptre "Runen-Weber": "Gewährt Fertigkeit: Stufe 5 Skelettkrieger", "Wille: 117";
     /// the app said only "Teilweise – Stärke eher nicht"): the skill on top and a big plus for the
     /// skeleton build, spirit counted; the German words read.
