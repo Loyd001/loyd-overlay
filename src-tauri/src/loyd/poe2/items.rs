@@ -585,6 +585,72 @@ fn labelled<'a>(line: &'a str, labels: &[&str]) -> Option<&'a str> {
     labels.contains(&l.as_str()).then(|| v.trim_matches(|c: char| c.is_whitespace() || c == '\u{a0}'))
 }
 
+/// 2.1.39: one property line split into (sign, value, range, template) when it has exactly one
+/// number ("+22(20-25) zu maximalem Mana" → ("+", 22, Some((20, 25)), "#… zu maximalem mana")).
+fn one_value(line: &str) -> Option<(String, f64, Option<(f64, f64)>, String)> {
+    let mut body = line.trim().to_string();
+    while body.ends_with(')') {
+        match body.rfind(" (") {
+            Some(i) if body[i + 2..].chars().all(|c| c.is_alphabetic() || c == ')') => body.truncate(i),
+            _ => break,
+        }
+    }
+    let start = body.find(|c: char| c.is_ascii_digit())?;
+    let numlen = body[start..].find(|c: char| !(c.is_ascii_digit() || c == '.' || c == ',')).unwrap_or(body.len() - start);
+    let value: f64 = body[start..start + numlen].replace(',', ".").parse().ok()?;
+    let sign = if body[..start].ends_with('+') { "+" } else if body[..start].ends_with('-') { "-" } else { "" };
+    let mut rest = &body[start + numlen..];
+    let mut range = None;
+    if let Some(r) = rest.strip_prefix('(') {
+        let end = r.find(')')?;
+        let (a, b) = r[..end].split_once('-')?;
+        range = Some((a.trim().replace(',', ".").parse().ok()?, b.trim().replace(',', ".").parse().ok()?));
+        rest = &r[end + 1..];
+    }
+    if rest.chars().any(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let before = &body[..start - sign.len()];
+    Some((sign.to_string(), value, range, format!("{before}#{rest}").to_lowercase()))
+}
+
+/// 2.1.39: the same property twice (implicit and explicit, a rune) as one line with the sum, as
+/// the game shows it; lines with two numbers ("3 to 7") stay as they are.
+pub fn merge_same(mods: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut parts: Vec<Option<(String, f64, Option<(f64, f64)>, String)>> = Vec::new();
+    for m in mods {
+        let p = one_value(&m);
+        let same = p.as_ref().and_then(|(s, _, _, t)| parts.iter().position(|q| q.as_ref().is_some_and(|(qs, _, _, qt)| qs == s && qt == t)));
+        match (same, p) {
+            (Some(i), Some((sign, v, r, t))) => {
+                let (_, ov, or, _) = parts[i].clone().expect("part");
+                let sum = ov + v;
+                let range = match (or, r) { (Some((a, b)), Some((c, d))) => Some((a + c, b + d)), _ => None };
+                // A note ("(implicit)") on one of them only: the plain one's words.
+                let first = if out[i].trim_end().ends_with(')') && !m.trim_end().ends_with(')') { m.clone() } else { out[i].clone() };
+                let shown = |x: f64| if x.fract().abs() < 1e-9 { format!("{}", x as i64) } else { format!("{x}") };
+                let start = first.find(|c: char| c.is_ascii_digit()).unwrap_or(0);
+                let numlen = first[start..].find(|c: char| !(c.is_ascii_digit() || c == '.' || c == ',')).unwrap_or(first.len() - start);
+                let mut tail = first[start + numlen..].to_string();
+                if tail.starts_with('(') {
+                    if let Some(e) = tail.find(')') {
+                        tail = tail[e + 1..].to_string();
+                    }
+                }
+                let rng = range.map(|(a, b)| format!("({}-{})", shown(a), shown(b))).unwrap_or_default();
+                out[i] = format!("{}{}{}{}", &first[..start], shown(sum), rng, tail);
+                parts[i] = Some((sign, sum, range, t));
+            }
+            (_, p) => {
+                out.push(m);
+                parts.push(p);
+            }
+        }
+    }
+    out
+}
+
 /// 2.1.39: a line that is a property (not a heading, a quote, a state or a hint).
 fn is_property_line(l: &str) -> bool {
     let low = l.trim().to_lowercase();
@@ -723,6 +789,9 @@ pub fn parse(text: &str) -> Option<Item> {
                 .collect()
         })
         .unwrap_or_default();
+    // 2.1.39 (TEST-37: a sceptre's two mana properties "+22" and "+23"; the game shows "+45"):
+    // the same property twice is one line with the sum (and the summed range).
+    let mods = merge_same(mods);
     let mut it = Item { class, rarity, name, base, level, unidentified, corrupted, mods, lang, needs, defence, text: text.to_string(), hand, props: Vec::new() };
     // The item level's own line is no property; the rest before it are.
     before.retain(|l| labelled(l, &ITEM_LEVEL).is_none());
@@ -1503,6 +1572,29 @@ mod tests {
                 assert!(e.texts.get(l).is_some_and(|x| !x.is_empty()), "{} {l}: official text", e.key);
             }
         }
+    }
+
+    /// 2.1.39 (TEST-37, sceptre: "+22" and "+23" to maximum Mana, the game shows "+45"): one line
+    /// with the sum and the summed range; different properties and two-number lines stay.
+    #[test]
+    fn the_same_property_twice_is_one_line() {
+        let m = merge_same(vec!["+22(20-25) zu maximalem Mana".into(), "+23(20-25) zu maximalem Mana".into(), "+10 zu Intelligenz".into()]);
+        assert_eq!(m, ["+45(40-50) zu maximalem Mana", "+10 zu Intelligenz"]);
+        let m = merge_same(vec!["+22 to maximum Mana (implicit)".into(), "+23 to maximum Mana".into()]);
+        assert_eq!(m, ["+45 to maximum Mana"]);
+        let m = merge_same(vec!["Adds 3 to 7 Fire Damage".into(), "Adds 3 to 7 Fire Damage".into(), "10% increased Spell Damage".into(), "-5% to Fire Resistance".into(), "+5% to Fire Resistance".into()]);
+        assert_eq!(m.len(), 5, "two-number lines and different signs stay: {m:?}");
+        let it = parse("Gegenstandsklasse: Zepter
+Seltenheit: Selten
+Runen-Weber
+Zepter
+--------
+Gegenstandsstufe: 12
+--------
++22 zu maximalem Mana
++23 zu maximalem Mana
+").unwrap();
+        assert_eq!(it.mods, ["+45 zu maximalem Mana"]);
     }
 
     /// 2.1.39 (TEST-37, a not identified Stachelkeule): "Erst identifizieren" only – the item
