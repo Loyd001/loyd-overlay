@@ -141,7 +141,8 @@ pub fn advice(b: &Build, kind: Kind, level: u32, char_level: u32, lang: &str) ->
     if kind != Kind::Support {
         for st in b.gems.iter().filter(|s| s.support.is_none() && s.from <= char_level.max(1)) {
             let en = st.gem.get("en").unwrap_or("").to_lowercase();
-            if !tier_of(&en, false).is_some_and(|(t, k)| *t >= 1 && k == kind.key()) {
+            // 2.1.39 (TEST-38): only one this gem can raise (its tier up to the gem's level).
+            if !tier_of(&en, false).is_some_and(|(t, k)| *t >= 1 && *t <= level && k == kind.key()) {
                 continue;
             }
             let n = b.gems.iter().filter(|s| s.support.is_some() && s.gem.get("en").unwrap_or("").to_lowercase() == en).count();
@@ -261,6 +262,22 @@ Crée une gemme de soutien.
         // At level 1 a skill just became needed: cut it new.
         assert_eq!(advice(&b, Kind::Skill, 1, 1, "de")["mode"], "new");
         assert!(advice(&b, Kind::Support, 3, 30, "de")["up"].is_null(), "supports are not raised");
+        // 2.1.39 (TEST-38, Loyd: skill gem level 2 at level 6): raise Exhumieren if you have it,
+        // else cut it; the others are the build's own (Frostbombe, Vulkan: Akt 1 in builds.json).
+        let two = advice(&b, Kind::Skill, 2, 6, "de");
+        assert_eq!((two["mode"].as_str(), two["up"]["name"].as_str()), (Some("up"), Some("Exhumieren")), "{two}");
+        let names: Vec<&str> = two["pick"].as_array().unwrap().iter().filter_map(|p| p["name"].as_str()).collect();
+        assert!(names.contains(&"Exhumieren"), "{names:?}");
+        let own: Vec<String> = b.gems.iter().filter_map(|g| g.gem.get("de").map(str::to_string)).collect();
+        assert!(names.iter().all(|n| own.iter().any(|o| o == n)), "only the build's own: {names:?}");
+        // Never "raise" a gem of a higher tier than the uncut gem's level (Elementare Schwäche: 7).
+        for lv in 1..=13 {
+            let a = advice(&b, Kind::Skill, lv, 60, "de");
+            if let Some(n) = a["up"]["name"].as_str() {
+                let g = b.gems.iter().find(|g| g.gem.get("de") == Some(n)).unwrap();
+                assert!(tier_of(&g.gem.get("en").unwrap().to_lowercase(), false).unwrap().0 <= lv, "{lv}: {n}");
+            }
+        }
         // Every gem the builds use has its tier (but the two the game has under other names).
         let fields: builds::Fields = serde_json::from_str(builds::BUILT_IN_FIELDS).unwrap();
         let all = builds::Builds::parse(builds::BUILT_IN, &fields).unwrap();
