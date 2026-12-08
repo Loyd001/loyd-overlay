@@ -290,8 +290,9 @@ const createI18n = ({
     }
     const localized = async (kind) => {
       const strings = await loadJson(`./i18n/${kind}/${next}.json`);
-      return Object.keys(strings).length || next === "en"
-        ? strings : loadJson(`./i18n/${kind}/en.json`);
+      // loyd-overlay: loydShown – a few words are never shown (the files stay as they are).
+      return loydShown(Object.keys(strings).length || next === "en"
+        ? strings : await loadJson(`./i18n/${kind}/en.json`));
     };
     // Settings has no combat names. Do not put the megabyte-sized game
     // dictionaries (or missing dungeon-locale fallbacks) on its startup path.
@@ -333,6 +334,14 @@ const createI18n = ({
     return promise;
   };
 
+  // loyd-overlay: Loyd's rule – no "Bann" in a shown name (same as src/loyd/words.rs): "Bann" → "Fessel",
+  // "Verbannte" → "Ausgestoßene", "Gebannte" → "Gefesselte"; "Banner" stays. Only what is shown.
+  const loydShown = (v) => {
+    if (typeof v === "string") return /bann/i.test(v) ? v.replace(/Verbannt/g, "Ausgestoßen").replace(/verbannt/g, "ausgestoßen").replace(/Gebannt/g, "Gefesselt").replace(/gebannt/g, "gefesselt").replace(/Scharfer Bann/g, "Scharfe Fessel").replace(/Bann(?!er|i)/g, "Fessel").replace(/bann(?!er|i)/g, "fessel") : v;
+    if (v && typeof v === "object") for (const k of Object.keys(v)) v[k] = loydShown(v[k]);
+    return v;
+  };
+
   // Buff and debuff names (i18n/abnormals), loaded the first time Details
   // shows buffs, not at startup. There are none in Chinese: those read the
   // English ones, and say so (`native: false`) so a caller can prefer the
@@ -344,7 +353,7 @@ const createI18n = ({
     const lang = native ? currentLanguage : "en";
     if (!abnormalLoads.has(lang)) {
       abnormalLoads.set(lang, loadJson(`./i18n/abnormals/${lang}.json`).then((names) =>
-        Object.keys(names).length || lang === "en" ? names : loadJson("./i18n/abnormals/en.json")));
+        Object.keys(names).length || lang === "en" ? names : loadJson("./i18n/abnormals/en.json")).then(loydShown));
     }
     return abnormalLoads.get(lang).then((names) => ({ names, native }));
   };

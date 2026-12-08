@@ -28,6 +28,8 @@ pub mod npcap;
 pub mod tray;
 pub mod update;
 pub mod poe2;
+// 2.1.39: words never shown ("Bann").
+pub mod words;
 
 use std::path::PathBuf;
 use std::sync::Arc;

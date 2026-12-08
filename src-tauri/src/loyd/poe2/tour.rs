@@ -190,6 +190,21 @@ mod tests {
         assert_eq!(steps(true, &no_quest)[0].target.as_deref(), Some("loyd-poe2-p-info"));
     }
 
+    /// 2.1.39 (WebView2 memory): the tour's window is destroyed – never only hidden – when it
+    /// ends ("Los geht's" on the last step, "Überspringen", Esc → `act`) and when the overlay
+    /// goes (`sync`); Tauri's `destroy` closes it without events (nothing can keep it).
+    #[test]
+    fn the_window_is_freed_not_hidden() {
+        let src = include_str!("tour.rs");
+        let code = &src[..src.find("#[cfg(test)]").unwrap()];
+        assert!(!code.contains(".hide()") && !code.contains(".close()"), "destroy only");
+        assert_eq!(code.matches("w.destroy()").count(), 2, "act and sync");
+        let act = &code[code.find("pub fn act(").unwrap()..];
+        assert!(act.find("w.destroy()").is_some() && act.contains("if op != \"next\""), "every end but Weiter frees it");
+        let page = include_str!("tour.html");
+        assert!(page.contains("call(\"skip\")") && page.contains("\"Escape\""), "Esc and Überspringen end it");
+    }
+
     /// Every step has its words in German, English and French on the page.
     #[test]
     fn every_step_in_three_languages() {

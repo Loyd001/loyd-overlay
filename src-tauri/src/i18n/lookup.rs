@@ -100,7 +100,11 @@ impl NpcLookup {
     }
 
     pub fn get_npc_name(&self, code: i32) -> String {
-        self.npcs.read().get(&code).map(|n| n.name.clone()).unwrap_or_default()
+        let name = self.npcs.read().get(&code).map(|n| n.name.clone()).unwrap_or_default();
+        // loyd-overlay: a few words are never shown (loyd/words.rs); the data stays as it is.
+        #[cfg(feature = "desktop")]
+        let name = crate::loyd::words::shown(&name);
+        name
     }
 
     pub fn is_boss(&self, code: i32) -> bool {

@@ -96,6 +96,8 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `.github/workflows/windows-release.yml`, `arch-package.yml`, `ci.yml`, `slice-v3-convert.yml` (gelöscht) | 2026-12-06 | Die vier A2Tools-Workflows entfernt; im Branch `loyd` bleibt nur der eigene `loyd-release.yml` | Sie sollen nie laufen, auch nicht bei Pull Requests (A2Tools-Secrets, A2Tools-Builds). Beim Upstream-Merge: Änderungen an diesen Dateien verwerfen (gelöscht lassen) |
 | `src-tauri/Cargo.toml` (Features) | 2026-12-05 | Feature `store` (= `loyd-net`, Store-Paket) | MSIX für den Microsoft Store: eigener Updater aus, Autostart über die StartupTask des Pakets |
 | `src-tauri/build.rs` | 2026-12-06 | `/DELAYLOAD:comctl32.dll` + `delayimp.lib` (nur Windows/MSVC) | Die Unit-Tests (ohne Common-Controls-6-Manifest) brachen mit STATUS_ENTRYPOINT_NOT_FOUND (TaskDialogIndirect aus einer Abhängigkeit) ab; die App lädt comctl32 jetzt beim ersten Gebrauch, sonst unverändert |
+| `public/src/js/i18n.js` (Namen) | 2026-12-08 | `loydShown`: AION-2-Namen (Effekte, Gegner, Fertigkeiten, Dungeons) beim Laden für die Anzeige umschreiben: „Bann“ → „Fessel“, „Verbannte“ → „Ausgestoßene“, „Gebannte“ → „Gefesselte“; Dateien unverändert | Loyds Regel: das Wort „Bann“ nirgends sichtbar (Test `loyd::words`) |
+| `src-tauri/src/i18n/lookup.rs` | 2026-12-08 | `get_npc_name` gibt den Namen durch `loyd::words::shown` (nur mit Feature `desktop`) | dieselbe Regel für Gegnernamen aus Rust |
 
 | `src/loyd/theme.css` (Logs senden) | 2026-12-04 | „Logs an Entwickler senden“ ausgeblendet | schickt Paketprotokolle an A2Tools (fremde Namen), weiße Windows-Rückfrage |
 
