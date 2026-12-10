@@ -54,6 +54,7 @@ pub mod tour;
 pub mod cut;
 // 2.1.39: the build as a .build file for the game's Build Planner.
 pub mod buildfile;
+pub mod gems10;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -423,6 +424,25 @@ pub const CARD_OPACITY_KEY: &str = "loyd.poe2.cardOpacity";
 pub const CARD_FOLD_KEY: &str = "loyd.poe2.cardFold";
 /// The tip about folding, shown once (on until "false").
 pub const FOLD_TIP_KEY: &str = "loyd.poe2.foldTip";
+/// 2.1.40: "🎁 Twitch Drops aktiv" closed (×) on this day ("2026-12-12"): back the next day.
+pub const DROPS_KEY: &str = "loyd.poe2.dropsHidden";
+/// 2.1.40: the one-time note about the new league (start page and card) was shown/closed.
+pub const LEAGUE_NOTE_KEY: &str = "loyd.leagueNote";
+
+/// 2.1.40: the day in the computer's time ("2026-12-12"), for "back the next day".
+pub fn local_day(now: i64) -> String {
+    use chrono::TimeZone;
+    chrono::Local.timestamp_millis_opt(now).single().map(|d| d.format("%Y-%m-%d").to_string()).unwrap_or_default()
+}
+
+/// 2.1.40: the new league's one-time note (GGG's 1.0.0 patch notes: Varric, supply caches).
+pub fn league_note(lang: &str) -> &'static str {
+    match lang {
+        "en" => "🏰 New league: Conquerors of Wraeclast – collect the supply caches in each area and bring them to Varric to build your army.",
+        "fr" => "🏰 Nouvelle ligue : Conquerors of Wraeclast – récupère les réserves dans chaque zone et rapporte-les à Varric pour bâtir ton armée.",
+        _ => "🏰 Neue Liga: Conquerors of Wraeclast – sammle in jedem Gebiet die Vorräte und bring sie zu Varric, um deine Armee aufzubauen.",
+    }
+}
 
 /// A fold map as the page sends it: "<look>:<part>" → true/false, small.
 pub fn fold_ok(v: &str) -> bool {
@@ -578,6 +598,10 @@ impl Poe2 {
             "foldTip": self.on(FOLD_TIP_KEY),
             "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
         });
+        // 2.1.40 (PoE2 1.0): the note at the build's way and "Im Spiel anzeigen" (remote.rs);
+        // "🎁 Twitch Drops aktiv" (from the launch to 26.12.; × hides it for the day). Apart: json!'s limit.
+        v["buildNote"] = json!(crate::loyd::remote::build_note(now));
+        v["drops"] = json!(crate::loyd::remote::drops_on(now) && setting(&self.dir, DROPS_KEY).as_deref() != Some(local_day(now).as_str()));
         // 2.1.32 (apart: json! has a limit): in the endgame (a first map
         // done) no campaign parts; "Erster Start in 20 Sekunden" and
         // "🆕 X neue Funktionen" (guide.rs).
@@ -697,7 +721,10 @@ impl Poe2 {
         let values = chosen.filter(|_| flask.is_none()).map(|b| b.values.clone()).unwrap_or_default();
         card["hasBuild"] = json!(chosen.is_some() && flask.is_none());
         // The build's skills (every language, lower case): a weapon granting one counts more.
-        let uses: Vec<String> = chosen.map(|b| b.gems.iter().flat_map(|g| g.gem.0.values().map(|n| n.trim().to_lowercase())).collect()).unwrap_or_default();
+        // 2.1.40: also the name 1.0 gives a gem (a sceptre in 1.0 says the new one; gems10.rs).
+        let uses: Vec<String> = chosen
+            .map(|b| b.gems.iter().flat_map(|g| g.gem.0.values().map(|n| n.trim().to_lowercase()).chain(g.gem.get("en").and_then(gems10::renamed).map(str::to_lowercase))).collect())
+            .unwrap_or_default();
         if let Some(b) = chosen.filter(|_| flask.is_none()) {
             card["build"] = json!(b.asc.get(&lang).or_else(|| b.asc.get("en")));
             card["fit"] = items::fit(item, &self.item_stats, &values.want, &values.not).unwrap_or_default();
@@ -1168,10 +1195,13 @@ impl Poe2 {
             weapons: chosen.as_ref().map(|b| b.values.weapons.clone()).unwrap_or_default(),
             build: chosen.as_ref().and_then(|b| b.asc.get(&lang).map(str::to_string)),
             sounds: self.on(filter::SOUND_KEY),
+            // 2.1.40: from the launch with the names of 1.0; plan B from loyd.gg (remote.rs).
+            one_oh: filter::one_oh_at(crate::clock::now_ms()),
+            simple: crate::loyd::remote::filter_simple(),
         };
         let name = opts.build.clone();
         let r = match filter::write(&opts) {
-            Ok(path) => json!({ "ok": true, "path": path.display().to_string(), "build": name, "tier": opts.tier.key(), "sounds": opts.sounds }),
+            Ok((path, simple)) => json!({ "ok": true, "path": path.display().to_string(), "build": name, "tier": opts.tier.key(), "sounds": opts.sounds, "simple": simple }),
             Err(e) => {
                 crate::loyd::diag::line(&format!("poe2 filter: not written ({e})"));
                 json!({ "ok": false, "error": e })
@@ -1268,7 +1298,9 @@ impl Poe2 {
             let name = self.run.area_name.clone().or_else(|| map.then(|| maps::pretty(id)));
             // A hideout: no "new area" note (2.1.31).
             let hideout = id.to_ascii_lowercase().contains("hideout");
-            return json!({ "id": id, "name": name, "known": false, "map": map, "hideout": hideout, "town": is_town_id(id), "level": self.run.area_level, "boss": !boss_box.is_empty(), "bossBox": boss_box, "bossDeaths": self.x.boss_deaths.as_ref().filter(|(b, _)| b == id).map_or(0, |(_, n)| *n) });
+            // 2.1.40: its act (an unknown area after act 4 is act 5–6: "Route für Akt 5–6 folgt").
+            let act = self.patterns.act_of(id).map(|(n, cruel)| if cruel { 0 } else { n }).filter(|n| *n > 0).unwrap_or(self.run.act);
+            return json!({ "act": act, "id": id, "name": name, "known": false, "map": map, "hideout": hideout, "town": is_town_id(id), "level": self.run.area_level, "boss": !boss_box.is_empty(), "bossBox": boss_box, "bossDeaths": self.x.boss_deaths.as_ref().filter(|(b, _)| b == id).map_or(0, |(_, n)| *n) });
         };
         let steps: Vec<_> = a.steps.iter().map(|s| json!({
             "id": s.id,
@@ -1666,7 +1698,8 @@ impl Poe2 {
     fn changed(&mut self) {
         // An act just done: what to tell (before the best takes it in).
         if self.run.splits.len() > self.splits_seen {
-            let last_act = self.route.areas.iter().map(|a| a.act).max().unwrap_or(0);
+            // 2.1.40: act 6 is the last (was the route's last act, 4: "Kampagne geschafft" after act 4).
+            let last_act = self.route.last_act();
             if let Some(split) = self.run.splits.last().cloned() {
                 // Rewards left behind: at every act's end (also a run measured
                 // only in part, TEST-17 check).
@@ -2465,6 +2498,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut filter_look: Option<(Option<String>, Option<String>)> = None;
     // 2.1.28: the loot filter by itself, once a session with PoE2 running.
     let mut filter_auto = false;
+    // 2.1.40: the new league told once (the first game start after the launch).
+    let mut league_told = false;
     let mut unknown_at = Instant::now();
     let mut game_since: Option<(Instant, std::time::SystemTime)> = None;
     let mut fs_told = false;
@@ -2783,6 +2818,14 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             }
             // PoE2 runs: our filter file is put there (or brought up to date)
             // by itself; "Dein Loot-Filter ist bereit!" until "Erledigt ✓".
+            if game_running() && !league_told && filter::one_oh_at(crate::clock::now_ms()) {
+                league_told = true;
+                if setting(&dir, LEAGUE_NOTE_KEY).as_deref() != Some("true") {
+                    set_setting(LEAGUE_NOTE_KEY, "true");
+                    let text = league_note(&language(&dir)).to_string();
+                    state.lock().push_note(text, "info", 15_000, crate::clock::now_ms());
+                }
+            }
             if game_running() && !filter_auto && !crate::loyd::remote::off("filter") {
                 filter_auto = true;
                 let fresh = !filter::installed();
@@ -3685,7 +3728,7 @@ impl Poe2 {
     /// act is done or a map was run; Null before, when hidden or all done.
     fn endgame_json(&self) -> serde_json::Value {
         let Some(who) = self.run.character.as_deref() else { return serde_json::Value::Null };
-        let last_act = self.route.areas.iter().map(|a| a.act).max().unwrap_or(0);
+        let last_act = self.route.last_act();
         let campaign = last_act > 0 && self.run.splits.iter().any(|s| s.act == last_act);
         let mine: Vec<&maps::Map> = self.x.maps.maps.iter().filter(|m| m.who == who).collect();
         if !campaign && mine.is_empty() {
@@ -4899,6 +4942,55 @@ Item Level: 25
         assert!(p.x.worn["Ich"].contains_key("set1:main"), "only main/off");
         let bow = |c: &str| items::parse(&item(c, "B", 1)).unwrap().hands();
         assert_eq!(bow("Bows"), items::Hands::Bow);
+    }
+
+    /// 2.1.40 (launch): the Drops note on the card (× hides it for the day), the league note
+    /// (GGG's words: Varric, supply caches), the start page's stream line and build check –
+    /// in three languages.
+    #[test]
+    fn launch_notes() {
+        assert_eq!(local_day(crate::loyd::live::LAUNCH_AT.unwrap()).len(), 10);
+        for l in ["de", "en", "fr"] {
+            assert!(league_note(l).contains("Conquerors of Wraeclast") && league_note(l).contains("Varric"), "{l}");
+        }
+        let mut p = Poe2::for_test();
+        p.run.character = Some("Ich".into());
+        let s = p.state_json(crate::loyd::live::LAUNCH_AT.unwrap() - 1);
+        assert_eq!(s["drops"], false, "before the launch: no Drops note");
+        let page = include_str!("page.html");
+        assert_eq!(page.matches(", drops: \"").count(), 3);
+        assert!(page.contains("$(\"dropsl\").hidden = !dr") && page.contains("loyd.poe2.dropsHidden&v="));
+        let start = include_str!("../start.html");
+        for k in ["streamToday: \"", "streamDay: \"", "buildCheck: \"", "leagueNote: \""] {
+            assert_eq!(start.matches(k).count(), 3, "{k}");
+        }
+        assert!(start.contains("/start/check?t=") && start.contains("/start/leagueseen?t="));
+    }
+
+    /// 2.1.40 (PoE2 1.0: acts 5 and 6, no interludes): act 6 is the last – no "Kampagne
+    /// geschafft" after act 4; an area the route does not know after act 4 gets the honest
+    /// line "Route für Akt 5–6 folgt" (no crash, no empty block).
+    #[test]
+    fn act_six_is_the_last() {
+        let mut p = Poe2::for_test();
+        p.route = route::Route::from_json(route::BUILT_IN_ROUTE, &serde_json::from_str(route::BUILT_IN_FIELDS).unwrap()).unwrap();
+        assert_eq!(p.route.last_act(), 6, "the route has areas for acts 1–4 only, the campaign has 6");
+        assert_eq!(route::Route::default().last_act(), 6);
+        p.x.endgame = endgame::Plan::parse(endgame::BUILT_IN).unwrap();
+        p.run.character = Some("Ich".into());
+        p.run.splits = (1..=4).map(|act| run::Split { act, at: act as i64 * 3_600_000 }).collect();
+        assert!(p.endgame_json().is_null(), "after act 4: not the end of the campaign");
+        p.run.splits.push(run::Split { act: 5, at: 5 * 3_600_000 });
+        p.run.splits.push(run::Split { act: 6, at: 6 * 3_600_000 });
+        assert!(!p.endgame_json().is_null(), "after act 6: the campaign is done");
+        // An area of act 5 the route does not have yet.
+        p.run.act = 5;
+        p.run.area_id = Some("G5_2".into());
+        let a = p.area_json();
+        assert_eq!((a["known"].as_bool(), a["act"].as_u64()), (Some(false), Some(5)), "{a}");
+        let page = include_str!("page.html");
+        assert_eq!(page.matches("routeLater: \"").count(), 3, "DE/EN/FR");
+        assert!(page.contains("a.act >= 5 && a.act <= 6 && !a.town ? t.routeLater"));
     }
 
     /// 2.1.39 release (update from 2.1.38): the data folder as 2.1.38 leaves it is read unchanged –

@@ -131,7 +131,7 @@ pub fn vendor_tags(extra: &Value, slug: &str, cls: &str) -> Vec<String> {
     }
     let t = match cls {
         "witch" | "sorceress" | "druid" => "spell",
-        "warrior" | "monk" => "melee",
+        "warrior" | "monk" | "duelist" | "shadow" => "melee",
         _ => "projectile",
     };
     vec![t.to_string()]

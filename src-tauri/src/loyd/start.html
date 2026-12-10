@@ -60,7 +60,11 @@ footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
 .upd[hidden] { display: none; }
 /* 2.1.27: Loyd live, the launch countdown. */
 .live { margin: 0 0 10px; padding: 7px 11px; border-radius: 9px; border: 1px solid rgba(255, 61, 110, .65); background: rgba(255, 61, 110, .12); cursor: pointer; font-weight: 700; font-size: 13.5px; display: block; width: 100%; text-align: left; color: var(--ink); }
-.live[hidden], .launch[hidden] { display: none; }
+.live[hidden], .launch[hidden], .upd[hidden] { display: none; }
+/* 2.1.40: "Loyd live ab 16 Uhr", "Ist mein Build tot?" */
+.launchx { display: flex; flex-direction: column; gap: 6px; margin: -4px 0 12px; }
+.launchx .live { margin: 0; }
+#check { cursor: pointer; border: 1px solid rgba(94, 231, 255, .55); border-radius: 9px; padding: 7px 11px; text-align: left; font: 700 13px Inter, sans-serif; color: var(--ink); background: rgba(94, 231, 255, .1); }
 .launch { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(240, 200, 105, .6); background: linear-gradient(90deg, rgba(240, 200, 105, .14), rgba(111, 90, 224, .14)); }
 .launch b { color: #f0c869; font-size: 15px; } .launch div { color: var(--soft); font-size: 12.5px; margin-top: 2px; }
 .tile em { font-style: normal; color: #f0c869; font-size: 12px; font-weight: 700; }
@@ -74,6 +78,8 @@ footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
 <div class="upd" id="remote" hidden><span id="remoteT"></span><button id="remoteUp" type="button" hidden></button></div>
 <button class="live" id="live" type="button" hidden></button>
 <div class="launch" id="launch" hidden><b id="launchT"></b><div id="launchL"></div></div>
+<div class="launchx" id="launchx"><button class="live" id="stream" type="button" hidden></button><button id="check" type="button"></button></div>
+<div class="upd" id="league" hidden><span id="leagueT"></span><button id="leagueX" type="button">×</button></div>
 <div class="upd" id="upd" hidden><span id="updText"></span><button id="updNow" type="button"></button></div>
 <div class="tiles" id="tiles"></div>
 <footer id="foot"></footer>
@@ -107,15 +113,15 @@ const BAND = {
 const T = {
   de: { lead: "Starte einfach dein Spiel – das Overlay kommt dann von selbst. Oder stell es hier schon mal ein.",
         feat: "Was kann die App?", neu: "NEU", updReady: "Update {v} ist bereit.", updNow: "Jetzt installieren", updSure: "Ein Spiel läuft – das Overlay startet neu. Nochmal klicken",
-        mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", live: "🔴 Loyd ist live – Zuschauen ↗", launchIn: "Path of Exile 2 1.0 in {d}, {h} Std.", day1: "{n} Tag", dayN: "{n} Tagen", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 ist heute da!", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d}", tileToday: "1.0 heute!",
+        mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", live: "🔴 Loyd ist live – Zuschauen ↗", launchIn: "Path of Exile 2 1.0 in {d}, {h} Std. – Start um {t} Uhr", day1: "{n} Tag", dayN: "{n} Tagen", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 startet heute um {t} Uhr!", launchNow: "Path of Exile 2 1.0 ist da!", streamToday: "📺 Loyd live heute ab {t} Uhr auf Twitch ↗", streamDay: "📺 Loyd live am Freitag ab {t} Uhr auf Twitch ↗", buildCheck: "🩺 Ist mein Build tot? → loyd.gg/check ↗", leagueNote: "🏰 Neue Liga: Conquerors of Wraeclast – sammle in jedem Gebiet die Vorräte und bring sie zu Varric, um deine Armee aufzubauen.", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d}", tileToday: "1.0 heute {t} Uhr!",
         open: "Öffnen", close: "Schließen", foot: "Einstellungen (Spiele ausblenden, Updates): Zahnrad ⚙ oben rechts → Spiele & Verbindung.", settings: "Einstellungen" },
   en: { lead: "Just start your game – the overlay comes by itself. Or set it up here first.",
         feat: "What can the app do?", neu: "NEW", updReady: "Update {v} is ready.", updNow: "Install now", updSure: "A game is running – the overlay restarts. Click again",
-        mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", live: "🔴 Loyd is live – watch ↗", launchIn: "Path of Exile 2 1.0 in {d}, {h} h", day1: "{n} day", dayN: "{n} days", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 is out today!", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d}", tileToday: "1.0 today!",
+        mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", live: "🔴 Loyd is live – watch ↗", launchIn: "Path of Exile 2 1.0 in {d}, {h} h – starts at {t}", day1: "{n} day", dayN: "{n} days", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 starts today at {t}!", launchNow: "Path of Exile 2 1.0 is out!", streamToday: "📺 Loyd live today from {t} on Twitch ↗", streamDay: "📺 Loyd live on Friday from {t} on Twitch ↗", buildCheck: "🩺 Is my build dead? → loyd.gg/check ↗", leagueNote: "🏰 New league: Conquerors of Wraeclast – collect the supply caches in each area and bring them to Varric to build your army.", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d}", tileToday: "1.0 today {t}!",
         open: "Open", close: "Close", foot: "Settings (hide a game, updates): gear ⚙ at the top right → Games & Connection.", settings: "Settings" },
   fr: { lead: "Lance simplement ton jeu – l’overlay arrive tout seul. Ou règle-le ici d’abord.",
         feat: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "La mise à jour {v} est prête.", updNow: "Installer maintenant", updSure: "Un jeu tourne – l’overlay redémarre. Clique encore",
-        mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", live: "🔴 Loyd est en live – regarder ↗", launchIn: "Path of Exile 2 1.0 dans {d}, {h} h", day1: "{n} jour", dayN: "{n} jours", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui !", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d}", tileToday: "1.0 aujourd’hui !",
+        mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", live: "🔴 Loyd est en live – regarder ↗", launchIn: "Path of Exile 2 1.0 dans {d}, {h} h – début à {t}", day1: "{n} jour", dayN: "{n} jours", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui à {t} !", launchNow: "Path of Exile 2 1.0 est sorti !", streamToday: "📺 Loyd en live aujourd’hui dès {t} sur Twitch ↗", streamDay: "📺 Loyd en live vendredi dès {t} sur Twitch ↗", buildCheck: "🩺 Mon build est-il mort ? → loyd.gg/check ↗", leagueNote: "🏰 Nouvelle ligue : Conquerors of Wraeclast – récupère les réserves dans chaque zone et rapporte-les à Varric pour bâtir ton armée.", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d}", tileToday: "1.0 aujourd’hui {t} !",
         open: "Ouvrir", close: "Fermer", foot: "Paramètres (masquer un jeu, mises à jour) : roue dentée ⚙ en haut à droite → Jeux & connexion.", settings: "Paramètres" },
 };
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -137,8 +143,8 @@ async function poll() {
   document.documentElement.dataset.game = theme === "aion2" ? "aion2" : "poe2";
   for (const b of document.querySelectorAll("[data-lang]")) b.classList.toggle("on", b.dataset.lang === s.lang);
   const html = s.games.map((g) => `<button class="tile${g.open ? " open" : ""}${g.id === theme ? " pick" : ""}" data-g="${esc(g.id)}"><i class="band">${BAND[g.id] || ""}</i><h2>${esc(g.name)}</h2>` +
-    `<p>${esc(g.line)}</p>${g.id === "poe2" && s.launch && s.launch.days != null ? `<em>⏳ ${esc(s.launch.today ? t.tileToday : t.tileSoon.replace("{d}", (s.launch.days === 1 ? t.day1 : t.dayN).replace("{n}", s.launch.days)))}</em>` : ""}<span>${g.open ? t.close : t.open} →</span></button>`).join("");
-  const key = s.lang + html + (s.marks || []).join() + s.updateReady + updArmed + JSON.stringify(s.live) + JSON.stringify(s.launch) + JSON.stringify(s.remote);
+    `<p>${esc(g.line)}</p>${g.id === "poe2" && s.launch && s.launch.days != null ? `<em>⏳ ${esc(s.launch.today ? t.tileToday.replace("{t}", s.launch.clock || "20:00") : t.tileSoon.replace("{d}", (s.launch.days === 1 ? t.day1 : t.dayN).replace("{n}", s.launch.days)))}</em>` : ""}<span>${g.open ? t.close : t.open} →</span></button>`).join("");
+  const key = s.lang + html + (s.marks || []).join() + s.updateReady + updArmed + JSON.stringify(s.live) + JSON.stringify(s.launch) + JSON.stringify(s.remote) + JSON.stringify(s.stream) + s.leagueNote;
   if (key === last) return;
   last = key;
   document.documentElement.lang = s.lang;
@@ -163,10 +169,17 @@ async function poll() {
   }
   const lv = document.getElementById("live");
   lv.hidden = !(s.live && s.live.live); lv.textContent = t.live;
+  // 2.1.40: Loyd's stream until it begins (then "Loyd ist live" only when he is), the build check, the league once.
+  const sb = document.getElementById("stream"), sl = s.stream;
+  sb.hidden = !(sl && sl.clock) || !!(s.live && s.live.live);
+  if (sl && sl.clock) sb.textContent = (sl.today ? t.streamToday : t.streamDay).replace("{t}", sl.clock);
+  document.getElementById("check").textContent = t.buildCheck;
+  document.getElementById("league").hidden = !s.leagueNote;
+  document.getElementById("leagueT").textContent = t.leagueNote;
   const L = s.launch, lb = document.getElementById("launch");
   lb.hidden = !(L && L.days != null);
   if (L && L.days != null) {
-    document.getElementById("launchT").textContent = "⏳ " + (L.today ? t.launchToday : L.timeKnown ? t.launchIn.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)).replace("{h}", L.hours) : L.days === 1 ? t.launchDay1 : t.launchDays.replace("{d}", L.days).replace("{date}", L.date || ""));
+    document.getElementById("launchT").textContent = "⏳ " + (L.started ? t.launchNow : L.today ? t.launchToday.replace("{t}", L.clock || "20:00") : L.timeKnown ? t.launchIn.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)).replace("{h}", L.hours).replace("{t}", L.clock || "20:00") : L.days === 1 ? t.launchDay1 : t.launchDays.replace("{d}", L.days).replace("{date}", L.date || ""));
     document.getElementById("launchL").textContent = t.launchLine;
   }
 }
@@ -179,6 +192,9 @@ function fitWindow() {
 setInterval(fitWindow, 700);
 document.getElementById("remoteUp").addEventListener("click", () => fetch(!document.getElementById("upd").hidden ? `/update/install?t=${TOKEN}` : `/start/updatecheck?t=${TOKEN}`, { cache: "no-store" }));
 document.getElementById("live").addEventListener("click", () => fetch(`/start/live?t=${TOKEN}`, { cache: "no-store" }));
+document.getElementById("stream").addEventListener("click", () => fetch(`/start/live?t=${TOKEN}`, { cache: "no-store" }));
+document.getElementById("check").addEventListener("click", () => fetch(`/start/check?t=${TOKEN}`, { cache: "no-store" }));
+document.getElementById("leagueX").addEventListener("click", () => { fetch(`/start/leagueseen?t=${TOKEN}`, { cache: "no-store" }); document.getElementById("league").hidden = true; });
 // Our own header: drag to move, ✕ to close (the overlay runs on).
 document.getElementById("head").addEventListener("mousedown", (e) => {
   if (e.button === 0 && !e.target.closest(".hbtn")) { e.preventDefault(); fetch(`/start/drag?t=${TOKEN}`, { cache: "no-store" }); }

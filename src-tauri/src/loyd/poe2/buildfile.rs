@@ -35,7 +35,9 @@ fn ids() -> &'static Value {
 /// 2.1.39: the game data has this skill or support (a game id in `build-ids.json`).
 pub fn known_gem(en: &str) -> bool {
     let id = ids();
-    id["gemmen"][en].is_string() || id["unterstuetzungen"][en].is_string()
+    // 2.1.40: also by a name 1.0 gave it (gems10.rs).
+    let en = super::gems10::data_name(en);
+    id["gemmen"][&en].is_string() || id["unterstuetzungen"][&en].is_string()
 }
 
 /// Text for the game's markup (`<b>{…}`): no braces or angle brackets of our own.
@@ -66,6 +68,8 @@ fn class_name(cls: &str, lang: &str) -> &'static str {
         "witch" => ["Hexe", "Witch", "Sorcière"],
         "sorceress" => ["Zauberin", "Sorceress", "Ensorceleuse"],
         "druid" => ["Druide", "Druid", "Druide"],
+        "duelist" => ["Duellant", "Duelist", "Duelliste"],
+        "shadow" => ["Schatten", "Shadow", "Ombre"],
         _ => ["", "", ""],
     };
     match lang { "en" => n[1], "fr" => n[2], _ => n[0] }
@@ -96,7 +100,16 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
         out["link"] = json!(if u.starts_with('/') { format!("https://loyd.gg{u}") } else { u.clone() });
     }
     let asc_en = b.asc.get("en").unwrap_or("");
-    let desc = [b.asc.get(lang).unwrap_or(""), b.for_whom.get(lang).unwrap_or("")].iter().filter(|s| !s.is_empty()).map(|s| plain(s)).collect::<Vec<_>>().join(" · ");
+    let mut desc = [b.asc.get(lang).unwrap_or(""), b.for_whom.get(lang).unwrap_or("")].iter().filter(|s| !s.is_empty()).map(|s| plain(s)).collect::<Vec<_>>().join(" · ");
+    // 2.1.40 (PoE2 1.0, tree reworked): the same note as at the build's way, in the game's planner too.
+    if crate::loyd::remote::build_note(crate::clock::now_ms()) {
+        let note = match lang {
+            "en" => "Path of Exile 2 1.0: the passive tree was reworked – this way is being updated and may differ until then.",
+            "fr" => "Path of Exile 2 1.0 : l’arbre passif a été remanié – ce chemin est en cours de mise à jour et peut différer d’ici là.",
+            _ => "Path of Exile 2 1.0: Der Passivbaum wurde überarbeitet – dieser Weg wird gerade aktualisiert und kann bis dahin abweichen.",
+        };
+        desc = if desc.is_empty() { note.to_string() } else { format!("{note} · {desc}") };
+    }
     if !desc.is_empty() {
         out["description"] = json!(desc);
     }
@@ -126,9 +139,10 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
     }
     // Skills from the level they come, their supports from theirs.
     let gem_id = |t: &super::route::Text, support: bool| -> Option<String> {
-        let en = t.get("en")?;
+        // 2.1.40: also by a name 1.0 gave it (gems10.rs).
+        let en = super::gems10::data_name(t.get("en")?);
         let table = if support { &id["unterstuetzungen"] } else { &id["gemmen"] };
-        table[en].as_str().or_else(|| id["gemmen"][en].as_str()).map(str::to_string)
+        table[&en].as_str().or_else(|| id["gemmen"][&en].as_str()).map(str::to_string)
     };
     let mut skills: Vec<(String, Value)> = Vec::new();
     for st in &b.gems {
@@ -357,6 +371,14 @@ mod tests {
         assert_eq!(page.matches("bfCut: \"").count(), 3, "DE/EN/FR");
         assert!(page.contains("Auch beim Gemmenschneiden: oben der Reiter „{n}“"));
         assert_eq!(page.matches("${bfCut()}").count(), 2, "golden card and done note");
+        // 2.1.40 (PoE2 1.0): the way and "Im Spiel anzeigen" stay, with the note on top (DE/EN/FR),
+        // in the build box and in the passive tree window.
+        assert_eq!(page.matches("bPatch: \"").count(), 3);
+        assert!(page.contains("head + pNote() + bfCard() + bfDone()") && page.contains("s.buildNote ?"));
+        let tree = include_str!("tree.html");
+        assert_eq!(tree.matches("patch: \"").count(), 3);
+        assert!(tree.contains("$(\"pn\").hidden = !s.buildNote"));
+        assert!(page.contains("Path of Exile 2 1.0 ist da – der Passivbaum wurde überarbeitet. Der Weg wird gerade auf 1.0 aktualisiert und kann bis dahin abweichen."));
         assert!(page.contains("Blaues Symbol oben links → „{n}“ wählen") && page.matches("<li>${bfName(x)}</li>").count() == 2, "the name to pick, as in the game");
     }
 }

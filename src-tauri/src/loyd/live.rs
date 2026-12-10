@@ -30,9 +30,33 @@ const AGAIN: Duration = Duration::from_secs(30 * 60);
 const TEST_MS: i64 = 60_000;
 
 /// The launch day (local calendar date) and, once GGG says it, the hour as
-/// unix ms (None: "Uhrzeit folgt").
+/// unix ms (None: "Uhrzeit folgt"). 2.1.40: GGG's full release, Fri 11.12.2026
+/// 19:00 UTC = 20:00 German time (patch notes 1.0.0, pathofexile2.com/community/post/683).
 pub const LAUNCH_DAY: (i32, u32, u32) = (2026, 12, 11);
-pub const LAUNCH_AT: Option<i64> = None;
+pub const LAUNCH_AT: Option<i64> = Some(1_797_015_600_000);
+/// 2.1.40: Loyd's launch stream on Twitch, Fri 11.12.2026 16:00 German time (15:00 UTC).
+pub const STREAM_AT: i64 = 1_797_001_200_000;
+/// 2.1.40: the Twitch Drops for 1.0 – from the launch to the end of 26.12.2026 (German time).
+pub const DROPS_END: i64 = 1_798_326_000_000;
+/// 2.1.40: "Ist mein Build tot?" on loyd.gg (opened in the browser).
+pub const CHECK_URL: &str = "https://loyd.gg/check";
+
+/// The Drops' time (by the clock; loyd.gg can switch it, remote.rs `drops_on`).
+pub fn drops_time(now: i64) -> bool {
+    LAUNCH_AT.is_some_and(|at| now >= at) && now < DROPS_END
+}
+
+/// "Loyd live ab 16 Uhr auf Twitch" until the stream begins: its hour in the computer's time,
+/// and whether it is today; None from then on (then "Loyd ist live" only when he is).
+pub fn stream_line(now: i64) -> Option<Value> {
+    use chrono::{Local, TimeZone};
+    if now >= STREAM_AT {
+        return None;
+    }
+    let at = Local.timestamp_millis_opt(STREAM_AT).single()?;
+    let today = Local.timestamp_millis_opt(now).single()?.date_naive() == at.date_naive();
+    Some(json!({ "clock": at.format("%H:%M").to_string(), "today": today }))
+}
 
 #[derive(Default)]
 struct Now {
@@ -123,8 +147,10 @@ pub fn countdown(now: i64) -> Option<Value> {
         if left <= -6 * 3_600_000 {
             return None;
         }
-        let h = (left.max(0) / 3_600_000) as i64;
-        return Some(json!({ "days": h / 24, "hours": h % 24, "timeKnown": true, "today": left <= 0 }));
+        let h = left.max(0) / 3_600_000;
+        // 2.1.40: the hour in the computer's time ("20:00" in Germany); today = the launch's date.
+        let start = Local.timestamp_millis_opt(at).single()?;
+        return Some(json!({ "days": h / 24, "hours": h % 24, "timeKnown": true, "today": today == start.date_naive() || left <= 0, "started": left <= 0, "clock": start.format("%H:%M").to_string() }));
     }
     let days = (day - today).num_days();
     if days < 0 {
@@ -144,9 +170,22 @@ mod tests {
         assert!(read("<html>404</html>").is_none());
         use chrono::{Local, TimeZone};
         let at = |d: u32, h: u32| Local.with_ymd_and_hms(2026, 12, d, h, 0, 0).single().unwrap().timestamp_millis();
+        // 2.1.40: the hour is known – 19:00 UTC (20:00 in Germany, the computer's time).
         let c = countdown(at(5, 12)).unwrap();
-        assert_eq!((c["days"].as_i64(), c["timeKnown"].as_bool(), c["today"].as_bool()), (Some(6), Some(false), Some(false)));
-        assert_eq!(countdown(at(11, 9)).unwrap()["today"], true);
-        assert!(countdown(at(12, 9)).is_none(), "gone after the day");
+        assert_eq!((c["timeKnown"].as_bool(), c["today"].as_bool(), c["started"].as_bool()), (Some(true), Some(false), Some(false)));
+        let start = Local.timestamp_millis_opt(LAUNCH_AT.unwrap()).single().unwrap();
+        assert_eq!(c["clock"].as_str(), Some(start.format("%H:%M").to_string().as_str()));
+        assert_eq!(chrono::Utc.timestamp_millis_opt(LAUNCH_AT.unwrap()).single().unwrap().to_rfc3339(), "2026-12-11T19:00:00+00:00");
+        let morning = countdown(start.timestamp_millis() - 5 * 3_600_000).unwrap();
+        assert_eq!((morning["today"].as_bool(), morning["started"].as_bool(), morning["hours"].as_i64()), (Some(true), Some(false), Some(5)));
+        assert_eq!(countdown(start.timestamp_millis() + 60_000).unwrap()["started"], true);
+        assert!(countdown(start.timestamp_millis() + 7 * 3_600_000).is_none(), "gone a few hours after the start");
+        // 2.1.40: Loyd's stream at 16:00 German time (15:00 UTC), the Drops until 26.12.
+        assert_eq!(chrono::Utc.timestamp_millis_opt(STREAM_AT).single().unwrap().to_rfc3339(), "2026-12-11T15:00:00+00:00");
+        assert_eq!(chrono::Utc.timestamp_millis_opt(DROPS_END).single().unwrap().to_rfc3339(), "2026-12-26T23:00:00+00:00");
+        let line = stream_line(STREAM_AT - 3_600_000).unwrap();
+        assert_eq!(line["clock"].as_str(), Some(Local.timestamp_millis_opt(STREAM_AT).single().unwrap().format("%H:%M").to_string().as_str()));
+        assert!(stream_line(STREAM_AT).is_none(), "from the stream on: only \"Loyd ist live\" when he is");
+        assert!(!drops_time(LAUNCH_AT.unwrap() - 1) && drops_time(LAUNCH_AT.unwrap()) && !drops_time(DROPS_END));
     }
 }

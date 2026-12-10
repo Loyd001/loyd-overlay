@@ -194,6 +194,9 @@ impl Values {
             "witch" => (&["es", "int", "spell", "minion", "spirit"], &["str", "dex", "attack", "melee", "projectile"]),
             "sorceress" => (&["es", "int", "spell", "mana"], &["str", "dex", "attack", "melee", "projectile", "minion"]),
             "druid" => (&["armour", "es", "str", "int", "spell"], &["dex", "projectile", "minion"]),
+            // 2.1.40 (1.0): swords, stances; daggers, traps (GGG's patch notes).
+            "duelist" => (&["armour", "evasion", "str", "dex", "melee", "attack"], &["int", "spell", "minion"]),
+            "shadow" => (&["evasion", "es", "dex", "int", "attack"], &["str", "minion"]),
             _ => (&[], &[]),
         };
         Values { want: w.iter().map(|x| x.to_string()).collect(), not: n.iter().map(|x| x.to_string()).collect(), weapons: Self::weapons_of_class(cls) }
@@ -209,6 +212,8 @@ impl Values {
             "monk" => &["Quarterstaff"],
             "witch" | "sorceress" => &["Wand", "Staff", "Sceptre"],
             "druid" => &["Talisman", "Staff", "Wand", "Sceptre"],
+            "duelist" => &["Sword"],
+            "shadow" => &["Dagger"],
             _ => &[],
         };
         k.iter().map(|x| x.to_string()).collect()
@@ -530,8 +535,9 @@ pub fn class_id(name: &str) -> Option<&'static str> {
         ("monk", &["monk", "mönch", "moine"]),
         ("druid", &["druid", "druide", "druidin"]),
         // Coming with 1.0 (no builds yet: "Builds folgen").
-        ("duelist", &["duelist", "duellant", "duellantin", "duelliste"]),
-        ("shadow", &["shadow", "schatten", "ombre"]),
+        // 2.1.40: and their Ascendancies (GGG's 1.0.0 patch notes; "Master at Arms" also written with dashes or "of").
+        ("duelist", &["duelist", "duellant", "duellantin", "duelliste", "knight", "ritter", "chevalier", "master at arms", "master-at-arms", "master of arms", "waffenmeister", "maître d'armes", "maitre d'armes"]),
+        ("shadow", &["shadow", "schatten", "ombre", "assassin", "assassine", "infiltrator", "infiltrateur"]),
     ];
     let n = name.trim().to_lowercase();
     NAMES.iter().find(|(_, ns)| ns.contains(&n.as_str())).map(|(id, _)| *id)
@@ -645,6 +651,11 @@ fn official_gem(v: Option<&Value>) -> Option<Text> {
     (!unofficial || super::buildfile::known_gem(&en)).then_some(t)
 }
 
+/// 2.1.40: an Ascendancy passive, marked when 1.0 removed it ("Gore Spike (in 1.0 entfernt)").
+fn asc_name(t: &Text, lang: &str) -> String {
+    format!("{}{}", name(t, lang), super::gems10::asc_mark(t.get("en").unwrap_or(""), lang))
+}
+
 fn name(t: &Text, lang: &str) -> String {
     t.get(lang).unwrap_or("?").to_string()
 }
@@ -681,8 +692,9 @@ impl Build {
 
     fn gem_text(g: &GemStep, lang: &str) -> String {
         match &g.support {
-            Some(s) => format!("{} {} {} {}", t3(lang, "Verbinde", "Link", "Lie"), name(s, lang), t3(lang, "mit", "to", "à"), name(&g.gem, lang)),
-            None => format!("{} {}", t3(lang, "Neu:", "New:", "Nouveau :"), name(&g.gem, lang)),
+            // 2.1.40: renamed or removed in 1.0 – marked, never hidden (gems10.rs).
+            Some(s) => format!("{} {} {} {}", t3(lang, "Verbinde", "Link", "Lie"), super::gems10::shown(s, lang), t3(lang, "mit", "to", "à"), super::gems10::shown(&g.gem, lang)),
+            None => format!("{} {}", t3(lang, "Neu:", "New:", "Nouveau :"), super::gems10::shown(&g.gem, lang)),
         }
     }
 
@@ -723,7 +735,7 @@ pub fn level_up_note(bs: &Builds, b: &Build, p: &mut Progress, level: u32, lang:
     for t in [1u32, 2, 3, 4] {
         if level >= bs.trial_level(t) && !p.told_trials.contains(&t) && !p.trials_done.contains(&t) {
             p.told_trials.insert(t);
-            let nodes: Vec<String> = b.asc_steps.iter().filter(|a| a.trial == t).map(|a| name(&a.node, lang)).collect();
+            let nodes: Vec<String> = b.asc_steps.iter().filter(|a| a.trial == t).map(|a| asc_name(&a.node, lang)).collect();
             if !nodes.is_empty() {
                 parts.push(format!("{} {t}: {} {}", t3(lang, "Aszendenz", "Ascendancy", "Ascendance"), t3(lang, "nimm", "take", "prends"), nodes.join(", ")));
             }
@@ -791,7 +803,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         let t = bs.trials.iter().find(|x| x.nr == trial);
         let due = t.is_some_and(|t| (t.act > 0 && act >= t.act) || level >= t.level);
         json!({
-            "trial": trial, "key": format!("a:{trial}"), "nodes": ns.iter().map(|n| name(n, lang)).collect::<Vec<_>>(),
+            "trial": trial, "key": format!("a:{trial}"), "nodes": ns.iter().map(|n| asc_name(n, lang)).collect::<Vec<_>>(),
             "due": due, "trialName": t.map(|t| tr(&t.name, lang)), "where": t.map(|t| tr(&t.place, lang)),
             // TEST-19: a real picture, not a diamond: the node's own (when
             // builds.json has one), else the Ascendancy's portrait.
@@ -818,7 +830,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "way": super::baum::get().drawing(&b.cls, &b.nodes, nodes.first().map(|n| n.point), lang),
         "small": nodes.first().map(|n| n.small),
         // The next gems for the vendor search (builds.rs vendor_search).
-        "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.first().map(|(_, g)| name(g.support.as_ref().unwrap_or(&g.gem), lang)) },
+        "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.first().map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)) },
     })
 }
 
@@ -857,6 +869,17 @@ mod tests {
         assert!(bs.for_class("Unbekannt").is_empty(), "a class the app does not know (1.0): none, \"Builds folgen\"");
         assert_eq!(bs.for_class("").len(), bs.builds.len(), "not known yet: all");
         assert!(bs.for_class("Duellant").is_empty() && bs.picker_json("Schatten", "de")["newClass"] == true);
+        // 2.1.40 (1.0): the two new classes and their Ascendancies, in every spelling the log may use.
+        for (name, cls) in [("Duelist", "duelist"), ("Duellant", "duelist"), ("Knight", "duelist"), ("Ritter", "duelist"), ("Master at Arms", "duelist"), ("Master-at-Arms", "duelist"), ("Master of Arms", "duelist"), ("Waffenmeister", "duelist"),
+                            ("Shadow", "shadow"), ("Schatten", "shadow"), ("Assassin", "shadow"), ("Assassine", "shadow"), ("Infiltrator", "shadow")] {
+            assert_eq!(class_id(name), Some(cls), "{name}");
+        }
+        assert!(is_base_class("Duellant") && is_base_class("Shadow") && !is_base_class("Knight") && !is_base_class("Assassine"));
+        assert_eq!((Values::of_class("duelist").weapons, Values::of_class("shadow").weapons), (vec!["Sword".to_string()], vec!["Dagger".to_string()]));
+        for c in ["Knight", "Waffenmeister", "Infiltrator"] {
+            let p = bs.picker_json(c, "de");
+            assert!(p["newClass"] == true && p["builds"].as_array().is_some_and(|l| l.is_empty()), "{c}: no builds yet – \"folgen\", nothing hangs");
+        }
         let p = bs.picker_json("Hexe", "de");
         let list = p["builds"].as_array().unwrap();
         assert_eq!(list[0]["slug"], "minion-army-infernalist", "the recommended one first");

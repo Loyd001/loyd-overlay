@@ -355,7 +355,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             let json = {
                 let s = state.lock();
                 let opacity = super::setting(s.dir_path(), super::wins::TREE_OPACITY_KEY).and_then(|v| v.parse::<u32>().ok()).unwrap_or(100).clamp(40, 100);
-                serde_json::json!({ "seq": s.x.tree_seq, "url": s.x.tree_url, "opacity": opacity, "lang": super::language(s.dir_path()) }).to_string()
+                serde_json::json!({ "seq": s.x.tree_seq, "url": s.x.tree_url, "opacity": opacity, "lang": super::language(s.dir_path()), "buildNote": crate::loyd::remote::build_note(crate::clock::now_ms()) }).to_string()
             };
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
@@ -698,6 +698,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         super::FRONT_KEY => v == "true" || v == "false",
                         super::CARD_FOLD_KEY => super::fold_ok(&v),
                         super::FOLD_TIP_KEY => v == "false",
+                        // 2.1.40: the Drops note closed for this day ("2026-12-12").
+                        super::DROPS_KEY => v.len() == 10 && v.chars().all(|c| c.is_ascii_digit() || c == '-'),
                         super::GUIDE_BTN_KEY => v == "true" || v == "false",
                         k => k.strip_prefix("loyd.poe2.card.").is_some_and(|p| super::CARD_PARTS.contains(&p)) && (v == "true" || v == "false"),
                     };
@@ -816,8 +818,24 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             v["live"] = crate::loyd::live::status(&dir, crate::clock::now_ms());
             v["launch"] = crate::loyd::live::countdown(crate::clock::now_ms()).unwrap_or_default();
             v["remote"] = crate::loyd::remote::json(&lang, env!("CARGO_PKG_VERSION"), crate::clock::now_ms());
+            // 2.1.40: "Loyd live ab 16 Uhr" until the stream, "Ist mein Build tot?", the new league once.
+            v["stream"] = crate::loyd::live::stream_line(crate::clock::now_ms()).unwrap_or_default();
+            v["leagueNote"] = serde_json::json!(super::filter::one_oh_at(crate::clock::now_ms()) && super::setting(&dir, super::LEAGUE_NOTE_KEY).as_deref() != Some("true"));
             let json = v.to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
+        // 2.1.40: "Ist mein Build tot?" on loyd.gg in the browser; the league note closed for good.
+        "/start/check" | "/start/leagueseen" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            if !query.split('&').any(|kv| kv == format!("t={}", token())) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            if path == "/start/check" {
+                super::open_in_browser(crate::loyd::live::CHECK_URL);
+            } else {
+                super::set_setting(super::LEAGUE_NOTE_KEY, "true");
+            }
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         // "Zuschauen ↗": Loyd's channel in the browser (the card and the start page).
         "/start/live" => {

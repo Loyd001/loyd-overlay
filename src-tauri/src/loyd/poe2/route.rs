@@ -254,7 +254,16 @@ pub struct Route {
     pub stated_total: Option<u64>,
 }
 
+/// 2.1.40 (PoE2 1.0, patch notes 1.0.0: Acts 5 and 6 added, Interludes removed): the campaign's
+/// last act, even while the route has no areas for acts 5–6 yet.
+pub const LAST_ACT: u32 = 6;
+
 impl Route {
+    /// The campaign's last act: 6, or a later one the route knows.
+    pub fn last_act(&self) -> u32 {
+        self.areas.iter().map(|a| a.act).max().unwrap_or(0).max(LAST_ACT)
+    }
+
     pub fn from_json(text: &str, f: &Fields) -> Option<Self> {
         let v: Value = super::names::fill_text(text)?; // 2.1.37b: the game's German and French names
         let mut areas = Vec::new();

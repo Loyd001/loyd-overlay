@@ -1,5 +1,5 @@
 {
-  "_comment": "loyd.gg Overlay, Build-Begleiter: what loyd.gg's builds.json does not have yet (wishes in LOYDGG-WUENSCHE.md). Fields of the same name in builds.json win. empfohlen: one per class (best rank, then easiest). fuerWen: one short line, our own words. pruefungen: the Ascendancy trials (PoE2 0.5; from guides, not official patch notes: check at launch). klassen: the official class and Ascendancy names (game data via poe2db.tw, 2026-12-04), English name → cls, de, fr, base (a base class). kurzname: the build's name in the game's Build Planner (≤ 14 characters, one per build; TEST-38).",
+  "_comment": "loyd.gg Overlay, Build-Begleiter: what loyd.gg's builds.json does not have yet (wishes in LOYDGG-WUENSCHE.md). Fields of the same name in builds.json win. empfohlen: one per class (best rank, then easiest). fuerWen: one short line, our own words. pruefungen: the Ascendancy trials (PoE2 0.5; from guides, not official patch notes: check at launch). klassen: the official class and Ascendancy names (game data via poe2db.tw, 2026-12-04), English name → cls, de, fr, base (a base class). kurzname: the build's name in the game's Build Planner (≤ 14 characters, one per build; TEST-38). 2.1.40: Duelist (Knight, Master at Arms) and Shadow (Assassin, Infiltrator) from GGG's 1.0.0 patch notes; their German and French names are ours until the game's are known.",
   "pruefungen": [
     {
       "nr": 1,
@@ -362,6 +362,42 @@
       "cls": "druid",
       "de": "Schamane",
       "fr": "Chaman",
+      "base": false
+    },
+    "Duelist": {
+      "cls": "duelist",
+      "de": "Duellant",
+      "fr": "Duelliste",
+      "base": true
+    },
+    "Knight": {
+      "cls": "duelist",
+      "de": "Ritter",
+      "fr": "Chevalier",
+      "base": false
+    },
+    "Master at Arms": {
+      "cls": "duelist",
+      "de": "Waffenmeister",
+      "fr": "Maître d'armes",
+      "base": false
+    },
+    "Shadow": {
+      "cls": "shadow",
+      "de": "Schatten",
+      "fr": "Ombre",
+      "base": true
+    },
+    "Assassin": {
+      "cls": "shadow",
+      "de": "Assassine",
+      "fr": "Assassin",
+      "base": false
+    },
+    "Infiltrator": {
+      "cls": "shadow",
+      "de": "Infiltrator",
+      "fr": "Infiltrateur",
       "base": false
     }
   },

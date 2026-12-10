@@ -23,6 +23,12 @@ pub struct Config {
     pub note: std::collections::BTreeMap<String, String>,
     pub note_until: i64,
     pub min_version: Option<String>,
+    /// 2.1.40: the 1.0 note at the build's way ("poe2_build_hinweis": true/false); None: by the time.
+    pub build_note: Option<bool>,
+    /// 2.1.40, plan B: the simple loot filter ("poe2_filter_einfach": true).
+    pub filter_simple: bool,
+    /// 2.1.40: the Twitch Drops note ("drops_hinweis": true/false); None: by the time.
+    pub drops_note: Option<bool>,
 }
 
 static NOW: Mutex<Option<Config>> = Mutex::new(None);
@@ -39,7 +45,10 @@ pub fn read(text: &str) -> Option<Config> {
     }).unwrap_or_default();
     let note_until = v.get("hinweisBis").and_then(Value::as_str).and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok()).map(|t| t.timestamp_millis()).unwrap_or(0);
     let min_version = v.get("minVersion").and_then(Value::as_str).filter(|m| parse_version(m).is_some()).map(str::to_string);
-    Some(Config { off, note, note_until, min_version })
+    let build_note = v.get("poe2_build_hinweis").and_then(Value::as_bool);
+    let filter_simple = v.get("poe2_filter_einfach").and_then(Value::as_bool).unwrap_or(false);
+    let drops_note = v.get("drops_hinweis").and_then(Value::as_bool);
+    Some(Config { off, note, note_until, min_version, build_note, filter_simple, drops_note })
 }
 
 fn parse_version(v: &str) -> Option<(u32, u32, u32)> {
@@ -59,6 +68,39 @@ pub fn set(c: Option<Config>) {
 /// Switched off from loyd.gg.
 pub fn off(function: &str) -> bool {
     NOW.lock().as_ref().is_some_and(|c| c.off.iter().any(|f| f == function))
+}
+
+/// 2.1.40 (PoE2 1.0, the passive tree reworked): the note at the build's way and "Im Spiel
+/// anzeigen" ("Der Weg wird gerade auf 1.0 aktualisiert …"). loyd.gg decides with
+/// "poe2_build_hinweis" (true: show, false: hide – the ways are updated); without it, or without
+/// the file: shown from the launch (Fri 11.12.2026 19:00 UTC, `live::LAUNCH_AT`).
+pub fn build_note(now: i64) -> bool {
+    build_note_of(NOW.lock().as_ref(), now)
+}
+
+fn build_note_of(c: Option<&Config>, now: i64) -> bool {
+    match c.and_then(|c| c.build_note) {
+        Some(on) => on,
+        None => crate::loyd::live::LAUNCH_AT.is_some_and(|at| now >= at),
+    }
+}
+
+/// 2.1.40: "🎁 Twitch Drops aktiv" on the card – loyd.gg decides with "drops_hinweis" (false: off,
+/// true: on until the Drops end); without it: from the launch to 26.12. (`live::drops_time`).
+pub fn drops_on(now: i64) -> bool {
+    drops_on_of(NOW.lock().as_ref(), now)
+}
+
+fn drops_on_of(c: Option<&Config>, now: i64) -> bool {
+    match c.and_then(|c| c.drops_note) {
+        Some(on) => on && now < crate::loyd::live::DROPS_END,
+        None => crate::loyd::live::drops_time(now),
+    }
+}
+
+/// 2.1.40, plan B: loyd.gg asks for the simple loot filter (filter.rs `simple_text`).
+pub fn filter_simple() -> bool {
+    NOW.lock().as_ref().is_some_and(|c| c.filter_simple)
 }
 
 /// For the card and the start page: the note, and "Bitte aktualisieren".
@@ -104,5 +146,20 @@ mod tests {
         let old = read(r#"{"format":"loyd-app-config","hinweis":{"de":"alt"},"hinweisBis":"2020-01-01T00:00:00Z","minVersion":"2.1.0"}"#);
         assert!(json_of(old.as_ref(), "de", "2.1.30", 1_800_000_000_000).is_null());
         assert!(json_of(None, "de", "2.1.30", 0).is_null() && !off("unbekannt"), "no file: all on");
+        // 2.1.40: the 1.0 note at the build's way – by the time, unless loyd.gg says otherwise.
+        let launch = crate::loyd::live::LAUNCH_AT.unwrap();
+        assert!(!build_note_of(None, launch - 1) && build_note_of(None, launch), "no file: from 11.12. 19:00 UTC");
+        assert_eq!(c.build_note, None, "an older file without the field");
+        let off_now = read(r#"{"format":"loyd-app-config","poe2_build_hinweis":false}"#).unwrap();
+        assert!(!build_note_of(Some(&off_now), launch + 3_600_000), "switched off from loyd.gg");
+        let on_early = read(r#"{"format":"loyd-app-config","poe2_build_hinweis":true}"#).unwrap();
+        assert!(build_note_of(Some(&on_early), launch - 3_600_000), "switched on early from loyd.gg");
+        let other = read(r#"{"format":"loyd-app-config","poe2_build_hinweis":"ja"}"#).unwrap();
+        assert_eq!(other.build_note, None, "not true/false: by the time");
+        assert!(build_note_of(Some(&other), launch));
+        assert!(!drops_on_of(None, launch - 1) && drops_on_of(None, launch) && drops_on_of(Some(&c), launch), "by the time");
+        let drops_off = read(r#"{"format":"loyd-app-config","drops_hinweis":false}"#).unwrap();
+        assert!(!drops_on_of(Some(&drops_off), launch + 3_600_000), "switched off from loyd.gg");
+        assert!(!c.filter_simple && read(r#"{"format":"loyd-app-config","poe2_filter_einfach":true}"#).unwrap().filter_simple);
     }
 }

@@ -57,9 +57,13 @@ fn tiers() -> &'static (Tiers, Tiers) {
 
 /// A gem of the build: a support (looked up among supports, else – a skill the build lists as
 /// another's support – among skills) or a skill.
-fn tier_of(en: &str, support: bool) -> Option<&'static (u32, String)> {
+/// 2.1.40 (PoE2 1.0): found by the old or the new name (gems10.rs); from the launch on with the
+/// tier the patch notes give.
+fn tier_of(en: &str, support: bool) -> Option<(u32, &'static str)> {
     let (gems, sups) = tiers();
-    if support { sups.get(en).or_else(|| gems.get(en)) } else { gems.get(en) }
+    let key = super::gems10::data_name(en).to_lowercase();
+    let (t, k) = if support { sups.get(&key).or_else(|| gems.get(&key)) } else { gems.get(&key) }?;
+    Some((super::gems10::tier(&key, crate::clock::now_ms()).unwrap_or(*t), k.as_str()))
 }
 
 /// "XIII" → 13.
@@ -123,16 +127,17 @@ pub fn advice(b: &Build, kind: Kind, level: u32, char_level: u32, lang: &str) ->
         let en = text.get("en").unwrap_or("").to_lowercase();
         let Some((tier, k)) = tier_of(&en, st.support.is_some()) else { continue };
         // A gem with tier 0 comes from a weapon or an item – nothing to cut.
-        if k != kind.key() || *tier == 0 || seen.contains(&en) {
+        if k != kind.key() || tier == 0 || seen.contains(&en) {
             continue;
         }
         seen.push(en);
-        let name = text.get(lang).unwrap_or("").to_string();
-        let into = into.filter(|_| k == "support").and_then(|g| g.get(lang)).map(str::to_string);
-        if *tier <= level {
-            fits.push((st.from, name, into, *tier));
+        // 2.1.40: a gem renamed or removed in 1.0 is marked, not hidden (gems10.rs).
+        let name = super::gems10::shown(text, lang);
+        let into = into.filter(|_| k == "support").map(|g| super::gems10::shown(g, lang));
+        if tier <= level {
+            fits.push((st.from, name, into, tier));
         } else {
-            later.push((st.from, name, *tier));
+            later.push((st.from, name, tier));
         }
     }
     // 2.1.39: an uncut skill gem can also raise a gem you have to its level. The build's main
@@ -143,12 +148,12 @@ pub fn advice(b: &Build, kind: Kind, level: u32, char_level: u32, lang: &str) ->
         for st in b.gems.iter().filter(|s| s.support.is_none() && s.from <= char_level.max(1)) {
             let en = st.gem.get("en").unwrap_or("").to_lowercase();
             // 2.1.39 (TEST-38): only one this gem can raise (its tier up to the gem's level).
-            if !tier_of(&en, false).is_some_and(|(t, k)| *t >= 1 && *t <= level && k == kind.key()) {
+            if !tier_of(&en, false).is_some_and(|(t, k)| t >= 1 && t <= level && k == kind.key()) {
                 continue;
             }
             let n = b.gems.iter().filter(|s| s.support.is_some() && s.gem.get("en").unwrap_or("").to_lowercase() == en).count();
             if main.as_ref().is_none_or(|(m, _)| n > *m) {
-                main = Some((n, st.gem.get(lang).unwrap_or("").to_string()));
+                main = Some((n, super::gems10::shown(&st.gem, lang)));
             }
         }
     }

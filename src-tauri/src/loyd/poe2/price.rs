@@ -400,6 +400,17 @@ pub fn checker() -> &'static Mutex<Checker> {
 /// 2.1.39 (Loyd's stream, "Schürze von Emiran": "Preis gerade nicht abrufbar"): between two
 /// leagues (before 1.0) the list holds only Standard and Hardcore – then Standard (the
 /// trade site answered every price with an error before, as "no league").
+/// 2.1.40: Hardcore, SSF, Ruthless or Standard (alone or mixed, any order): not the launch league.
+pub fn special_league(id: &str) -> bool {
+    let low = id.to_lowercase();
+    let words: Vec<&str> = low.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    low.trim() == "standard"
+        || words.iter().any(|w| matches!(*w, "hardcore" | "hc" | "ssf" | "ruthless"))
+        || low.contains("solo self-found")
+        || low.contains("solo self found")
+        || words.first() == Some(&"standard")
+}
+
 pub fn current_league(list: &Value) -> Option<String> {
     let ids: Vec<&str> = list
         .get("result")?
@@ -408,11 +419,10 @@ pub fn current_league(list: &Value) -> Option<String> {
         .filter(|l| l.get("realm").and_then(Value::as_str).is_none_or(|r| r == "poe2"))
         .filter_map(|l| l.get("id").and_then(Value::as_str))
         .collect();
+    // 2.1.40 (1.0 launch): the normal launch league – never a special one (Hardcore, HC, SSF, Solo
+    // Self-Found, Ruthless, Standard, and any mix of them, also "Hardcore Conquerors of Wraeclast").
     ids.iter()
-        .find(|id| {
-            let low = id.to_lowercase();
-            !["standard", "hardcore"].contains(&low.as_str()) && !low.starts_with("hc ") && !low.contains("ssf") && !low.contains("ruthless")
-        })
+        .find(|id| !special_league(id))
         .or_else(|| ids.iter().find(|id| id.eq_ignore_ascii_case("standard")))
         .map(|s| s.to_string())
 }
@@ -847,6 +857,16 @@ x
         let between = json!({ "result": [{ "id": "Standard", "realm": "poe2" }, { "id": "Hardcore", "realm": "poe2" }] });
         assert_eq!(current_league(&between).as_deref(), Some("Standard"));
         assert_eq!(current_league(&json!({ "result": [] })), None);
+        // 2.1.40 (1.0): special leagues first in the list – the normal launch league is taken.
+        let launch = json!({ "result": [
+            { "id": "Hardcore Conquerors of Wraeclast", "realm": "poe2" }, { "id": "HC SSF Conquerors of Wraeclast", "realm": "poe2" },
+            { "id": "SSF Conquerors of Wraeclast", "realm": "poe2" }, { "id": "Solo Self-Found Conquerors of Wraeclast", "realm": "poe2" },
+            { "id": "Ruthless Conquerors of Wraeclast", "realm": "poe2" }, { "id": "Standard SSF", "realm": "poe2" },
+            { "id": "Conquerors of Wraeclast", "realm": "poe2" }, { "id": "Standard", "realm": "poe2" }, { "id": "Hardcore", "realm": "poe2" } ] });
+        assert_eq!(current_league(&launch).as_deref(), Some("Conquerors of Wraeclast"));
+        let only_special = json!({ "result": [{ "id": "Hardcore", "realm": "poe2" }, { "id": "SSF Standard", "realm": "poe2" }, { "id": "Standard", "realm": "poe2" }] });
+        assert_eq!(current_league(&only_special).as_deref(), Some("Standard"));
+        assert!(!special_league("Conquerors of Wraeclast") && !special_league("Dawn of the Hunt"));
         assert_eq!(enc("Forbidden Rites"), "Forbidden%20Rites");
         assert_eq!(currency_name("exalted", "de"), "Erhabene");
         // 2.1.39 (TEST-38: "≤ 1 Erhabene – fast wertlos"; on a new league 1 Exalted is a lot): neutral words.

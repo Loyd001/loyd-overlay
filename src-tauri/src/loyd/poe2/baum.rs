@@ -62,6 +62,9 @@ pub fn class_of(cls: &str) -> &'static str {
         "witch" => "Witch",
         "sorceress" => "Sorceress",
         "druid" => "Druid",
+        // 2.1.40 (1.0): in the tree from the 1.0 data on.
+        "duelist" => "Duelist",
+        "shadow" => "Shadow",
         _ => "",
     }
 }

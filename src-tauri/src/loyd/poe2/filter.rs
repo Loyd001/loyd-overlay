@@ -100,6 +100,30 @@ pub struct Opts {
     pub weapons: Vec<String>,
     pub build: Option<String>,
     pub sounds: bool,
+    /// 2.1.40: written for Path of Exile 2 1.0 (from the launch on): its base names.
+    pub one_oh: bool,
+    /// 2.1.40, plan B: the simple, safe variant (loyd.gg's switch, or the full one failed its check).
+    pub simple: bool,
+}
+
+/// 2.1.40: base types 1.0 renamed (GGG's patch notes 1.0.0: "Renamed the Spear base type Sword
+/// Spear to Bladed Spear"). From the launch the filter uses the new name; the check knows both.
+pub const RENAMED_1_0: [(&str, &str); 1] = [("Sword Spear", "Bladed Spear")];
+/// The line that says the file is written for 1.0 (written again at the first game start after it).
+pub const ONE_OH_LINE: &str = "# Stand: Path of Exile 2 1.0";
+/// The line of the simple variant (plan B).
+pub const SIMPLE_LINE: &str = "# Einfache Variante / simple variant";
+
+/// From the launch on (Fri 11.12.2026 19:00 UTC, `live::LAUNCH_AT`): Path of Exile 2 1.0.
+pub fn one_oh_at(now: i64) -> bool {
+    crate::loyd::live::LAUNCH_AT.is_some_and(|at| now >= at)
+}
+
+fn base_name(n: &str, one_oh: bool) -> String {
+    match RENAMED_1_0.iter().find(|(old, _)| *old == n) {
+        Some((_, new)) if one_oh => new.to_string(),
+        _ => n.to_string(),
+    }
 }
 
 /// Names and parts of names from GGG's lists.
@@ -169,6 +193,9 @@ pub fn text(o: &Opts) -> String {
         Tier::Strict => "Streng / strict",
     };
     f.0.push_str(&format!("{MARK} · Version {VERSION}\n"));
+    if o.one_oh {
+        f.0.push_str(&format!("{ONE_OH_LINE}\n"));
+    }
     f.0.push_str(&format!("# Stufe / step: {tier_name}{}\n", o.build.as_ref().map(|b| format!(" · Build: {b}")).unwrap_or_default()));
     f.0.push_str("# DE: Filter von loyd.gg für Kampagne und Endgame. Wächst mit der Gebietsstufe. Ausgeblendetes zeigt Alt trotzdem.\n");
     f.0.push_str("#     Immer sichtbar: Währung, Gold, Fläschchen, Quest-Gegenstände, Gemmen, Runen, Schlüssel, Wegsteine, Uniques.\n");
@@ -225,7 +252,8 @@ pub fn text(o: &Opts) -> String {
     let defs = [("es", "BaseEnergyShield"), ("armour", "BaseArmour"), ("evasion", "BaseEvasion")];
     let wanted: Vec<&str> = defs.iter().filter(|(t, _)| o.want.iter().any(|w| w == t)).map(|(_, c)| *c).collect();
     let unwanted: Vec<&str> = if wanted.is_empty() { vec![] } else { defs.iter().filter(|(t, _)| !o.want.iter().any(|w| w == t)).map(|(_, c)| *c).collect() };
-    let names_of = |kinds: &[String]| -> Vec<String> { kinds.iter().flat_map(|k| b.weapons.get(k).cloned().unwrap_or_default()).collect() };
+    // 2.1.40: from the launch on with the names 1.0 gives (Bladed Spear).
+    let names_of = |kinds: &[String]| -> Vec<String> { kinds.iter().flat_map(|k| b.weapons.get(k).cloned().unwrap_or_default()).map(|n| base_name(&n, o.one_oh)).collect() };
     let own_weapons = names_of(&o.weapons);
     let other_kinds: Vec<String> = if o.weapons.is_empty() { vec![] } else { b.weapon_kinds.iter().filter(|k| !o.weapons.contains(k)).cloned().collect() };
     let other_weapons = names_of(&other_kinds);
@@ -304,10 +332,12 @@ const NUMERIC: [&str; 5] = ["AreaLevel", "ItemLevel", "BaseEnergyShield", "BaseA
 pub fn check(text: &str) -> Result<(), String> {
     let statics: serde_json::Value = serde_json::from_str(include_str!("../../../../src/data/poe2/trade-static.json")).map_err(|e| e.to_string())?;
     let b = bases();
-    let weapons: Vec<&String> = b.weapons.values().flatten().collect();
+    // 2.1.40: the names 1.0 gave are known too (before and after the launch).
+    let renamed: Vec<String> = RENAMED_1_0.iter().map(|(_, new)| new.to_string()).collect();
+    let weapons: Vec<&String> = b.weapons.values().flatten().chain(renamed.iter()).collect();
     let flask_names: Vec<String> = b.flask_tiers.iter().flat_map(|(t, _)| [format!("{t} Life Flask"), format!("{t} Mana Flask")]).collect();
     let lists: Vec<&String> = b.flasks.iter().chain(&b.charms).chain(&b.socketables).chain(&b.keys).chain(&b.waystone_tiers).chain(&b.omens).chain(&b.catalysts).chain(&b.essences).chain(&b.endgame).chain(&b.jewels).chain(weapons.iter().copied()).chain(&flask_names).collect();
-    let known = |n: &str| n == "Uncut" || n == "Waystone" || statics["en"].get(n).is_some() || lists.iter().any(|o| o.as_str() == n);
+    let known = |n: &str| n == "Uncut" || n == "Waystone" || renamed.iter().any(|r| r == n) || statics["en"].get(n).is_some() || lists.iter().any(|o| o.as_str() == n);
     let mut blocks: Vec<(String, Vec<String>)> = Vec::new();
     for (i, raw) in text.lines().enumerate() {
         let line = raw.trim();
@@ -426,9 +456,46 @@ pub fn ours(path: &Path) -> bool {
     std::fs::read_to_string(path).is_ok_and(|t| t.starts_with(MARK))
 }
 
-/// Install (or write again) our file and our sounds; only ever our own files.
-pub fn write(o: &Opts) -> Result<PathBuf, String> {
-    let text = text(o);
+/// 2.1.40, plan B: a simple, safe filter – nothing hidden, no exact base names; valuable
+/// currency, uniques, rares and uncut gems stand out, everything else readable.
+pub fn simple_text(o: &Opts) -> String {
+    let mut f = Out(String::new());
+    let snd = |file: &str, vol: u32, id: u32| -> Vec<String> {
+        if o.sounds { vec![format!("PlayAlertSound {id} {vol}"), format!("CustomAlertSoundOptional \"{file}\" {vol}")] } else { vec![] }
+    };
+    let lines = |mut v: Vec<String>, more: Vec<String>| {
+        v.extend(more);
+        v
+    };
+    f.0.push_str(&format!("{MARK} · Version {VERSION}\n"));
+    if o.one_oh {
+        f.0.push_str(&format!("{ONE_OH_LINE}\n"));
+    }
+    f.0.push_str(&format!("{SIMPLE_LINE}\n"));
+    f.0.push_str("# DE: Einfacher loyd.gg-Filter: blendet nichts aus, hebt Währung, Uniques, Seltenes und ungeschnittene Gemmen hervor.\n");
+    f.0.push_str("# EN: Simple loyd.gg filter: hides nothing, highlights currency, uniques, rares and uncut gems.\n\n");
+    f.show("Einzigartige Items / uniques", &lines(vec![l("Rarity Unique"), l("SetFontSize 42"), l("SetTextColor 175 96 37 255"), l("SetBorderColor 175 96 37 255"), l("SetBackgroundColor 20 10 0 240"), l("PlayEffect Brown"), l("MinimapIcon 1 Brown Star")], snd(SOUNDS[2].0, 160, 3)));
+    f.show("Währung / currency", &lines(vec![l("Class \"Currency\""), l("SetFontSize 40"), l("SetTextColor 255 207 0 255"), l("SetBorderColor 255 207 0 255"), l("SetBackgroundColor 40 20 0 230"), l("MinimapIcon 2 Yellow Circle")], vec![]));
+    f.show("Ungeschnittene Gemmen / uncut gems", &lines(vec![l("BaseType \"Uncut\""), l("SetFontSize 40"), l("SetTextColor 20 240 240 255"), l("SetBorderColor 20 240 240 255"), l("SetBackgroundColor 0 30 40 230"), l("PlayEffect Cyan"), l("MinimapIcon 1 Cyan Triangle")], vec![]));
+    f.show("Seltene Items / rares", &[l("Rarity Rare"), l("SetFontSize 38"), l("SetTextColor 255 255 119 255"), l("SetBorderColor 255 255 119 255"), l("MinimapIcon 2 Yellow Diamond")]);
+    f.show("Alles andere gut lesbar / everything else readable", &[l("SetFontSize 34"), l("SetTextColor 255 255 255 255"), l("SetBackgroundColor 0 0 0 220")]);
+    f.0
+}
+
+/// Install (or write again) our file and our sounds; only ever our own files. 2.1.40, plan B: the
+/// simple variant when loyd.gg asks for it (`o.simple`) or the full one fails its check – then
+/// the file and whether it is the simple one, never an error for that.
+pub fn write(o: &Opts) -> Result<(PathBuf, bool), String> {
+    let full = text(o);
+    let (text, simple) = match (o.simple, check(&full)) {
+        (false, Ok(())) => (full, false),
+        (_, r) => {
+            if let Err(e) = r {
+                crate::loyd::diag::line(&format!("poe2 filter: the full one failed its check ({e}) – the simple one"));
+            }
+            (simple_text(o), true)
+        }
+    };
     check(&text)?;
     let dir = folder().ok_or("no Documents folder")?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -448,7 +515,7 @@ pub fn write(o: &Opts) -> Result<PathBuf, String> {
             }
         }
     }
-    Ok(path)
+    Ok((path, simple))
 }
 
 /// The version in an installed file's first line (0: before versions).
@@ -458,9 +525,18 @@ pub fn version_of(path: &Path) -> Option<u32> {
     first.starts_with(MARK).then(|| first.rsplit("Version ").next().and_then(|v| v.trim().parse().ok()).unwrap_or(0))
 }
 
-/// The file in the folder: ours, and older than this app's filter.
+/// The file in the folder: ours, and older than this app's filter – 2.1.40: or written before
+/// 1.0 while 1.0 is out, or the simple variant when it is not (or no longer) asked for.
 pub fn outdated() -> bool {
-    folder().and_then(|d| version_of(&d.join(FILE))).is_some_and(|v| v < VERSION)
+    let Some(path) = folder().map(|d| d.join(FILE)) else { return false };
+    let Some(v) = version_of(&path) else { return false };
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    outdated_text(v, &text, crate::clock::now_ms(), crate::loyd::remote::filter_simple())
+}
+
+fn outdated_text(v: u32, text: &str, now: i64, simple: bool) -> bool {
+    let has = |line: &str| text.lines().any(|l| l.trim() == line);
+    v < VERSION || (one_oh_at(now) && !has(ONE_OH_LINE)) || has(SIMPLE_LINE) != simple
 }
 
 /// Installed already (then a build change writes it again).
@@ -529,6 +605,8 @@ mod tests {
             weapons: if build { vec!["Sceptre".into(), "Wand".into(), "Staff".into()] } else { vec![] },
             build: build.then(|| "Infernalistin".into()),
             sounds: true,
+            one_oh: false,
+            simple: false,
         }
     }
 
@@ -604,5 +682,41 @@ mod tests {
         }
         let off = text(&Opts { sounds: false, ..opts(Tier::Normal, true) });
         assert!(!off.contains("PlayAlertSound") && !off.contains("CustomAlertSound"), "Filter-Töne aus");
+    }
+
+    /// 2.1.40 (PoE2 1.0, "Sword Spear" renamed "Bladed Spear"): before the launch the old name, from
+    /// it the new one; the check knows both; a file from before 1.0 is written again once 1.0 is
+    /// out. Plan B: the simple variant passes the check, hides nothing, shows what matters.
+    #[test]
+    fn one_point_oh_names_and_plan_b() {
+        let spear = Opts { weapons: vec!["Spear".into()], ..opts(Tier::Strict, true) };
+        let before = text(&spear);
+        let after = text(&Opts { one_oh: true, ..spear.clone() });
+        assert!(before.contains("\"Sword Spear\"") && !before.contains("Bladed Spear") && !before.contains(ONE_OH_LINE));
+        assert!(after.contains("\"Bladed Spear\"") && !after.contains("\"Sword Spear\"") && after.contains(ONE_OH_LINE));
+        check(&before).unwrap();
+        check(&after).unwrap();
+        // Every step, with and without a build, also for 1.0.
+        for tier in [Tier::Gentle, Tier::Normal, Tier::Strict] {
+            for build in [false, true] {
+                check(&text(&Opts { one_oh: true, ..opts(tier, build) })).unwrap();
+            }
+        }
+        let launch = crate::loyd::live::LAUNCH_AT.unwrap();
+        assert!(!outdated_text(VERSION, &before, launch - 1, false), "before the launch: fine");
+        assert!(outdated_text(VERSION, &before, launch, false), "1.0 is out: written again");
+        assert!(!outdated_text(VERSION, &after, launch, false));
+        // Plan B.
+        let simple = simple_text(&Opts { one_oh: true, ..opts(Tier::Strict, true) });
+        check(&simple).unwrap();
+        assert!(simple.contains(SIMPLE_LINE) && !simple.lines().any(|l| l.trim() == "Hide") && !simple.contains("BaseType =="), "{simple}");
+        for it in [("Currency", "Divine Orb", "Normal", 70, 70, 0, 0, 0), ("Body Armours", "Silk Robe", "Normal", 70, 70, 30, 0, 0), ("Spears", "Bladed Spear", "Normal", 70, 70, 0, 0, 0)] {
+            assert_eq!(first_block(&simple, it).map(|b| b.0), Some("Show"), "{it:?}");
+        }
+        assert!(outdated_text(VERSION, &simple, launch, false), "simple, not asked for: the full one again");
+        assert!(!outdated_text(VERSION, &simple, launch, true));
+        assert!(outdated_text(VERSION, &after, launch, true), "loyd.gg asks for the simple one");
+        let panel = include_str!("../panel.html");
+        assert_eq!(panel.matches("fSimple: \"").count(), 3, "the note DE/EN/FR");
     }
 }
