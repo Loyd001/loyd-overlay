@@ -1422,6 +1422,62 @@ impl Poe2 {
         v.into_iter().collect()
     }
 
+    /// One new line of the log (live), as the game wrote it: who plays, where, level, deaths,
+    /// notes. 2.1.43 (launch day): taken out of the watch loop to be tested with any line –
+    /// unknown areas, other languages, a changed format, garbage: never a panic. Returns
+    /// whether anything changed.
+    pub fn take_line(&mut self, patterns: &Patterns, line: &str, now: i64) -> bool {
+        let mut any = false;
+        // The log's own time; any line (chat too) shows you play.
+        let at = parser::line_time(line).filter(|t| (*t - now).abs() < 60 * 60_000).unwrap_or(now);
+        self.run.touch(at);
+        self.x.log_last = self.x.log_last.max(at);
+        // A boss line: a short note when it announces something.
+        if let Some((who, what)) = parser::message(line).and_then(callouts::speech) {
+            self.note_callout(who, what, now);
+        }
+        // A line that looks like one the patterns should read (GGG
+        // changed a text): counted by kind for the diagnosis log.
+        if let Some(kind) = parser::unrecognised(patterns, line) {
+            *self.x.unknown_lines.entry(kind).or_default() += 1;
+        }
+        // 2.1.37: a party member's name (never one of your characters).
+        if let Some(n) = parser::message(line).and_then(parser::joined) {
+            self.x.joined.insert(n.to_string());
+        }
+        // A buyer's whisper (Handels-Benachrichtigung).
+        if let Some(r) = parser::message(line).and_then(|m| trade::parse(m, at)) {
+            self.note_trade(r);
+        }
+        if let Some(e) = parser::parse_line(patterns, line) {
+            self.collect(&e, at);
+            any |= self.apply_event(&e, at, true);
+            self.note_area(true);
+            // The player's level up: the build's note.
+            if let parser::Event::LevelUp { name, level, class } = &e {
+                if self.run.character.as_deref() == Some(name.as_str()) {
+                    self.note_level(*level, class, now);
+                }
+            }
+            if self.map_event(&e, at) {
+                self.save_maps();
+            }
+            if matches!(e, parser::Event::Area { .. } | parser::Event::LevelUp { .. }) {
+                self.race_milestones(now);
+            }
+            match &e {
+                parser::Event::Death { name } if self.run.character.as_deref() == Some(name.as_str()) => self.note_death(),
+                parser::Event::Area { .. } => self.note_new_area(now),
+                _ => {}
+            }
+            if let Some(l) = parser::line_lang(patterns, line) {
+                self.x.game_lang = Some(l);
+            }
+            self.note_session(&e);
+        }
+        any
+    }
+
     /// 2.1.37: one event from the log, with who plays decided first. Returns
     /// whether the run changed.
     pub fn apply_event(&mut self, e: &parser::Event, at: i64, live: bool) -> bool {
@@ -2043,15 +2099,30 @@ fn read_json<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {
 
 /// The patterns: a copy in the app's folder (`poe2-patterns.json`) replaces
 /// the shipped ones, so a changed log can be followed without a new build.
+/// 2.1.43 (launch day): then loyd.gg's copy (`poe2-patterns-loydgg.json`, data.rs) – a changed
+/// Client.txt is followed within minutes, without an app update. A copy put there by hand wins.
 fn load_patterns(dir: &Path) -> Patterns {
-    let custom = dir.join("poe2-patterns.json");
-    if let Ok(text) = std::fs::read_to_string(&custom) {
-        match Patterns::parse(&text) {
-            Ok(p) => return p,
-            Err(e) => tracing::warn!("loyd poe2: {} unreadable, shipped patterns used: {e}", custom.display()),
+    for file in ["poe2-patterns.json", PATTERNS_LOYDGG] {
+        let custom = dir.join(file);
+        if let Ok(text) = std::fs::read_to_string(&custom) {
+            match Patterns::parse(&text).ok().filter(patterns_usable) {
+                Some(p) => return p,
+                None => tracing::warn!("loyd poe2: {} unreadable or incomplete, not used", custom.display()),
+            }
         }
     }
     Patterns::default_set()
+}
+
+/// 2.1.43: loyd.gg's line shapes, kept in the app's folder.
+pub const PATTERNS_LOYDGG: &str = "poe2-patterns-loydgg.json";
+/// 2.1.43: where loyd.gg serves them (like the route): loyd.gg, then its preview.
+pub const PATTERNS_URLS: [&str; 2] = ["https://loyd.gg/data/poe2/patterns.json", "https://poe2-hub.loyd-gg.pages.dev/data/poe2/patterns.json"];
+
+/// 2.1.43: line shapes good enough to follow the game: the area line with its id and level,
+/// and a level up in at least one language – else the ones in use stay.
+pub fn patterns_usable(p: &Patterns) -> bool {
+    p.area.contains("{area}") && p.area.contains("{level}") && p.languages.values().any(|l| l.level_up.contains("{level}") && l.level_up.contains("{name}"))
 }
 
 /// A path to `Client.txt` set by hand (`poe2-settings.json`, `clientTxt`).
@@ -2633,53 +2704,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     let now = crate::clock::now_ms();
                     let mut any = false;
                     for line in &lines {
-                        // The log's own time; any line (chat too) shows you play.
-                        let at = parser::line_time(line).filter(|t| (*t - now).abs() < 60 * 60_000).unwrap_or(now);
-                        s.run.touch(at);
-                        s.x.log_last = s.x.log_last.max(at);
-                        // A boss line: a short note when it announces something.
-                        if let Some((who, what)) = parser::message(line).and_then(callouts::speech) {
-                            s.note_callout(who, what, now);
-                        }
-                        // A line that looks like one the patterns should read (GGG
-                        // changed a text): counted by kind for the diagnosis log.
-                        if let Some(kind) = parser::unrecognised(&patterns, line) {
-                            *s.x.unknown_lines.entry(kind).or_default() += 1;
-                        }
-                        // 2.1.37: a party member's name (never one of your characters).
-                        if let Some(n) = parser::message(line).and_then(parser::joined) {
-                            s.x.joined.insert(n.to_string());
-                        }
-                        // A buyer's whisper (Handels-Benachrichtigung).
-                        if let Some(r) = parser::message(line).and_then(|m| trade::parse(m, at)) {
-                            s.note_trade(r);
-                        }
-                        if let Some(e) = parser::parse_line(&patterns, line) {
-                            s.collect(&e, at);
-                            any |= s.apply_event(&e, at, true);
-                            s.note_area(true);
-                            // The player's level up: the build's note.
-                            if let parser::Event::LevelUp { name, level, class } = &e {
-                                if s.run.character.as_deref() == Some(name.as_str()) {
-                                    s.note_level(*level, class, now);
-                                }
-                            }
-                            if s.map_event(&e, at) {
-                                s.save_maps();
-                            }
-                            if matches!(e, parser::Event::Area { .. } | parser::Event::LevelUp { .. }) {
-                                s.race_milestones(now);
-                            }
-                            match &e {
-                                parser::Event::Death { name } if s.run.character.as_deref() == Some(name.as_str()) => s.note_death(),
-                                parser::Event::Area { .. } => s.note_new_area(now),
-                                _ => {}
-                            }
-                            if let Some(l) = parser::line_lang(&patterns, line) {
-                                s.x.game_lang = Some(l);
-                            }
-                            s.note_session(&e);
-                        }
+                        any |= s.take_line(&patterns, line, now);
                     }
                     if any {
                         s.changed();
@@ -4178,6 +4203,125 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
                 Err(e) => crate::loyd::diag::line(&format!("panel window: not created: {e}")),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod launch_tests {
+    use super::*;
+
+    /// 2.1.43 (launch day, PoE2 1.0): whatever the log says – new acts 5–6, Oriath and league
+    /// areas, ids of a new shape, the German, English and French client, a changed format,
+    /// broken bytes, a line of 200 000 characters, thousands of random lines – the app takes it:
+    /// no panic, the state still reads, an unknown area is just "unknown", the build goes on.
+    #[test]
+    fn launch_day_lines_never_break_the_app() {
+        let mut p = Poe2::for_test();
+        p.route = route::Route::from_json(route::BUILT_IN_ROUTE, &serde_json::from_str(route::BUILT_IN_FIELDS).unwrap()).unwrap();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.picks.insert("Lyra".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let pats = p.patterns.clone();
+        let now = 1_797_040_000_000_i64;
+        let l = |m: &str| format!("2026/12/11 20:00:00 123456 abc [INFO Client 1] {m}");
+        let mut lines: Vec<String> = vec![
+            l("Generating level 1 area \"G1_1\" with seed 1"),
+            l(": Lyra (Hexe) hat Stufe 2 erreicht."),
+            l("[SCENE] Set Source [Der Strand der Verbannten]"),
+            // New acts and areas of 1.0 (ids not in our data yet), cruel, league, endgame, odd shapes.
+            l("Generating level 45 area \"G5_1\" with seed 9"),
+            l("[SCENE] Set Source [Unbekanntes neues Gebiet]"),
+            l("Generating level 52 area \"G6_town\" with seed 9"),
+            l("Generating level 55 area \"C_G5_3\" with seed 9"),
+            l("Generating level 30 area \"Oriath_Docks_1\" with seed 9"),
+            l("Generating level 40 area \"League_Conquerors_Siege\" with seed 9"),
+            l("Generating level 65 area \"MapNewOne\" with seed 9"),
+            l("Generating level 1 area \"\" with seed 9"),
+            l("Generating level 99999999999 area \"G1_2\" with seed 9"),
+            l("Generating level -3 area \"G1_2\" with seed 9"),
+            l("Generating level 12 area \"G9999999999999999999_1\" with seed 9"),
+            l("Generiere Stufe 12 Gebiet \"G2_1\" mit Seed 9"),
+            // The three clients' level ups and deaths, a class 1.0 brings, odd names.
+            l(": Lyra (Abyssal Lich) is now level 30"),
+            l(": Lyra (Duellant) a atteint le niveau 31."),
+            l(": Zoë (Schatten) hat Stufe 4 erreicht."),
+            l(": Lyra wurde getötet."),
+            l(": Lyra has been slain."),
+            l(": Lyra (Hexe) hat Stufe erreicht."),
+            l(": (Hexe) hat Stufe 3 erreicht."),
+            l("#Lyra: Generating level 1 area \"G1_1\" with seed 1"),
+            l("@From Käufer: Hi, I would like to buy your Item listed for 5 divine in Conquerors of Wraeclast (stash tab \"x\"; position: left 1, top 2)"),
+            // A changed format and broken lines.
+            "Generating level 3 area \"G1_3\" with seed 1".to_string(),
+            "2026/12/11".to_string(),
+            "".to_string(),
+            "]] [[ ] [".to_string(),
+            String::from_utf8_lossy(b"2026/12/11 20:00:00 1 a [INFO Client 1] \xff\xfe Generating level 2 area \"G1_\xc3\" with").to_string(),
+            l(&"x".repeat(200_000)),
+            l(&"ü€😀".repeat(5_000)),
+            "***** LOG FILE OPENING *****".to_string(),
+        ];
+        // Thousands of random lines from pieces of real ones (a fixed seed: the same each run).
+        let parts = ["Generating level ", "area \"", "G5_", "G6_", "town", "\" with seed ", ": Lyra (", "Hexe", ") hat Stufe ", " erreicht.", "[SCENE] Set Source [", "]", " [INFO Client 1] ", "2026/12/11 20:", "äöü", "\"", "(", ")", "12", ": ", "#", "is now level ", "wurde getötet."];
+        let mut seed: u64 = 41;
+        for _ in 0..20_000 {
+            let mut s = String::new();
+            for _ in 0..(seed % 9 + 1) {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                s.push_str(parts[(seed >> 33) as usize % parts.len()]);
+            }
+            lines.push(s);
+        }
+        for (i, line) in lines.iter().enumerate() {
+            let _ = p.take_line(&pats, line, now + i as i64);
+            if i % 2_000 == 0 {
+                assert!(p.state_json(now + i as i64).is_object(), "the state reads after line {i}");
+            }
+        }
+        let st = p.state_json(now + lines.len() as i64);
+        assert!(st.is_object());
+        // An unknown area: the area reads as such, no act invented, the build still has its next steps.
+        let mut q = Poe2::for_test();
+        q.route = p.route.clone();
+        q.builds = p.builds.clone();
+        q.picks = p.picks.clone();
+        for m in ["Generating level 1 area \"G1_1\" with seed 1", ": Lyra (Hexe) hat Stufe 7 erreicht.", "Generating level 44 area \"Totally_New_Area_1\" with seed 2"] {
+            q.take_line(&pats, &l(m), now);
+        }
+        assert_eq!(q.run.area_id.as_deref(), Some("Totally_New_Area_1"));
+        assert_eq!(q.run.act, 1, "no act made up for an area of unknown kind");
+        let st = q.state_json(now);
+        assert!(st["build"].is_object(), "the build goes on: {}", st["build"]);
+        // A new act's area (1.0): its act from the id, the route says "folgt" instead of failing.
+        q.take_line(&pats, &l("Generating level 50 area \"G5_1\" with seed 2"), now);
+        assert_eq!(q.run.act, 5);
+        assert!(q.state_json(now).is_object());
+    }
+
+    /// 2.1.43: a changed log format followed from loyd.gg (poe2-patterns-loydgg.json) without an app
+    /// update; a copy by hand wins; a broken or incomplete file is never used.
+    #[test]
+    fn line_shapes_from_loyd_gg() {
+        let dir = std::env::temp_dir().join(format!("loyd-poe2-patterns-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(patterns_usable(&Patterns::default_set()));
+        let mut v: serde_json::Value = serde_json::from_str(include_str!("../../../../src/data/poe2/patterns.json")).unwrap();
+        v["area"] = json!("Creating level {level} zone \"{area}\" seed {seed}");
+        std::fs::write(dir.join(PATTERNS_LOYDGG), v.to_string()).unwrap();
+        let p = load_patterns(&dir);
+        assert_eq!(parser::parse_line(&p, "2026/12/11 20:00:00 1 a [INFO Client 1] Creating level 50 zone \"G5_1\" seed 3"), Some(parser::Event::Area { id: "G5_1".into(), level: 50 }));
+        // Broken or without the area line: the shipped shapes stay.
+        std::fs::write(dir.join(PATTERNS_LOYDGG), "{ kaputt").unwrap();
+        assert_eq!(load_patterns(&dir).area, Patterns::default_set().area);
+        v["area"] = json!("Creating zone");
+        std::fs::write(dir.join(PATTERNS_LOYDGG), v.to_string()).unwrap();
+        assert_eq!(load_patterns(&dir).area, Patterns::default_set().area);
+        // A copy by hand wins over loyd.gg's.
+        let mut hand = v.clone();
+        hand["area"] = json!("Hand {level} \"{area}\"");
+        std::fs::write(dir.join("poe2-patterns.json"), hand.to_string()).unwrap();
+        assert_eq!(load_patterns(&dir).area, "Hand {level} \"{area}\"");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
 

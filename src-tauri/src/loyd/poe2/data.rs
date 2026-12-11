@@ -247,6 +247,18 @@ pub fn refresh(state: &Arc<Mutex<Poe2>>, dir: &Path) -> Value {
         Ok(None) => {}
         Err(e) => errors.push(format!("gebietskarten: {e}")),
     }
+    // 2.1.43 (launch day): the log's line shapes (mod.rs load_patterns) – a changed Client.txt
+    // followed without an app update; only a file that can follow the game is kept.
+    match first(&super::PATTERNS_URLS, &mut tags, |t| super::parser::Patterns::parse(t).ok().is_some_and(|p| super::patterns_usable(&p))) {
+        Ok(Some(text)) => {
+            if route::keep(dir, super::PATTERNS_LOYDGG, &text).unwrap_or(false) {
+                state.lock().patterns = super::load_patterns(dir);
+                new.push("patterns");
+            }
+        }
+        Ok(None) => {}
+        Err(e) => errors.push(format!("patterns: {e}")),
+    }
     let bf = bosses::Fields::load(dir);
     match bosses::download(dir, &bf) {
         Ok(true) => {
