@@ -945,6 +945,26 @@ mod tests {
             assert!(b.nodes.iter().any(|n| n.id == id && !n.small && n.why.get("en").is_some_and(|w| w.starts_with("1.0: provisional"))), "{slug}");
         }
         assert_eq!(bs.get("boneshatter-titan").unwrap().v10, "", "unchanged builds: no note");
+        // GGG's 1.0 export reused old ids for OTHER points: every point shown (and in the game's
+        // planner, buildfile.rs) is the one the build means – id AND name, never another one.
+        let tree = super::super::baum::get();
+        for b in &bs.builds {
+            for n in b.nodes.iter().filter(|n| !n.small) {
+                assert!(tree.known_as(n.id.parse().unwrap(), n.name.get("en").unwrap_or("")), "{}: {} {:?}", b.slug, n.id, n.name);
+            }
+            for gone in ["Distracting Presence", "Splintering Force", "True Strike", "For the Jugular", "Deadly Force", "Serrated Edges", "Dance with Death"] {
+                assert!(!b.nodes.iter().any(|n| n.name.get("en") == Some(gone)), "{}: {gone}", b.slug);
+            }
+        }
+        let grenade = bs.get("grenade-mercenary").unwrap();
+        assert_eq!(grenade.v10, "vorlaeufig");
+        assert!(grenade.nodes.iter().any(|n| n.id == "8810" && !n.small), "Multitasking for Distracting Presence");
+        assert!(!grenade.nodes.iter().any(|n| n.id == "44765" && !n.small), "not Momentum (the old id's new point)");
+        let skel = bs.get("minion-army-infernalist").unwrap();
+        assert_eq!(skel.v10, "", "a safe replacement: no note");
+        let armed = skel.nodes.iter().find(|n| n.id == "49088" && !n.small).expect("Armed Force");
+        assert!(armed.why.get("de").unwrap().starts_with("Ersatz für „Splintering Force“"), "{:?}", armed.why);
+        assert!(bs.get("shield-wall-warbringer").unwrap().nodes.iter().any(|n| n.id == "44765" && n.name.get("en") == Some("Momentum")), "moved: Momentum at its new id");
         let blood = bs.get("bonestorm-blood-mage").unwrap();
         let third = blood.asc_steps.iter().find(|a| a.trial == 3).expect("trial 3 kept");
         assert_eq!(third.node.get("de"), Some("Sanguine Tides (1.0: vorläufig)"));

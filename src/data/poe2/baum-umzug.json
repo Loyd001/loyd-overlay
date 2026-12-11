@@ -1,6 +1,6 @@
 {
  "format": "loyd-poe2-baum-umzug",
- "version": 1,
+ "version": 2,
  "von": "0.5.5",
  "nach": "1.0.0 preview",
  "ids": {
@@ -10,17 +10,17 @@
   "boneshatter-titan": {
    "klasse": "Warrior",
    "bleibt": 21,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "shield-wall-warbringer": {
    "klasse": "Warrior",
    "bleibt": 13,
-   "umbenannt": [],
    "umgezogen": [
     {
+     "art": "umgezogen",
      "punkt": 54,
      "alt": "63579",
      "neu": "44765",
@@ -30,224 +30,259 @@
     }
    ],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "lightning-arrow-deadeye": {
    "klasse": "Ranger",
    "bleibt": 18,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "poisonburst-arrow-pathfinder": {
    "klasse": "Ranger",
    "bleibt": 23,
-   "umbenannt": [
-    {
-     "punkt": 42,
-     "id": "61601",
-     "alt": "True Strike",
-     "neu": "Finish the Job"
-    },
-    {
-     "punkt": 44,
-     "id": "20677",
-     "alt": "For the Jugular",
-     "neu": "Oath of the Brotherhood"
-    },
-    {
-     "punkt": 47,
-     "id": "13724",
-     "alt": "Deadly Force",
-     "neu": "Silent Steps"
-    },
-    {
-     "punkt": 99,
-     "id": "36085",
-     "alt": "Serrated Edges",
-     "neu": "Infused Edge"
-    }
-   ],
    "umgezogen": [],
    "fehlt": [
     {
+     "art": "fehlt",
+     "punkt": 42,
+     "id": "61601",
+     "name": "True Strike",
+     "jetzt": "Finish the Job"
+    },
+    {
+     "art": "fehlt",
+     "punkt": 44,
+     "id": "20677",
+     "name": "For the Jugular",
+     "jetzt": "Oath of the Brotherhood"
+    },
+    {
+     "art": "fehlt",
+     "punkt": 47,
+     "id": "13724",
+     "name": "Deadly Force",
+     "jetzt": "Silent Steps"
+    },
+    {
+     "art": "fehlt",
      "punkt": 79,
      "id": "38537",
-     "name": "Heartstopping"
+     "name": "Heartstopping",
+     "jetzt": null
     },
     {
+     "art": "fehlt",
      "punkt": 81,
      "id": "39369",
-     "name": "Struck Through"
+     "name": "Struck Through",
+     "jetzt": null
     },
     {
+     "art": "fehlt",
      "punkt": 83,
      "id": "13407",
-     "name": "Heartbreaking"
+     "name": "Heartbreaking",
+     "jetzt": null
+    },
+    {
+     "art": "fehlt",
+     "punkt": 99,
+     "id": "36085",
+     "name": "Serrated Edges",
+     "jetzt": "Infused Edge"
     }
    ],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "twister-spirit-walker": {
    "klasse": "Huntress",
    "bleibt": 17,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [
     {
+     "art": "fehlt",
      "punkt": 32,
      "id": "14226",
-     "name": "Dance with Death"
+     "name": "Dance with Death",
+     "jetzt": null
     }
    ],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "lightning-spear-amazon": {
    "klasse": "Huntress",
    "bleibt": 16,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [
     {
+     "art": "fehlt",
      "punkt": 29,
      "id": "14226",
-     "name": "Dance with Death"
+     "name": "Dance with Death",
+     "jetzt": null
     }
    ],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "minion-army-infernalist": {
    "klasse": "Witch",
    "bleibt": 21,
-   "umbenannt": [
+   "umgezogen": [],
+   "fehlt": [
     {
+     "art": "fehlt",
      "punkt": 69,
      "id": "49088",
-     "alt": "Splintering Force",
-     "neu": "Armed Force"
+     "name": "Splintering Force",
+     "jetzt": "Armed Force"
     }
    ],
-   "umgezogen": [],
-   "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "essence-drain-lich": {
    "klasse": "Witch",
    "bleibt": 21,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "arc-stormweaver": {
    "klasse": "Sorceress",
    "bleibt": 24,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [
+    {
+     "art": "fehlt",
+     "id": "13823",
+     "name": "Controlling Magic",
+     "jetzt": null
+    },
+    {
+     "art": "fehlt",
+     "id": "57204",
+     "name": "Critical Exploit",
+     "jetzt": null
+    }
+   ],
    "aszendenzFehlt": []
   },
   "frostbolt-comet-disciple-of-varashta": {
    "klasse": "Sorceress",
    "bleibt": 19,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "grenade-mercenary": {
    "klasse": "Mercenary",
    "bleibt": 24,
-   "umbenannt": [
+   "umgezogen": [],
+   "fehlt": [
     {
+     "art": "fehlt",
      "punkt": 90,
      "id": "44765",
-     "alt": "Distracting Presence",
-     "neu": "Momentum"
+     "name": "Distracting Presence",
+     "jetzt": "Momentum"
     }
    ],
-   "umgezogen": [],
-   "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "permafrost-bolts-witchhunter": {
    "klasse": "Mercenary",
    "bleibt": 21,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "whirling-assault-martial-artist": {
    "klasse": "Monk",
    "bleibt": 18,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "ice-strike-invoker": {
    "klasse": "Monk",
    "bleibt": 21,
-   "umbenannt": [
-    {
-     "punkt": 29,
-     "id": "20677",
-     "alt": "For the Jugular",
-     "neu": "Oath of the Brotherhood"
-    },
-    {
-     "punkt": 32,
-     "id": "13724",
-     "alt": "Deadly Force",
-     "neu": "Silent Steps"
-    },
-    {
-     "punkt": 34,
-     "id": "61601",
-     "alt": "True Strike",
-     "neu": "Finish the Job"
-    }
-   ],
    "umgezogen": [],
    "fehlt": [
     {
+     "art": "fehlt",
+     "punkt": 29,
+     "id": "20677",
+     "name": "For the Jugular",
+     "jetzt": "Oath of the Brotherhood"
+    },
+    {
+     "art": "fehlt",
+     "punkt": 32,
+     "id": "13724",
+     "name": "Deadly Force",
+     "jetzt": "Silent Steps"
+    },
+    {
+     "art": "fehlt",
+     "punkt": 34,
+     "id": "61601",
+     "name": "True Strike",
+     "jetzt": "Finish the Job"
+    },
+    {
+     "art": "fehlt",
      "punkt": 68,
      "id": "46197",
-     "name": "Careful Assassin"
+     "name": "Careful Assassin",
+     "jetzt": null
     }
    ],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "walking-calamity-shaman": {
    "klasse": "Druid",
    "bleibt": 28,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "galvanic-shards-gemling-legionnaire": {
    "klasse": "Mercenary",
    "bleibt": 17,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "bonestorm-blood-mage": {
    "klasse": "Witch",
    "bleibt": 16,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [
     {
+     "art": "fehlt",
      "punkt": 33,
      "id": "57204",
-     "name": "Critical Exploit"
+     "name": "Critical Exploit",
+     "jetzt": null
     }
    ],
+   "waffenset": [],
    "aszendenzFehlt": [
     "Gore Spike"
    ]
@@ -255,25 +290,25 @@
   "volcano-oracle": {
    "klasse": "Druid",
    "bleibt": 16,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "ice-nova-chronomancer": {
    "klasse": "Sorceress",
    "bleibt": 17,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   },
   "tempest-flurry-acolyte-of-chayula": {
    "klasse": "Monk",
    "bleibt": 14,
-   "umbenannt": [],
    "umgezogen": [],
    "fehlt": [],
+   "waffenset": [],
    "aszendenzFehlt": []
   }
  }

@@ -145,6 +145,8 @@ async function probe() {
   if (t.ids["51184"] !== "999001") fails.push("a moved point is not found by its name");
   const anyMissing = Object.values(t.bericht).some((r) => r.fehlt.some((x) => x.name === "Elemental Force"));
   if (!anyMissing) fails.push("a point that is gone is not listed");
+  // 2.1.41: an old id now used by ANOTHER point is "fehlt", never taken over (umzug.test.cjs, no network).
+  try { execFileSync("node", [join(HERE, "umzug.test.cjs")], { stdio: "inherit" }); } catch { fails.push("umzug.test.cjs"); }
   console.log(`Probelauf 0.5.5: ${kb.length} Knoten, Orte bis ${maxOff} px verschieden, ${Object.keys(got.aszendenz).length} Aszendenz-Punkte` + (ascMissing.length ? ` (bei GGG nicht: ${ascMissing.join(", ")})` : ""));
   console.log(fails.length ? `FEHLER: ${fails.join("; ")}` : "OK – die Kette gibt unsere Dateien wieder, Umzug und Fehlliste arbeiten.");
   process.exit(fails.length ? 1 : 0);

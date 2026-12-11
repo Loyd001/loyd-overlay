@@ -153,6 +153,13 @@ impl Baum {
         Some(self.optionen.get(&id).and_then(|o| o.get(class)).map_or(k.name.as_str(), String::as_str))
     }
 
+    /// 2.1.41: `en` is a name of node `id` – its own or one of its class names. GGG's 1.0 export
+    /// gave some old ids to OTHER points ("Distracting Presence" → "Momentum"): a build's point is
+    /// only this node when the names agree (umzug.cjs checks the same).
+    pub fn known_as(&self, id: u32, en: &str) -> bool {
+        self.knoten.get(&id).is_some_and(|k| k.name == en || self.optionen.get(&id).is_some_and(|o| o.values().any(|n| n == en)))
+    }
+
     /// The official name in DE/EN/FR; None for German/French when we do not have them.
     pub fn official(&self, en: &str) -> Option<Text> {
         self.namen.get(en).map(|(de, fr)| text3(de, en, fr))
@@ -172,8 +179,11 @@ impl Baum {
 
     /// An Ascendancy node of `asc` by its id (when given) or English name.
     pub fn asc_node(&self, asc: &str, id: Option<u32>, en: &str) -> Option<&str> {
+        // 2.1.41: by id only when the name agrees too (1.0 reused ids: Gore Spike's is Sanguine Tides now).
         if let Some((a, n)) = id.and_then(|i| self.aszendenz.get(&i)) {
-            return (a == asc).then_some(n.as_str());
+            if a == asc && (en.is_empty() || n == en) {
+                return Some(n.as_str());
+            }
         }
         self.aszendenz.values().find(|(a, n)| a == asc && n == en).map(|(_, n)| n.as_str())
     }
@@ -236,6 +246,10 @@ impl Baum {
         for n in nodes {
             let Some(id) = n.id.parse::<u32>().ok() else { continue };
             let Some(en) = self.name_en(id, class) else { continue };
+            // 2.1.41: not another point that now has the old id (1.0) – the build's name must be this node's.
+            if n.name.get("en").is_some_and(|b| !b.is_empty() && !self.known_as(id, b)) {
+                continue;
+            }
             let renamed = n.name.get("en") != Some(en);
             let name = self.name_text(en, Some(&n.name));
             let why = if renamed { self.warum.get(&format!("{class}:{id}")).cloned().unwrap_or_default() } else { n.why.clone() };
@@ -471,5 +485,19 @@ mod tests {
         let say = d["say"].as_str().unwrap();
         assert!(say.contains("Rohe Zerstörung") && say.contains("kürzester Weg"), "{say}");
         assert!(!d["dots"].as_array().unwrap().is_empty() && !d["links"].as_array().unwrap().is_empty());
+    }
+
+    /// 2.1.41: GGG's 1.0 export gave old ids to other points – by id only when the name agrees.
+    #[test]
+    fn reused_ids_are_not_taken_over() {
+        let b = get();
+        if !b.is_1_0() {
+            return;
+        }
+        assert!(b.known_as(44765, "Momentum") && !b.known_as(44765, "Distracting Presence"));
+        assert_eq!(b.asc_node("Blood Mage", Some(52703), "Gore Spike"), None, "Gore Spike's id is Sanguine Tides now");
+        assert_eq!(b.asc_node("Blood Mage", Some(52703), "Sanguine Tides"), Some("Sanguine Tides"));
+        let way = b.expand("mercenary", vec![node(44765, "Distracting Presence", 1)], None);
+        assert!(way.is_empty(), "another point under the old id is never shown");
     }
 }

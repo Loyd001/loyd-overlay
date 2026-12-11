@@ -34,6 +34,15 @@
       "fr": "1.0 : provisoire – "
      }
     },
+    "36085": {
+     "neu": "36085",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Serrated Edges“ (in 1.0 an dieser Stelle „Infused Edge“): längere Gifte",
+      "en": "1.0: provisional – Replaces “Serrated Edges” (now “Infused Edge” at this spot): longer poisons",
+      "fr": "1.0 : provisoire – Remplace « Serrated Edges » (désormais « Infused Edge » ici) : poisons plus longs"
+     }
+    },
     "38537": {
      "neu": "46182",
      "sicher": false,
@@ -50,6 +59,15 @@
       "de": "1.0: vorläufig – Ersatz für „Struck Through“ (in 1.0 entfernt): schnellere Angriffe",
       "en": "1.0: provisional – Replaces “Struck Through” (removed in 1.0): faster attacks",
       "fr": "1.0 : provisoire – Remplace « Struck Through » (retiré en 1.0) : attaques plus rapides"
+     }
+    },
+    "61601": {
+     "neu": null,
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – ",
+      "en": "1.0: provisional – ",
+      "fr": "1.0 : provisoire – "
      }
     }
    }
@@ -110,6 +128,67 @@
       "de": "1.0: vorläufig – Ersatz für „Careful Assassin“ (in 1.0 entfernt): Kälteschaden durchdringt Widerstand",
       "en": "1.0: provisional – Replaces “Careful Assassin” (removed in 1.0): cold damage penetrates resistance",
       "fr": "1.0 : provisoire – Remplace « Careful Assassin » (retiré en 1.0) : les dégâts de froid pénètrent la résistance"
+     }
+    },
+    "61601": {
+     "neu": null,
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – ",
+      "en": "1.0: provisional – ",
+      "fr": "1.0 : provisoire – "
+     }
+    }
+   }
+  },
+  "minion-army-infernalist": {
+   "status": "",
+   "punkte": {
+    "49088": {
+     "neu": "49088",
+     "sicher": true,
+     "warum": {
+      "de": "Ersatz für „Splintering Force“ (in 1.0 an dieser Stelle „Armed Force“): mehr physischer Schaden für deine Diener",
+      "en": "Replaces “Splintering Force” (now “Armed Force” at this spot): more physical damage for your minions",
+      "fr": "Remplace « Splintering Force » (désormais « Armed Force » ici) : plus de dégâts physiques pour tes serviteurs"
+     }
+    }
+   }
+  },
+  "grenade-mercenary": {
+   "status": "vorlaeufig",
+   "punkte": {
+    "44765": {
+     "neu": "8810",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Distracting Presence“ (in 1.0 an dieser Stelle „Momentum“): schnellere Abklingzeit",
+      "en": "1.0: provisional – Replaces “Distracting Presence” (now “Momentum” at this spot): faster cooldowns",
+      "fr": "1.0 : provisoire – Remplace « Distracting Presence » (désormais « Momentum » ici) : temps de recharge plus rapide"
+     }
+    }
+   }
+  },
+  "arc-stormweaver": {
+   "status": "",
+   "_waffenset": "Nur für loyd.gg: die App zeigt Waffenset-Punkte nicht.",
+   "waffenset": {
+    "13823": {
+     "neu": "36479",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Controlling Magic“ (in 1.0 entfernt): zusätzlicher Blitzschaden",
+      "en": "1.0: provisional – Replaces “Controlling Magic” (removed in 1.0): extra lightning damage",
+      "fr": "1.0 : provisoire – Remplace « Controlling Magic » (retiré en 1.0) : dégâts de foudre en plus"
+     }
+    },
+    "57204": {
+     "neu": null,
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – ",
+      "en": "1.0: provisional – ",
+      "fr": "1.0 : provisoire – "
      }
     }
    }

@@ -35,7 +35,7 @@ fehlen 2 Ritualistin-Punkte, die keiner unserer Builds nutzt).
 ## Dateien
 - `ggg-baum.cjs` – GGG-`data.json` → `tree.json` (Form wie bisher; Auszeichnungen wie `[Jewel] Socket` entfernt).
 - `namen-aus-baum.cjs` – unsere deutschen/französischen Passiv-Namen weiterverwenden, fehlende auflisten.
-- `umzug.cjs` – je Build: bleibt / umbenannt / umgezogen (nächster Punkt gleichen Namens) / fehlt → `baum-umzug.json`
+- `umzug.cjs` – je Build, geprüft nach Nummer UND Name (GGG hat in 1.0 alte Nummern für andere Punkte vergeben): bleibt / umgezogen (nächster Punkt gleichen Namens) / fehlt (auch: Nummer jetzt ein anderer Punkt – nie übernommen), Waffenset-Punkte extra → `baum-umzug.json`. Test ohne Netz: `node umzug.test.cjs`.
   (die App liest sie: `baum.rs moved`) und `bericht.md`.
 - `import-1-0.mjs` – alles zusammen, `--probelauf`, `--schreiben`, `--gemmen`, `--version`, `--aus`.
 - `namen-1-0.mjs`, `gebiete-1-0.cjs` – siehe oben.
