@@ -1,0 +1,169 @@
+{
+ "format": "loyd-poe2-baum-umzug",
+ "version": 1,
+ "von": "0.5.5",
+ "nach": "0.5.5",
+ "ids": {},
+ "bericht": {
+  "boneshatter-titan": {
+   "klasse": "Warrior",
+   "bleibt": 21,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "shield-wall-warbringer": {
+   "klasse": "Warrior",
+   "bleibt": 14,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "lightning-arrow-deadeye": {
+   "klasse": "Ranger",
+   "bleibt": 18,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "poisonburst-arrow-pathfinder": {
+   "klasse": "Ranger",
+   "bleibt": 30,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "twister-spirit-walker": {
+   "klasse": "Huntress",
+   "bleibt": 18,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "lightning-spear-amazon": {
+   "klasse": "Huntress",
+   "bleibt": 17,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "minion-army-infernalist": {
+   "klasse": "Witch",
+   "bleibt": 22,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "essence-drain-lich": {
+   "klasse": "Witch",
+   "bleibt": 21,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "arc-stormweaver": {
+   "klasse": "Sorceress",
+   "bleibt": 24,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "frostbolt-comet-disciple-of-varashta": {
+   "klasse": "Sorceress",
+   "bleibt": 19,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "grenade-mercenary": {
+   "klasse": "Mercenary",
+   "bleibt": 25,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "permafrost-bolts-witchhunter": {
+   "klasse": "Mercenary",
+   "bleibt": 21,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "whirling-assault-martial-artist": {
+   "klasse": "Monk",
+   "bleibt": 18,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "ice-strike-invoker": {
+   "klasse": "Monk",
+   "bleibt": 25,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "walking-calamity-shaman": {
+   "klasse": "Druid",
+   "bleibt": 28,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "galvanic-shards-gemling-legionnaire": {
+   "klasse": "Mercenary",
+   "bleibt": 17,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "bonestorm-blood-mage": {
+   "klasse": "Witch",
+   "bleibt": 17,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "volcano-oracle": {
+   "klasse": "Druid",
+   "bleibt": 16,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "ice-nova-chronomancer": {
+   "klasse": "Sorceress",
+   "bleibt": 17,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  },
+  "tempest-flurry-acolyte-of-chayula": {
+   "klasse": "Monk",
+   "bleibt": 14,
+   "umbenannt": [],
+   "umgezogen": [],
+   "fehlt": [],
+   "aszendenzFehlt": []
+  }
+ }
+}

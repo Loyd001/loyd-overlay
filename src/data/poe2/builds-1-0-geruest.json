@@ -1,0 +1,119 @@
+{
+ "format": "loyd-poe2-builds",
+ "version": 2,
+ "_comment": "2.1.41: Grundgerüst für die ersten Builds der neuen Klassen (Duellant, Schatten) – Platzhalter, wird NICHT in der App gezeigt (nicht in builds.json). Nach dem 1.0-Import mit Fakten füllen und an loyd.gg geben.",
+ "builds": [
+  {
+   "slug": "duelist-1-0",
+   "title": {
+    "de": "Duellant (Platzhalter)",
+    "en": "Duelist (placeholder)",
+    "fr": "Duelliste (provisoire)"
+   },
+   "url": "",
+   "cls": "duelist",
+   "asc": {
+    "de": "Ritter",
+    "en": "Knight",
+    "fr": "Chevalier"
+   },
+   "skills": [],
+   "diff": "",
+   "budget": "",
+   "rate": 0,
+   "sum": 0,
+   "tier": "",
+   "idee": {
+    "de": "Duellant mit Schwert – Idee folgt nach dem Start",
+    "en": "Duellant mit Schwert – Idee folgt nach dem Start",
+    "fr": "Duellant mit Schwert – Idee folgt nach dem Start"
+   },
+   "ascWhy": {
+    "de": "",
+    "en": "",
+    "fr": ""
+   },
+   "waffe": {
+    "de": "Schwert",
+    "en": "Sword",
+    "fr": "Épée"
+   },
+   "level": "",
+   "gear": [],
+   "passiv": [],
+   "plus": [],
+   "minus": [],
+   "grund": {
+    "de": "",
+    "en": "",
+    "fr": ""
+   },
+   "names": {},
+   "aszendenzWeg": [],
+   "passivWeg": [],
+   "passivSet": [],
+   "passivPunkte": 0,
+   "gemmen": [],
+   "spielweise": [],
+   "bossTipps": [],
+   "endgame": [],
+   "_platzhalter": "Nach dem 1.0-Import füllen: Fertigkeiten (gemmen/neu), passivWeg (Knoten-IDs aus passivbaum.json 1.0), aszendenzWeg (Aszendenz-Knoten), Waffe, fuerWen. Dann an loyd.gg (builds.json) geben – die App lädt Builds von dort."
+  },
+  {
+   "slug": "shadow-1-0",
+   "title": {
+    "de": "Schatten (Platzhalter)",
+    "en": "Shadow (placeholder)",
+    "fr": "Ombre (provisoire)"
+   },
+   "url": "",
+   "cls": "shadow",
+   "asc": {
+    "de": "Assassine",
+    "en": "Assassin",
+    "fr": "Assassin"
+   },
+   "skills": [],
+   "diff": "",
+   "budget": "",
+   "rate": 0,
+   "sum": 0,
+   "tier": "",
+   "idee": {
+    "de": "Schatten mit Dolchen und Fallen – Idee folgt nach dem Start",
+    "en": "Schatten mit Dolchen und Fallen – Idee folgt nach dem Start",
+    "fr": "Schatten mit Dolchen und Fallen – Idee folgt nach dem Start"
+   },
+   "ascWhy": {
+    "de": "",
+    "en": "",
+    "fr": ""
+   },
+   "waffe": {
+    "de": "Dolch",
+    "en": "Dagger",
+    "fr": "Dague"
+   },
+   "level": "",
+   "gear": [],
+   "passiv": [],
+   "plus": [],
+   "minus": [],
+   "grund": {
+    "de": "",
+    "en": "",
+    "fr": ""
+   },
+   "names": {},
+   "aszendenzWeg": [],
+   "passivWeg": [],
+   "passivSet": [],
+   "passivPunkte": 0,
+   "gemmen": [],
+   "spielweise": [],
+   "bossTipps": [],
+   "endgame": [],
+   "_platzhalter": "Nach dem 1.0-Import füllen: Fertigkeiten (gemmen/neu), passivWeg (Knoten-IDs aus passivbaum.json 1.0), aszendenzWeg (Aszendenz-Knoten), Waffe, fuerWen. Dann an loyd.gg (builds.json) geben – die App lädt Builds von dort."
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+# Datenimport Path of Exile 2 1.0 (seit 2.1.41)
+
+Alles läuft aus diesem Ordner (`app/src/loyd/datenimport/`), mit Node 18+. Nichts davon wird mit der App ausgeliefert.
+
+## Quellen
+- **Passivbaum:** GGGs eigener Export, `github.com/grindinggear/poe2-skilltree-export` (jede Version ist ein Commit auf
+  `main` mit der Versionsnummer als Text, die Datei heißt `data.json`). Kein Umweg mehr über Path of Building.
+- **Gemmen-Stufen/-IDs:** GGG exportiert keine Gemmen → Path of Building `Data/Gems.lua` (nur mit `--gemmen`).
+- **Deutsche/französische Namen:** poe2db.tw (Spieltexte, wie bisher bei den Passiv-Namen).
+- **Neue Basistypen:** GGGs Handelsseite (`/api/trade2/data/items`, englisch – Filter brauchen englische Namen).
+- **Gebiete Akt 5–6:** das Spiel-Log, wie es die App sammelt (`poe2-areas.json` im Datenordner der App).
+- Die Spieldateien selbst liest kein Skript: sie sind gepackt (Oodle), dafür bräuchte es fremde Werkzeuge.
+
+## Befehle, wenn die 1.0-Daten da sind (in dieser Reihenfolge)
+1. `node import-1-0.mjs` – schaut bei GGG nach. „Noch keine neuen Baum-Daten“ → später nochmal.
+   Sonst entsteht `ausgabe-<Version>/` mit `passivbaum.json`, `baum-umzug.json`, `build-ids.json`, `bericht.md`.
+2. `bericht.md` lesen: je Build „ok“ oder „⚠️ PRÜFEN“ (Punkte, die es nicht mehr gibt – nie geraten).
+3. `node import-1-0.mjs --schreiben --gemmen` – schreibt Baum, Umzug, Spiel-IDs und Gemmen-Stufen nach `src/data/poe2/`.
+4. Neue Passiv-Namen auf Deutsch/Französisch: `ausgabe-<Version>/fehlende-namen.json` mit
+   `node ../passivbaum/names.mjs ausgabe-<Version>/fehlende-namen.json ausgabe-<Version>/namen-neu.json` holen, die Datei
+   mit `namen-i18n.json` zusammenführen, dann `node ../passivbaum/make-baum.cjs …` erneut (dauert ~1,5 s je Name).
+5. `node namen-1-0.mjs --schreiben` – Klassen/Aszendenzen und umbenannte Gemmen auf Deutsch/Französisch, neue
+   Basistypen in den Filter.
+6. Nach dem ersten Spielen in Akt 5–6: `node gebiete-1-0.cjs %APPDATA%\gg.loyd.overlay.test\poe2-areas.json` – Liste
+   der neuen Gebiete für route.json (loyd.gg).
+7. `cd ../../../src-tauri` und `CARGO_TARGET_DIR=target-loyd cargo test --lib --no-default-features --features desktop,loyd-net`.
+8. loyd.gg: Builds mit `fehlt`-Punkten anpassen; danach in `app-config.json` `"poe2_build_hinweis": false`.
+
+## Probelauf (prüft die ganze Kette)
+`node import-1-0.mjs --probelauf` – lädt 0.5.5 von GGG, baut alles neu und vergleicht mit unseren Dateien
+(Knoten, Verbindungen, Namen, Klassen-Varianten, Starts, Spiel-IDs) und prüft „umgezogen“/„fehlt“ an einem
+ausgedachten Baum. Ergebnis 11.12.2026: OK (Orte bis 7 px anders, weil Path of Building sie selbst rechnete; bei GGG
+fehlen 2 Ritualistin-Punkte, die keiner unserer Builds nutzt).
+
+## Dateien
+- `ggg-baum.cjs` – GGG-`data.json` → `tree.json` (Form wie bisher; Auszeichnungen wie `[Jewel] Socket` entfernt).
+- `namen-aus-baum.cjs` – unsere deutschen/französischen Passiv-Namen weiterverwenden, fehlende auflisten.
+- `umzug.cjs` – je Build: bleibt / umbenannt / umgezogen (nächster Punkt gleichen Namens) / fehlt → `baum-umzug.json`
+  (die App liest sie: `baum.rs moved`) und `bericht.md`.
+- `import-1-0.mjs` – alles zusammen, `--probelauf`, `--schreiben`, `--gemmen`, `--version`, `--aus`.
+- `namen-1-0.mjs`, `gebiete-1-0.cjs` – siehe oben.
+- `../../data/poe2/builds-1-0-geruest.json` – Gerüst für die ersten Duellant-/Schatten-Builds (nicht in der App).

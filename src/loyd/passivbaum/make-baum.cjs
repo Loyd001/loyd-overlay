@@ -6,7 +6,9 @@
 // From Path of Building PoE2 (src/TreeData/0_5/tree.json, exported from the
 // game files, 0.5.5) and poe2db.tw (the game's German and French texts).
 const fs = require('fs');
-const [treeFile, i18nFile, out] = process.argv.slice(2);
+// 2.1.41: also from GGG's own export (datenimport/ggg-baum.cjs: x, y given) and with the
+// version and source named: node make-baum.cjs tree.json namen-i18n.json out.json [stand] [quelle]
+const [treeFile, i18nFile, out, standArg, quelleArg] = process.argv.slice(2);
 const t = JSON.parse(fs.readFileSync(treeFile, 'utf8'));
 const i18n = JSON.parse(fs.readFileSync(i18nFile, 'utf8'));
 const N = t.nodes, G = t.groups, C = t.constants;
@@ -14,6 +16,7 @@ const main = (id) => N[id] && !N[id].ascendancyName && !N[id].isOnlyImage;
 const starts = {};
 for (const [id, n] of Object.entries(N)) for (const c of n.classesStart || []) starts[c] = +id;
 const pos = (n) => {
+  if (typeof n.x === "number" && typeof n.y === "number") return [Math.round(n.x), Math.round(n.y)];
   // The groups are counted from 1 in the nodes, from 0 in the list.
   const g = G[n.group - 1]; if (!g) return null;
   const r = C.orbitRadii[n.orbit] || 0;
@@ -51,8 +54,8 @@ const warum = {
   'Druid:28950': { de: 'Mehr Rüstung, auch gegen Elementarschaden; Energieschild lädt früher', en: 'More armour, also against elemental damage; energy shield recharges sooner', fr: 'Plus d’armure, aussi contre les dégâts élémentaires ; bouclier d’énergie plus tôt' },
 };
 const doc = {
-  format: 'loyd-poe2-baum', version: 1, stand: '0.5.5',
-  quelle: 'Path of Building PoE2, src/TreeData/0_5/tree.json (aus den Spieldateien); deutsche und französische Namen: poe2db.tw (Spieltexte). Stand 0.5 – mit 1.0 neu erzeugen.',
+  format: 'loyd-poe2-baum', version: 1, stand: standArg || '0.5.5',
+  quelle: quelleArg || 'Path of Building PoE2, src/TreeData/0_5/tree.json (aus den Spieldateien); deutsche und französische Namen: poe2db.tw (Spieltexte). Stand 0.5 – mit 1.0 neu erzeugen.',
   hinweis: 'knoten: id → [x, y, art (0 klein, 1 bedeutend, 2 Schlüssel, 3 Attribut, 4 Juwel, 5 Start), englischer Name, Verbindungen zu höheren ids]. optionen: Namen je Klasse. namen: englisch → [deutsch, französisch].',
   starts, knoten, optionen, aszendenz, namen, warum,
 };

@@ -21,6 +21,18 @@ use super::builds::Node;
 use super::route::Text;
 
 pub const BUILT_IN: &str = include_str!("../../../../src/data/poe2/passivbaum.json");
+/// 2.1.41: points the new tree moved (src/loyd/datenimport/umzug.cjs): old id → new id.
+pub const UMZUG: &str = include_str!("../../../../src/data/poe2/baum-umzug.json");
+
+/// A build's point id after the tree changed (1.0): its new id when it moved, else itself.
+pub fn moved(id: &str) -> String {
+    static U: OnceLock<BTreeMap<String, String>> = OnceLock::new();
+    let u = U.get_or_init(|| {
+        let v: serde_json::Value = serde_json::from_str(UMZUG).unwrap_or_default();
+        v["ids"].as_object().map(|m| m.iter().filter_map(|(k, x)| Some((k.clone(), x.as_str()?.to_string()))).collect()).unwrap_or_default()
+    });
+    u.get(id).cloned().unwrap_or_else(|| id.to_string())
+}
 pub const FORMAT: &str = "loyd-poe2-baum";
 
 /// A node of the main tree: its place, kind (0 small, 1 notable, 2 keystone,
@@ -361,6 +373,27 @@ impl Baum {
             })
             .collect();
         json!({ "w": bw, "h": bh, "links": links, "dots": dots, "way": way, "segs": segs, "say": say })
+    }
+}
+
+#[cfg(test)]
+mod moved_tests {
+    use super::*;
+
+    /// 2.1.41: the table of moved points (datenimport/umzug.cjs) is of our format, between our
+    /// tree versions, and every new id is a point of our tree; an id not in it stays.
+    #[test]
+    fn moved_points_lead_into_the_tree() {
+        let u: serde_json::Value = serde_json::from_str(UMZUG).unwrap();
+        assert_eq!(u["format"], "loyd-poe2-baum-umzug");
+        let tree: serde_json::Value = serde_json::from_str(BUILT_IN).unwrap();
+        assert_eq!(u["nach"], tree["stand"], "made for this tree");
+        for (old, new) in u["ids"].as_object().unwrap() {
+            assert!(tree["knoten"][new.as_str().unwrap()].is_array(), "{old} → {new}");
+            assert_eq!(moved(old), new.as_str().unwrap());
+        }
+        assert_eq!(moved("51184"), "51184");
+        assert_eq!(moved("nichts"), "nichts");
     }
 }
 

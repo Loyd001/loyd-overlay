@@ -27,6 +27,8 @@ struct Table {
     asc_removed: Vec<String>,
     tiers: HashMap<String, u32>,
     from: i64,
+    /// 2.1.41: a new name in German/French (namen-1-0.mjs, after the launch): new → (de, fr).
+    new_names: HashMap<String, (String, String)>,
 }
 
 fn table() -> &'static Table {
@@ -45,6 +47,11 @@ fn table() -> &'static Table {
         for (k, n) in v["stufen"].as_object().into_iter().flatten() {
             if let Some(n) = n.as_u64() {
                 t.tiers.insert(k.to_lowercase(), n as u32);
+            }
+        }
+        for (k, n) in v["neueNamen"].as_object().into_iter().flatten() {
+            if let (Some(de), Some(fr)) = (n["de"].as_str(), n["fr"].as_str()) {
+                t.new_names.insert(k.to_lowercase(), (de.to_string(), fr.to_string()));
             }
         }
         t.from = v["ab"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|d| d.timestamp_millis()).unwrap_or(i64::MAX);
@@ -85,6 +92,12 @@ pub fn tier(en: &str, now: i64) -> Option<u32> {
 /// The mark after a gem's name: "(in 1.0 entfernt)", "(in 1.0: Pure Brutality)"; empty if none.
 pub fn mark(en: &str, lang: &str) -> String {
     if let Some(new) = renamed(en) {
+        // 2.1.41: in the player's language once the game data gives it.
+        let local = table().new_names.get(&new.to_lowercase()).map(|(de, fr)| if lang == "fr" { fr.as_str() } else { de.as_str() });
+        let new = match (lang, local) {
+            ("de" | "fr", Some(l)) => l,
+            _ => new,
+        };
         return match lang {
             "en" => format!(" (1.0: {new})"),
             "fr" => format!(" (en 1.0 : {new})"),

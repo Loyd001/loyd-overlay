@@ -274,7 +274,8 @@ impl Builds {
                     .flat_map(|s| pick(s, &f.nodes).and_then(Value::as_array).cloned().unwrap_or_default())
                     .filter_map(|n| {
                         Some(Node {
-                            id: pick(&n, &f.node_id).map(|x| x.to_string().trim_matches('"').to_string())?,
+                            // 2.1.41: a point the new tree (1.0) moved: its new id (baum-umzug.json).
+                            id: super::baum::moved(&pick(&n, &f.node_id).map(|x| x.to_string().trim_matches('"').to_string())?),
                             name: Text::from(Some(&n)),
                             point: pick(&n, &f.point)?.as_u64()? as u32,
                             keystone: n.get("art").and_then(Value::as_str) == Some("keystone"),
@@ -854,6 +855,21 @@ mod tests {
 
     fn builds() -> Builds {
         Builds::parse(BUILT_IN, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).expect("built-in builds")
+    }
+
+    /// 2.1.41: the skeleton for the first Duelist and Shadow builds reads like loyd.gg's builds.json
+    /// (filled after the 1.0 import, then given to loyd.gg); it is not one of the app's builds.
+    #[test]
+    fn the_skeleton_for_the_new_classes_reads() {
+        let text = include_str!("../../../../src/data/poe2/builds-1-0-geruest.json");
+        let g = Builds::parse(text, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).expect("skeleton");
+        let cls: Vec<&str> = g.builds.iter().map(|b| b.cls.as_str()).collect();
+        assert_eq!(cls, ["duelist", "shadow"]);
+        assert!(g.builds.iter().all(|b| b.title.get("de").is_some_and(|t| t.contains("Platzhalter"))));
+        assert!(builds().builds.iter().all(|b| !matches!(b.cls.as_str(), "duelist" | "shadow")), "not shown in the app yet");
+        for b in &g.builds {
+            assert_eq!(class_id(b.asc.get("de").unwrap_or("")), Some(b.cls.as_str()), "{}", b.slug);
+        }
     }
 
     #[test]
