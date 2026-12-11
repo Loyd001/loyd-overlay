@@ -41,7 +41,14 @@ function convert(g) {
   for (const c of g.classes || []) {
     for (const [base, over] of Object.entries(c.overridePairs || {})) {
       const o = (g.skillOverrides || {})[over];
-      if (nodes[base] && o) (nodes[base].options ||= {})[c.name] = { id: o.skill, name: plain(o.name), stats: (o.stats || []).map(plain) };
+      if (nodes[base] && o) (nodes[base].options ||= {})[c.name] = { id: o.skill, name: plain(o.name), stats: (o.stats || []).map(plain), icon: iconName(o.icon) };
+    }
+    // 2.1.42: an Ascendancy that changes another's points (1.0: the Abyssal Lich is the Lich with 13 other points).
+    for (const a of c.ascendancies || []) {
+      for (const [base, over] of Object.entries(a.overridePairs || {})) {
+        const o = (g.skillOverrides || {})[over];
+        if (nodes[base] && o) (nodes[base].ascOptions ||= {})[a.name || a.id] = { id: o.skill, name: plain(o.name), stats: (o.stats || []).map(plain), icon: iconName(o.icon) };
+      }
     }
   }
   const classes = (g.classes || []).map((c) => ({
@@ -51,7 +58,12 @@ function convert(g) {
   return { tree: g.tree, quelle: "grindinggear/poe2-skilltree-export", classes, nodes };
 }
 
-module.exports = { convert, plain };
+/** 2.1.42: a picture's name as loyd.gg keeps it ("Art/…/LethalAssault.png" → "lethalassault"). */
+function iconName(p) {
+  return p ? String(p).split("/").pop().replace(/\.png$/i, "").toLowerCase() : "";
+}
+
+module.exports = { convert, plain, iconName };
 
 if (require.main === module) {
   const [inFile, outFile] = process.argv.slice(2);

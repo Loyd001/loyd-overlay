@@ -24,13 +24,23 @@ const pos = (n) => {
   return [Math.round(g.x + r * Math.sin(a)), Math.round(g.y - r * Math.cos(a))];
 };
 const kind = (n) => n.classesStart ? 5 : n.isJewelSocket ? 4 : n.isAttribute ? 3 : n.isKeystone ? 2 : n.isNotable ? 1 : 0;
-const knoten = {}, optionen = {}, aszendenz = {};
+const knoten = {}, optionen = {}, aszendenz = {}, varianten = {}, aszendenzVarianten = {};
 for (const [id, n] of Object.entries(N)) {
-  if (n.ascendancyName) { if (n.name && !n.isAscendancyStart) aszendenz[id] = [n.ascendancyName, n.name]; continue; }
+  if (n.ascendancyName) {
+    if (n.name && !n.isAscendancyStart) aszendenz[id] = [n.ascendancyName, n.name];
+    // 2.1.42: an Ascendancy built on another one's points with some of them changed (Abyssal Lich → Lich).
+    for (const [a, o] of Object.entries(n.ascOptions || {})) {
+      const v = (aszendenzVarianten[a] ||= { basis: n.ascendancyName, namen: {} });
+      v.namen[id] = o.name;
+    }
+    continue;
+  }
   if (!main(id)) continue;
   const p = pos(n); if (!p) continue;
   knoten[id] = [...p, kind(n), n.name, []];
   if (n.options) optionen[id] = Object.fromEntries(Object.entries(n.options).map(([c, o]) => [c, o.name]));
+  // 2.1.42: the class variant's own picture (GGG's export), as loyd.gg names its pictures.
+  for (const [c, o] of Object.entries(n.options || {})) if (o.icon) (varianten[id] ||= {})[c] = o.icon;
 }
 // Links, each once (on the lower id; the game lists a link on one side only).
 for (const [id, n] of Object.entries(N)) for (const c of n.connections || []) {
@@ -49,15 +59,16 @@ const warum = {
   'Huntress:28992': { de: 'Mehr Angriffstempo, Flächenwirkung und Geschick', en: 'More attack speed, area of effect and dexterity', fr: 'Plus de vitesse d’attaque, de zone d’effet et de dextérité' },
   'Huntress:42781': { de: 'Mehr Nah- und Projektilschaden, wenn du beides abwechselst', en: 'More melee and projectile damage when you alternate', fr: 'Plus de dégâts de mêlée et de projectiles en alternant' },
   'Druid:6898': { de: 'Mehr Schaden, Zusatzschaden eines Elements, Stärke und Intelligenz', en: 'More damage, extra damage of an element, strength and intelligence', fr: 'Plus de dégâts, dégâts supplémentaires d’un élément, force et intelligence' },
-  'Druid:64299': { de: 'Mehr kritischer Schaden, Schaden und Flächenschaden', en: 'More critical damage, damage and area damage', fr: 'Plus de dégâts critiques, de dégâts et de dégâts de zone' },
-  'Druid:18465': { de: 'Mehr kritische Treffer und Tempo in Tiergestalt', en: 'More critical hits and speed while shapeshifted', fr: 'Plus de coups critiques et de vitesse en forme animale' },
+  // 2.1.42: as in 1.0 (no critical damage any more; physical damage instead of critical hits).
+  'Druid:64299': { de: 'Mehr Schaden und Flächenschaden', en: 'More damage and area damage', fr: 'Plus de dégâts et de dégâts de zone' },
+  'Druid:18465': { de: 'Mehr physischer Schaden und Tempo in Tiergestalt', en: 'More physical damage and speed while shapeshifted', fr: 'Plus de dégâts physiques et de vitesse en forme animale' },
   'Druid:28950': { de: 'Mehr Rüstung, auch gegen Elementarschaden; Energieschild lädt früher', en: 'More armour, also against elemental damage; energy shield recharges sooner', fr: 'Plus d’armure, aussi contre les dégâts élémentaires ; bouclier d’énergie plus tôt' },
 };
 const doc = {
   format: 'loyd-poe2-baum', version: 1, stand: standArg || '0.5.5',
   quelle: quelleArg || 'Path of Building PoE2, src/TreeData/0_5/tree.json (aus den Spieldateien); deutsche und französische Namen: poe2db.tw (Spieltexte). Stand 0.5 – mit 1.0 neu erzeugen.',
   hinweis: 'knoten: id → [x, y, art (0 klein, 1 bedeutend, 2 Schlüssel, 3 Attribut, 4 Juwel, 5 Start), englischer Name, Verbindungen zu höheren ids]. optionen: Namen je Klasse. namen: englisch → [deutsch, französisch].',
-  starts, knoten, optionen, aszendenz, namen, warum,
+  starts, knoten, optionen, aszendenz, namen, warum, varianten, aszendenzVarianten,
 };
 fs.writeFileSync(out, JSON.stringify(doc));
 console.log('nodes', Object.keys(knoten).length, 'options', Object.keys(optionen).length, 'asc', Object.keys(aszendenz).length, 'names', Object.keys(namen).length, 'bytes', fs.statSync(out).size);

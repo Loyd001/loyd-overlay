@@ -54,6 +54,10 @@ pub struct Baum {
     aszendenz: HashMap<u32, (String, String)>,
     namen: HashMap<String, (String, String)>,
     warum: HashMap<String, Text>,
+    /// 2.1.42: a class variant's own picture (id → class → picture name as loyd.gg keeps it).
+    varianten: HashMap<u32, HashMap<String, String>>,
+    /// 2.1.42: an Ascendancy built on another's points, some changed (Abyssal Lich → Lich): its base and names.
+    asc_varianten: HashMap<String, (String, HashMap<u32, String>)>,
     pub stand: String,
 }
 
@@ -134,6 +138,15 @@ impl Baum {
         for (k, t) in v.get("warum").and_then(Value::as_object).into_iter().flatten() {
             b.warum.insert(k.clone(), Text::from(Some(t)));
         }
+        for (id, m) in v.get("varianten").and_then(Value::as_object).into_iter().flatten() {
+            let Ok(id) = id.parse::<u32>() else { continue };
+            b.varianten.insert(id, m.as_object().into_iter().flatten().filter_map(|(c, i)| Some((c.clone(), i.as_str()?.to_string()))).collect());
+        }
+        for (asc, x) in v.get("aszendenzVarianten").and_then(Value::as_object).into_iter().flatten() {
+            let Some(basis) = x.get("basis").and_then(Value::as_str) else { continue };
+            let namen = x.get("namen").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, n)| Some((id.parse::<u32>().ok()?, n.as_str()?.to_string()))).collect();
+            b.asc_varianten.insert(asc.clone(), (basis.to_string(), namen));
+        }
         (!b.knoten.is_empty() && !b.starts.is_empty()).then_some(b)
     }
 
@@ -177,8 +190,23 @@ impl Baum {
         }
     }
 
+    /// 2.1.42: the class variant's picture of a node ("/img/poe2/knoten/lethalassault.webp"), when it has one.
+    pub fn variant_icon(&self, id: u32, class: &str) -> Option<String> {
+        self.varianten.get(&id).and_then(|m| m.get(class)).filter(|i| !i.is_empty()).map(|i| format!("/img/poe2/knoten/{i}.webp"))
+    }
+
     /// An Ascendancy node of `asc` by its id (when given) or English name.
     pub fn asc_node(&self, asc: &str, id: Option<u32>, en: &str) -> Option<&str> {
+        // 2.1.42: an Ascendancy on another's points (Abyssal Lich on the Lich's): their nodes, some named anew.
+        if let Some((basis, namen)) = self.asc_varianten.get(asc) {
+            if let Some((_, n)) = id.and_then(|i| self.aszendenz.get(&i).filter(|(a, _)| a == basis).map(|x| (i, &x.1))) {
+                let v = namen.get(&id.unwrap_or_default()).unwrap_or(n);
+                if en.is_empty() || v == en {
+                    return Some(v.as_str());
+                }
+            }
+            return self.aszendenz.iter().filter(|(_, (a, _))| a == basis).map(|(i, (_, n))| namen.get(i).unwrap_or(n)).find(|v| *v == en).map(String::as_str);
+        }
         // 2.1.41: by id only when the name agrees too (1.0 reused ids: Gore Spike's is Sanguine Tides now).
         if let Some((a, n)) = id.and_then(|i| self.aszendenz.get(&i)) {
             if a == asc && (en.is_empty() || n == en) {
@@ -260,7 +288,12 @@ impl Baum {
             for x in way {
                 have.insert(x);
                 if x == id {
-                    let icon = if renamed { String::new() } else { n.icon.clone() };
+                    // 2.1.42: the class variant's own picture (1.0 export), else the build's.
+                    let icon = match (renamed || n.icon.is_empty(), self.variant_icon(id, class)) {
+                        (true, Some(v)) => v,
+                        (true, None) if renamed => String::new(),
+                        _ => n.icon.clone(),
+                    };
                     out.push(Node { id: id.to_string(), name: name.clone(), point: 0, keystone: n.keystone, why: why.clone(), icon, small: false });
                     continue;
                 }
@@ -443,7 +476,41 @@ mod tests {
         assert_eq!(last.name.get("en"), Some("Raw Destruction"));
         assert_eq!(last.name.get("de"), Some("Rohe Zerstörung"), "the game's German name");
         assert!(last.why.get("de").unwrap().contains("Diener"), "the reason fits the real point");
-        assert!(last.icon.is_empty(), "not the other point's picture");
+        // 2.1.42: the variant's own picture (GGG's 1.0 export), carried by the app – not the other point's.
+        assert_eq!(last.icon, "/img/poe2/knoten/increasedmanacostnotable.webp");
+        assert!(super::super::img::has(&last.icon));
+    }
+
+    /// 2.1.42: class variants (GGG's 1.0 export: one id, another name, values and picture per class):
+    /// for the class its variant, for others the base; the Abyssal Lich on the Lich's points.
+    #[test]
+    fn class_variants_and_the_abyssal_lich() {
+        let b = get();
+        if !b.is_1_0() {
+            return;
+        }
+        for (id, class, variant, other, base, pic) in [
+            (28992, "Huntress", "Primal Instinct", "Ranger", "Honed Instincts", "lethalassault"),
+            (42781, "Huntress", "Stalk and Leap", "Ranger", "Clean Shot", "greenattacksmallpassive"),
+            (6898, "Druid", "Guardian of the Wilds", "Warrior", "Relentless Vindicator", "stormborn"),
+            (56910, "Duelist", "Untouchable", "Mercenary", "Battle-hardened", "fending"),
+        ] {
+            assert_eq!((b.name_en(id, class), b.name_en(id, other)), (Some(variant), Some(base)), "{id}");
+            let out = b.expand(&class.to_lowercase(), vec![node(id, base, 1)], None);
+            let p = out.iter().find(|n| n.id == id.to_string()).expect("on the way");
+            assert_eq!(p.name.get("en"), Some(variant));
+            assert_eq!(p.icon, format!("/img/poe2/knoten/{pic}.webp"));
+            assert!(super::super::img::has(&p.icon), "{pic} carried by the app");
+        }
+        // The reasons as in 1.0 (Harbinger of Disaster lost its critical damage).
+        assert!(!b.warum["Druid:64299"].get("de").unwrap().contains("kritisch"));
+        // The Abyssal Lich: the Lich's points, 13 of them named anew.
+        assert_eq!(b.asc_node("Abyssal Lich", Some(26085), "Umbral Well"), Some("Umbral Well"));
+        assert_eq!(b.asc_node("Abyssal Lich", None, "Steward of Kulemak"), Some("Steward of Kulemak"));
+        assert_eq!(b.asc_node("Lich", Some(26085), "Umbral Well"), None, "not the Lich's");
+        let lich = b.aszendenz.iter().find(|(i, (a, _))| a == "Lich" && !b.asc_varianten["Abyssal Lich"].1.contains_key(i)).map(|(i, (_, n))| (*i, n.clone())).unwrap();
+        assert_eq!(b.asc_node("Abyssal Lich", Some(lich.0), &lich.1), Some(lich.1.as_str()), "an unchanged Lich point");
+        assert_eq!(b.asc_varianten["Abyssal Lich"].1.len(), 13);
     }
 
     /// Every point on the way, numbered in order; the big ones where the build has them.
