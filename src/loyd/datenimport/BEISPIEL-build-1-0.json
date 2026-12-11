@@ -1,0 +1,58 @@
+{
+ "_comment": "FORMAT-BEISPIEL für den loyd.gg-Chat (kein echter Build, nicht in der App). So liefern: eine Datei mit \"vorschau\": [ … ] (oder einfach ein Array). Prüfen: node builds-1-0-import.cjs <datei>; übernehmen: … --schreiben. Pflicht: slug, cls, asc.en, title, passivWeg (jeder Punkt: id + en = Name FÜR DIESE KLASSE, punkt aufsteigend), aszendenzWeg (id + en; bei Wahl-Punkten \"wahl\" mit effect bzw. id). Optional: kennzeichen, staerken, schwaechen, diff, fuerWen, gemmen.",
+ "vorschau": [
+  {
+   "slug": "beispiel-waffenmeister-1-0",
+   "title": { "de": "Beispiel · Waffenmeister", "en": "Example · Master at Arms", "fr": "Exemple · Maître d’armes" },
+   "url": "",
+   "cls": "duelist",
+   "asc": { "de": "Waffenmeister", "en": "Master at Arms", "fr": "Maître d’armes" },
+   "skills": [ { "de": "Cyclone", "en": "Cyclone", "fr": "Cyclone" } ],
+   "diff": "mittel",
+   "budget": "niedrig",
+   "tier": "–",
+   "sum": 0,
+   "kennzeichen": [ "vorschau", "community-favorit" ],
+   "fuerWen": { "de": "Launch-Vorschau – wird nach dem Start angepasst", "en": "Launch preview – adjusted after the launch", "fr": "Aperçu de lancement – ajusté après le lancement" },
+   "staerken": [ { "de": "Viel Flächenschaden", "en": "Lots of area damage", "fr": "Beaucoup de dégâts de zone" } ],
+   "schwaechen": [ { "de": "Braucht Angriffstempo", "en": "Needs attack speed", "fr": "A besoin de vitesse d’attaque" } ],
+   "attribute": { "braucht": [ "str", "dex" ] },
+   "passivPunkte": 0,
+   "passivWeg": [
+    {
+     "von": 1, "bis": 20,
+     "warum": { "de": "Nahkampf und Block", "en": "Melee and block", "fr": "Mêlée et blocage" },
+     "knoten": [
+      { "id": 56910, "en": "Untouchable", "art": "notable", "punkt": 1, "warum": { "de": "Rüstung und Block", "en": "Armour and block", "fr": "Armure et blocage" } },
+      { "id": 41210, "en": "Armed to the Teeth", "art": "notable", "punkt": 2, "warum": { "de": "Mehr Nahkampfschaden", "en": "More melee damage", "fr": "Plus de dégâts de mêlée" } }
+     ]
+    }
+   ],
+   "aszendenzWeg": [
+    { "pruefung": 1, "knoten": { "id": 635, "en": "Lessons in War" }, "wahl": { "effect": 19007, "en": "Forge of the Molten One" } },
+    { "pruefung": 2, "knoten": { "id": 34566, "en": "Traditions of Combat" }, "wahl": { "id": 37, "en": "Maraketh Artefacts" } },
+    { "pruefung": 3, "knoten": { "id": 57008, "en": "Defensive Styles" }, "wahl": { "effect": 25284 } },
+    { "pruefung": 4, "knoten": { "id": 50042, "en": "Manifold Master" } }
+   ],
+   "gemmen": [
+    {
+     "abschnitt": { "de": "Akt 1", "en": "Act 1", "fr": "Acte 1" }, "ab": 1, "akt": 1,
+     "gruppen": [
+      { "gemme": { "de": "Cyclone", "en": "Cyclone", "fr": "Cyclone" }, "unterstuetzungen": [ { "de": "Schnelle Angriffe I", "en": "Rapid Attacks I", "fr": "Attaques rapides I" } ] }
+     ],
+     "neu": [
+      { "art": "gemme", "gemme": { "de": "Cyclone", "en": "Cyclone", "fr": "Cyclone" }, "warum": { "de": "Hauptfertigkeit – Stufe folgt", "en": "Main skill – tier to follow", "fr": "Compétence principale – palier à venir" } }
+     ]
+    },
+    {
+     "abschnitt": { "de": "Akt 3", "en": "Act 3", "fr": "Acte 3" }, "ab": 33, "akt": 3, "hauptskill": true,
+     "gruppen": [
+      { "gemme": { "de": "Cyclone", "en": "Cyclone", "fr": "Cyclone" }, "unterstuetzungen": [] },
+      { "gemme": { "de": "Herold der Asche", "en": "Herald of Ash", "fr": "Héraut des cendres" }, "unterstuetzungen": [], "geist": true }
+     ],
+     "neu": []
+    }
+   ]
+  }
+ ]
+}

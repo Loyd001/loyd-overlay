@@ -24,8 +24,11 @@ const pos = (n) => {
   return [Math.round(g.x + r * Math.sin(a)), Math.round(g.y - r * Math.cos(a))];
 };
 const kind = (n) => n.classesStart ? 5 : n.isJewelSocket ? 4 : n.isAttribute ? 3 : n.isKeystone ? 2 : n.isNotable ? 1 : 0;
-const knoten = {}, optionen = {}, aszendenz = {}, varianten = {}, aszendenzVarianten = {};
+const knoten = {}, optionen = {}, aszendenz = {}, varianten = {}, aszendenzVarianten = {}, wahl = {};
 for (const [id, n] of Object.entries(N)) {
+  // 2.1.43: what you choose at a point: an effect ({ effect, en }) or one of its option points ({ id, en }).
+  if (n.choices) wahl[id] = n.choices.map((c) => ({ effect: c.effect, en: c.en }));
+  if (n.choiceParent) (wahl[n.choiceParent] ||= []).push({ id: +id, en: n.name });
   if (n.ascendancyName) {
     if (n.name && !n.isAscendancyStart) aszendenz[id] = [n.ascendancyName, n.name];
     // 2.1.42: an Ascendancy built on another one's points with some of them changed (Abyssal Lich → Lich).
@@ -68,7 +71,7 @@ const doc = {
   format: 'loyd-poe2-baum', version: 1, stand: standArg || '0.5.5',
   quelle: quelleArg || 'Path of Building PoE2, src/TreeData/0_5/tree.json (aus den Spieldateien); deutsche und französische Namen: poe2db.tw (Spieltexte). Stand 0.5 – mit 1.0 neu erzeugen.',
   hinweis: 'knoten: id → [x, y, art (0 klein, 1 bedeutend, 2 Schlüssel, 3 Attribut, 4 Juwel, 5 Start), englischer Name, Verbindungen zu höheren ids]. optionen: Namen je Klasse. namen: englisch → [deutsch, französisch].',
-  starts, knoten, optionen, aszendenz, namen, warum, varianten, aszendenzVarianten,
+  starts, knoten, optionen, aszendenz, namen, warum, varianten, aszendenzVarianten, wahl,
 };
 fs.writeFileSync(out, JSON.stringify(doc));
 console.log('nodes', Object.keys(knoten).length, 'options', Object.keys(optionen).length, 'asc', Object.keys(aszendenz).length, 'names', Object.keys(namen).length, 'bytes', fs.statSync(out).size);

@@ -58,6 +58,9 @@ pub struct Baum {
     varianten: HashMap<u32, HashMap<String, String>>,
     /// 2.1.42: an Ascendancy built on another's points, some changed (Abyssal Lich → Lich): its base and names.
     asc_varianten: HashMap<String, (String, HashMap<u32, String>)>,
+    /// 2.1.43: what you choose at a point (Lessons in War: a skill; Traditions of Combat: a point):
+    /// id → [(effect, option point, English name)].
+    wahl: HashMap<u32, Vec<(Option<u64>, Option<u64>, String)>>,
     pub stand: String,
 }
 
@@ -142,6 +145,11 @@ impl Baum {
             let Ok(id) = id.parse::<u32>() else { continue };
             b.varianten.insert(id, m.as_object().into_iter().flatten().filter_map(|(c, i)| Some((c.clone(), i.as_str()?.to_string()))).collect());
         }
+        for (id, list) in v.get("wahl").and_then(Value::as_object).into_iter().flatten() {
+            let Ok(id) = id.parse::<u32>() else { continue };
+            let l = list.as_array().into_iter().flatten().filter_map(|c| Some((c.get("effect").and_then(Value::as_u64), c.get("id").and_then(Value::as_u64), c.get("en")?.as_str()?.to_string()))).collect();
+            b.wahl.insert(id, l);
+        }
         for (asc, x) in v.get("aszendenzVarianten").and_then(Value::as_object).into_iter().flatten() {
             let Some(basis) = x.get("basis").and_then(Value::as_str) else { continue };
             let namen = x.get("namen").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, n)| Some((id.parse::<u32>().ok()?, n.as_str()?.to_string()))).collect();
@@ -188,6 +196,16 @@ impl Baum {
             Some(t) => t.clone(),
             None => text3(en, en, en),
         }
+    }
+
+    /// 2.1.43: the game's name of a choice at point `id` (by its effect, its option point, or its name).
+    pub fn choice(&self, id: u32, effect: Option<u64>, option: Option<u64>, en: Option<&str>) -> Option<&str> {
+        let list = self.wahl.get(&id)?;
+        let hit: Vec<&(Option<u64>, Option<u64>, String)> = list
+            .iter()
+            .filter(|(e, o, n)| (effect.is_some() && *e == effect) || (option.is_some() && *o == option) || (effect.is_none() && option.is_none() && Some(n.as_str()) == en))
+            .collect();
+        (hit.len() == 1).then(|| hit[0].2.as_str())
     }
 
     /// 2.1.42: the class variant's picture of a node ("/img/poe2/knoten/lethalassault.webp"), when it has one.

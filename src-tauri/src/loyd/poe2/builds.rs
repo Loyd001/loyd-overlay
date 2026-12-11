@@ -134,6 +134,26 @@ pub struct AscStep {
     pub node: Text,
     /// The node's picture when builds.json names one (2.1.28).
     pub icon: String,
+    /// 2.1.43: what to choose there (Lessons in War → "Forge of the Molten One"), the game's name.
+    pub choice: Option<Text>,
+}
+
+/// 2.1.43: the gems of a section of the build (an act): each skill with its supports; Spirit gems marked.
+#[derive(Debug, Clone, Default)]
+pub struct GemPlan {
+    pub act: Option<u32>,
+    pub from: u32,
+    pub title: Text,
+    pub groups: Vec<GemGroup>,
+    /// Here the build switches to its main skill.
+    pub main: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct GemGroup {
+    pub gem: Text,
+    pub supports: Vec<Text>,
+    pub spirit: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -165,6 +185,13 @@ pub struct Build {
     /// (the build's core changed in 1.0 – a friendly note, the build stays), "vorschau" (a first
     /// build of a new class); empty: as loyd.gg has it.
     pub v10: String,
+    /// 2.1.43: "vorschau", "community-favorit" (build-1-0.json `kennzeichen`).
+    pub marks: Vec<String>,
+    /// 2.1.43: the gem plan per act (builds.json `gemmen`: `gruppen`, `akt`, `hauptskill`).
+    pub plan: Vec<GemPlan>,
+    /// 2.1.43: strong and weak sides, short (builds.json `staerken`, `schwaechen`).
+    pub strengths: Vec<Text>,
+    pub weaknesses: Vec<Text>,
 }
 
 /// Item properties a build wants ("wichtig") and does not ("unwichtig"), as
@@ -271,7 +298,8 @@ impl Builds {
         if super::baum::get().is_1_0() {
             for x in v10()["vorschau"].as_array().into_iter().flatten() {
                 let cls = x["cls"].as_str().unwrap_or("");
-                if !list.iter().any(|b| pick(b, &f.cls).and_then(Value::as_str) == Some(cls)) {
+                // 2.1.43: all our builds of a class (several), while loyd.gg has none for it.
+                if !list[..own].iter().any(|b| pick(b, &f.cls).and_then(Value::as_str) == Some(cls)) {
                     list.push(x.clone());
                 }
             }
@@ -356,7 +384,17 @@ impl Builds {
                                 s.push_str(match lang.as_str() { "en" => " (1.0: provisional)", "fr" => " (1.0 : provisoire)", _ => " (1.0: vorläufig)" });
                             }
                         }
-                        Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node, icon: icon_of(raw) })
+                        // 2.1.43: the choice there – the game's name (by effect, option point or name), else the build's words.
+                        let choice = a.get("wahl").or_else(|| raw.and_then(|n| n.get("wahl"))).and_then(|w| {
+                            let id = raw.and_then(|n| n.get("id")).and_then(Value::as_u64).map(|i| i as u32).unwrap_or(0);
+                            let t = Text::from(Some(w));
+                            match tree.choice(id, w.get("effect").and_then(Value::as_u64), w.get("id").and_then(Value::as_u64), t.get("en")) {
+                                Some(en) if t.get("en") == Some(en) && t.get("de").is_some() => Some(t),
+                                Some(en) => Some(Text(BTreeMap::from([("de".into(), en.to_string()), ("en".into(), en.to_string()), ("fr".into(), en.to_string())]))),
+                                None => t.get("en").map(|_| t.clone()),
+                            }
+                        });
+                        Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node, icon: icon_of(raw), choice })
                     })
                     .collect();
                 let for_whom = pick(b, &f.for_whom).or_else(|| ex.get("fuerWen"));
@@ -391,6 +429,10 @@ impl Builds {
                     for_whom: Text::from(for_whom),
                     short: Text::from(extra.get("kurzname").and_then(|k| k.get(&slug))),
                     v10: v10_status(&slug),
+                    marks: b.get("kennzeichen").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).filter(|m| MARKS.contains(m)).map(str::to_string).collect(),
+                    plan: gem_plan(&sections, &f),
+                    strengths: b.get("staerken").and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
+                    weaknesses: b.get("schwaechen").and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
                     slug,
                     nodes,
                     gems,
@@ -459,6 +501,9 @@ impl Builds {
                     "slug": b.slug, "title": b.title.get(lang), "tier": b.tier, "cls": b.cls,
                     "diff": self.name_of(&b.diff, lang), "budget": if b.budget.is_empty() { String::new() } else { self.name_of(&b.budget, lang) },
                     "recommended": b.recommended, "forWhom": b.for_whom.get(lang), "v10": super::buildfile::v10_tag(&b.v10, lang),
+                    // 2.1.43: "Community-Favorit vor dem Start"; one strong and one weak side.
+                    "fav": b.marks.iter().any(|m| m == "community-favorit").then(|| mark_text("community-favorit", lang)).flatten(),
+                    "plus": b.strengths.first().and_then(|t| t.get(lang)), "minus": b.weaknesses.first().and_then(|t| t.get(lang)),
                     "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
                 })
             })
@@ -658,6 +703,67 @@ fn t3<'a>(lang: &str, de: &'a str, en: &'a str, fr: &'a str) -> &'a str {
         "en" => en,
         "fr" => fr,
         _ => de,
+    }
+}
+
+/// 2.1.43: the labels a build may carry (build-1-0.json `kennzeichen`).
+pub const MARKS: [&str; 2] = ["vorschau", "community-favorit"];
+
+/// A label in the player's language.
+pub fn mark_text(m: &str, lang: &str) -> Option<&'static str> {
+    Some(match (m, lang) {
+        ("community-favorit", "en") => "Community pick before launch",
+        ("community-favorit", "fr") => "Favori de la communauté avant le lancement",
+        ("community-favorit", _) => "Community-Favorit vor dem Start",
+        ("vorschau", "en") => "Launch preview",
+        ("vorschau", "fr") => "Aperçu de lancement",
+        ("vorschau", _) => "Launch-Vorschau",
+        _ => return None,
+    })
+}
+
+/// 2.1.43: the gem plan from the build's sections: the act (`akt`, else "Act N" in its title), the
+/// level it starts at, each skill with its supports (`gruppen`), Spirit gems (`geist`), the switch
+/// to the main skill (`hauptskill`). Only gems the game data knows or 1.0 brings (official_gem).
+fn gem_plan(sections: &[&Value], f: &Fields) -> Vec<GemPlan> {
+    let froms = fill_levels(&sections.iter().map(|s| pick(s, &f.from).and_then(Value::as_u64).map(|l| l as u32)).collect::<Vec<_>>());
+    sections
+        .iter()
+        .zip(froms)
+        .map(|(s, from)| {
+            let title = Text::from(pick(s, &f.section));
+            let act = s.get("akt").and_then(Value::as_u64).map(|a| a as u32).or_else(|| {
+                let en = title.get("en").unwrap_or("");
+                en.split_whitespace().skip_while(|w| !w.eq_ignore_ascii_case("act")).nth(1).and_then(|n| n.parse().ok())
+            });
+            let groups = s
+                .get("gruppen")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|g| {
+                    Some(GemGroup {
+                        gem: official_gem(g.get("gemme"))?,
+                        supports: g.get("unterstuetzungen").and_then(Value::as_array).into_iter().flatten().filter_map(|u| official_gem(Some(u))).filter(|t| !t.0.is_empty()).collect(),
+                        spirit: g.get("geist").and_then(Value::as_bool).unwrap_or(false),
+                    })
+                })
+                .collect();
+            GemPlan { act, from, title, groups, main: s.get("hauptskill").and_then(Value::as_bool).unwrap_or(false) }
+        })
+        .collect()
+}
+
+/// 2.1.43: the plan for where the player is: the last section of this act or before (by act, else by level).
+pub fn plan_for(b: &Build, act: u32, level: u32) -> Option<&GemPlan> {
+    b.plan.iter().filter(|s| !s.groups.is_empty()).filter(|s| s.act.map_or(s.from <= level.max(1), |a| a <= act.max(1))).last().or_else(|| b.plan.iter().find(|s| !s.groups.is_empty()))
+}
+
+/// 2.1.43: an Ascendancy point with its choice ("Lessons in War → Forge of the Molten One").
+fn asc_label(a: &AscStep, lang: &str) -> String {
+    match &a.choice {
+        Some(c) => format!("{} → {}", asc_name(&a.node, lang), name(c, lang)),
+        None => asc_name(&a.node, lang),
     }
 }
 
@@ -865,11 +971,12 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     let done_nodes: Vec<&Node> = b.nodes.iter().filter(|n| b.done(p, &format!("n:{}", n.id), level)).collect();
     let recent: Vec<Value> = done_nodes.iter().rev().take(2).rev().map(|n| json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": true })).collect();
     // Ascendancy: the next nodes, and a reminder when its trial is due here.
-    let asc = b.next_asc(p).map(|(trial, ns)| {
+    let asc = b.next_asc(p).map(|(trial, _)| {
         let t = bs.trials.iter().find(|x| x.nr == trial);
         let due = t.is_some_and(|t| (t.act > 0 && act >= t.act) || level >= t.level);
         json!({
-            "trial": trial, "key": format!("a:{trial}"), "nodes": ns.iter().map(|n| asc_name(n, lang)).collect::<Vec<_>>(),
+            // 2.1.43: with the choice where the game asks for one.
+            "trial": trial, "key": format!("a:{trial}"), "nodes": b.asc_steps.iter().filter(|a| a.trial == trial).map(|a| asc_label(a, lang)).collect::<Vec<_>>(),
             "due": due, "trialName": t.map(|t| tr(&t.name, lang)), "where": t.map(|t| tr(&t.place, lang)),
             // TEST-19: a real picture, not a diamond: the node's own (when
             // builds.json has one), else the Ascendancy's portrait.
@@ -879,6 +986,15 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     });
     json!({
         // 2.1.39: its name in the game (the Gemmenschneiden tab), said in the card.
+        // 2.1.43: the labels, the gems for this act, the Ascendancy in order (with the choices).
+        "marks": b.marks.iter().filter_map(|m| mark_text(m, lang)).collect::<Vec<_>>(),
+        "plan": plan_for(b, act, level).map(|s| json!({
+            "title": s.title.get(lang), "main": s.main,
+            "groups": s.groups.iter().map(|g| json!({ "gem": super::gems10::shown(&g.gem, lang), "supports": g.supports.iter().map(|u| super::gems10::shown(u, lang)).collect::<Vec<_>>(), "spirit": g.spirit })).collect::<Vec<_>>(),
+            // A later switch to the main skill: from which section.
+            "mainAt": b.plan.iter().find(|x| x.main && x.from > s.from).map(|x| x.title.get(lang)),
+        })),
+        "ascAll": b.asc_steps.iter().map(|a| json!({ "trial": a.trial, "text": asc_label(a, lang), "done": p.trials_done.contains(&a.trial) })).collect::<Vec<_>>(),
         "slug": b.slug, "v10": super::buildfile::v10_note(&b.v10, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
@@ -1006,6 +1122,56 @@ mod tests {
         let with = Builds::parse(&v.to_string(), &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).unwrap();
         assert_eq!(with.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect::<Vec<_>>(), ["loydgg-duelist"]);
         assert_eq!(with.for_class("Schatten")[0].slug, "shadow-assassin-1-0");
+    }
+
+    /// 2.1.43: the format the loyd.gg chat delivers its builds in (datenimport/BEISPIEL-build-1-0.json):
+    /// the gems per act (skill, supports, Spirit gems, the switch to the main skill), the Ascendancy
+    /// in order with the game's choices, labels, strong and weak sides – read and shown.
+    #[test]
+    fn the_new_build_format_reads_and_shows() {
+        if !super::super::baum::get().is_1_0() {
+            return;
+        }
+        let ex: Value = serde_json::from_str(include_str!("../../../../src/loyd/datenimport/BEISPIEL-build-1-0.json")).unwrap();
+        let text = json!({ "builds": ex["vorschau"] }).to_string();
+        let bs = Builds::parse(&text, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).unwrap();
+        let b = bs.get("beispiel-waffenmeister-1-0").expect("read");
+        assert_eq!(b.marks, ["vorschau", "community-favorit"]);
+        assert_eq!((b.plan.len(), b.plan[0].act, b.plan[1].act, b.plan[1].main), (2, Some(1), Some(3), true));
+        assert_eq!(b.plan[0].groups[0].supports.len(), 1);
+        assert!(b.plan[1].groups[1].spirit, "Herald of Ash is a Spirit gem");
+        // The choices: by effect with the name, by option point, by effect alone (the game's words).
+        let choice = |t: u32| b.asc_steps.iter().find(|a| a.trial == t).and_then(|a| a.choice.as_ref()).and_then(|c| c.get("en")).map(str::to_string);
+        assert_eq!(choice(1).as_deref(), Some("Forge of the Molten One"));
+        assert_eq!(choice(2).as_deref(), Some("Maraketh Artefacts"));
+        assert!(choice(3).is_some_and(|c| c.starts_with("Deflect Hits")), "{:?}", choice(3));
+        assert_eq!(choice(4), None, "Manifold Master has no choice");
+        // Act 2: still the act-1 gems, the main skill comes in act 3; in act 3: from here.
+        let card = card_json(&bs, b, &Progress::default(), 20, 2, "de");
+        assert_eq!(card["plan"]["title"], "Akt 1");
+        assert_eq!(card["plan"]["mainAt"], "Akt 3");
+        assert_eq!(card["plan"]["groups"][0]["supports"][0], "Schnelle Angriffe I");
+        let card3 = card_json(&bs, b, &Progress::default(), 35, 3, "en");
+        assert_eq!((card3["plan"]["title"].as_str(), card3["plan"]["main"].as_bool()), (Some("Act 3"), Some(true)));
+        assert_eq!(card["marks"][1], "Community-Favorit vor dem Start");
+        assert_eq!(card["ascAll"][0]["text"], "Lessons in War → Forge of the Molten One");
+        assert!(card["asc"]["nodes"][0].as_str().unwrap().contains("→ Forge of the Molten One"));
+        let picker = bs.picker_json("Duellant", "de");
+        let it = picker["builds"].as_array().unwrap().iter().find(|x| x["slug"] == "beispiel-waffenmeister-1-0").unwrap();
+        assert_eq!((it["fav"].as_str(), it["plus"].as_str(), it["minus"].as_str()), (Some("Community-Favorit vor dem Start"), Some("Viel Flächenschaden"), Some("Braucht Angriffstempo")));
+        // loyd.gg's builds: their sections give the plan too (act from the title "Act 2").
+        let spear = builds().get("lightning-spear-amazon").cloned().unwrap();
+        assert!(plan_for(&spear, 1, 1).is_some_and(|p| p.act == Some(1) && !p.groups.is_empty()));
+        // The page: folded like "Nächste Schritte"; the helpers exist once (a second "const folded" broke the page).
+        let page = include_str!("page.html");
+        assert!(page.contains("function planHtml(b, t)") && page.contains("function ascAllHtml(b, t)"));
+        assert!(page.matches("const folded = (id)").count() == 1 && !page.contains("const folded = (k)"));
+        // A class with its own build in the file: ours (Launch-Vorschau) not added.
+        let only: Vec<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
+        assert_eq!(only, ["beispiel-waffenmeister-1-0"]);
+        // Several of ours for one class (the four of the loyd.gg chat): all shown, not only the first.
+        let src = include_str!("builds.rs");
+        assert!(src.contains("if !list[..own].iter().any(|b| pick(b, &f.cls)"));
     }
 
     /// 2.1.41: the skeleton for the first Duelist and Shadow builds reads like loyd.gg's builds.json

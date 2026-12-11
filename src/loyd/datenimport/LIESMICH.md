@@ -40,3 +40,9 @@ fehlen 2 Ritualistin-Punkte, die keiner unserer Builds nutzt).
 - `import-1-0.mjs` – alles zusammen, `--probelauf`, `--schreiben`, `--gemmen`, `--version`, `--aus`.
 - `namen-1-0.mjs`, `gebiete-1-0.cjs` – siehe oben.
 - `../../data/poe2/builds-1-0-geruest.json` – Gerüst für die ersten Duellant-/Schatten-Builds (nicht in der App).
+
+## 2.1.43: Builds vom loyd.gg-Chat einlesen (Waffenmeister, Infiltrator, Ritter, Assassine)
+
+- Format: wie `BEISPIEL-build-1-0.json` (Datei mit `"vorschau": [ … ]`). Jeder Passivpunkt mit `id` + `en` = Name **für diese Klasse**, `punkt` aufsteigend; Aszendenz mit `id` + `en`, an Wahl-Punkten `wahl` (`effect` bzw. `id` der Option, `en` optional); `gemmen` je Abschnitt mit `akt`, `ab`, `gruppen` (Gemme, Unterstützungen, `geist: true`), `hauptskill: true` beim Wechsel; `kennzeichen` (`vorschau`, `community-favorit`), `staerken`, `schwaechen`, `diff`.
+- Prüfen: `node builds-1-0-import.cjs <datei.json>` – jeder Punkt Nummer UND Name gegen den 1.0-Baum, Klassen-Varianten, Wahl, erreichbar vom Start, Gemmen (in 1.0 entfernt = Fehler, noch unbekannt = Hinweis). Bei Fehlern wird nichts geschrieben.
+- Übernehmen: `node builds-1-0-import.cjs <datei.json> --schreiben` (gleicher slug wird ersetzt, andere bleiben). Test ohne Netz: `node builds-1-0-import.test.cjs`.

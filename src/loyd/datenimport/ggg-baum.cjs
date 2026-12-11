@@ -35,6 +35,11 @@ function convert(g) {
     if (n.ascendancyId) out.ascendancyName = ascName[n.ascendancyId] || n.ascendancyId;
     if (n.isAscendancyStart) out.isAscendancyStart = true;
     if (Array.isArray(n.classStartIndex)) out.classesStart = n.classStartIndex.map((i) => classNames[i]).filter(Boolean);
+    // 2.1.43: a point where you choose one of several (Lessons in War: a skill; Traditions of Combat: a point).
+    if (Array.isArray(n.variantEffects) && n.variantEffects.length) {
+      out.choices = n.variantEffects.map((e) => ({ effect: e.effect, en: plain(e.grantedSkill ? e.grantedSkill.typeLine : e.name || (e.stats || []).join(" / ")) }));
+    }
+    if (n.isMultipleChoiceOption && n.multipleChoiceParent != null) out.choiceParent = String(n.multipleChoiceParent);
     nodes[k] = out;
   }
   // The names that change by class ("Raw Power" is the witch's "Raw Destruction").
