@@ -97,9 +97,84 @@ pub fn due(who: &str, act: u32, level: u32, trials: &[Trial], told: &BTreeSet<St
     out
 }
 
+/// 2.1.43 (TEST-43: the game's servers were off until the launch): the four notes shown without
+/// the game. Only the test version (its own folder, `is_test_dir`) started with this argument
+/// (`Vorfuehrung-starten.cmd` next to the test EXE). A made-up log of a new character is played
+/// into a scratch run – never the player's own: no times, characters or notes kept.
+pub const DEMO_ARG: &str = "--vorfuehrung";
+/// The name in the made-up log.
+pub const DEMO_WHO: &str = "Vorführung";
+
+/// The made-up log: seconds after the start, the line (as Client.txt writes it, German client).
+pub fn demo_script() -> Vec<(u64, String)> {
+    let l = |m: &str| format!("2026/12/11 20:00:00 1 a [INFO Client 1] {m}");
+    vec![
+        (0, l("Generating level 1 area \"G1_1\" with seed 1")),
+        (0, l(&format!(": {DEMO_WHO} (Hexe) hat Stufe 2 erreicht."))),
+        (14, l(&format!(": {DEMO_WHO} (Hexe) hat Stufe 4 erreicht."))),
+        (28, l("Generating level 16 area \"G2_1\" with seed 2")),
+        (28, l(&format!(": {DEMO_WHO} (Hexe) hat Stufe 16 erreicht."))),
+        (42, l(&format!(": {DEMO_WHO} (Hexe) hat Stufe 20 erreicht."))),
+    ]
+}
+
+/// What the start window shows during the show (its own lines, newest last).
+pub static DEMO_LINES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+pub fn demo_lines() -> Vec<String> {
+    DEMO_LINES.lock().map(|l| l.clone()).unwrap_or_default()
+}
+
+/// Plays the made-up log: after each step the notes due then (the same `due` as in the game,
+/// settings respected), to `show` (the card's notes) and the start window's lines.
+pub fn play_demo(patterns: &super::parser::Patterns, trials: &[Trial], on: &dyn Fn(&str) -> bool, lang: &str, wait: &dyn Fn(u64), show: &mut dyn FnMut(&str)) {
+    let mut run = super::run::Run::default();
+    let mut told = BTreeSet::new();
+    let say = |t: &str, show: &mut dyn FnMut(&str)| {
+        if let Ok(mut l) = DEMO_LINES.lock() {
+            l.push(t.to_string());
+        }
+        show(t);
+    };
+    say(&t3(lang, "▶ Vorführung: neuer Charakter, Akt 1 (simuliert, ohne Spiel)", "▶ Demo: new character, act 1 (simulated, no game)", "▶ Démo : nouveau personnage, acte 1 (simulé, sans jeu)"), show);
+    let mut at = 0;
+    for (sec, line) in demo_script() {
+        if sec > at {
+            wait(sec - at);
+            at = sec;
+        }
+        let Some(e) = super::parser::parse_line(patterns, &line) else { continue };
+        run.apply(patterns, &e, crate::clock::now_ms(), true);
+        for (id, text) in due(DEMO_WHO, run.act, run.level, trials, &told, on, lang) {
+            told.insert(id);
+            say(&text, show);
+        }
+    }
+    wait(12);
+    say(&t3(lang, "■ Vorführung zu Ende", "■ Demo finished", "■ Démo terminée"), show);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.1.43: the show plays all four notes in order, without waiting here, and keeps nothing.
+    #[test]
+    fn the_demo_shows_all_four_notes() {
+        let pats = super::super::parser::Patterns::default_set();
+        let mut seen = Vec::new();
+        play_demo(&pats, &trials(), &|_| true, "de", &|_| {}, &mut |t| seen.push(t.to_string()));
+        let joined = seen.join("\n");
+        for want in ["Varric", "Gold immer aufheben", "Bewegungstempo", "Aufstiegs-Prüfung"] {
+            assert!(joined.contains(want), "{want} in {joined}");
+        }
+        assert!(seen.first().unwrap().starts_with("▶ Vorführung") && seen.last().unwrap().starts_with("■"));
+        // One switched off: not shown.
+        let mut fewer = Vec::new();
+        play_demo(&pats, &trials(), &|k| k != GOLD_KEY, "en", &|_| {}, &mut |t| fewer.push(t.to_string()));
+        assert!(!fewer.join("\n").contains("gold") && fewer.join("\n").contains("Varric"));
+        assert!(demo_lines().len() >= seen.len());
+    }
 
     fn trials() -> Vec<Trial> {
         let v: serde_json::Value = serde_json::from_str(super::super::builds::EXTRA).unwrap();

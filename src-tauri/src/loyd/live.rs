@@ -25,7 +25,8 @@ pub const TWITCH: &str = "https://www.twitch.tv/loyd";
 /// changes with each press: a made-up "live" for a minute).
 pub const KEY: &str = "loyd.live";
 pub const TEST_KEY: &str = "loyd.liveTest";
-const EVERY: Duration = Duration::from_secs(4 * 60);
+/// 2.1.43: every 2 minutes ("JETZT live" soon after he starts).
+const EVERY: Duration = Duration::from_secs(2 * 60);
 const AGAIN: Duration = Duration::from_secs(30 * 60);
 const TEST_MS: i64 = 60_000;
 
@@ -47,24 +48,42 @@ pub fn drops_time(now: i64) -> bool {
 }
 
 /// "Loyd live ab 16 Uhr auf Twitch" until the stream begins: its hour in the computer's time,
-/// and whether it is today; None from then on (then "Loyd ist live" only when he is).
+/// whether it is today, the weekday (0 = Monday); None while he is live (then "JETZT live").
+/// 2.1.43: the next stream as loyd.gg says it (`naechster.at`), else ours; after a stream that
+/// was seen live and ended: gone (or the next one loyd.gg names); a late start: shown 2 h on.
 pub fn stream_line(now: i64) -> Option<Value> {
-    use chrono::{Local, TimeZone};
-    if now >= STREAM_AT {
+    let n = NOW.lock();
+    stream_line_of(now, n.next, n.live.as_ref().is_some_and(|l| l.0), n.seen_live)
+}
+
+pub fn stream_line_of(now: i64, next: Option<i64>, live: bool, seen_live: bool) -> Option<Value> {
+    use chrono::{Datelike, Local, TimeZone};
+    const LATE: i64 = 2 * 3_600_000;
+    let at = next.filter(|a| *a > now - LATE).unwrap_or(STREAM_AT);
+    if live || now >= at + LATE || (seen_live && now >= at) {
         return None;
     }
-    let at = Local.timestamp_millis_opt(STREAM_AT).single()?;
-    let today = Local.timestamp_millis_opt(now).single()?.date_naive() == at.date_naive();
-    Some(json!({ "clock": at.format("%H:%M").to_string(), "today": today }))
+    let t = Local.timestamp_millis_opt(at).single()?;
+    let today = Local.timestamp_millis_opt(now).single()?.date_naive() == t.date_naive();
+    Some(json!({ "clock": t.format("%H:%M").to_string(), "today": today, "weekday": t.weekday().num_days_from_monday() }))
+}
+
+/// 2.1.43: loyd.gg's next stream (`{"naechster": {"at": "2026-12-11T15:00:00.000Z"}}`), unix ms.
+pub fn read_next(text: &str) -> Option<i64> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    chrono::DateTime::parse_from_rfc3339(v.get("naechster")?.get("at")?.as_str()?).ok().map(|d| d.timestamp_millis())
 }
 
 #[derive(Default)]
 struct Now {
     live: Option<(bool, String, String)>,
     test_until: i64,
+    /// 2.1.43: loyd.gg's next stream; whether he was live since the app started.
+    next: Option<i64>,
+    seen_live: bool,
 }
 
-static NOW: Mutex<Now> = Mutex::new(Now { live: None, test_until: 0 });
+static NOW: Mutex<Now> = Mutex::new(Now { live: None, test_until: 0, next: None, seen_live: false });
 
 /// loyd.gg's answer: `{"loyd": {"live": true, "titel": "…", "spiel": "…"}}`.
 pub fn read(text: &str) -> Option<(bool, String, String)> {
@@ -121,7 +140,10 @@ pub fn start(dir: PathBuf) {
                 }
                 match crate::loyd::poe2::route::fetch_first(&[URL], |t| read(t).is_some()) {
                     Ok(text) => {
-                        NOW.lock().live = read(&text);
+                        let mut n = NOW.lock();
+                        n.live = read(&text);
+                        n.next = read_next(&text);
+                        n.seen_live |= n.live.as_ref().is_some_and(|l| l.0);
                         next = std::time::Instant::now() + EVERY;
                     }
                     Err(_) => {
@@ -185,7 +207,23 @@ mod tests {
         assert_eq!(chrono::Utc.timestamp_millis_opt(DROPS_END).single().unwrap().to_rfc3339(), "2026-12-26T23:00:00+00:00");
         let line = stream_line(STREAM_AT - 3_600_000).unwrap();
         assert_eq!(line["clock"].as_str(), Some(Local.timestamp_millis_opt(STREAM_AT).single().unwrap().format("%H:%M").to_string().as_str()));
-        assert!(stream_line(STREAM_AT).is_none(), "from the stream on: only \"Loyd ist live\" when he is");
+        // 2.1.43: loyd.gg's next stream; live: none (the page says "JETZT live"); a late start: 2 h on;
+        // seen live and ended: gone; the next one loyd.gg names: shown again.
+        let api = r#"{"loyd":{"live":false,"titel":"","spiel":""},"naechster":{"at":"2026-12-11T15:00:00.000Z","spiel":"poe2"}}"#;
+        assert_eq!(read_next(api), Some(STREAM_AT));
+        assert!(stream_line_of(STREAM_AT - 60_000, Some(STREAM_AT), false, false).is_some());
+        assert!(stream_line_of(STREAM_AT + 60_000, Some(STREAM_AT), true, true).is_none(), "live: the page shows JETZT live");
+        assert!(stream_line_of(STREAM_AT + 30 * 60_000, Some(STREAM_AT), false, false).is_some(), "a late start");
+        assert!(stream_line_of(STREAM_AT + 3 * 3_600_000, Some(STREAM_AT), false, false).is_none());
+        assert!(stream_line_of(STREAM_AT + 3_600_000, Some(STREAM_AT), false, true).is_none(), "was live, ended");
+        let tomorrow = STREAM_AT + 24 * 3_600_000;
+        let l = stream_line_of(STREAM_AT + 5 * 3_600_000, Some(tomorrow), false, true).unwrap();
+        assert_eq!((l["today"].as_bool(), l["weekday"].as_u64()), (Some(false), Some(5)), "the next stream: Saturday");
+        assert!(stream_line_of(STREAM_AT - 60_000, None, false, false).is_some(), "without loyd.gg: ours");
+        // The start page: one line, "JETZT live" red and pulsing while he is, the click as before.
+        let page = include_str!("start.html");
+        assert!(page.contains("sb.classList.toggle(\"now\", on)") && page.contains("@keyframes livePulse") && page.contains("liveNow: \"🔴 Loyd ist JETZT live – schau rein! ↗\""));
+        assert!(page.contains("document.getElementById(\"stream\").addEventListener(\"click\", () => fetch(`/start/live?t=${TOKEN}`"));
         assert!(!drops_time(LAUNCH_AT.unwrap() - 1) && drops_time(LAUNCH_AT.unwrap()) && !drops_time(DROPS_END));
     }
 }

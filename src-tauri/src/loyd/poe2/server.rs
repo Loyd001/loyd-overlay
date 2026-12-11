@@ -831,6 +831,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             v["remote"] = crate::loyd::remote::json(&lang, env!("CARGO_PKG_VERSION"), crate::clock::now_ms());
             // 2.1.40: "Loyd live ab 16 Uhr" until the stream, "Ist mein Build tot?", the new league once.
             v["stream"] = crate::loyd::live::stream_line(crate::clock::now_ms()).unwrap_or_default();
+            // 2.1.43: the test version's show of the beginner notes (starthilfe.rs), visible without the game.
+            v["demo"] = serde_json::json!(super::starthilfe::demo_lines());
             v["leagueNote"] = serde_json::json!(super::filter::one_oh_at(crate::clock::now_ms()) && super::setting(&dir, super::LEAGUE_NOTE_KEY).as_deref() != Some("true"));
             let json = v.to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())

@@ -2239,6 +2239,27 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     }
     // Which game's view shows, and the start page (same server).
     crate::loyd::games::start(app.clone(), dir.clone(), port);
+    // 2.1.43: the test version started with `--vorfuehrung`: the beginner notes shown without the game.
+    if is_test_dir(&dir) && std::env::args().any(|a| a == starthilfe::DEMO_ARG) {
+        let state = state.clone();
+        std::thread::Builder::new()
+            .name("loyd-poe2-vorfuehrung".into())
+            .spawn(move || {
+                std::thread::sleep(Duration::from_secs(8));
+                let (pats, trials, dir) = {
+                    let s = state.lock();
+                    (s.patterns.clone(), s.builds.trials.clone(), s.dir.clone())
+                };
+                let lang = language(&dir);
+                let on = |k: &str| setting(&dir, k).as_deref() != Some("false");
+                starthilfe::play_demo(&pats, &trials, &on, &lang, &|s| std::thread::sleep(Duration::from_secs(s)), &mut |t| {
+                    let mut s = state.lock();
+                    s.push_note(t.to_string(), "info", 9_000, crate::clock::now_ms());
+                    s.changed();
+                });
+            })
+            .ok();
+    }
     // Keys: none until PoE2 runs (`follow`).
     {
         let (app, state) = (app.clone(), state.clone());
