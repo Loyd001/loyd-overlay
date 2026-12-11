@@ -6292,35 +6292,35 @@
    "staerken": [
     {
      "de": "Extrem robust.",
-     "en": "Extrem robust.",
-     "fr": "Extrem robust."
+     "en": "Extremely tanky.",
+     "fr": "Extrêmement robuste."
     },
     {
      "de": "Widerstände leicht voll.",
-     "en": "Widerstände leicht voll.",
-     "fr": "Widerstände leicht voll."
+     "en": "Resistances are easy to cap.",
+     "fr": "Résistances faciles à maximiser."
     },
     {
      "de": "Ohne Unique, gut für SSF und Hardcore.",
-     "en": "Ohne Unique, gut für SSF und Hardcore.",
-     "fr": "Ohne Unique, gut für SSF und Hardcore."
+     "en": "No uniques needed – good for SSF and Hardcore.",
+     "fr": "Sans objet unique – idéal en SSF et Hardcore."
     }
    ],
    "schwaechen": [
     {
      "de": "Haupt-Fertigkeit erst ab Stufe 22.",
-     "en": "Haupt-Fertigkeit erst ab Stufe 22.",
-     "fr": "Haupt-Fertigkeit erst ab Stufe 22."
+     "en": "Main skill only from level 22.",
+     "fr": "Compétence principale seulement à partir du niveau 22."
     },
     {
      "de": "Weniger Schaden als der Kriegsbringer.",
-     "en": "Weniger Schaden als der Kriegsbringer.",
-     "fr": "Weniger Schaden als der Kriegsbringer."
+     "en": "Less damage than the Warbringer.",
+     "fr": "Moins de dégâts que le Héraut de la guerre."
     },
     {
      "de": "Ab sehr hohen Stufen schwächer (Community).",
-     "en": "Ab sehr hohen Stufen schwächer (Community).",
-     "fr": "Ab sehr hohen Stufen schwächer (Community)."
+     "en": "Weaker at very high tiers (community).",
+     "fr": "Plus faible aux paliers très élevés (communauté)."
     }
    ],
    "attribute": {
@@ -7815,12 +7815,12 @@
    },
    "skills": [
     {
-     "de": "Entangle",
+     "de": "Umschlingung",
      "en": "Entangle",
      "fr": "Entangle"
     },
     {
-     "de": "Bonestorm",
+     "de": "Knochensturm",
      "en": "Bonestorm",
      "fr": "Bonestorm"
     }
@@ -7840,30 +7840,30 @@
    "staerken": [
     {
      "de": "Sehr robust.",
-     "en": "Sehr robust.",
-     "fr": "Sehr robust."
+     "en": "Very tanky.",
+     "fr": "Très robuste."
     },
     {
      "de": "Einfach zu spielen.",
-     "en": "Einfach zu spielen.",
-     "fr": "Einfach zu spielen."
+     "en": "Easy to play.",
+     "fr": "Facile à jouer."
     },
     {
      "de": "Gute Fläche.",
-     "en": "Gute Fläche.",
-     "fr": "Gute Fläche."
+     "en": "Good area coverage.",
+     "fr": "Bonne couverture de zone."
     }
    ],
    "schwaechen": [
     {
      "de": "Mana-hungrig.",
-     "en": "Mana-hungrig.",
-     "fr": "Mana-hungrig."
+     "en": "Mana hungry.",
+     "fr": "Gourmand en mana."
     },
     {
      "de": "Abyssal Lich erst spät.",
-     "en": "Abyssal Lich erst spät.",
-     "fr": "Abyssal Lich erst spät."
+     "en": "Abyssal Lich only comes late.",
+     "fr": "Abyssal Lich n’arrive que tard."
     }
    ],
    "attribute": {
@@ -9405,7 +9405,7 @@
    },
    "skills": [
     {
-     "de": "Spearfield",
+     "de": "Speerfeld",
      "en": "Spearfield",
      "fr": "Spearfield"
     }
@@ -9426,35 +9426,35 @@
    "staerken": [
     {
      "de": "Ein Knopf.",
-     "en": "Ein Knopf.",
-     "fr": "Ein Knopf."
+     "en": "One button.",
+     "fr": "Une seule touche."
     },
     {
      "de": "Hoher Einzelziel-Schaden.",
-     "en": "Hoher Einzelziel-Schaden.",
-     "fr": "Hoher Einzelziel-Schaden."
+     "en": "High single-target damage.",
+     "fr": "Dégâts élevés sur cible unique."
     },
     {
      "de": "Starke Erholung.",
-     "en": "Starke Erholung.",
-     "fr": "Starke Erholung."
+     "en": "Strong recovery.",
+     "fr": "Forte récupération."
     }
    ],
    "schwaechen": [
     {
      "de": "Braucht bestimmte Uniques.",
-     "en": "Braucht bestimmte Uniques.",
-     "fr": "Braucht bestimmte Uniques."
+     "en": "Needs specific uniques.",
+     "fr": "Nécessite des objets uniques précis."
     },
     {
      "de": "Großer Umbau, schwach in der Kampagne.",
-     "en": "Großer Umbau, schwach in der Kampagne.",
-     "fr": "Großer Umbau, schwach in der Kampagne."
+     "en": "Big respec, weak in the campaign.",
+     "fr": "Grosse réattribution, faible pendant la campagne."
     },
     {
      "de": "Nicht für den Liga-Start.",
-     "en": "Nicht für den Liga-Start.",
-     "fr": "Nicht für den Liga-Start."
+     "en": "Not for league start.",
+     "fr": "Pas pour le début de ligue."
     }
    ],
    "attribute": {
