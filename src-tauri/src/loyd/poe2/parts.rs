@@ -601,6 +601,10 @@ pub fn shown_labels() -> Vec<String> {
 /// see-through and lets clicks through. Moved by hand: `steady_height`.
 pub fn size(app: &tauri::AppHandle, part: &str, h: f64, scale: f64, slot: Option<f64>, fixed: Option<f64>) {
     use tauri::Manager;
+    // TEST-41: never while a window is pulled or moved (the pull sets its size itself).
+    if DRAGGING.load(std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
     let Some(w) = app.get_webview_window(&label(part)) else { return };
     if part == KNOB {
         return;
@@ -690,13 +694,22 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     }
 }
 
-/// 2.1.41 (Loyd: the boxes could not be made taller): the window's height follows the
-/// pointer while the button is held at its corner (not while "Fixieren"), then kept per
-/// part. The WebView2 resize leak (2.1.37e): the window changes at most every
-/// `RESIZE_EVERY` and by `RESIZE_STEP` or more – a pull of a few seconds is a few
-/// changes, not hundreds; measured in MESSUNG-2.1.41.md.
-pub const RESIZE_EVERY: std::time::Duration = std::time::Duration::from_millis(150);
-pub const RESIZE_STEP: f64 = 12.0;
+/// 2.1.41 (Loyd: the boxes could not be made taller): pulled at its corner while the button
+/// is held (not while "Fixieren"), then kept per part. TEST-41 (the new size showed only after
+/// letting go): a golden frame of the new size follows the pointer at once – the page draws it
+/// (`window.__pull`, every `PULL_FRAME`) – and the window itself changes at most twice per
+/// pull: taller up to the screen's limit when pulled below its end (room for the frame), and to
+/// the new height when let go. The WebView2 resize leak (2.1.37e): 1–2 changes per pull instead
+/// of one every 150 ms; measured in MESSUNG-2.1.41.md.
+pub const PULL_FRAME: std::time::Duration = std::time::Duration::from_millis(15);
+
+/// The page's frame while pulling: its height (logical px), or none when let go.
+pub fn pull_js(h: Option<f64>) -> String {
+    match h {
+        Some(h) => format!("window.__pull && window.__pull({:.0})", h),
+        None => "window.__pull && window.__pull(null)".into(),
+    }
+}
 
 /// The new height while pulling: from the window's top to the pointer (logical px),
 /// kept in range at zoom `scale` and never taller than `max`.
@@ -728,22 +741,27 @@ pub fn resize(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
         let max = super::max_height(&w);
         let top = w.outer_position().map(|p| p.y as f64 / f).unwrap_or(0.0);
         let mut now = w.outer_size().map(|z| z.height as f64 / f).unwrap_or(0.0);
-        let mut last_set = std::time::Instant::now() - RESIZE_EVERY;
         let mut want = now;
+        let mut shown = f64::NAN;
         while held() {
             if let Some(y) = cursor_y() {
                 want = pulled_height(top, y as f64 / f, scale, max);
-                if (want - now).abs() >= RESIZE_STEP && last_set.elapsed() >= RESIZE_EVERY {
-                    let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, want));
-                    now = want;
-                    last_set = std::time::Instant::now();
+                // Below the window's end: once taller (transparent), so the frame fits.
+                if want > now + 1.0 {
+                    let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, max));
+                    now = max;
+                }
+                if !(want - shown).abs().le(&1.0) {
+                    let _ = w.eval(&pull_js(Some(want)));
+                    shown = want;
                 }
             }
-            std::thread::sleep(std::time::Duration::from_millis(15));
+            std::thread::sleep(PULL_FRAME);
         }
         if (want - now).abs() > 1.0 {
             let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, want));
         }
+        let _ = w.eval(&pull_js(None));
         DRAGGING.store(false, std::sync::atomic::Ordering::SeqCst);
         {
             let mut s = state.lock();
@@ -1131,8 +1149,19 @@ mod tests {
         assert_eq!(pulled_height(100.0, 600.0, 1.0, 1000.0), 500.0);
         assert_eq!(pulled_height(100.0, 120.0, 1.0, 1000.0), TALL_MIN);
         assert_eq!(pulled_height(100.0, 3000.0, 1.0, 800.0), 800.0, "never taller than the screen allows");
-        // The resize leak (2.1.37e): changes while pulling are few.
-        assert!(RESIZE_EVERY >= std::time::Duration::from_millis(100) && RESIZE_STEP >= 8.0);
+        // TEST-41: while pulling a golden frame follows at once (the page), the window changes
+        // at most twice per pull (the resize leak, 2.1.37e).
+        assert_eq!(pull_js(Some(512.4)), "window.__pull && window.__pull(512)");
+        assert_eq!(pull_js(None), "window.__pull && window.__pull(null)");
+        assert!(PULL_FRAME <= std::time::Duration::from_millis(20));
+        let src = include_str!("parts.rs");
+        let pull = &src[src.find("let mut shown = f64::NAN;").unwrap()..src.find("let _ = w.eval(&pull_js(None));").unwrap()];
+        assert_eq!(pull.matches("w.set_size(").count(), 2, "taller once while pulling, the new height when let go");
+        let page = include_str!("page.html");
+        assert!(page.contains("window.__pull = (h) =>") && page.contains("id=\"pullFrame\""));
+        // TEST-41: the scroll bar can be grabbed, dragged and clicked (pages) – it never moves the window.
+        let bar = page.find("if (e.clientX >= document.documentElement.clientWidth) return;").expect("the bar is not the window");
+        assert!(bar < page.rfind("call(\"/poe2/drag\");").unwrap());
         let page = include_str!("page.html");
         assert!(page.contains("call(\"/poe2/partresize\")") && page.contains("size-compact") && page.contains("data-wayfold"));
         // TEST-41: ▲/▼ scroll and never move the window; ▼ sits left of the corner to pull.

@@ -359,6 +359,9 @@ body.knob .card, body.knob .moreInd { display: none !important; }
 .rgrip { position: fixed; width: 16px; height: 16px; z-index: 40; cursor: ns-resize; opacity: .6; border-radius: 0 0 7px 0;
   background: linear-gradient(135deg, transparent 50%, rgba(240, 200, 105, .85) 50%, rgba(240, 200, 105, .85) 60%, transparent 60%, transparent 70%, rgba(240, 200, 105, .85) 70%, rgba(240, 200, 105, .85) 80%, transparent 80%); }
 .rgrip:hover { opacity: 1; }
+/* TEST-41: the new size while pulling the corner – a golden frame that follows the pointer. */
+.pullFrame { position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--accent); border-radius: 14px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 14px rgba(240, 200, 105, .45); }
+.pullFrame[hidden] { display: none; }
 .rgrip[hidden], body.knob .rgrip { display: none !important; }
 /* 2.1.41: the build box: the tree preview smaller (Normal), folded (Kompakt), whole (Groß). */
 .build .bway svg { max-height: 150px; }
@@ -541,6 +544,7 @@ body.overlay .loghelp.obs-hide { display: grid; }
 <div id="knobWrap"><button class="hit" id="knob" type="button" data-tip="knob"></button><button class="hit" id="knobCog" type="button" data-tip="knobMenu"></button></div>
 <div class="moreInd obs-hide" id="moreUp" hidden data-tip="moreUp">▲</div>
 <div class="rgrip obs-hide" id="rgrip" hidden data-tip="partResize"></div>
+<div class="pullFrame" id="pullFrame" hidden></div>
 <div class="moreInd obs-hide" id="moreDown" hidden data-tip="moreDown">▼</div>
 <script src="/poe2/icons.js"></script>
 <script src="/poe2/tips.js"></script>
@@ -1443,9 +1447,19 @@ function tone(kind) {
 // under the boss box). Taller than the screen: the card as a whole scrolls
 // (TEST-22: at 150 % the route had its own small scroll bar, 2 lines) – a
 // thin bar on the right edge takes the mouse; elsewhere clicks still go to the game.
-let lastSize = 0, lastNeed = 0, smallSince = 0;
+let lastSize = 0, lastNeed = 0, smallSince = 0, pulling = false;
+// TEST-41: while the corner is pulled (parts.rs resize) the frame of the new size, at once.
+window.__pull = (h) => {
+  const f = $("pullFrame");
+  if (h == null) { pulling = false; f.hidden = true; setTimeout(() => { if (s) { reportSize(); reportHits(); } }, 250); return; }
+  pulling = true;
+  const cb = document.querySelector(".card").getBoundingClientRect();
+  const top = Math.max(0, cb.top);
+  Object.assign(f.style, { left: cb.left + "px", top: top + "px", width: cb.width + "px", height: Math.max(40, h - top - 4) + "px" });
+  f.hidden = false;
+};
 function reportSize() {
-  if (!overlay || preview) return;
+  if (!overlay || preview || pulling) return;
   const card = document.querySelector(".card");
   // The coach box may reach below the card's own end: the window makes room.
   const coach = !$("coach").hidden ? $("coach").getBoundingClientRect().bottom : 0;
@@ -1777,6 +1791,8 @@ for (const id of ["moreUp", "moreDown"]) $(id).addEventListener("click", (e) => 
 if (PART) document.addEventListener("mousedown", (e) => {
   if (e.button !== 0 || preview || (s && s.layout && s.layout.locked)) return;
   if (e.target.closest(".moreInd")) { e.preventDefault(); return; }
+  // TEST-41: the scroll bar (right of the content): grab, drag, click to page – never move the window.
+  if (e.clientX >= document.documentElement.clientWidth) return;
   // 2.1.41: the corner pulls the window taller or shorter (parts.rs resize), no move.
   if (e.target.closest("#rgrip")) { e.preventDefault(); call("/poe2/partresize"); return; }
   if (PART !== "knob" && e.target.closest("button, input, a, .step, [data-fold], [data-treenode], [data-miss], #who, .charMenu")) return;

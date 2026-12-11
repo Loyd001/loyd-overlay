@@ -77,6 +77,8 @@ async function run(v, dir, withGems) {
   const quelle = `GGG, github.com/${REPO} (data.json, Version ${v.version}, Commit ${v.sha.slice(0, 8)}); deutsche und französische Namen: poe2db.tw (Spieltexte), neue Namen mit ../passivbaum/names.mjs ergänzen.`;
   execFileSync("node", [join(HERE, "..", "passivbaum", "make-baum.cjs"), treeF, i18nF, baumF, v.version, quelle], { stdio: "inherit" });
   const builds = read(join(DATA, "builds.json"));
+  // 2.1.41: our own first builds of the new classes (build-1-0.json, Launch-Vorschau) checked the same way.
+  builds.builds = builds.builds.concat(read(join(DATA, "build-1-0.json")).vorschau || []);
   const u = plan(old, read(baumF), builds);
   writeFileSync(join(dir, "baum-umzug.json"), JSON.stringify(u, null, 1) + "\n");
   writeFileSync(join(dir, "bericht.md"), markdown(u));

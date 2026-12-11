@@ -981,6 +981,23 @@ mod tests {
             assert!(b.gems[0].why.get("de").is_some_and(|w| w.ends_with("Stufe folgt")), "{slug}");
             assert!(b.for_whom.get("de").is_some_and(|w| w.starts_with("Launch-Vorschau")));
         }
+        // The previews' points at a start two classes share: one id, a name per class (GGG's
+        // options – "Battle-hardened" for a Mercenary is "Untouchable" for a Duelist), not a reused id.
+        let t = super::super::baum::get();
+        for (id, cls, en, other, theirs) in [(56910, "Duelist", "Untouchable", "Mercenary", "Battle-hardened"), (41210, "Duelist", "Armed to the Teeth", "Mercenary", "Ricochet"), (34168, "Shadow", "Assassinate", "Monk", "Crashing Wave"), (7344, "Shadow", "Reaping", "Monk", "Life from Death")] {
+            assert_eq!((t.name_en(id, cls), t.name_en(id, other)), (Some(en), Some(theirs)), "{id}");
+            assert!(t.known_as(id, en));
+        }
+        for x in v10()["vorschau"].as_array().unwrap() {
+            let cls = super::super::baum::class_of(x["cls"].as_str().unwrap());
+            for n in x["passivWeg"][0]["knoten"].as_array().unwrap() {
+                assert_eq!(t.name_en(n["id"].as_u64().unwrap() as u32, cls), n["en"].as_str(), "{}: id and name agree for the class", x["slug"]);
+            }
+            for a in x["aszendenzWeg"].as_array().unwrap() {
+                let asc = x["asc"]["en"].as_str().unwrap();
+                assert!(t.asc_node(asc, a["knoten"]["id"].as_u64().map(|i| i as u32), a["knoten"]["en"].as_str().unwrap()).is_some(), "{a}");
+            }
+        }
         // Once loyd.gg has a build for the class, ours is not added.
         let mut v: Value = serde_json::from_str(BUILT_IN).unwrap();
         let mut duel = v10()["vorschau"][0].clone();
