@@ -9,6 +9,9 @@
 (() => {
   const TIPS = /*TIPS*/{
     "de": {
+      "partResize": "Größe ändern · Ecke gedrückt halten, nach oben oder unten ziehen",
+      "pnPartSize": "Größe des Fensters · Kompakt, Normal oder Groß",
+      "buildWayFold": "Baum-Vorschau ein- oder ausklappen · Klick",
       "gear": "Karte anpassen · Größe, Teile, Durchsicht",
       "smaller": "Karte kleiner · Klick",
       "bigger": "Karte größer · Klick",
@@ -176,6 +179,9 @@
       "itFit": "Passt das Item zu deinem gewählten Build? · Antwort zuerst"
     },
     "en": {
+      "partResize": "Change the size · hold the corner, pull up or down",
+      "pnPartSize": "The window’s size · Compact, Normal or Large",
+      "buildWayFold": "Fold the tree preview in or out · click",
       "gear": "Customize the card · size, parts, see-through",
       "smaller": "Card smaller · click",
       "bigger": "Card bigger · click",
@@ -343,6 +349,9 @@
       "itFit": "Does the item fit your chosen build? · the answer first"
     },
     "fr": {
+      "partResize": "Changer la taille · maintenir le coin, tirer vers le haut ou le bas",
+      "pnPartSize": "Taille de la fenêtre · Compact, Normal ou Grand",
+      "buildWayFold": "Replier ou déplier l’aperçu de l’arbre · clic",
       "gear": "Personnaliser la carte · taille, parties, transparence",
       "smaller": "Carte plus petite · clic",
       "bigger": "Carte plus grande · clic",

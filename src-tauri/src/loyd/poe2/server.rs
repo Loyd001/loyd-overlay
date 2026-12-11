@@ -412,7 +412,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -475,6 +475,11 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             lay.set_opacity(&param("v").unwrap_or_default(), v);
                         }
                         Some("lock") => lay.locked = param("on").as_deref() == Some("1"),
+                        // 2.1.41: Kompakt / Normal / Groß per part (the knob's menu).
+                        Some("size") => {
+                            lay.set_size(&param("v").unwrap_or_default(), &param("n").unwrap_or_default());
+                            ops.push(super::WindowOp::Parts("relayout"));
+                        }
                         Some("reset") => ops.push(super::WindowOp::Parts("reset")),
                         Some("menu") => ops.push(super::WindowOp::Parts("menu")),
                         _ => {}
@@ -775,6 +780,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         Some(p) => super::WindowOp::PartSize(p, h),
                         None => super::WindowOp::CardHeight(h),
                     });
+                }
+                // 2.1.41: a part window's height pulled at its corner (parts.rs resize).
+                "/poe2/partresize" => {
+                    if let Some(p) = part {
+                        ops.push(super::WindowOp::PartResize(p));
+                    }
                 }
                 "/poe2/drag" => ops.push(match part {
                     Some(p) => super::WindowOp::PartDrag(p),

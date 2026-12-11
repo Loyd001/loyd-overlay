@@ -66,6 +66,29 @@ pub struct Layout {
     pub locked: bool,
     /// The knob clicked: all folded in (the knob stays).
     pub collapsed: bool,
+    /// 2.1.41 (Loyd: "Dein Build" scrolls all the time): per part "compact" or "large"
+    /// (none: "normal"), the knob's menu.
+    pub size: BTreeMap<String, String>,
+    /// 2.1.41: a height pulled at the window's corner (logical px at zoom 1).
+    pub tall: BTreeMap<String, f64>,
+}
+
+/// 2.1.41: a part's size in the knob's menu.
+pub const SIZES: [&str; 3] = ["compact", "normal", "large"];
+/// A pulled height (logical px at zoom 1) stays in this range.
+pub const TALL_MIN: f64 = 90.0;
+pub const TALL_MAX: f64 = 1400.0;
+
+/// 2.1.41: how tall a part is at most when "Kompakt" (logical px at zoom 1).
+fn compact_height(part: &str) -> f64 {
+    match part {
+        "build" => 230.0,
+        "map" => 220.0,
+        "quest" | "endgame" => 190.0,
+        "boss" => 160.0,
+        "gear" => 160.0,
+        p => usual_height(p),
+    }
 }
 
 impl Layout {
@@ -131,6 +154,55 @@ impl Layout {
         }
     }
 
+    /// 2.1.41: "compact", "normal" or "large" (a height pulled at the corner counts on its own).
+    pub fn size_of(&self, part: &str) -> &str {
+        match self.size.get(part).map(String::as_str) {
+            Some("compact") => "compact",
+            Some("large") => "large",
+            _ => "normal",
+        }
+    }
+
+    /// Kompakt / Normal / Groß picked: a pulled height of that part goes.
+    pub fn set_size(&mut self, part: &str, v: &str) {
+        if PARTS.contains(&part) && SIZES.contains(&v) {
+            self.tall.remove(part);
+            if v == "normal" {
+                self.size.remove(part);
+            } else {
+                self.size.insert(part.into(), v.into());
+            }
+        }
+    }
+
+    /// A height pulled at the corner (logical px at zoom 1), kept in range.
+    pub fn set_tall(&mut self, part: &str, h: f64) {
+        if PARTS.contains(&part) && h.is_finite() {
+            self.tall.insert(part.into(), h.clamp(TALL_MIN, TALL_MAX));
+        }
+    }
+
+    /// How tall a part wants to be (logical px with the zoom `scale`) when its content
+    /// needs `need`: a pulled height, else Kompakt (at most its compact height), else the content.
+    pub fn want(&self, part: &str, need: f64, scale: f64) -> f64 {
+        let s = scale.clamp(0.5, 2.0);
+        match self.tall.get(part) {
+            Some(t) => t * s,
+            None if self.size_of(part) == "compact" => need.min(compact_height(part) * s),
+            None => need,
+        }
+    }
+
+    /// Its own height, also for a window moved by hand: pulled or Kompakt; None: by its content.
+    pub fn fixed(&self, part: &str, need: f64, scale: f64) -> Option<f64> {
+        (self.tall.contains_key(part) || self.size_of(part) == "compact").then(|| self.want(part, need, scale))
+    }
+
+    /// Made shorter last when the screen has too little room: "Groß" and a pulled height.
+    pub fn keeps(&self, part: &str) -> bool {
+        self.size_of(part) == "large" || self.tall.contains_key(part)
+    }
+
     /// How the parts draw: the preset's look; the card keeps its own switch.
     pub fn mode(&self) -> Option<&'static str> {
         match self.preset.as_str() {
@@ -157,6 +229,9 @@ impl Layout {
             "locked": self.locked,
             "collapsed": self.collapsed,
             "notesIn": self.notes_in(),
+            // 2.1.41: Kompakt / Normal / Groß and a pulled height per part.
+            "size": PARTS.iter().map(|p| (*p, self.size_of(p))).collect::<BTreeMap<_, _>>(),
+            "tall": self.tall,
         })
     }
 }
@@ -249,6 +324,12 @@ pub fn plan(on: &[&str], w: f64, h: f64, scale: f64) -> BTreeMap<&'static str, (
 /// Each place: (x, y, how tall the window may be there – down to the next window
 /// or the game's places below; more content scrolls).
 pub fn plan_with(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str) -> f64) -> BTreeMap<&'static str, (f64, f64, f64)> {
+    plan_sized(on, w, h, scale, height, &|_| false)
+}
+
+/// 2.1.41: `plan_with`, the parts `keep` says (Groß, a pulled height) made shorter only
+/// when nothing else can give room any more.
+pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str) -> f64, keep: &dyn Fn(&str) -> bool) -> BTreeMap<&'static str, (f64, f64, f64)> {
     let scale = scale.clamp(0.5, 2.0);
     let (ww, gap) = (WIDTH * scale, 8.0_f64.max(w * 0.004));
     let left = (w * 0.012).max(8.0);
@@ -314,9 +395,12 @@ pub fn plan_with(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str) 
             break;
         }
         // The tallest of the first group that can still get shorter; then the next group.
-        let next = SHRINKS.iter().find_map(|group| {
-            group.iter().copied().filter(|p| on.contains(p) && tall(p) > min_t.min(height(p)) + 1.0).max_by(|a, b| tall(a).total_cmp(&tall(b)))
-        });
+        let pick = |kept: bool| {
+            SHRINKS.iter().find_map(|group| {
+                group.iter().copied().filter(|p| on.contains(p) && keep(p) == kept && tall(p) > min_t.min(height(p)) + 1.0).max_by(|a, b| tall(a).total_cmp(&tall(b)))
+            })
+        };
+        let next = pick(false).or_else(|| pick(true));
         match next {
             Some(p) => *factor.entry(p).or_insert(1.0) *= 0.88,
             None => break,
@@ -503,7 +587,7 @@ pub fn shown_labels() -> Vec<String> {
 /// WebView2 resize leak): at its home place a window is as tall as its place in
 /// the layout (`slot`) – it is not resized when its content changes; the rest stays
 /// see-through and lets clicks through. Moved by hand: `steady_height`.
-pub fn size(app: &tauri::AppHandle, part: &str, h: f64, scale: f64, slot: Option<f64>) {
+pub fn size(app: &tauri::AppHandle, part: &str, h: f64, scale: f64, slot: Option<f64>, fixed: Option<f64>) {
     use tauri::Manager;
     let Some(w) = app.get_webview_window(&label(part)) else { return };
     if part == KNOB {
@@ -512,9 +596,11 @@ pub fn size(app: &tauri::AppHandle, part: &str, h: f64, scale: f64, slot: Option
     let max = super::max_height(&w);
     let f = w.scale_factor().unwrap_or(1.0).max(0.5);
     let now = w.outer_size().map(|z| z.height as f64 / f).unwrap_or(0.0);
-    let want = match slot.filter(|s| *s >= 60.0) {
-        Some(s) => s,
-        None => super::steady_height(now, h.clamp(30.0, 1600.0)),
+    // 2.1.41: moved by hand with its own height (pulled or Kompakt): that height.
+    let want = match (slot.filter(|s| *s >= 60.0), fixed) {
+        (Some(s), _) => s,
+        (None, Some(f)) => f,
+        (None, None) => super::steady_height(now, h.clamp(30.0, 1600.0)),
     }
     .min(max);
     if (want - now).abs() > 1.0 {
@@ -543,14 +629,16 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     // What each content needs (its page says it, before it scrolls); not known yet: the usual.
     // Never the window's height now – a window made shorter would stay short.
     let need = state.lock().x.part_need.clone();
-    let heights: BTreeMap<&str, f64> = PARTS.iter().map(|p| (*p, need.get(*p).copied().unwrap_or(usual_height(p) * s))).collect();
-    let plan = plan_with(&on_parts(&lay), lw, lh, scale, &|p| heights.get(p).copied().unwrap_or(usual_height(p) * s));
+    // 2.1.41: as tall as each wants (Kompakt, a pulled height); Groß and pulled ones shrink last.
+    let heights: BTreeMap<&str, f64> = PARTS.iter().map(|p| (*p, lay.want(p, need.get(*p).copied().unwrap_or(usual_height(p) * s), scale))).collect();
+    let plan = plan_sized(&on_parts(&lay), lw, lh, scale, &|p| heights.get(p).copied().unwrap_or(usual_height(p) * s), &|p| lay.keeps(p));
     // How tall each may be at its home place (down to the next window or the game's
     // places below); moved by hand: the screen.
     let max: BTreeMap<String, f64> = plan
         .iter()
         .filter(|(p, _)| **p != KNOB && !lay.places.contains_key(**p))
-        .map(|(p, (_, _, mh))| (p.to_string(), mh.max(80.0)))
+        // 2.1.41: Kompakt or a pulled height: no taller than that, even with room below.
+        .map(|(p, (_, _, mh))| (p.to_string(), lay.fixed(p, heights.get(*p).copied().unwrap_or(*mh), scale).map_or(*mh, |f| mh.min(f)).max(80.0)))
         .collect();
     // 2.1.38: a window whose room changed gets its new height at once (the tour made
     // the quest window taller for a while; afterwards the bar kept the room it had
@@ -565,7 +653,13 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         changed
     };
     for (part, m) in changed {
-        size(app, &part, m, scale, Some(m));
+        size(app, &part, m, scale, Some(m), None);
+    }
+    // 2.1.41: a window moved by hand with its own height (pulled, Kompakt) keeps it.
+    for p in PARTS.iter().filter(|p| lay.places.contains_key(**p)) {
+        if let Some(f) = lay.fixed(p, heights.get(p).copied().unwrap_or(0.0), scale) {
+            size(app, p, f, scale, None, Some(f));
+        }
     }
     for (part, (x, y, _)) in plan {
         if lay.places.contains_key(part) {
@@ -580,6 +674,75 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         }
     }
 }
+
+/// 2.1.41 (Loyd: the boxes could not be made taller): the window's height follows the
+/// pointer while the button is held at its corner (not while "Fixieren"), then kept per
+/// part. The WebView2 resize leak (2.1.37e): the window changes at most every
+/// `RESIZE_EVERY` and by `RESIZE_STEP` or more – a pull of a few seconds is a few
+/// changes, not hundreds; measured in MESSUNG-2.1.41.md.
+pub const RESIZE_EVERY: std::time::Duration = std::time::Duration::from_millis(150);
+pub const RESIZE_STEP: f64 = 12.0;
+
+/// The new height while pulling: from the window's top to the pointer (logical px),
+/// kept in range at zoom `scale` and never taller than `max`.
+pub fn pulled_height(top: f64, pointer: f64, scale: f64, max: f64) -> f64 {
+    let s = scale.clamp(0.5, 2.0);
+    (pointer - top).clamp(TALL_MIN * s, (TALL_MAX * s).min(max.max(TALL_MIN * s)))
+}
+
+#[cfg(windows)]
+pub fn resize(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
+    use tauri::Manager;
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    if state.lock().x.layout.locked || !PARTS.contains(&part) {
+        return;
+    }
+    let Some(w) = app.get_webview_window(&label(part)) else { return };
+    let (app, state, part) = (app.clone(), state.clone(), part.to_string());
+    DRAGGING.store(true, std::sync::atomic::Ordering::SeqCst);
+    std::thread::spawn(move || {
+        let held = || unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } as u16 & 0x8000 != 0;
+        let cursor_y = || {
+            let mut p = POINT::default();
+            unsafe { GetCursorPos(&mut p) }.ok().map(|_| p.y)
+        };
+        let scale = state.lock().scale;
+        let f = w.scale_factor().unwrap_or(1.0).max(0.5);
+        let max = super::max_height(&w);
+        let top = w.outer_position().map(|p| p.y as f64 / f).unwrap_or(0.0);
+        let mut now = w.outer_size().map(|z| z.height as f64 / f).unwrap_or(0.0);
+        let mut last_set = std::time::Instant::now() - RESIZE_EVERY;
+        let mut want = now;
+        while held() {
+            if let Some(y) = cursor_y() {
+                want = pulled_height(top, y as f64 / f, scale, max);
+                if (want - now).abs() >= RESIZE_STEP && last_set.elapsed() >= RESIZE_EVERY {
+                    let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, want));
+                    now = want;
+                    last_set = std::time::Instant::now();
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(15));
+        }
+        if (want - now).abs() > 1.0 {
+            let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, want));
+        }
+        DRAGGING.store(false, std::sync::atomic::Ordering::SeqCst);
+        {
+            let mut s = state.lock();
+            let dir = s.dir_path().to_path_buf();
+            s.x.layout.set_tall(&part, want / scale.clamp(0.5, 2.0));
+            s.x.layout.save(&dir);
+            s.dirty = true;
+        }
+        relayout(&app, &state);
+    });
+}
+
+#[cfg(not(windows))]
+pub fn resize(_app: &tauri::AppHandle, _state: &Arc<Mutex<Poe2>>, _part: &str) {}
 
 /// Moved with the pointer while the button is held (not while "Fixieren"),
 /// then its place kept.
@@ -904,5 +1067,48 @@ mod tests {
         assert_eq!(part_of("loyd-poe2-p-evil"), None);
         assert_eq!(known("map"), Some("map"));
         assert_eq!(known("../x"), None);
+    }
+
+    /// 2.1.41 (Loyd: "Dein Build" scrolled all the time): Kompakt / Normal / Groß and a height
+    /// pulled at the corner, kept per part; a layout file from before reads as it was.
+    #[test]
+    fn parts_have_a_size_of_their_own() {
+        let old: Layout = serde_json::from_str(r#"{"preset":"pro","on":{},"places":{},"opacity":{"build":80},"locked":false,"collapsed":false}"#).unwrap();
+        assert_eq!((old.size_of("build"), old.opacity("build")), ("normal", 80), "2.1.40's file: as before");
+        let mut l = old.clone();
+        assert_eq!(l.want("build", 600.0, 1.0), 600.0, "Normal: as its content");
+        l.set_size("build", "compact");
+        assert_eq!((l.size_of("build"), l.want("build", 600.0, 1.0), l.want("build", 150.0, 1.0)), ("compact", 230.0, 150.0));
+        assert_eq!(l.fixed("build", 600.0, 1.0), Some(230.0));
+        l.set_size("build", "large");
+        assert!(l.keeps("build") && l.fixed("build", 600.0, 1.0).is_none());
+        l.set_tall("build", 520.0);
+        assert_eq!((l.want("build", 900.0, 1.25), l.keeps("build")), (650.0, true), "pulled: that height at the zoom");
+        l.set_tall("quest", 5.0);
+        assert_eq!(l.tall["quest"], TALL_MIN, "kept in range");
+        l.set_size("build", "normal");
+        assert!(!l.tall.contains_key("build") && l.size_of("build") == "normal", "a size picked: the pulled height goes");
+        l.set_size("nope", "large");
+        l.set_size("build", "giant");
+        assert!(!l.size.contains_key("nope") && l.size_of("build") == "normal");
+        let j = l.json();
+        assert_eq!(j["size"]["build"], "normal");
+        assert_eq!(j["tall"]["quest"], TALL_MIN);
+        // Little room: Groß (or pulled) shrinks last – Normal gives way first.
+        let on = ["info", "quest", "boss", "build", "map", "times", "keys", "bar"];
+        let tall = |p: &str| match p { "build" | "map" => 900.0, _ => usual_height(p) };
+        let plain = plan_with(&on, 1920.0, 1080.0, 1.0, &tall);
+        let kept = plan_sized(&on, 1920.0, 1080.0, 1.0, &tall, &|p| p == "build");
+        assert!(kept["build"].2 > plain["build"].2, "Groß: the build gets more room ({} > {})", kept["build"].2, plain["build"].2);
+        // Pulling: from the window's top to the pointer, in range.
+        assert_eq!(pulled_height(100.0, 600.0, 1.0, 1000.0), 500.0);
+        assert_eq!(pulled_height(100.0, 120.0, 1.0, 1000.0), TALL_MIN);
+        assert_eq!(pulled_height(100.0, 3000.0, 1.0, 800.0), 800.0, "never taller than the screen allows");
+        // The resize leak (2.1.37e): changes while pulling are few.
+        assert!(RESIZE_EVERY >= std::time::Duration::from_millis(100) && RESIZE_STEP >= 8.0);
+        let page = include_str!("page.html");
+        assert!(page.contains("call(\"/poe2/partresize\")") && page.contains("size-compact") && page.contains("data-wayfold"));
+        let panel = include_str!("../panel.html");
+        assert!(panel.contains("/poe2/layout?do=size&v=") && panel.matches("sz: { compact:").count() == 3);
     }
 }

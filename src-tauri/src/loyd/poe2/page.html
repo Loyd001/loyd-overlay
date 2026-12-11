@@ -353,6 +353,18 @@ body.part.locked .card, body.part.locked .hero { cursor: default !important; }
 body.part:not(.locked) .card { cursor: move; }
 body.part .card button, body.part .card .hit, body.part .card input { cursor: pointer; }
 body.knob .card, body.knob .moreInd { display: none !important; }
+/* 2.1.41 (Loyd: the build box scrolled all the time): pull a part window taller or shorter at its corner. */
+.rgrip { position: fixed; width: 16px; height: 16px; z-index: 40; cursor: ns-resize; opacity: .6; border-radius: 0 0 7px 0;
+  background: linear-gradient(135deg, transparent 50%, rgba(240, 200, 105, .85) 50%, rgba(240, 200, 105, .85) 60%, transparent 60%, transparent 70%, rgba(240, 200, 105, .85) 70%, rgba(240, 200, 105, .85) 80%, transparent 80%); }
+.rgrip:hover { opacity: 1; }
+.rgrip[hidden], body.knob .rgrip { display: none !important; }
+/* 2.1.41: the build box: the tree preview smaller (Normal), folded (Kompakt), whole (Groß). */
+.build .bway svg { max-height: 150px; }
+body.size-large .build .bway svg { max-height: none; }
+.build .bway { position: relative; }
+.build .bway .wtog { position: absolute; top: 3px; right: 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, .45); color: var(--ink); font: 700 var(--t-xs)/16px Inter, sans-serif; cursor: pointer; }
+.build .bway.folded svg { display: none; }
+.build .bway.folded { padding-right: 34px; }
 #knobWrap { display: none; }
 body.knob #knobWrap { display: block; position: fixed; left: 6px; top: 6px; }
 #knob { position: relative; width: 50px; height: 50px; border-radius: 50%; padding: 0; cursor: move; border: 2px solid var(--accent);
@@ -526,6 +538,7 @@ body.overlay .loghelp.obs-hide { display: grid; }
 <!-- 2.1.37: the loyd.gg knob – a click folds everything in or out, right click or the cog: the menu. -->
 <div id="knobWrap"><button class="hit" id="knob" type="button" data-tip="knob"></button><button class="hit" id="knobCog" type="button" data-tip="knobMenu"></button></div>
 <div class="moreInd obs-hide" id="moreUp" hidden data-tip="moreUp">▲</div>
+<div class="rgrip obs-hide" id="rgrip" hidden data-tip="partResize"></div>
 <div class="moreInd obs-hide" id="moreDown" hidden data-tip="moreDown">▼</div>
 <script src="/poe2/icons.js"></script>
 <script src="/poe2/tips.js"></script>
@@ -1029,6 +1042,11 @@ function draw() {
   const lay = s.layout || {};
   document.documentElement.style.setProperty("--op", ((PART && lay.opacity && lay.opacity[PART]) || L.opacity || 88) / 100);
   document.body.classList.toggle("locked", !!lay.locked);
+  // 2.1.41: Kompakt / Normal / Groß of this part (the knob's menu); the corner to pull it.
+  const psize = (PART && lay.size && lay.size[PART]) || "normal";
+  document.body.classList.toggle("size-compact", psize === "compact");
+  document.body.classList.toggle("size-large", psize === "large");
+  $("rgrip").hidden = !(overlay && !preview && PART && PART !== "knob" && lay.windows && !lay.locked);
   if (PART === "knob") { drawKnob(t); return; }
   if (window.LoydTips) LoydTips.setLang(s.lang);
   const run = s.run;
@@ -1393,7 +1411,10 @@ function wayHtml(w) {
     : `<polyline class="wp" points="${w.way.map((p) => `${n(p.x)},${n(p.y)}`).join(" ")}"/>`;
   g += w.way.map((p) => p.nr == null ? `<circle class="ws" cx="${n(p.x)}" cy="${n(p.y)}" r="4"/>`
     : `<g class="${p.next ? "wn" : ""}"><circle class="wc${p.big ? " big" : ""}" cx="${n(p.x)}" cy="${n(p.y)}" r="${p.big ? 10 : 8.5}"/><text class="wt" x="${n(p.x)}" y="${n(p.y)}">${n(p.nr)}</text></g>`).join("");
-  return `<div class="bway" data-tip="buildWay"><svg viewBox="0 0 ${n(w.w)} ${n(w.h)}" role="img" aria-hidden="true">${g}</svg>${w.say ? `<div class="wsay">🧭 ${esc(w.say)}</div>` : ""}</div>`;
+  // 2.1.41: the tree preview folds (kept); Kompakt starts folded – the sentence stays.
+  const ls = localStorage.getItem("loyd.poe2.buildWay"), compact = document.body.classList.contains("size-compact");
+  const folded = ls === "0" || (compact && ls !== "1");
+  return `<div class="bway${folded ? " folded" : ""}" data-tip="buildWay"><button class="wtog hit" type="button" data-wayfold="1" data-tip="buildWayFold">${folded ? "▸" : "▾"}</button><svg viewBox="0 0 ${n(w.w)} ${n(w.h)}" role="img" aria-hidden="true">${g}</svg>${w.say ? `<div class="wsay">🧭 ${esc(w.say)}</div>` : ""}</div>`;
 }
 
 // Sounds (Settings → Töne): short, quiet, made here (no sound files).
@@ -1431,6 +1452,12 @@ function reportSize() {
   const max = Math.floor(Math.min(screen.availHeight * 0.9, partMax || Infinity));
   const scrolls = h > max;
   document.documentElement.classList.toggle("scrolls", scrolls);
+  // 2.1.41: the corner to pull sits at the card's visible bottom right.
+  if (PART && !$("rgrip").hidden) {
+    const cb = card.getBoundingClientRect();
+    $("rgrip").style.top = Math.max(0, Math.min(cb.bottom, innerHeight) - 17) + "px";
+    $("rgrip").style.left = Math.max(0, Math.min(cb.right, innerWidth) - 17) + "px";
+  }
   // 2.1.37c: what the content needs (before it scrolls) – the layout plans with it.
   const need = h;
   if (scrolls) h = max;
@@ -1700,6 +1727,7 @@ document.addEventListener("click", async (e) => {
   else if (b.dataset.bpick !== undefined) await call(`/poe2/build?do=pick&arg=${encodeURIComponent(b.dataset.bpick)}`);
   else if (b.dataset.btick) await call(`/poe2/build?do=tick&arg=${encodeURIComponent(b.dataset.btick)}`);
   else if (b.dataset.bdo) await call(`/poe2/build?do=${b.dataset.bdo}`);
+  else if (b.dataset.wayfold) { const f = b.closest(".bway").classList.contains("folded"); localStorage.setItem("loyd.poe2.buildWay", f ? "1" : "0"); lastBuild = ""; draw(); }
   else if (b.dataset.bfold) { localStorage.setItem("loyd.poe2.buildSteps", localStorage.getItem("loyd.poe2.buildSteps") === "1" ? "0" : "1"); draw(); }
   else if (b.dataset.fold) {
     // Fold or open a boss, kept (an optional one starts folded).
@@ -1726,6 +1754,8 @@ if (!PART) for (const id of ["dragArea", "hero"]) {
 }
 if (PART) document.addEventListener("mousedown", (e) => {
   if (e.button !== 0 || preview || (s && s.layout && s.layout.locked)) return;
+  // 2.1.41: the corner pulls the window taller or shorter (parts.rs resize), no move.
+  if (e.target.closest("#rgrip")) { e.preventDefault(); call("/poe2/partresize"); return; }
   if (PART !== "knob" && e.target.closest("button, input, a, .step, [data-fold], [data-treenode], [data-miss], #who, .charMenu")) return;
   if (PART === "knob" && e.target.closest("#knobCog")) return;
   call("/poe2/drag");

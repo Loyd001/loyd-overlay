@@ -2206,6 +2206,8 @@ pub enum WindowOp {
     /// menu ("menu"), all back home ("reset").
     PartSize(&'static str, f64),
     PartDrag(&'static str),
+    /// 2.1.41: a part's height pulled at its corner.
+    PartResize(&'static str),
     Parts(&'static str),
 }
 
@@ -2248,8 +2250,16 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::TradeHeight(h) => wins::trade_height(app, h),
         WindowOp::TradeDrag => wins::trade_drag(app),
         WindowOp::PartSize(p, h) => {
-            let (scale, slot) = STATE.get().map(|s| { let s = s.lock(); (s.scale, s.x.part_max.get(p).copied()) }).unwrap_or((1.0, None));
-            parts::size(app, p, h, scale, slot);
+            // 2.1.41: moved by hand with its own height (pulled, Kompakt): that height.
+            let (scale, slot, fixed) = STATE
+                .get()
+                .map(|s| {
+                    let s = s.lock();
+                    let need = s.x.part_need.get(p).copied().unwrap_or(h);
+                    (s.scale, s.x.part_max.get(p).copied(), s.x.layout.fixed(p, need, s.scale))
+                })
+                .unwrap_or((1.0, None, None));
+            parts::size(app, p, h, scale, slot, fixed);
             if let Some(state) = STATE.get() {
                 parts::relayout(app, state);
             }
@@ -2257,6 +2267,16 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::PartDrag(p) => {
             if let Some(state) = STATE.get() {
                 parts::drag(app, state, p);
+            }
+        }
+        WindowOp::PartResize(p) => {
+            if let Some(state) = STATE.get() {
+                parts::resize(app, state, p);
+            }
+        }
+        WindowOp::Parts("relayout") => {
+            if let Some(state) = STATE.get() {
+                parts::relayout(app, state);
             }
         }
         WindowOp::Parts("reset") => {
