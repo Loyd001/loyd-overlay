@@ -55,6 +55,7 @@ pub mod cut;
 // 2.1.39: the build as a .build file for the game's Build Planner.
 pub mod buildfile;
 pub mod gems10;
+pub mod starthilfe;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -152,6 +153,8 @@ pub struct Extra {
     /// The act-end warning on the card: rewards left behind (until dismissed).
     pub missed: Vec<serde_json::Value>,
     pub level_warn: hints::LevelWarn,
+    /// 2.1.43: the beginner notes already said (starthilfe.rs), read once from the app's folder.
+    pub starthilfe: Option<std::collections::BTreeSet<String>>,
     /// Deaths in the boss area you are in (its id, how many).
     pub boss_deaths: Option<(String, u32)>,
     /// Loyd's act times (loyd.gg): act → (act ms, total ms).
@@ -1469,6 +1472,10 @@ impl Poe2 {
                 parser::Event::Death { name } if self.run.character.as_deref() == Some(name.as_str()) => self.note_death(),
                 parser::Event::Area { .. } => self.note_new_area(now),
                 _ => {}
+            }
+            // 2.1.43: the beginner notes (a new area, a level up of yours).
+            if matches!(e, parser::Event::Area { .. }) || matches!(&e, parser::Event::LevelUp { name, .. } if self.run.character.as_deref() == Some(name.as_str())) {
+                self.beginner_notes(now);
             }
             if let Some(l) = parser::line_lang(patterns, line) {
                 self.x.game_lang = Some(l);
@@ -3853,6 +3860,31 @@ impl Poe2 {
             endgame::save_done(&self.dir, &self.x.endgame_done);
         }
         crate::loyd::guide::with(|g| g.used("endgamePlan"));
+    }
+
+    /// 2.1.43 (launch day): the beginner notes due now (starthilfe.rs): trial, boots, league, gold –
+    /// each switchable, each once per character; loyd.gg can switch them off ("starthilfe").
+    pub fn beginner_notes(&mut self, now: i64) {
+        if crate::loyd::remote::off("starthilfe") {
+            return;
+        }
+        let Some(who) = self.run.character.clone() else { return };
+        let dir = self.dir.clone();
+        let lang = language(&dir);
+        let on = |k: &str| setting(&dir, k).as_deref() != Some("false");
+        let told = self.x.starthilfe.get_or_insert_with(|| starthilfe::load(&dir)).clone();
+        let notes = starthilfe::due(&who, self.run.act, self.run.level, &self.builds.trials, &told, &on, &lang);
+        if notes.is_empty() {
+            return;
+        }
+        let set = self.x.starthilfe.get_or_insert_with(Default::default);
+        for (id, _) in &notes {
+            set.insert(id.clone());
+        }
+        starthilfe::save(&dir, set);
+        for (_, text) in notes {
+            self.push_note(text, "info", 9_000, now);
+        }
     }
 
     /// A new area: the death count of the last one gone; the level warning.

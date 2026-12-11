@@ -46,3 +46,11 @@ fehlen 2 Ritualistin-Punkte, die keiner unserer Builds nutzt).
 - Format: wie `BEISPIEL-build-1-0.json` (Datei mit `"vorschau": [ … ]`). Jeder Passivpunkt mit `id` + `en` = Name **für diese Klasse**, `punkt` aufsteigend; Aszendenz mit `id` + `en`, an Wahl-Punkten `wahl` (`effect` bzw. `id` der Option, `en` optional); `gemmen` je Abschnitt mit `akt`, `ab`, `gruppen` (Gemme, Unterstützungen, `geist: true`), `hauptskill: true` beim Wechsel; `kennzeichen` (`vorschau`, `community-favorit`), `staerken`, `schwaechen`, `diff`.
 - Prüfen: `node builds-1-0-import.cjs <datei.json>` – jeder Punkt Nummer UND Name gegen den 1.0-Baum, Klassen-Varianten, Wahl, erreichbar vom Start, Gemmen (in 1.0 entfernt = Fehler, noch unbekannt = Hinweis). Bei Fehlern wird nichts geschrieben.
 - Übernehmen: `node builds-1-0-import.cjs <datei.json> --schreiben` (gleicher slug wird ersetzt, andere bleiben). Test ohne Netz: `node builds-1-0-import.test.cjs`.
+
+## Launch-Abend: neue Gebiete in wenigen Minuten nachtragen (2.1.43)
+
+1. Loyd schickt `Dokumente\loyd.gg\gebiete-gesammelt.json` (die App sammelt jedes Gebiet selbst) **oder** einen Ausschnitt seiner Client.txt. Gelesen werden nur Gebietszeilen (`Generating level … area …`, `[SCENE] Set Source […]`) – kein Chat, keine Namen.
+2. `node gebiete-aus-log.cjs <datei> --aus neue-gebiete.json` → Liste aller Gebiete, die noch nicht in der Route stehen: Reihenfolge, Nummer, Akt, Stufe, Name aus dem Spiel. Gebiete ohne erkennbaren Akt stehen extra (Zeilen für `patterns.json` `areaActs`).
+3. **Ohne App-Update:** loyd.gg ergänzt `route.json` (die App lädt sie neu) und legt bei Bedarf `data/poe2/patterns.json` mit `areaActs` bzw. geänderten Zeilen-Mustern ab – ab 2.1.43 lädt die App auch die (`poe2-patterns-loydgg.json`; unvollständige Dateien werden nie benutzt).
+4. **Mit Test-EXE:** dieselben Einträge in `src/data/poe2/route.json` / `patterns.json`, beide Testsätze, Test-EXE bauen. Test ohne Netz: `node gebiete-aus-log.test.cjs`.
+5. Unbekannte Gebiete stören bis dahin nicht: die App zeigt sie als unbekannt, Uhr, Build-Weg und Gemmen-Plan laufen weiter (Stresstest `launch_day_lines_never_break_the_app`).
