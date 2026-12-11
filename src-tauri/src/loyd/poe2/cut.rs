@@ -314,7 +314,8 @@ x
         let fields: builds::Fields = serde_json::from_str(builds::BUILT_IN_FIELDS).unwrap();
         let all = builds::Builds::parse(builds::BUILT_IN, &fields).unwrap();
         let mut missing = Vec::new();
-        for b in &all.builds {
+        // 2.1.43: not the previews of 1.0 (their new gems have no tier until the game's 1.0 data: "Stufe folgt").
+        for b in all.builds.iter().filter(|b| b.v10 != "vorschau") {
             for st in &b.gems {
                 let en = st.support.as_ref().unwrap_or(&st.gem).get("en").unwrap_or("").to_lowercase();
                 if !en.is_empty() && tier_of(&en, st.support.is_some()).is_none() && !missing.contains(&en) {

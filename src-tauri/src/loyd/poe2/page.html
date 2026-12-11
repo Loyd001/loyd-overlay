@@ -1378,7 +1378,7 @@ function drawBuild2(t) {
     html = head + `<div class="bh"><b>${esc(t.bPickTitle)}</b></div><div class="bclick">👉 ${esc((T2[s.lang] || T2.de).bClick)}</div>` +
       b.builds.map((x) => `<button class="mini hit pick${x.recommended ? " rec" : ""}" data-bpick="${esc(x.slug)}" data-tip="buildPick">${x.slug === b.chosen ? "✓ " : ""}${esc(x.title)}` +
         (x.recommended ? ` <span class="tag gold">${esc(t.bRec)}</span>` : "") + (x.v10 ? ` <span class="tag">${esc(x.v10)}</span>` : "") +
-        `<small>${esc(x.forWhom || "")}</small>` + (x.plus || x.minus ? `<small class="pm">${x.plus ? "+ " + esc(x.plus) : ""}${x.plus && x.minus ? " · " : ""}${x.minus ? "− " + esc(x.minus) : ""}</small>` : "") + (x.fav ? `<span class="tag gold">${esc(x.fav)}</span>` : "") + `<span class="tag">${esc(t.bRank)} ${esc(x.tier)}</span><span class="tag">${esc(x.diff)}</span>` +
+        `<small>${esc(x.forWhom || "")}</small>` + (x.plus || x.minus ? `<small class="pm">${x.plus ? "+ " + esc(x.plus) : ""}${x.plus && x.minus ? " · " : ""}${x.minus ? "− " + esc(x.minus) : ""}</small>` : "") + (x.fav ? `<span class="tag gold">${esc(x.fav)}</span>` : "") + (x.goal ? `<span class="tag">${esc(x.goal)}</span>` : "") + `<span class="tag">${esc(t.bRank)} ${esc(x.tier)}</span><span class="tag">${esc(x.diff)}</span>` +
         (x.budget ? `<span class="tag">${esc(t.bBudget)}: ${esc(x.budget)}</span>` : "") + `</button>`).join("") +
       (b.newClass ? `<div class="bnote">🆕 ${esc(t.newClass)}</div>` : "") +
       `<button class="mini hit pick" data-bpick="" data-tip="buildNone">${esc(t.bNone)}</button>` + (b.note ? `<div class="bnote">${esc(b.note)}</div>` : "");

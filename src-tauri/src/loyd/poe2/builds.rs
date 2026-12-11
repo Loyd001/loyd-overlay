@@ -297,9 +297,9 @@ impl Builds {
         // 2.1.41: a first build for a class loyd.gg has none for yet (Launch-Vorschau, build-1-0.json).
         if super::baum::get().is_1_0() {
             for x in v10()["vorschau"].as_array().into_iter().flatten() {
-                let cls = x["cls"].as_str().unwrap_or("");
-                // 2.1.43: all our builds of a class (several), while loyd.gg has none for it.
-                if !list[..own].iter().any(|b| pick(b, &f.cls).and_then(Value::as_str) == Some(cls)) {
+                // 2.1.43: all our previews (several per class, also beside loyd.gg's builds of the class);
+                // one loyd.gg has itself (the same slug) is not added twice.
+                if !list[..own].iter().any(|b| pick(b, &f.slug).and_then(Value::as_str) == x["slug"].as_str()) {
                     list.push(x.clone());
                 }
             }
@@ -503,6 +503,8 @@ impl Builds {
                     "recommended": b.recommended, "forWhom": b.for_whom.get(lang), "v10": super::buildfile::v10_tag(&b.v10, lang),
                     // 2.1.43: "Community-Favorit vor dem Start"; one strong and one weak side.
                     "fav": b.marks.iter().any(|m| m == "community-favorit").then(|| mark_text("community-favorit", lang)).flatten(),
+                    // 2.1.43: "Endgame-Ziel – kein Liga-Start".
+                    "goal": b.marks.iter().any(|m| m == "endgame-ziel").then(|| mark_text("endgame-ziel", lang)).flatten(),
                     "plus": b.strengths.first().and_then(|t| t.get(lang)), "minus": b.weaknesses.first().and_then(|t| t.get(lang)),
                     "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
                 })
@@ -707,7 +709,7 @@ fn t3<'a>(lang: &str, de: &'a str, en: &'a str, fr: &'a str) -> &'a str {
 }
 
 /// 2.1.43: the labels a build may carry (build-1-0.json `kennzeichen`).
-pub const MARKS: [&str; 2] = ["vorschau", "community-favorit"];
+pub const MARKS: [&str; 3] = ["vorschau", "community-favorit", "endgame-ziel"];
 
 /// A label in the player's language.
 pub fn mark_text(m: &str, lang: &str) -> Option<&'static str> {
@@ -718,6 +720,9 @@ pub fn mark_text(m: &str, lang: &str) -> Option<&'static str> {
         ("vorschau", "en") => "Launch preview",
         ("vorschau", "fr") => "Aperçu de lancement",
         ("vorschau", _) => "Launch-Vorschau",
+        ("endgame-ziel", "en") => "Endgame goal – not for the league start",
+        ("endgame-ziel", "fr") => "Objectif de fin de jeu – pas pour le départ de ligue",
+        ("endgame-ziel", _) => "Endgame-Ziel – kein Liga-Start",
         _ => return None,
     })
 }
@@ -1088,15 +1093,17 @@ mod tests {
         assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – wir passen den Build nach dem Start an."));
         let page = include_str!("page.html");
         assert!(page.contains("b.v10 ? `<div class=\"pnote\">🆕 ${esc(b.v10)}</div>`"));
-        // The new classes: a first build each, from GGG's 1.0 data, marked; gems without a tier yet.
-        for (cls, slug, asc) in [("Duellant", "duelist-knight-1-0", "Knight"), ("Schatten", "shadow-assassin-1-0", "Assassin")] {
-            let b = bs.for_class(cls)[0];
-            assert_eq!((b.slug.as_str(), b.v10.as_str(), b.asc.get("en")), (slug, "vorschau", Some(asc)));
-            assert!(b.nodes.iter().filter(|n| !n.small).count() == 8 && b.nodes.len() > 8, "{slug}: 8 points and the way to them");
-            assert_eq!(b.asc_steps.len(), 4, "{slug}: all four Ascendancy points are in GGG's 1.0 data");
-            assert!(b.gems[0].why.get("de").is_some_and(|w| w.ends_with("Stufe folgt")), "{slug}");
-            assert!(b.for_whom.get("de").is_some_and(|w| w.starts_with("Launch-Vorschau")));
+        // The previews (the loyd.gg chat's seven, build-1-0.json): each shown for its class, beside
+        // loyd.gg's builds of that class too, marked, with its way and its Ascendancy from GGG's 1.0 data.
+        for x in v10()["vorschau"].as_array().unwrap() {
+            let slug = x["slug"].as_str().unwrap();
+            let b = bs.get(slug).unwrap_or_else(|| panic!("{slug} shown"));
+            assert_eq!(b.v10, "vorschau", "{slug}");
+            assert!(bs.for_class(&b.cls).iter().any(|y| y.slug == slug), "{slug} in its class's list");
+            assert!(b.nodes.len() >= 9 && !b.asc_steps.is_empty(), "{slug}: way and Ascendancy");
         }
+        assert!(bs.get("warrior-smith-shield-wall-1-0").is_some() && bs.for_class("Krieger").len() >= 3, "beside loyd.gg's warrior builds");
+        assert!(bs.get("huntress-ritualist-thorns-1-0").unwrap().marks.iter().any(|m| m == "endgame-ziel"), "endgame goal, not for the league start");
         // The previews' points at a start two classes share: one id, a name per class (GGG's
         // options – "Battle-hardened" for a Mercenary is "Untouchable" for a Duelist), not a reused id.
         let t = super::super::baum::get();
@@ -1114,14 +1121,16 @@ mod tests {
                 assert!(t.asc_node(asc, a["knoten"]["id"].as_u64().map(|i| i as u32), a["knoten"]["en"].as_str().unwrap()).is_some(), "{a}");
             }
         }
-        // Once loyd.gg has a build for the class, ours is not added.
+        // loyd.gg takes one over (the same slug): shown once, not twice; another of loyd.gg's: both.
         let mut v: Value = serde_json::from_str(BUILT_IN).unwrap();
-        let mut duel = v10()["vorschau"][0].clone();
-        duel["slug"] = json!("loydgg-duelist");
-        v["builds"].as_array_mut().unwrap().push(duel);
+        let knight = v10()["vorschau"].as_array().unwrap().iter().find(|x| x["slug"] == "duelist-knight-1-0").unwrap().clone();
+        let mut other = knight.clone();
+        other["slug"] = json!("loydgg-duelist");
+        v["builds"].as_array_mut().unwrap().extend([knight, other]);
         let with = Builds::parse(&v.to_string(), &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).unwrap();
-        assert_eq!(with.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect::<Vec<_>>(), ["loydgg-duelist"]);
-        assert_eq!(with.for_class("Schatten")[0].slug, "shadow-assassin-1-0");
+        let duel: Vec<&str> = with.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
+        assert_eq!(duel.iter().filter(|s| **s == "duelist-knight-1-0").count(), 1, "{duel:?}");
+        assert!(duel.contains(&"loydgg-duelist") && duel.contains(&"duelist-master-at-arms-1-0"));
     }
 
     /// 2.1.43: the format the loyd.gg chat delivers its builds in (datenimport/BEISPIEL-build-1-0.json):
@@ -1166,12 +1175,9 @@ mod tests {
         let page = include_str!("page.html");
         assert!(page.contains("function planHtml(b, t)") && page.contains("function ascAllHtml(b, t)"));
         assert!(page.matches("const folded = (id)").count() == 1 && !page.contains("const folded = (k)"));
-        // A class with its own build in the file: ours (Launch-Vorschau) not added.
-        let only: Vec<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
-        assert_eq!(only, ["beispiel-waffenmeister-1-0"]);
-        // Several of ours for one class (the four of the loyd.gg chat): all shown, not only the first.
-        let src = include_str!("builds.rs");
-        assert!(src.contains("if !list[..own].iter().any(|b| pick(b, &f.cls)"));
+        // The file's own build and our previews of the class side by side.
+        let all: Vec<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
+        assert!(all.contains(&"beispiel-waffenmeister-1-0") && all.contains(&"duelist-knight-1-0"), "{all:?}");
     }
 
     /// 2.1.41: the skeleton for the first Duelist and Shadow builds reads like loyd.gg's builds.json
@@ -1180,9 +1186,11 @@ mod tests {
     fn the_skeleton_for_the_new_classes_reads() {
         let text = include_str!("../../../../src/data/poe2/builds-1-0-geruest.json");
         let g = Builds::parse(text, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).expect("skeleton");
-        let cls: Vec<&str> = g.builds.iter().map(|b| b.cls.as_str()).collect();
+        // Its own two (the app's previews come after them, build-1-0.json).
+        let own: Vec<&Build> = g.builds.iter().filter(|b| b.v10 != "vorschau").collect();
+        let cls: Vec<&str> = own.iter().map(|b| b.cls.as_str()).collect();
         assert_eq!(cls, ["duelist", "shadow"]);
-        assert!(g.builds.iter().all(|b| b.title.get("de").is_some_and(|t| t.contains("Platzhalter"))));
+        assert!(own.iter().all(|b| b.title.get("de").is_some_and(|t| t.contains("Platzhalter"))));
         // 2.1.41: the app shows its own first builds for them, as "Launch-Vorschau" (build-1-0.json).
         assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).all(|b| b.v10 == "vorschau" || !super::super::baum::get().is_1_0()));
         for b in &g.builds {
@@ -1204,7 +1212,8 @@ mod tests {
         assert_eq!(bs.for_class("").len(), bs.builds.len(), "not known yet: all");
         // 2.1.41: with the 1.0 tree a first build each (Launch-Vorschau), else "Builds folgen".
         if super::super::baum::get().is_1_0() {
-            assert_eq!(bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect::<Vec<_>>(), ["duelist-knight-1-0"]);
+            let duel: std::collections::BTreeSet<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
+            assert_eq!(duel, std::collections::BTreeSet::from(["duelist-knight-1-0", "duelist-master-at-arms-1-0"]));
             assert_eq!(bs.picker_json("Schatten", "de")["builds"][0]["v10"], "Launch-Vorschau");
         } else {
             assert!(bs.for_class("Duellant").is_empty() && bs.picker_json("Schatten", "de")["newClass"] == true);

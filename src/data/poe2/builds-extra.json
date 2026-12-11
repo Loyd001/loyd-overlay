@@ -855,6 +855,31 @@
       "de": "loyd Assassine",
       "en": "loyd Assassin",
       "fr": "loyd Assassin"
+    },
+    "duelist-master-at-arms-1-0": {
+      "de": "loyd Waffen",
+      "en": "loyd Arms",
+      "fr": "loyd Armes"
+    },
+    "shadow-infiltrator-1-0": {
+      "de": "loyd Spion",
+      "en": "loyd Spy",
+      "fr": "loyd Espion"
+    },
+    "warrior-smith-shield-wall-1-0": {
+      "de": "loyd Schmied",
+      "en": "loyd Smith",
+      "fr": "loyd Forgeron"
+    },
+    "witch-lich-plants-1-0": {
+      "de": "loyd Pflanzen",
+      "en": "loyd Plants",
+      "fr": "loyd Plantes"
+    },
+    "huntress-ritualist-thorns-1-0": {
+      "de": "loyd Dornen",
+      "en": "loyd Thorns",
+      "fr": "loyd Épines"
     }
   }
 }

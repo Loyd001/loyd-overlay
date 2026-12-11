@@ -18,7 +18,7 @@ const path = require("path");
 
 const DATA = path.join(__dirname, "..", "..", "data", "poe2");
 const CLASS = { warrior: "Warrior", ranger: "Ranger", huntress: "Huntress", mercenary: "Mercenary", monk: "Monk", witch: "Witch", sorceress: "Sorceress", druid: "Druid", duelist: "Duelist", shadow: "Shadow" };
-const MARKS = ["vorschau", "community-favorit"];
+const MARKS = ["vorschau", "community-favorit", "endgame-ziel"];
 const DIFF = ["leicht", "mittel", "schwer"];
 const KINDS = ["gemme", "unterstuetzung", "geist"];
 const read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
