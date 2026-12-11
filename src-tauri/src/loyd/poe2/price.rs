@@ -638,6 +638,8 @@ pub fn check(q: &Query, league: &str, ua: &str) -> Value {
                 if let Some(d) = super::app_dir() {
                     forget_league(d);
                 }
+                // 2.1.45 (launch day): said honestly – no price instead of a wrong one.
+                return json!({ "state": "none", "why": "league", "league": league });
             }
             return json!({ "state": "error" });
         }
@@ -867,6 +869,13 @@ x
         let only_special = json!({ "result": [{ "id": "Hardcore", "realm": "poe2" }, { "id": "SSF Standard", "realm": "poe2" }, { "id": "Standard", "realm": "poe2" }] });
         assert_eq!(current_league(&only_special).as_deref(), Some("Standard"));
         assert!(!special_league("Conquerors of Wraeclast") && !special_league("Dawn of the Hunt"));
+        // 2.1.45: GGG's list as it is on launch day (11.12.2026 15:50) – the new league, HC with "HC".
+        let today = json!({ "result": [{ "id": "Conquerors of Wraeclast", "realm": "poe2" }, { "id": "HC Conquerors of Wraeclast", "realm": "poe2" }, { "id": "Standard", "realm": "poe2" }, { "id": "Hardcore", "realm": "poe2" }] });
+        assert_eq!(current_league(&today).as_deref(), Some("Conquerors of Wraeclast"));
+        // A league the trade site does not know yet: "Liga noch nicht verfügbar", never a wrong price.
+        let item = include_str!("item.html");
+        assert!(item.contains("league: t.pLeague") && item.contains("pLeague: \"Liga noch nicht verfügbar"));
+        assert!(include_str!("price.rs").contains("return json!({ \"state\": \"none\", \"why\": \"league\", \"league\": league });"));
         assert_eq!(enc("Forbidden Rites"), "Forbidden%20Rites");
         assert_eq!(currency_name("exalted", "de"), "Erhabene");
         // 2.1.39 (TEST-38: "≤ 1 Erhabene – fast wertlos"; on a new league 1 Exalted is a lot): neutral words.

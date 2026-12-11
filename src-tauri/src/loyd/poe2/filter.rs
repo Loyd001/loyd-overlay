@@ -44,8 +44,8 @@ pub const TIER_KEY: &str = "loyd.poe2.filterTier";
 /// Our sounds in the filter (on unless "false").
 pub const SOUND_KEY: &str = "loyd.poe2.filterSounds";
 
-/// 3: the three steps, flask upgrades, endgame, own sounds (2.1.29).
-pub const VERSION: u32 = 3;
+/// 3: the three steps, flask upgrades, endgame, own sounds (2.1.29). 4: names 1.0 no longer has left out (2.1.45).
+pub const VERSION: u32 = 4;
 
 const TOP: [&str; 6] = ["Mirror of Kalandra", "Divine Orb", "Orb of Annulment", "Perfect Jeweller's Orb", "Perfect Exalted Orb", "Fracturing Orb"];
 const GOOD: [&str; 12] = [
@@ -109,6 +109,16 @@ pub struct Opts {
 /// 2.1.40: base types 1.0 renamed (GGG's patch notes 1.0.0: "Renamed the Spear base type Sword
 /// Spear to Bladed Spear"). From the launch the filter uses the new name; the check knows both.
 pub const RENAMED_1_0: [(&str, &str); 1] = [("Sword Spear", "Bladed Spear")];
+/// 2.1.45 (launch check): exact names our lists have that GGG's 1.0 item list (trade site data,
+/// 11.12.2026 15:48, already 1.0: "Bladed Spear" there) no longer has – left out from the launch on,
+/// so the game never finds a name it does not know. Only ever less shown or hidden, never more hidden.
+pub const GONE_1_0: [&str; 15] = [
+    "Kris Knife", "Wyrm Quarterstaff", "Corrupted Verisium", "Founders Verisium", "Mutated Verisium", "Starlit Ore",
+    "Thaumaturgic Flux (Level 2)", "Thaumaturgic Flux (Level 3)", "Thaumaturgic Flux (Level 4)", "Thaumaturgic Flux (Level 5)",
+    "Thaumaturgic Flux (Level 6)", "Thaumaturgic Flux (Level 7)", "Zarokh's Reliquary Key: Blessed Bonds",
+    "Zarokh's Reliquary Key: Sandstorm Visage", "Zarokh's Reliquary Key: Sekhema's Resolve",
+];
+
 /// The line that says the file is written for 1.0 (written again at the first game start after it).
 pub const ONE_OH_LINE: &str = "# Stand: Path of Exile 2 1.0";
 /// The line of the simple variant (plan B).
@@ -209,7 +219,8 @@ pub fn text(o: &Opts) -> String {
     f.show("Ungeschnittene Gemmen / uncut gems", &with(vec![l("BaseType \"Uncut\""), l("SetFontSize 40"), l("SetTextColor 20 240 240 255"), l("SetBorderColor 20 240 240 255"), l("SetBackgroundColor 0 30 40 230"), l("PlayEffect Cyan"), l("MinimapIcon 1 Cyan Triangle")], snd(SOUNDS[3].0, 120, 4)));
     f.show("Omen / omens", &with(vec![format!("BaseType == {}", quoted(&b.omens)), l("SetFontSize 42"), l("SetTextColor 255 120 255 255"), l("SetBorderColor 255 120 255 255"), l("SetBackgroundColor 30 0 30 240"), l("PlayEffect Pink"), l("MinimapIcon 1 Pink Moon")], snd(SOUNDS[1].0, 150, 2)));
     f.show("Katalysatoren, Essenzen / catalysts, essences", &[format!("BaseType == {}", quoted(&[b.catalysts.clone(), b.essences.clone()].concat())), l("SetFontSize 40"), l("SetTextColor 255 170 90 255"), l("SetBorderColor 255 170 90 255"), l("SetBackgroundColor 25 10 0 230"), l("MinimapIcon 2 Orange Hexagon")]);
-    f.show("Endgame: Fragmente, Splitter, Delirium, Abyss, Expedition, Vaal / endgame items", &[format!("BaseType == {}", quoted(&b.endgame)), l("SetFontSize 40"), l("SetTextColor 230 180 255 255"), l("SetBorderColor 200 120 255 255"), l("SetBackgroundColor 20 0 30 235"), l("PlayEffect Purple Temp"), l("MinimapIcon 1 Purple Square")]);
+    let endgame: Vec<String> = b.endgame.iter().filter(|n| !(o.one_oh && GONE_1_0.contains(&n.as_str()))).cloned().collect();
+    f.show("Endgame: Fragmente, Splitter, Delirium, Abyss, Expedition, Vaal / endgame items", &[format!("BaseType == {}", quoted(&endgame)), l("SetFontSize 40"), l("SetTextColor 230 180 255 255"), l("SetBorderColor 200 120 255 255"), l("SetBackgroundColor 20 0 30 235"), l("PlayEffect Purple Temp"), l("MinimapIcon 1 Purple Square")]);
     f.show("Alle andere Währung (nie versteckt) / all other currency (never hidden)", &[l("Class \"Currency\""), l("SetFontSize 38"), l("SetTextColor 255 207 132 255"), l("SetBorderColor 255 207 132 255"), l("SetBackgroundColor 0 0 0 230"), l("MinimapIcon 2 White Circle")]);
     f.show("Uniques", &with(vec![l("Rarity Unique"), l("SetFontSize 42"), l("SetTextColor 175 96 37 255"), l("SetBorderColor 175 96 37 255"), l("SetBackgroundColor 20 10 0 240"), l("PlayEffect Brown"), l("MinimapIcon 1 Brown Star")], snd(SOUNDS[2].0, 170, 3)));
     // Waystones: higher tiers louder.
@@ -253,7 +264,7 @@ pub fn text(o: &Opts) -> String {
     let wanted: Vec<&str> = defs.iter().filter(|(t, _)| o.want.iter().any(|w| w == t)).map(|(_, c)| *c).collect();
     let unwanted: Vec<&str> = if wanted.is_empty() { vec![] } else { defs.iter().filter(|(t, _)| !o.want.iter().any(|w| w == t)).map(|(_, c)| *c).collect() };
     // 2.1.40: from the launch on with the names 1.0 gives (Bladed Spear).
-    let names_of = |kinds: &[String]| -> Vec<String> { kinds.iter().flat_map(|k| b.weapons.get(k).cloned().unwrap_or_default()).map(|n| base_name(&n, o.one_oh)).collect() };
+    let names_of = |kinds: &[String]| -> Vec<String> { kinds.iter().flat_map(|k| b.weapons.get(k).cloned().unwrap_or_default()).filter(|n| !(o.one_oh && GONE_1_0.contains(&n.as_str()))).map(|n| base_name(&n, o.one_oh)).collect() };
     let own_weapons = names_of(&o.weapons);
     let other_kinds: Vec<String> = if o.weapons.is_empty() { vec![] } else { b.weapon_kinds.iter().filter(|k| !o.weapons.contains(k)).cloned().collect() };
     let other_weapons = names_of(&other_kinds);
@@ -639,6 +650,30 @@ mod tests {
                 }
             }
         }
+        // 2.1.45 (launch check): what 1.0 brings and the filter cannot know yet – new sword, dagger and
+        // trap bases (Duelist, Shadow), new uniques, the league's new currency and new item classes –
+        // is never hidden, in no step, with and without a build, early and late.
+        let new_1_0: [Item; 9] = [
+            ("One Hand Swords", "Duelling Sabre", "Normal", 30, 30, 0, 0, 0),
+            ("Two Hand Swords", "Arena Greatsword", "Rare", 70, 70, 0, 0, 0),
+            ("Daggers", "Shadow Dagger", "Normal", 30, 30, 0, 0, 0),
+            ("Traps", "Cluster Trap", "Magic", 30, 30, 0, 0, 0),
+            ("Body Armours", "Knight Armour", "Unique", 70, 70, 0, 300, 0),
+            ("Stackable Currency", "Reforging Shard", "Normal", 70, 70, 0, 0, 0),
+            ("Conqueror Supplies", "Supply Cache", "Normal", 20, 20, 0, 0, 0),
+            ("Omen", "Omen of Unknown", "Normal", 70, 70, 0, 0, 0),
+            ("Jewels", "Time-Lost Ruby", "Rare", 70, 70, 0, 0, 0),
+        ];
+        for tier in [Tier::Gentle, Tier::Normal, Tier::Strict] {
+            for build in [true, false] {
+                let t = text(&opts(tier, build));
+                for it in new_1_0 {
+                    if let Some((kind, block)) = first_block(&t, it) {
+                        assert_eq!(kind, "Show", "{tier:?} build={build}: a new 1.0 item {it:?} hidden by {block}");
+                    }
+                }
+            }
+        }
         // Normal with the build: a club (not its weapon) goes from act 2, a wand stays.
         let n = text(&opts(Tier::Normal, true));
         assert_eq!(first_block(&n, ("One Hand Maces", "Wooden Club", "Normal", 20, 20, 0, 0, 0)).unwrap().0, "Hide", "a club for an ES caster");
@@ -694,6 +729,14 @@ mod tests {
         let after = text(&Opts { one_oh: true, ..spear.clone() });
         assert!(before.contains("\"Sword Spear\"") && !before.contains("Bladed Spear") && !before.contains(ONE_OH_LINE));
         assert!(after.contains("\"Bladed Spear\"") && !after.contains("\"Sword Spear\"") && after.contains(ONE_OH_LINE));
+        // 2.1.45: names 1.0 no longer has are left out from the launch on (GGG's 1.0 item list).
+        let all = Opts { weapons: vec!["Knife".into(), "Quarterstaff".into(), "Spear".into()], ..opts(Tier::Strict, true) };
+        let (b0, a0) = (text(&all), text(&Opts { one_oh: true, ..all.clone() }));
+        for gone in ["Kris Knife", "Corrupted Verisium", "Thaumaturgic Flux (Level 7)"] {
+            assert!(!a0.contains(&format!("\"{gone}\"")), "{gone} left out for 1.0");
+        }
+        assert!(b0.contains("\"Corrupted Verisium\""), "before the launch: as it was");
+        assert!(VERSION >= 4, "a filter written by 2.1.44 at the launch is written again");
         check(&before).unwrap();
         check(&after).unwrap();
         // Every step, with and without a build, also for 1.0.
