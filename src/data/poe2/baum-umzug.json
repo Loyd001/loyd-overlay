@@ -2,8 +2,10 @@
  "format": "loyd-poe2-baum-umzug",
  "version": 1,
  "von": "0.5.5",
- "nach": "0.5.5",
- "ids": {},
+ "nach": "1.0.0 preview",
+ "ids": {
+  "63579": "44765"
+ },
  "bericht": {
   "boneshatter-titan": {
    "klasse": "Warrior",
@@ -15,9 +17,18 @@
   },
   "shield-wall-warbringer": {
    "klasse": "Warrior",
-   "bleibt": 14,
+   "bleibt": 13,
    "umbenannt": [],
-   "umgezogen": [],
+   "umgezogen": [
+    {
+     "punkt": 54,
+     "alt": "63579",
+     "neu": "44765",
+     "name": "Momentum",
+     "abstand": 2355,
+     "kandidaten": 1
+    }
+   ],
    "fehlt": [],
    "aszendenzFehlt": []
   },
@@ -31,32 +42,92 @@
   },
   "poisonburst-arrow-pathfinder": {
    "klasse": "Ranger",
-   "bleibt": 30,
-   "umbenannt": [],
+   "bleibt": 23,
+   "umbenannt": [
+    {
+     "punkt": 42,
+     "id": "61601",
+     "alt": "True Strike",
+     "neu": "Finish the Job"
+    },
+    {
+     "punkt": 44,
+     "id": "20677",
+     "alt": "For the Jugular",
+     "neu": "Oath of the Brotherhood"
+    },
+    {
+     "punkt": 47,
+     "id": "13724",
+     "alt": "Deadly Force",
+     "neu": "Silent Steps"
+    },
+    {
+     "punkt": 99,
+     "id": "36085",
+     "alt": "Serrated Edges",
+     "neu": "Infused Edge"
+    }
+   ],
    "umgezogen": [],
-   "fehlt": [],
+   "fehlt": [
+    {
+     "punkt": 79,
+     "id": "38537",
+     "name": "Heartstopping"
+    },
+    {
+     "punkt": 81,
+     "id": "39369",
+     "name": "Struck Through"
+    },
+    {
+     "punkt": 83,
+     "id": "13407",
+     "name": "Heartbreaking"
+    }
+   ],
    "aszendenzFehlt": []
   },
   "twister-spirit-walker": {
    "klasse": "Huntress",
-   "bleibt": 18,
+   "bleibt": 17,
    "umbenannt": [],
    "umgezogen": [],
-   "fehlt": [],
+   "fehlt": [
+    {
+     "punkt": 32,
+     "id": "14226",
+     "name": "Dance with Death"
+    }
+   ],
    "aszendenzFehlt": []
   },
   "lightning-spear-amazon": {
    "klasse": "Huntress",
-   "bleibt": 17,
+   "bleibt": 16,
    "umbenannt": [],
    "umgezogen": [],
-   "fehlt": [],
+   "fehlt": [
+    {
+     "punkt": 29,
+     "id": "14226",
+     "name": "Dance with Death"
+    }
+   ],
    "aszendenzFehlt": []
   },
   "minion-army-infernalist": {
    "klasse": "Witch",
-   "bleibt": 22,
-   "umbenannt": [],
+   "bleibt": 21,
+   "umbenannt": [
+    {
+     "punkt": 69,
+     "id": "49088",
+     "alt": "Splintering Force",
+     "neu": "Armed Force"
+    }
+   ],
    "umgezogen": [],
    "fehlt": [],
    "aszendenzFehlt": []
@@ -87,8 +158,15 @@
   },
   "grenade-mercenary": {
    "klasse": "Mercenary",
-   "bleibt": 25,
-   "umbenannt": [],
+   "bleibt": 24,
+   "umbenannt": [
+    {
+     "punkt": 90,
+     "id": "44765",
+     "alt": "Distracting Presence",
+     "neu": "Momentum"
+    }
+   ],
    "umgezogen": [],
    "fehlt": [],
    "aszendenzFehlt": []
@@ -111,10 +189,35 @@
   },
   "ice-strike-invoker": {
    "klasse": "Monk",
-   "bleibt": 25,
-   "umbenannt": [],
+   "bleibt": 21,
+   "umbenannt": [
+    {
+     "punkt": 29,
+     "id": "20677",
+     "alt": "For the Jugular",
+     "neu": "Oath of the Brotherhood"
+    },
+    {
+     "punkt": 32,
+     "id": "13724",
+     "alt": "Deadly Force",
+     "neu": "Silent Steps"
+    },
+    {
+     "punkt": 34,
+     "id": "61601",
+     "alt": "True Strike",
+     "neu": "Finish the Job"
+    }
+   ],
    "umgezogen": [],
-   "fehlt": [],
+   "fehlt": [
+    {
+     "punkt": 68,
+     "id": "46197",
+     "name": "Careful Assassin"
+    }
+   ],
    "aszendenzFehlt": []
   },
   "walking-calamity-shaman": {
@@ -135,11 +238,19 @@
   },
   "bonestorm-blood-mage": {
    "klasse": "Witch",
-   "bleibt": 17,
+   "bleibt": 16,
    "umbenannt": [],
    "umgezogen": [],
-   "fehlt": [],
-   "aszendenzFehlt": []
+   "fehlt": [
+    {
+     "punkt": 33,
+     "id": "57204",
+     "name": "Critical Exploit"
+    }
+   ],
+   "aszendenzFehlt": [
+    "Gore Spike"
+   ]
   },
   "volcano-oracle": {
    "klasse": "Druid",
