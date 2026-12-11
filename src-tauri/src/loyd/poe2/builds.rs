@@ -116,6 +116,8 @@ pub struct Node {
     pub icon: String,
     /// 2.1.38: a small point on the way to the next big one (baum.rs).
     pub small: bool,
+    /// 2.1.43: its German name is loyd.gg's own (no official one yet): "inoffizielle Übersetzung".
+    pub unofficial: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -325,6 +327,7 @@ impl Builds {
                             why: Text::from(pick(&n, &f.why)),
                             icon: icon_of(Some(&n)),
                             small: false,
+                            unofficial: false,
                         };
                         // 2.1.41: a point 1.0 removed or changed: its replacement, or none (build-1-0.json).
                         if let Some(r) = replacement(&slug, &old) {
@@ -961,7 +964,7 @@ pub fn ahead(b: &Build, p: &mut Progress, level: u32) {
 pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lang: &str) -> Value {
     let nodes = b.next_nodes(p, level);
     let gems = b.next_gems(p, level);
-    let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang), "icon": icon_url(&n.icon) });
+    let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang), "icon": icon_url(&n.icon), "unofficial": n.unofficial && lang == "de" });
     let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": Build::gem_text(g, lang), "from": g.from, "support": g.support.is_some(), "why": g.why.get(lang), "icon": icon_url(&g.icon) });
     // The next steps, and the last two done (to untick).
     let mut steps: Vec<(u32, Value)> = Vec::new();

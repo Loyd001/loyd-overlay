@@ -3894,7 +3894,7 @@ impl Poe2 {
         let lang = language(&dir);
         let on = |k: &str| setting(&dir, k).as_deref() != Some("false");
         let told = self.x.starthilfe.get_or_insert_with(|| starthilfe::load(&dir)).clone();
-        let notes = starthilfe::due(&who, self.run.act, self.run.level, &self.builds.trials, &told, &on, &lang);
+        let notes = starthilfe::due(&who, self.run.act, self.run.level, self.run.area_level, &self.builds.trials, &told, &on, &lang);
         if notes.is_empty() {
             return;
         }

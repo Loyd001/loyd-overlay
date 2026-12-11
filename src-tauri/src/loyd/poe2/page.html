@@ -1391,7 +1391,7 @@ function drawBuild2(t) {
       (why ? `<div class="why">${esc(why)}</div>` : "") + `<div class="at">${esc(at)}</div></div><button class="mini hit" data-btick="${esc(key)}" data-tip="tick">✓</button></div>`;
     html = head + `<div class="bh"><img class="cls" src="/poe2/img/asc/${esc(b.img)}.webp" onerror="this.onerror=null;this.src='/poe2/img/klassen/${esc(b.clsImg)}.webp'" alt=""><b>${esc(b.title)}</b><button class="mini hit" data-bdo="picker" data-tip="buildChange">${esc(t.bChange)}</button></div>` +
       (b.asc && b.asc.due ? `<div class="due"><span>${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span><button class="mini hit" data-btick="${esc(b.asc.key)}" data-tip="tick">✓</button></div>` : "") +
-      (b.node ? row(b.node.keystone ? "key" : "node", b.node.icon, t.bPoint, b.node.name, b.node.why, t.bAtPoint.replace("{p}", b.node.point), b.node.key) : "") +
+      (b.node ? row(b.node.keystone ? "key" : "node", b.node.icon, t.bPoint, b.node.name, b.node.why, t.bAtPoint.replace("{p}", b.node.point) + (b.node.unofficial ? " · inoffizielle Übersetzung" : ""), b.node.key) : "") +
       wayHtml(b.way) +
       (b.gem ? row(b.gem.support ? "sup" : "gem", b.gem.icon, t.bGem, b.gem.text, b.gem.why, t.bFrom.replace("{l}", b.gem.from), b.gem.key) : "") +
       (b.marks && b.marks.length ? `<div class="bmarks">${b.marks.map((m) => `<span class="tag gold">${esc(m)}</span>`).join("")}</div>` : "") +

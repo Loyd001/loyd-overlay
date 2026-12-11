@@ -54,9 +54,21 @@ fn tr(m: &std::collections::BTreeMap<String, String>, lang: &str) -> String {
     m.get(lang).or_else(|| m.get("de")).cloned().unwrap_or_default()
 }
 
-/// The notes due now for `who` (act, level), not yet told and switched on (`on(key)`); each
+/// 2.1.43 (loyd.gg's research, "vorläufig"): where and when each trial is – Akt 2 ab Gebietsstufe 22
+/// (Schlüssel von Balbala), Akt 3 Prüfung des Chaos, Endgame ab Stufe 60 und 75; else the trial's own words.
+fn trial_words(t: &Trial) -> (String, String, String) {
+    match t.nr {
+        1 => ("Akt 2 ab Gebietsstufe 22 – Prüfung der Sekhemas (Schlüssel von Balbala)".into(), "act 2 from area level 22 – Trial of the Sekhemas (Balbala's Barya)".into(), "acte 2 dès le niveau de zone 22 – Épreuve des Sekhemas (le Barya de Balbala)".into()),
+        2 => ("Akt 3 – Prüfung des Chaos".into(), "act 3 – Trial of Chaos".into(), "acte 3 – Épreuve du Chaos".into()),
+        3 => ("Endgame ab Stufe 60 – Prüfung der Sekhemas".into(), "endgame from level 60 – Trial of the Sekhemas".into(), "fin de jeu dès le niveau 60 – Épreuve des Sekhemas".into()),
+        4 => ("Endgame ab Stufe 75 – Prüfung der Sekhemas".into(), "endgame from level 75 – Trial of the Sekhemas".into(), "fin de jeu dès le niveau 75 – Épreuve des Sekhemas".into()),
+        _ => (format!("{} – {}", tr(&t.name, "de"), tr(&t.place, "de")), format!("{} – {}", tr(&t.name, "en"), tr(&t.place, "en")), format!("{} – {}", tr(&t.name, "fr"), tr(&t.place, "fr"))),
+    }
+}
+
+/// The notes due now for `who` (act, level, the area's level), not yet told and switched on (`on(key)`); each
 /// with its id (to remember it), at most one per kind.
-pub fn due(who: &str, act: u32, level: u32, trials: &[Trial], told: &BTreeSet<String>, on: &dyn Fn(&str) -> bool, lang: &str) -> Vec<(String, String)> {
+pub fn due(who: &str, act: u32, level: u32, area_level: u32, trials: &[Trial], told: &BTreeSet<String>, on: &dyn Fn(&str) -> bool, lang: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     if who.is_empty() || act == 0 || level == 0 {
         return out;
@@ -84,14 +96,17 @@ pub fn due(who: &str, act: u32, level: u32, trials: &[Trial], told: &BTreeSet<St
             "👢 New act: keep an eye out for boots with movement speed – at vendors and in loot.",
             "👢 Nouvel acte : garde un œil sur des bottes avec vitesse de déplacement – chez les marchands et dans le butin."));
     }
-    // The next trial: its act reached (a campaign trial) or a few levels before its level.
+    // The next trial: its act reached and a few levels before its level (the character's or the
+    // area's, 2.1.43: Akt 2 "ab Gebietsstufe 22"); an endgame trial by the level alone.
     if let Some(t) = trials.iter().filter(|t| !told.contains(&format!("{who}:trial:{}", t.nr))).min_by_key(|t| t.nr) {
-        let near = if t.act > 0 { act >= t.act && level + TRIAL_EARLY >= t.level } else { level + TRIAL_EARLY >= t.level };
+        let lv = level.max(area_level);
+        let near = if t.act > 0 { act >= t.act && lv + TRIAL_EARLY >= t.level } else { lv + TRIAL_EARLY >= t.level };
         if near {
+            let (de, en, fr) = trial_words(t);
             add(TRIAL_KEY, format!("{who}:trial:{}", t.nr), t3(lang,
-                &format!("🔱 Bald Aufstiegs-Prüfung: {} – {}. Jede Prüfung bringt 2 Aufstiegspunkte. (Vorschau, Stand vor 1.0)", tr(&t.name, "de"), tr(&t.place, "de")),
-                &format!("🔱 Ascendancy trial soon: {} – {}. Each trial gives 2 Ascendancy points. (Preview, as before 1.0)", tr(&t.name, "en"), tr(&t.place, "en")),
-                &format!("🔱 Épreuve d’Ascendance bientôt : {} – {}. Chaque épreuve donne 2 points d’Ascendance. (Aperçu, état avant la 1.0)", tr(&t.name, "fr"), tr(&t.place, "fr"))));
+                &format!("🔱 Bald Aufstiegs-Prüfung: {de}. Jede Prüfung bringt 2 Aufstiegspunkte. (vorläufig)"),
+                &format!("🔱 Ascendancy trial soon: {en}. Each trial gives 2 Ascendancy points. (provisional)"),
+                &format!("🔱 Épreuve d’Ascendance bientôt : {fr}. Chaque épreuve donne 2 points d’Ascendance. (provisoire)")));
         }
     }
     out
@@ -145,7 +160,7 @@ pub fn play_demo(patterns: &super::parser::Patterns, trials: &[Trial], on: &dyn 
         }
         let Some(e) = super::parser::parse_line(patterns, &line) else { continue };
         run.apply(patterns, &e, crate::clock::now_ms(), true);
-        for (id, text) in due(DEMO_WHO, run.act, run.level, trials, &told, on, lang) {
+        for (id, text) in due(DEMO_WHO, run.act, run.level, run.area_level, trials, &told, on, lang) {
             told.insert(id);
             say(&text, show);
         }
@@ -165,7 +180,7 @@ mod tests {
         let mut seen = Vec::new();
         play_demo(&pats, &trials(), &|_| true, "de", &|_| {}, &mut |t| seen.push(t.to_string()));
         let joined = seen.join("\n");
-        for want in ["Varric", "Gold immer aufheben", "Bewegungstempo", "Aufstiegs-Prüfung"] {
+        for want in ["Varric", "Gold immer aufheben", "Bewegungstempo", "Aufstiegs-Prüfung: Akt 2 ab Gebietsstufe 22", "(vorläufig)"] {
             assert!(joined.contains(want), "{want} in {joined}");
         }
         assert!(seen.first().unwrap().starts_with("▶ Vorführung") && seen.last().unwrap().starts_with("■"));
@@ -186,31 +201,31 @@ mod tests {
     fn beginner_notes_at_their_moment() {
         let all = |_: &str| true;
         let mut told = BTreeSet::new();
-        let first = due("Lyra", 1, 2, &trials(), &told, &all, "de");
+        let first = due("Lyra", 1, 2, 0, &trials(), &told, &all, "de");
         assert_eq!(first.len(), 1);
         assert!(first[0].1.contains("Varric") && first[0].1.contains("Conquerors of Wraeclast"));
         told.insert(first[0].0.clone());
-        let gold = due("Lyra", 1, 5, &trials(), &told, &all, "en");
+        let gold = due("Lyra", 1, 5, 0, &trials(), &told, &all, "en");
         assert!(gold.iter().any(|(_, t)| t.contains("resetting passive points costs gold")));
         for (id, _) in gold {
             told.insert(id);
         }
-        assert!(due("Lyra", 1, 8, &trials(), &told, &all, "de").is_empty(), "once each");
+        assert!(due("Lyra", 1, 8, 0, &trials(), &told, &all, "de").is_empty(), "once each");
         // Act 2: the boots; near level 22 the first trial (Sekhemas), marked as preview.
-        let a2 = due("Lyra", 2, 16, &trials(), &told, &all, "de");
+        let a2 = due("Lyra", 2, 16, 0, &trials(), &told, &all, "de");
         assert!(a2.iter().any(|(id, t)| id == "Lyra:boots:2" && t.contains("Bewegungstempo")));
         assert!(!a2.iter().any(|(id, _)| id.contains("trial")), "not yet at level 16");
         for (id, _) in a2 {
             told.insert(id);
         }
-        let near = due("Lyra", 2, 20, &trials(), &told, &all, "fr");
-        assert!(near.iter().any(|(id, t)| id == "Lyra:trial:1" && t.contains("2 points d’Ascendance") && t.contains("Aperçu")), "{near:?}");
+        let near = due("Lyra", 2, 20, 0, &trials(), &told, &all, "fr");
+        assert!(near.iter().any(|(id, t)| id == "Lyra:trial:1" && t.contains("2 points d’Ascendance") && t.contains("provisoire") && t.contains("niveau de zone 22")), "{near:?}");
         // Another character: all again; switched off: none of that kind.
-        assert_eq!(due("Zweit", 1, 2, &trials(), &told, &all, "de").len(), 1);
+        assert_eq!(due("Zweit", 1, 2, 0, &trials(), &told, &all, "de").len(), 1);
         let no_league = |k: &str| k != LEAGUE_KEY;
-        assert!(due("Zweit", 1, 2, &trials(), &told, &no_league, "de").is_empty());
+        assert!(due("Zweit", 1, 2, 0, &trials(), &told, &no_league, "de").is_empty());
         // Unknown where or who: nothing.
-        assert!(due("", 1, 2, &trials(), &told, &all, "de").is_empty() && due("Lyra", 0, 30, &trials(), &BTreeSet::new(), &all, "de").is_empty());
+        assert!(due("", 1, 2, 0, &trials(), &told, &all, "de").is_empty() && due("Lyra", 0, 30, 0, &trials(), &BTreeSet::new(), &all, "de").is_empty());
         // The settings list has each switch (Einstellungen → Spiele).
         let games = include_str!("../../../../public/src/js/loydGames.js");
         assert!(KEYS.iter().all(|k| games.contains(k)), "every note can be switched off");

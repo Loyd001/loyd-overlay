@@ -1,0 +1,30 @@
+{
+ "format": "loyd-poe2-namen-inoffiziell",
+ "version": 1,
+ "_comment": "2.1.43: die deutschen Namen der Klassen-Varianten ohne offiziellen deutschen Namen – dieselbe Liste wie loyd.gg (data/poe2/namen-varianten-inoffiziell.json, Stand 11.12.2026), EIGENE ÜBERSETZUNG von loyd.gg. Die App zeigt sie als „Deutsch (Englisch)“ mit „inoffizielle Übersetzung“. Gibt es einen offiziellen Namen (passivbaum.json namen), gilt immer der.",
+ "namen": {
+  "Power of the Dead": "Macht der Toten",
+  "Raw Destruction": "Rohe Zerstörung",
+  "Jagged Shards": "Gezackte Splitter",
+  "Combatant": "Kämpfer",
+  "Armed to the Teeth": "Bis an die Zähne bewaffnet",
+  "Guts and Glory": "Mut und Ruhm",
+  "Effortless Grace": "Mühelose Anmut",
+  "Untouchable": "Unberührbar",
+  "Reaping": "Ernte",
+  "Paralysed in Fear": "Vor Angst gelähmt",
+  "Assassinate": "Meucheln",
+  "Careful Planning": "Sorgfältige Planung",
+  "Weak Points": "Schwachstellen",
+  "Shadewalk": "Schattengang",
+  "Nimble Hands": "Flinke Hände",
+  "From the Shadows": "Aus den Schatten",
+  "Reflex Action": "Reflexhandlung",
+  "Primal Instinct": "Urinstinkt",
+  "Stalk and Leap": "Pirschen und Springen",
+  "Attuned with Nature": "Im Einklang mit der Natur",
+  "Guardian of the Wilds": "Wächter der Wildnis",
+  "Primal Spirit": "Urgeist",
+  "Harbinger of Disaster": "Vorbote der Katastrophe"
+ }
+}

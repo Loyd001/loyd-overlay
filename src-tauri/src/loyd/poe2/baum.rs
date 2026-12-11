@@ -23,6 +23,18 @@ use super::route::Text;
 pub const BUILT_IN: &str = include_str!("../../../../src/data/poe2/passivbaum.json");
 /// 2.1.41: points the new tree moved (src/loyd/datenimport/umzug.cjs): old id → new id.
 pub const UMZUG: &str = include_str!("../../../../src/data/poe2/baum-umzug.json");
+/// 2.1.43: loyd.gg's German names for class variants without an official one (the same list as the site).
+pub const INOFFIZIELL: &str = include_str!("../../../../src/data/poe2/namen-varianten-inoffiziell.json");
+
+/// The German name loyd.gg gives a node the game has no German name for yet (English → German).
+pub fn unofficial_de(en: &str) -> Option<&'static str> {
+    static U: OnceLock<BTreeMap<String, String>> = OnceLock::new();
+    let u = U.get_or_init(|| {
+        let v: serde_json::Value = serde_json::from_str(INOFFIZIELL).unwrap_or_default();
+        v["namen"].as_object().map(|m| m.iter().filter_map(|(k, x)| Some((k.clone(), x.as_str()?.to_string()))).collect()).unwrap_or_default()
+    });
+    u.get(en).map(String::as_str)
+}
 
 /// A build's point id after the tree changed (1.0): its new id when it moved, else itself.
 pub fn moved(id: &str) -> String {
@@ -186,11 +198,20 @@ impl Baum {
         self.namen.get(en).map(|(de, fr)| text3(de, en, fr))
     }
 
-    /// A node's name: the official one, else (no German/French here) the build's
-    /// when its English is the game's, else English for all.
+    /// 2.1.43: no official German name, loyd.gg's own one shown ("Unberührbar (Untouchable)",
+    /// marked "inoffizielle Übersetzung") – like the site; the official one always wins.
+    pub fn is_unofficial(&self, en: &str) -> bool {
+        self.official(en).is_none() && unofficial_de(en).is_some()
+    }
+
+    /// A node's name: the official one, else (no German/French here) loyd.gg's German one with the
+    /// English (2.1.43), else the build's when its English is the game's, else English for all.
     fn name_text(&self, en: &str, build: Option<&Text>) -> Text {
         if let Some(t) = self.official(en) {
             return t;
+        }
+        if let Some(de) = unofficial_de(en) {
+            return text3(&format!("{de} ({en})"), en, en);
         }
         match build.filter(|t| t.get("en") == Some(en)) {
             Some(t) => t.clone(),
@@ -312,7 +333,7 @@ impl Baum {
                         (true, None) if renamed => String::new(),
                         _ => n.icon.clone(),
                     };
-                    out.push(Node { id: id.to_string(), name: name.clone(), point: 0, keystone: n.keystone, why: why.clone(), icon, small: false });
+                    out.push(Node { id: id.to_string(), name: name.clone(), point: 0, keystone: n.keystone, why: why.clone(), icon, small: false, unofficial: self.is_unofficial(en) });
                     continue;
                 }
                 let k = &self.knoten[&x];
@@ -327,7 +348,8 @@ impl Baum {
                         text3(&format!("Auf dem Weg zu „{to_de}“"), &format!("On the way to “{to_en}”"), &format!("En route vers « {to_fr} »")),
                     ),
                 };
-                out.push(Node { id: x.to_string(), name: small_name, point: 0, keystone: k.art == 2, why: small_why, icon: String::new(), small: true });
+                let unofficial = k.art != 3 && self.is_unofficial(self.name_en(x, class).unwrap_or(&k.name));
+                out.push(Node { id: x.to_string(), name: small_name, point: 0, keystone: k.art == 2, why: small_why, icon: String::new(), small: true, unofficial });
             }
         }
         for (i, n) in out.iter_mut().enumerate() {
@@ -497,6 +519,22 @@ mod tests {
         // 2.1.42: the variant's own picture (GGG's 1.0 export), carried by the app – not the other point's.
         assert_eq!(last.icon, "/img/poe2/knoten/increasedmanacostnotable.webp");
         assert!(super::super::img::has(&last.icon));
+    }
+
+    /// 2.1.43: the German names: official ones first (game texts), loyd.gg's own ones only where none
+    /// is official – "Unberührbar (Untouchable)", marked; the same list as the site.
+    #[test]
+    fn unofficial_german_names_like_the_site() {
+        let b = get();
+        assert_eq!(unofficial_de("Untouchable"), Some("Unberührbar"));
+        assert!(b.is_unofficial("Untouchable") && !b.is_unofficial("Raw Destruction"), "official first");
+        let out = b.expand("duelist", vec![node(56910, "Untouchable", 1)], None);
+        if b.is_1_0() {
+            let p = out.iter().find(|n| n.id == "56910").unwrap();
+            assert_eq!((p.name.get("de"), p.name.get("en"), p.unofficial), (Some("Unberührbar (Untouchable)"), Some("Untouchable"), true));
+        }
+        // Where the game has its German name, that one – not the list's ("Pirschen und Anspringen").
+        assert_eq!(b.official("Stalk and Leap").and_then(|t| t.get("de").map(str::to_string)).as_deref(), Some("Pirschen und Anspringen"));
     }
 
     /// 2.1.42: class variants (GGG's 1.0 export: one id, another name, values and picture per class):
