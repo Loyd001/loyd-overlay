@@ -137,6 +137,11 @@ impl Baum {
         (!b.knoten.is_empty() && !b.starts.is_empty()).then_some(b)
     }
 
+    /// 2.1.41: the tree is GGG's 1.0 (or later): our 1.0 replacements apply (builds.rs, build-1-0.json).
+    pub fn is_1_0(&self) -> bool {
+        self.stand.split(|c: char| !c.is_ascii_digit()).next().and_then(|m| m.parse::<u32>().ok()).is_some_and(|m| m >= 1)
+    }
+
     /// The data read (else everything stays as builds.json says).
     pub fn ready(&self) -> bool {
         !self.knoten.is_empty()

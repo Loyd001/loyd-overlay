@@ -1,0 +1,529 @@
+{
+ "format": "loyd-poe2-build-1-0",
+ "version": 1,
+ "stand": "1.0.0 preview",
+ "_comment": "loyd.gg Overlay 2.1.41: our builds on GGG's 1.0 passive tree (grindinggear/poe2-skilltree-export, 1.0.0 preview). punkte: a point the new tree no longer has (or gave another effect) → its replacement (id; null: dropped), sicher false = shown as \"1.0: vorläufig\". aszendenz: an Ascendancy passive 1.0 removed → its replacement. status: vorlaeufig (single points replaced) or veraendert (the build's core changed in 1.0 – a friendly note, the build stays). vorschau: first builds for the new classes, shown only while loyd.gg has none for the class (Launch-Vorschau). Chosen by the node values of GGG's export; checked by hand after the launch.",
+ "builds": {
+  "poisonburst-arrow-pathfinder": {
+   "status": "veraendert",
+   "punkte": {
+    "13407": {
+     "neu": "15644",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Heartbreaking“ (in 1.0 entfernt): weniger Zustände auf dir",
+      "en": "1.0: provisional – Replaces “Heartbreaking” (removed in 1.0): fewer ailments on you",
+      "fr": "1.0 : provisoire – Remplace « Heartbreaking » (retiré en 1.0) : moins d’altérations sur toi"
+     }
+    },
+    "13724": {
+     "neu": null,
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – ",
+      "en": "1.0: provisional – ",
+      "fr": "1.0 : provisoire – "
+     }
+    },
+    "20677": {
+     "neu": null,
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – ",
+      "en": "1.0: provisional – ",
+      "fr": "1.0 : provisoire – "
+     }
+    },
+    "38537": {
+     "neu": "46182",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Heartstopping“ (in 1.0 entfernt): mehr Chance auf Gift und längere Gifte",
+      "en": "1.0: provisional – Replaces “Heartstopping” (removed in 1.0): more poison chance, longer poisons",
+      "fr": "1.0 : provisoire – Remplace « Heartstopping » (retiré en 1.0) : plus de chance d’empoisonner, poisons plus longs"
+     }
+    },
+    "39369": {
+     "neu": "25971",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Struck Through“ (in 1.0 entfernt): schnellere Angriffe",
+      "en": "1.0: provisional – Replaces “Struck Through” (removed in 1.0): faster attacks",
+      "fr": "1.0 : provisoire – Remplace « Struck Through » (retiré en 1.0) : attaques plus rapides"
+     }
+    }
+   }
+  },
+  "twister-spirit-walker": {
+   "status": "vorlaeufig",
+   "punkte": {
+    "14226": {
+     "neu": "56493",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Dance with Death“ (in 1.0 umgebaut): schnellere Angriffe und Ausweichen",
+      "en": "1.0: provisional – Replaces “Dance with Death” (reworked in 1.0): faster attacks and evasion",
+      "fr": "1.0 : provisoire – Remplace « Dance with Death » (remanié en 1.0) : attaques plus rapides et évasion"
+     }
+    }
+   }
+  },
+  "lightning-spear-amazon": {
+   "status": "vorlaeufig",
+   "punkte": {
+    "14226": {
+     "neu": "19337",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Dance with Death“ (in 1.0 umgebaut): schnellere Angriffe und Geschosse",
+      "en": "1.0: provisional – Replaces “Dance with Death” (reworked in 1.0): faster attacks and projectiles",
+      "fr": "1.0 : provisoire – Remplace « Dance with Death » (remanié en 1.0) : attaques et projectiles plus rapides"
+     }
+    }
+   }
+  },
+  "ice-strike-invoker": {
+   "status": "veraendert",
+   "punkte": {
+    "13724": {
+     "neu": null,
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – ",
+      "en": "1.0: provisional – ",
+      "fr": "1.0 : provisoire – "
+     }
+    },
+    "20677": {
+     "neu": null,
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – ",
+      "en": "1.0: provisional – ",
+      "fr": "1.0 : provisoire – "
+     }
+    },
+    "46197": {
+     "neu": "55835",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Careful Assassin“ (in 1.0 entfernt): Kälteschaden durchdringt Widerstand",
+      "en": "1.0: provisional – Replaces “Careful Assassin” (removed in 1.0): cold damage penetrates resistance",
+      "fr": "1.0 : provisoire – Remplace « Careful Assassin » (retiré en 1.0) : les dégâts de froid pénètrent la résistance"
+     }
+    }
+   }
+  },
+  "bonestorm-blood-mage": {
+   "status": "veraendert",
+   "punkte": {
+    "57204": {
+     "neu": "23738",
+     "sicher": false,
+     "warum": {
+      "de": "1.0: vorläufig – Ersatz für „Critical Exploit“ (in 1.0 entfernt): zusätzlicher Chaosschaden",
+      "en": "1.0: provisional – Replaces “Critical Exploit” (removed in 1.0): extra chaos damage",
+      "fr": "1.0 : provisoire – Remplace « Critical Exploit » (retiré en 1.0) : dégâts de chaos en plus"
+     }
+    }
+   },
+   "aszendenz": {
+    "Gore Spike": {
+     "neu": "Sanguine Tides",
+     "id": 52703,
+     "sicher": false
+    }
+   }
+  }
+ },
+ "vorschau": [
+  {
+   "slug": "duelist-knight-1-0",
+   "title": {
+    "de": "Duellant · Ritter (Vorschau)",
+    "en": "Duelist · Knight (preview)",
+    "fr": "Duelliste · Chevalier (aperçu)"
+   },
+   "url": "",
+   "cls": "duelist",
+   "asc": {
+    "de": "Ritter",
+    "en": "Knight",
+    "fr": "Chevalier"
+   },
+   "skills": [
+    {
+     "de": "Cyclone",
+     "en": "Cyclone",
+     "fr": "Cyclone"
+    }
+   ],
+   "diff": "leicht",
+   "budget": "niedrig",
+   "tier": "–",
+   "sum": 0,
+   "fuerWen": {
+    "de": "Launch-Vorschau – wird nach dem Start angepasst",
+    "en": "Launch preview – adjusted after the launch",
+    "fr": "Aperçu de lancement – ajusté après le lancement"
+   },
+   "attribute": {
+    "braucht": [
+     "str",
+     "dex"
+    ]
+   },
+   "passivPunkte": 0,
+   "passivWeg": [
+    {
+     "von": 1,
+     "bis": 40,
+     "warum": {
+      "de": "Nahkampf mit Schwert und Schild, viel Block und Rüstung.",
+      "en": "Melee with sword and shield, lots of block and armour.",
+      "fr": "Mêlée à l’épée et au bouclier, beaucoup de blocage et d’armure."
+     },
+     "knoten": [
+      {
+       "id": 56910,
+       "en": "Untouchable",
+       "art": "notable",
+       "punkt": 1,
+       "warum": {
+        "de": "Rüstung und Block",
+        "en": "Armour and block",
+        "fr": "Armure et blocage"
+       }
+      },
+      {
+       "id": 41210,
+       "en": "Armed to the Teeth",
+       "art": "notable",
+       "punkt": 2,
+       "warum": {
+        "de": "Mehr Nahkampfschaden",
+        "en": "More melee damage",
+        "fr": "Plus de dégâts de mêlée"
+       }
+      },
+      {
+       "id": 41512,
+       "en": "Heavy Weaponry",
+       "art": "notable",
+       "punkt": 3,
+       "warum": {
+        "de": "Mehr Nahkampfschaden, mehr Betäubung",
+        "en": "More melee damage and stun",
+        "fr": "Plus de dégâts de mêlée et d’étourdissement"
+       }
+      },
+      {
+       "id": 38888,
+       "en": "Unerring Impact",
+       "art": "notable",
+       "punkt": 4,
+       "warum": {
+        "de": "Bessere Treffsicherheit im Nahkampf",
+        "en": "Better melee accuracy",
+        "fr": "Meilleure précision en mêlée"
+       }
+      },
+      {
+       "id": 7721,
+       "en": "Relentless",
+       "art": "notable",
+       "punkt": 5,
+       "warum": {
+        "de": "Rüstung und Lebensregeneration",
+        "en": "Armour and life regeneration",
+        "fr": "Armure et régénération de vie"
+       }
+      },
+      {
+       "id": 64327,
+       "en": "Defender's Resolve",
+       "art": "notable",
+       "punkt": 6,
+       "warum": {
+        "de": "Mehr Block",
+        "en": "More block",
+        "fr": "Plus de blocage"
+       }
+      },
+      {
+       "id": 51867,
+       "en": "Finality",
+       "art": "notable",
+       "punkt": 7,
+       "warum": {
+        "de": "Mehr Schaden gegen fast tote Gegner",
+        "en": "More damage against nearly dead enemies",
+        "fr": "Plus de dégâts contre les ennemis presque morts"
+       }
+      },
+      {
+       "id": 50609,
+       "en": "Hard to Kill",
+       "art": "notable",
+       "punkt": 8,
+       "warum": {
+        "de": "Mehr Heilung",
+        "en": "More healing",
+        "fr": "Plus de soins"
+       }
+      }
+     ]
+    }
+   ],
+   "aszendenzWeg": [
+    {
+     "pruefung": 1,
+     "knoten": {
+      "id": 39210,
+      "en": "Honourbound"
+     }
+    },
+    {
+     "pruefung": 2,
+     "knoten": {
+      "id": 60095,
+      "en": "Righteous Bastion"
+     }
+    },
+    {
+     "pruefung": 3,
+     "knoten": {
+      "id": 52121,
+      "en": "Lead the Crusade"
+     }
+    },
+    {
+     "pruefung": 4,
+     "knoten": {
+      "id": 14460,
+      "en": "Oathsworn"
+     }
+    }
+   ],
+   "gemmen": [
+    {
+     "abschnitt": {
+      "de": "Akt 1",
+      "en": "Act 1",
+      "fr": "Acte 1"
+     },
+     "ab": 1,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Cyclone",
+        "de": "Cyclone",
+        "fr": "Cyclone"
+       },
+       "warum": {
+        "de": "Hauptfertigkeit (neu in 1.0) – Stufe folgt",
+        "en": "Main skill (new in 1.0) – tier to follow",
+        "fr": "Compétence principale (nouvelle en 1.0) – palier à venir"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "shadow-assassin-1-0",
+   "title": {
+    "de": "Schatten · Assassine (Vorschau)",
+    "en": "Shadow · Assassin (preview)",
+    "fr": "Ombre · Assassin (aperçu)"
+   },
+   "url": "",
+   "cls": "shadow",
+   "asc": {
+    "de": "Assassine",
+    "en": "Assassin",
+    "fr": "Assassin"
+   },
+   "skills": [
+    {
+     "de": "Viper Strike",
+     "en": "Viper Strike",
+     "fr": "Viper Strike"
+    }
+   ],
+   "diff": "mittel",
+   "budget": "niedrig",
+   "tier": "–",
+   "sum": 0,
+   "fuerWen": {
+    "de": "Launch-Vorschau – wird nach dem Start angepasst",
+    "en": "Launch preview – adjusted after the launch",
+    "fr": "Aperçu de lancement – ajusté après le lancement"
+   },
+   "attribute": {
+    "braucht": [
+     "dex",
+     "int"
+    ]
+   },
+   "passivPunkte": 0,
+   "passivWeg": [
+    {
+     "von": 1,
+     "bis": 40,
+     "warum": {
+      "de": "Dolch-Nahkampf mit Gift, Ausweichen und Leben bei Kills.",
+      "en": "Dagger melee with poison, evasion and life on kill.",
+      "fr": "Mêlée à la dague avec poison, évasion et vie à l’élimination."
+     },
+     "knoten": [
+      {
+       "id": 62984,
+       "en": "Mindful Awareness",
+       "art": "notable",
+       "punkt": 1,
+       "warum": {
+        "de": "Ausweichen und Energieschild",
+        "en": "Evasion and energy shield",
+        "fr": "Évasion et bouclier d’énergie"
+       }
+      },
+      {
+       "id": 34168,
+       "en": "Assassinate",
+       "art": "notable",
+       "punkt": 2,
+       "warum": {
+        "de": "Kritische Treffer",
+        "en": "Critical hits",
+        "fr": "Coups critiques"
+       }
+      },
+      {
+       "id": 7344,
+       "en": "Reaping",
+       "art": "notable",
+       "punkt": 3,
+       "warum": {
+        "de": "Leben bei Kills",
+        "en": "Life on kill",
+        "fr": "Vie à l’élimination"
+       }
+      },
+      {
+       "id": 40213,
+       "en": "Taste for Blood",
+       "art": "notable",
+       "punkt": 4,
+       "warum": {
+        "de": "Leben bei Kills",
+        "en": "Life on kill",
+        "fr": "Vie à l’élimination"
+       }
+      },
+      {
+       "id": 56493,
+       "en": "Agile Succession",
+       "art": "notable",
+       "punkt": 5,
+       "warum": {
+        "de": "Schnellere Angriffe, mehr Ausweichen",
+        "en": "Faster attacks, more evasion",
+        "fr": "Attaques plus rapides, plus d’évasion"
+       }
+      },
+      {
+       "id": 42959,
+       "en": "Low Tolerance",
+       "art": "notable",
+       "punkt": 6,
+       "warum": {
+        "de": "Stärkeres Gift",
+        "en": "Stronger poison",
+        "fr": "Poison plus puissant"
+       }
+      },
+      {
+       "id": 43677,
+       "en": "Crippling Toxins",
+       "art": "notable",
+       "punkt": 7,
+       "warum": {
+        "de": "Stärkeres Gift",
+        "en": "Stronger poison",
+        "fr": "Poison plus puissant"
+       }
+      },
+      {
+       "id": 57110,
+       "en": "Infused Flesh",
+       "art": "notable",
+       "punkt": 8,
+       "warum": {
+        "de": "Mehr Leben",
+        "en": "More life",
+        "fr": "Plus de vie"
+       }
+      }
+     ]
+    }
+   ],
+   "aszendenzWeg": [
+    {
+     "pruefung": 1,
+     "knoten": {
+      "id": 12799,
+      "en": "Reaper's Touch"
+     }
+    },
+    {
+     "pruefung": 2,
+     "knoten": {
+      "id": 22050,
+      "en": "Lethal Venom"
+     }
+    },
+    {
+     "pruefung": 3,
+     "knoten": {
+      "id": 20159,
+      "en": "Marked for Death"
+     }
+    },
+    {
+     "pruefung": 4,
+     "knoten": {
+      "id": 63282,
+      "en": "Dark Fortune"
+     }
+    }
+   ],
+   "gemmen": [
+    {
+     "abschnitt": {
+      "de": "Akt 1",
+      "en": "Act 1",
+      "fr": "Acte 1"
+     },
+     "ab": 1,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Viper Strike",
+        "de": "Viper Strike",
+        "fr": "Viper Strike"
+       },
+       "warum": {
+        "de": "Hauptfertigkeit (neu in 1.0) – Stufe folgt",
+        "en": "Main skill (new in 1.0) – tier to follow",
+        "fr": "Compétence principale (nouvelle en 1.0) – palier à venir"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

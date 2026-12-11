@@ -161,6 +161,10 @@ pub struct Build {
     /// deinem Build?"): builds.json `werte` (when loyd.gg has it), else our
     /// own table (builds-extra.json `werte`), else by class.
     pub values: Values,
+    /// 2.1.41 (PoE2 1.0, build-1-0.json): "vorlaeufig" (single points replaced), "veraendert"
+    /// (the build's core changed in 1.0 – a friendly note, the build stays), "vorschau" (a first
+    /// build of a new class); empty: as loyd.gg has it.
+    pub v10: String,
 }
 
 /// Item properties a build wants ("wichtig") and does not ("unwichtig"), as
@@ -261,8 +265,18 @@ impl Builds {
     pub fn parse(text: &str, f: &Fields) -> Option<Self> {
         let v: Value = serde_json::from_str(text).ok()?;
         let extra: Value = serde_json::from_str(EXTRA).unwrap_or_default();
-        let builds: Vec<Build> = pick(&v, &f.builds)?
-            .as_array()?
+        let mut list: Vec<Value> = pick(&v, &f.builds)?.as_array()?.clone();
+        let own = list.len();
+        // 2.1.41: a first build for a class loyd.gg has none for yet (Launch-Vorschau, build-1-0.json).
+        if super::baum::get().is_1_0() {
+            for x in v10()["vorschau"].as_array().into_iter().flatten() {
+                let cls = x["cls"].as_str().unwrap_or("");
+                if !list.iter().any(|b| pick(b, &f.cls).and_then(Value::as_str) == Some(cls)) {
+                    list.push(x.clone());
+                }
+            }
+        }
+        let builds: Vec<Build> = list
             .iter()
             .filter_map(|b| {
                 let slug = pick(b, &f.slug)?.as_str()?.to_string();
@@ -273,16 +287,28 @@ impl Builds {
                     .flatten()
                     .flat_map(|s| pick(s, &f.nodes).and_then(Value::as_array).cloned().unwrap_or_default())
                     .filter_map(|n| {
-                        Some(Node {
+                        let old = pick(&n, &f.node_id).map(|x| x.to_string().trim_matches('"').to_string())?;
+                        let mut node = Node {
                             // 2.1.41: a point the new tree (1.0) moved: its new id (baum-umzug.json).
-                            id: super::baum::moved(&pick(&n, &f.node_id).map(|x| x.to_string().trim_matches('"').to_string())?),
+                            id: super::baum::moved(&old),
                             name: Text::from(Some(&n)),
                             point: pick(&n, &f.point)?.as_u64()? as u32,
                             keystone: n.get("art").and_then(Value::as_str) == Some("keystone"),
                             why: Text::from(pick(&n, &f.why)),
                             icon: icon_of(Some(&n)),
                             small: false,
-                        })
+                        };
+                        // 2.1.41: a point 1.0 removed or changed: its replacement, or none (build-1-0.json).
+                        if let Some(r) = replacement(&slug, &old) {
+                            let new = r["neu"].as_str()?.to_string();
+                            let class = super::baum::class_of(pick(b, &f.cls).and_then(Value::as_str).unwrap_or(""));
+                            let en = super::baum::get().name_en(new.parse().ok()?, class)?.to_string();
+                            node.name = Text(BTreeMap::from([("de".into(), en.clone()), ("en".into(), en.clone()), ("fr".into(), en)]));
+                            node.why = Text::from(r.get("warum"));
+                            node.icon = String::new();
+                            node.id = new;
+                        }
+                        Some(node)
                     })
                     .collect();
                 nodes.sort_by_key(|n| n.point);
@@ -316,11 +342,19 @@ impl Builds {
                         let tree = super::baum::get();
                         let raw = pick(a, &f.asc_node);
                         let mut node = Text::from(raw);
+                        // 2.1.41: an Ascendancy passive 1.0 removed: its replacement (build-1-0.json).
+                        let rep = asc_replacement(&slug, node.get("en").unwrap_or(""));
                         if tree.ready() {
                             let asc_en = Text::from(pick(b, &f.asc)).get("en").unwrap_or("").to_string();
-                            let id = raw.and_then(|n| n.get("id")).and_then(Value::as_u64).map(|i| i as u32);
-                            let real = tree.asc_node(&asc_en, id, node.get("en").unwrap_or(""))?.to_string();
+                            let id = rep.and_then(|r| r["id"].as_u64()).or_else(|| raw.and_then(|n| n.get("id")).and_then(Value::as_u64)).map(|i| i as u32);
+                            let en = rep.and_then(|r| r["neu"].as_str()).unwrap_or(node.get("en").unwrap_or("")).to_string();
+                            let real = tree.asc_node(&asc_en, id, &en)?.to_string();
                             node = tree.asc_text(&real, &node);
+                        }
+                        if rep.is_some_and(|r| !r["sicher"].as_bool().unwrap_or(false)) {
+                            for (lang, s) in node.0.iter_mut() {
+                                s.push_str(match lang.as_str() { "en" => " (1.0: provisional)", "fr" => " (1.0 : provisoire)", _ => " (1.0: vorläufig)" });
+                            }
                         }
                         Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node, icon: icon_of(raw) })
                     })
@@ -356,6 +390,7 @@ impl Builds {
                     recommended: pick(b, &f.recommended).or_else(|| ex.get("empfohlen")).and_then(Value::as_bool).unwrap_or(false),
                     for_whom: Text::from(for_whom),
                     short: Text::from(extra.get("kurzname").and_then(|k| k.get(&slug))),
+                    v10: v10_status(&slug),
                     slug,
                     nodes,
                     gems,
@@ -371,7 +406,7 @@ impl Builds {
         }
         // The trials: builds.json's (loyd.gg), else our own list.
         let trials = pick(&v, "pruefungen").map(read_trials).filter(|t| !t.is_empty()).unwrap_or_else(|| extra.get("pruefungen").map(read_trials).unwrap_or_default());
-        (!builds.is_empty()).then(|| Builds { builds, note: Text::from(pick(&v, &f.note)), names, trials })
+        (own > 0 && !builds.is_empty()).then(|| Builds { builds, note: Text::from(pick(&v, &f.note)), names, trials })
     }
 
     pub fn load(dir: &Path, f: &Fields) -> Self {
@@ -423,7 +458,7 @@ impl Builds {
                 json!({
                     "slug": b.slug, "title": b.title.get(lang), "tier": b.tier, "cls": b.cls,
                     "diff": self.name_of(&b.diff, lang), "budget": if b.budget.is_empty() { String::new() } else { self.name_of(&b.budget, lang) },
-                    "recommended": b.recommended, "forWhom": b.for_whom.get(lang),
+                    "recommended": b.recommended, "forWhom": b.for_whom.get(lang), "v10": super::buildfile::v10_tag(&b.v10, lang),
                     "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
                 })
             })
@@ -626,6 +661,36 @@ fn t3<'a>(lang: &str, de: &'a str, en: &'a str, fr: &'a str) -> &'a str {
     }
 }
 
+/// 2.1.41 (PoE2 1.0): our builds on the new tree (`build-1-0.json`): points replaced, notes,
+/// first builds of the new classes. Used only with a tree from 1.0 on (baum.rs `is_1_0`).
+pub const V10: &str = include_str!("../../../../src/data/poe2/build-1-0.json");
+
+pub fn v10() -> &'static Value {
+    static V: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    V.get_or_init(|| serde_json::from_str(V10).unwrap_or_default())
+}
+
+/// A point of `slug` 1.0 removed or changed (old id): `{ "neu": id or null, "sicher", "warum" }`.
+fn replacement(slug: &str, old: &str) -> Option<&'static Value> {
+    super::baum::get().is_1_0().then(|| v10()["builds"][slug]["punkte"].get(old)).flatten()
+}
+
+/// An Ascendancy passive of `slug` 1.0 removed (English name): `{ "neu", "id", "sicher" }`.
+fn asc_replacement(slug: &str, en: &str) -> Option<&'static Value> {
+    super::baum::get().is_1_0().then(|| v10()["builds"][slug]["aszendenz"].get(en)).flatten()
+}
+
+/// The build's 1.0 state: "vorschau", "veraendert", "vorlaeufig" or empty.
+pub fn v10_status(slug: &str) -> String {
+    if !super::baum::get().is_1_0() {
+        return String::new();
+    }
+    if v10()["vorschau"].as_array().into_iter().flatten().any(|x| x["slug"] == slug) {
+        return "vorschau".into();
+    }
+    v10()["builds"][slug]["status"].as_str().unwrap_or("").to_string()
+}
+
 /// 2.1.39: skills builds.json names otherwise than the game (`gemmen-namen.json`).
 pub const GEM_NAMES: &str = include_str!("../../../../src/data/poe2/gemmen-namen.json");
 
@@ -814,7 +879,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     });
     json!({
         // 2.1.39: its name in the game (the Gemmenschneiden tab), said in the card.
-        "slug": b.slug, "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
+        "slug": b.slug, "v10": super::buildfile::v10_note(&b.v10, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
         // Points as the game counts them (TEST-15: "bei Punkt 17" but "Punkt 3
@@ -857,6 +922,55 @@ mod tests {
         Builds::parse(BUILT_IN, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).expect("built-in builds")
     }
 
+    /// 2.1.41 (TEST-41): on the 1.0 tree the points 1.0 removed are replaced and shown as
+    /// "1.0: vorläufig", the builds whose core changed (crit sources gone) get a friendly note,
+    /// none is removed; Duelist and Shadow get a first build (Launch-Vorschau) while loyd.gg has none.
+    #[test]
+    fn builds_on_the_1_0_tree() {
+        if !super::super::baum::get().is_1_0() {
+            return;
+        }
+        let bs = builds();
+        assert!(bs.builds.len() >= 21, "no build removed");
+        let p = bs.get("poisonburst-arrow-pathfinder").unwrap();
+        assert_eq!(p.v10, "veraendert");
+        let dose = p.nodes.iter().find(|n| n.id == "46182" && !n.small).expect("Intense Dose replaces Heartstopping");
+        assert!(dose.why.get("de").unwrap().starts_with("1.0: vorläufig – Ersatz für „Heartstopping“"), "{:?}", dose.why);
+        assert_eq!(dose.name.get("en"), Some("Intense Dose"));
+        assert!(!p.nodes.iter().any(|n| ["38537", "39369", "13407"].contains(&n.id.as_str())), "removed points gone");
+        assert!(!p.nodes.iter().any(|n| !n.small && n.name.get("en") == Some("Oath of the Brotherhood")), "no stealth point as a goal of a bow build");
+        for (slug, id, kind) in [("twister-spirit-walker", "56493", "vorlaeufig"), ("lightning-spear-amazon", "19337", "vorlaeufig"), ("ice-strike-invoker", "55835", "veraendert"), ("bonestorm-blood-mage", "23738", "veraendert")] {
+            let b = bs.get(slug).unwrap();
+            assert_eq!(b.v10, kind, "{slug}");
+            assert!(b.nodes.iter().any(|n| n.id == id && !n.small && n.why.get("en").is_some_and(|w| w.starts_with("1.0: provisional"))), "{slug}");
+        }
+        assert_eq!(bs.get("boneshatter-titan").unwrap().v10, "", "unchanged builds: no note");
+        let blood = bs.get("bonestorm-blood-mage").unwrap();
+        let third = blood.asc_steps.iter().find(|a| a.trial == 3).expect("trial 3 kept");
+        assert_eq!(third.node.get("de"), Some("Sanguine Tides (1.0: vorläufig)"));
+        // The notes, in the box and the game's planner.
+        assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – wir passen den Build nach dem Start an."));
+        let page = include_str!("page.html");
+        assert!(page.contains("b.v10 ? `<div class=\"pnote\">🆕 ${esc(b.v10)}</div>`"));
+        // The new classes: a first build each, from GGG's 1.0 data, marked; gems without a tier yet.
+        for (cls, slug, asc) in [("Duellant", "duelist-knight-1-0", "Knight"), ("Schatten", "shadow-assassin-1-0", "Assassin")] {
+            let b = bs.for_class(cls)[0];
+            assert_eq!((b.slug.as_str(), b.v10.as_str(), b.asc.get("en")), (slug, "vorschau", Some(asc)));
+            assert!(b.nodes.iter().filter(|n| !n.small).count() == 8 && b.nodes.len() > 8, "{slug}: 8 points and the way to them");
+            assert_eq!(b.asc_steps.len(), 4, "{slug}: all four Ascendancy points are in GGG's 1.0 data");
+            assert!(b.gems[0].why.get("de").is_some_and(|w| w.ends_with("Stufe folgt")), "{slug}");
+            assert!(b.for_whom.get("de").is_some_and(|w| w.starts_with("Launch-Vorschau")));
+        }
+        // Once loyd.gg has a build for the class, ours is not added.
+        let mut v: Value = serde_json::from_str(BUILT_IN).unwrap();
+        let mut duel = v10()["vorschau"][0].clone();
+        duel["slug"] = json!("loydgg-duelist");
+        v["builds"].as_array_mut().unwrap().push(duel);
+        let with = Builds::parse(&v.to_string(), &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).unwrap();
+        assert_eq!(with.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect::<Vec<_>>(), ["loydgg-duelist"]);
+        assert_eq!(with.for_class("Schatten")[0].slug, "shadow-assassin-1-0");
+    }
+
     /// 2.1.41: the skeleton for the first Duelist and Shadow builds reads like loyd.gg's builds.json
     /// (filled after the 1.0 import, then given to loyd.gg); it is not one of the app's builds.
     #[test]
@@ -866,7 +980,8 @@ mod tests {
         let cls: Vec<&str> = g.builds.iter().map(|b| b.cls.as_str()).collect();
         assert_eq!(cls, ["duelist", "shadow"]);
         assert!(g.builds.iter().all(|b| b.title.get("de").is_some_and(|t| t.contains("Platzhalter"))));
-        assert!(builds().builds.iter().all(|b| !matches!(b.cls.as_str(), "duelist" | "shadow")), "not shown in the app yet");
+        // 2.1.41: the app shows its own first builds for them, as "Launch-Vorschau" (build-1-0.json).
+        assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).all(|b| b.v10 == "vorschau" || !super::super::baum::get().is_1_0()));
         for b in &g.builds {
             assert_eq!(class_id(b.asc.get("de").unwrap_or("")), Some(b.cls.as_str()), "{}", b.slug);
         }
@@ -876,7 +991,7 @@ mod tests {
     fn the_real_file_reads_and_builds_go_by_class() {
         let bs = builds();
         assert!(bs.builds.len() >= 15);
-        assert!(bs.builds.iter().all(|b| !b.nodes.is_empty() && !b.gems.is_empty() && b.url.is_some()), "every build has points, gems, a page");
+        assert!(bs.builds.iter().all(|b| !b.nodes.is_empty() && !b.gems.is_empty() && (b.url.is_some() || b.v10 == "vorschau")), "every build has points, gems, a page");
         assert_eq!(bs.for_class("Hexe").iter().map(|b| b.cls.as_str()).collect::<BTreeSet<_>>(), BTreeSet::from(["witch"]));
         // After the trial the log names the Ascendancy: its builds (loyd.gg adds more over time).
         let inf = bs.for_class("Infernalistin");
@@ -884,7 +999,13 @@ mod tests {
         assert_eq!(bs.for_class("Sorcière")[0].cls, "witch");
         assert!(bs.for_class("Unbekannt").is_empty(), "a class the app does not know (1.0): none, \"Builds folgen\"");
         assert_eq!(bs.for_class("").len(), bs.builds.len(), "not known yet: all");
-        assert!(bs.for_class("Duellant").is_empty() && bs.picker_json("Schatten", "de")["newClass"] == true);
+        // 2.1.41: with the 1.0 tree a first build each (Launch-Vorschau), else "Builds folgen".
+        if super::super::baum::get().is_1_0() {
+            assert_eq!(bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect::<Vec<_>>(), ["duelist-knight-1-0"]);
+            assert_eq!(bs.picker_json("Schatten", "de")["builds"][0]["v10"], "Launch-Vorschau");
+        } else {
+            assert!(bs.for_class("Duellant").is_empty() && bs.picker_json("Schatten", "de")["newClass"] == true);
+        }
         // 2.1.40 (1.0): the two new classes and their Ascendancies, in every spelling the log may use.
         for (name, cls) in [("Duelist", "duelist"), ("Duellant", "duelist"), ("Knight", "duelist"), ("Ritter", "duelist"), ("Master at Arms", "duelist"), ("Master-at-Arms", "duelist"), ("Master of Arms", "duelist"), ("Waffenmeister", "duelist"),
                             ("Shadow", "shadow"), ("Schatten", "shadow"), ("Assassin", "shadow"), ("Assassine", "shadow"), ("Infiltrator", "shadow")] {
@@ -894,7 +1015,12 @@ mod tests {
         assert_eq!((Values::of_class("duelist").weapons, Values::of_class("shadow").weapons), (vec!["Sword".to_string()], vec!["Dagger".to_string()]));
         for c in ["Knight", "Waffenmeister", "Infiltrator"] {
             let p = bs.picker_json(c, "de");
-            assert!(p["newClass"] == true && p["builds"].as_array().is_some_and(|l| l.is_empty()), "{c}: no builds yet – \"folgen\", nothing hangs");
+            if super::super::baum::get().is_1_0() {
+                // 2.1.41: the class's first build (Launch-Vorschau).
+                assert!(p["newClass"] == false && p["builds"][0]["v10"] == "Launch-Vorschau", "{c}");
+            } else {
+                assert!(p["newClass"] == true && p["builds"].as_array().is_some_and(|l| l.is_empty()), "{c}: no builds yet – \"folgen\", nothing hangs");
+            }
         }
         let p = bs.picker_json("Hexe", "de");
         let list = p["builds"].as_array().unwrap();

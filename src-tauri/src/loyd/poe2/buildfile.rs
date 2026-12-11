@@ -90,6 +90,38 @@ pub fn short_name(b: &Build, lang: &str) -> String {
     }
 }
 
+/// 2.1.41: a build's short 1.0 note ("vorlaeufig", "veraendert", "vorschau"; builds.rs `v10`).
+pub fn v10_note(kind: &str, lang: &str) -> Option<&'static str> {
+    Some(match (kind, lang) {
+        ("veraendert", "en") => "Changed a lot in 1.0 – we’ll adjust the build after the launch.",
+        ("veraendert", "fr") => "Très modifié en 1.0 – nous ajusterons le build après le lancement.",
+        ("veraendert", _) => "In 1.0 deutlich verändert – wir passen den Build nach dem Start an.",
+        ("vorlaeufig", "en") => "1.0: provisional – some points replaced.",
+        ("vorlaeufig", "fr") => "1.0 : provisoire – quelques points remplacés.",
+        ("vorlaeufig", _) => "1.0: vorläufig – einzelne Punkte ersetzt.",
+        ("vorschau", "en") => "Launch preview – adjusted after the launch.",
+        ("vorschau", "fr") => "Aperçu de lancement – ajusté après le lancement.",
+        ("vorschau", _) => "Launch-Vorschau – wird nach dem Start angepasst.",
+        _ => return None,
+    })
+}
+
+/// 2.1.41: the same as a tag in the build picker.
+pub fn v10_tag(kind: &str, lang: &str) -> Option<&'static str> {
+    Some(match (kind, lang) {
+        ("veraendert", "en") => "1.0: changed",
+        ("veraendert", "fr") => "1.0 : modifié",
+        ("veraendert", _) => "1.0: verändert",
+        ("vorlaeufig", "en") => "1.0: provisional",
+        ("vorlaeufig", "fr") => "1.0 : provisoire",
+        ("vorlaeufig", _) => "1.0: vorläufig",
+        ("vorschau", "en") => "Launch preview",
+        ("vorschau", "fr") => "Aperçu",
+        ("vorschau", _) => "Launch-Vorschau",
+        _ => return None,
+    })
+}
+
 /// The `Build` object (GGG's docs): name (required), author, link, description,
 /// ascendancy, passives (in the order to take them), skills with their supports, each
 /// from the character level our build adds it.
@@ -108,6 +140,9 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
             "fr" => "Path of Exile 2 1.0 : l’arbre passif a été remanié – ce chemin est en cours de mise à jour et peut différer d’ici là.",
             _ => "Path of Exile 2 1.0: Der Passivbaum wurde überarbeitet – dieser Weg wird gerade aktualisiert und kann bis dahin abweichen.",
         };
+        desc = if desc.is_empty() { note.to_string() } else { format!("{note} · {desc}") };
+    } else if let Some(note) = v10_note(&b.v10, lang) {
+        // 2.1.41: the build's own 1.0 note (builds.rs `v10`), in the game's planner too.
         desc = if desc.is_empty() { note.to_string() } else { format!("{note} · {desc}") };
     }
     if !desc.is_empty() {
@@ -262,7 +297,12 @@ mod tests {
                         assert!(p.as_object().unwrap().keys().all(|k| ["id", "level_interval", "weapon_set", "additional_text"].contains(&k.as_str())));
                     }
                 }
-                for s in v["skills"].as_array().unwrap_or_else(|| panic!("{}: skills", b.slug)) {
+                // 2.1.41: a first build of a new class (Launch-Vorschau): its new gems' ids come with the game data.
+                let skills = v["skills"].as_array().map(Vec::as_slice).unwrap_or_else(|| {
+                    assert_eq!(b.v10, "vorschau", "{}: skills", b.slug);
+                    &[]
+                });
+                for s in skills {
                     assert!(s["id"].as_str().is_some_and(|i| (i.starts_with("Metadata/Items/Gems/") || i.starts_with("Metadata/Items/Gem/"))), "{s}");
                     assert!(interval_ok(&s["level_interval"]), "{s}");
                     assert!(s.as_object().unwrap().keys().all(|k| ["id", "level_interval", "additional_text", "support_skills"].contains(&k.as_str())));

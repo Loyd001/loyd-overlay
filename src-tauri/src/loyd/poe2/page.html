@@ -1369,7 +1369,7 @@ function drawBuild2(t) {
     // 2.1.37e (Loyd thought the app finds the build from the game): say what to do.
     html = head + `<div class="bh"><b>${esc(t.bPickTitle)}</b></div><div class="bclick">👉 ${esc((T2[s.lang] || T2.de).bClick)}</div>` +
       b.builds.map((x) => `<button class="mini hit pick${x.recommended ? " rec" : ""}" data-bpick="${esc(x.slug)}" data-tip="buildPick">${x.slug === b.chosen ? "✓ " : ""}${esc(x.title)}` +
-        (x.recommended ? ` <span class="tag gold">${esc(t.bRec)}</span>` : "") +
+        (x.recommended ? ` <span class="tag gold">${esc(t.bRec)}</span>` : "") + (x.v10 ? ` <span class="tag">${esc(x.v10)}</span>` : "") +
         `<small>${esc(x.forWhom || "")}</small><span class="tag">${esc(t.bRank)} ${esc(x.tier)}</span><span class="tag">${esc(x.diff)}</span>` +
         (x.budget ? `<span class="tag">${esc(t.bBudget)}: ${esc(x.budget)}</span>` : "") + `</button>`).join("") +
       (b.newClass ? `<div class="bnote">🆕 ${esc(t.newClass)}</div>` : "") +
@@ -1394,7 +1394,8 @@ function drawBuild2(t) {
       (b.note ? `<div class="bnote">${esc(b.note)}</div>` : "");
   }
   // 2.1.40 (PoE2 1.0): the way stays – with a friendly note on top while it is updated (remote.rs).
-  const pNote = () => s.buildNote ? `<div class="pnote">🆕 ${esc(t.bPatch)}</div>` : "";
+  // 2.1.41: with the 1.0 tree built in, only a build with replaced points gets its own short note.
+  const pNote = () => s.buildNote ? `<div class="pnote">🆕 ${esc(t.bPatch)}</div>` : b.v10 ? `<div class="pnote">🆕 ${esc(b.v10)}</div>` : "";
   if (!b.picking && !b.none) html = html.replace(head, head + pNote() + bfCard() + bfDone());
   if (html !== lastBuild) { lastBuild = html; box.innerHTML = html; }
 }

@@ -845,6 +845,16 @@
       "de": "loyd Chayula",
       "en": "loyd Tempest",
       "fr": "loyd Déluge"
+    },
+    "duelist-knight-1-0": {
+      "de": "loyd Ritter",
+      "en": "loyd Knight",
+      "fr": "loyd Chevalier"
+    },
+    "shadow-assassin-1-0": {
+      "de": "loyd Assassine",
+      "en": "loyd Assassin",
+      "fr": "loyd Assassin"
     }
   }
 }

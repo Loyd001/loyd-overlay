@@ -74,14 +74,17 @@ pub fn off(function: &str) -> bool {
 /// anzeigen" ("Der Weg wird gerade auf 1.0 aktualisiert …"). loyd.gg decides with
 /// "poe2_build_hinweis" (true: show, false: hide – the ways are updated); without it, or without
 /// the file: shown from the launch (Fri 11.12.2026 19:00 UTC, `live::LAUNCH_AT`).
+/// 2.1.41: with the 1.0 tree built in (the ways are on 1.0) not by the time any more – only
+/// builds with a replaced point get a short note of their own (builds.rs `v10`); loyd.gg's
+/// switch still decides when set.
 pub fn build_note(now: i64) -> bool {
-    build_note_of(NOW.lock().as_ref(), now)
+    build_note_of(NOW.lock().as_ref(), now, crate::loyd::poe2::baum::get().is_1_0())
 }
 
-fn build_note_of(c: Option<&Config>, now: i64) -> bool {
+fn build_note_of(c: Option<&Config>, now: i64, tree_1_0: bool) -> bool {
     match c.and_then(|c| c.build_note) {
         Some(on) => on,
-        None => crate::loyd::live::LAUNCH_AT.is_some_and(|at| now >= at),
+        None => !tree_1_0 && crate::loyd::live::LAUNCH_AT.is_some_and(|at| now >= at),
     }
 }
 
@@ -148,15 +151,19 @@ mod tests {
         assert!(json_of(None, "de", "2.1.30", 0).is_null() && !off("unbekannt"), "no file: all on");
         // 2.1.40: the 1.0 note at the build's way – by the time, unless loyd.gg says otherwise.
         let launch = crate::loyd::live::LAUNCH_AT.unwrap();
-        assert!(!build_note_of(None, launch - 1) && build_note_of(None, launch), "no file: from 11.12. 19:00 UTC");
+        assert!(!build_note_of(None, launch - 1, false) && build_note_of(None, launch, false), "no file: from 11.12. 19:00 UTC");
+        // 2.1.41: the tree built in is 1.0: no note by the time, loyd.gg's switch still decides.
+        assert!(!build_note_of(None, launch + 3_600_000, true), "1.0 tree: not by the time");
+        let on = read(r#"{"format":"loyd-app-config","poe2_build_hinweis":true}"#).unwrap();
+        assert!(build_note_of(Some(&on), launch + 3_600_000, true), "1.0 tree: switched on from loyd.gg");
         assert_eq!(c.build_note, None, "an older file without the field");
         let off_now = read(r#"{"format":"loyd-app-config","poe2_build_hinweis":false}"#).unwrap();
-        assert!(!build_note_of(Some(&off_now), launch + 3_600_000), "switched off from loyd.gg");
+        assert!(!build_note_of(Some(&off_now), launch + 3_600_000, false), "switched off from loyd.gg");
         let on_early = read(r#"{"format":"loyd-app-config","poe2_build_hinweis":true}"#).unwrap();
-        assert!(build_note_of(Some(&on_early), launch - 3_600_000), "switched on early from loyd.gg");
+        assert!(build_note_of(Some(&on_early), launch - 3_600_000, false), "switched on early from loyd.gg");
         let other = read(r#"{"format":"loyd-app-config","poe2_build_hinweis":"ja"}"#).unwrap();
         assert_eq!(other.build_note, None, "not true/false: by the time");
-        assert!(build_note_of(Some(&other), launch));
+        assert!(build_note_of(Some(&other), launch, false));
         assert!(!drops_on_of(None, launch - 1) && drops_on_of(None, launch) && drops_on_of(Some(&c), launch), "by the time");
         let drops_off = read(r#"{"format":"loyd-app-config","drops_hinweis":false}"#).unwrap();
         assert!(!drops_on_of(Some(&drops_off), launch + 3_600_000), "switched off from loyd.gg");
