@@ -1,7 +1,7 @@
 {
  "format": "loyd-poe2-builds",
  "version": 2,
- "_comment": "2.1.41: Grundgerüst für die ersten Builds der neuen Klassen (Duellant, Schatten) – Platzhalter, wird NICHT in der App gezeigt (nicht in builds.json). Nach dem 1.0-Import mit Fakten füllen und an loyd.gg geben.",
+ "_comment": "ÜBERHOLT: die echten Vorschau-Builds (Duellant · Ritter, Schatten · Assassine) stehen in build-1-0.json unter vorschau – die zeigt die App. Dieses Gerüst bleibt nur als Vorlage. 2.1.41: Grundgerüst für die ersten Builds der neuen Klassen (Duellant, Schatten) – Platzhalter, wird NICHT in der App gezeigt (nicht in builds.json). Nach dem 1.0-Import mit Fakten füllen und an loyd.gg geben.",
  "builds": [
   {
    "slug": "duelist-1-0",
