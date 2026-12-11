@@ -1443,7 +1443,7 @@ function tone(kind) {
 // under the boss box). Taller than the screen: the card as a whole scrolls
 // (TEST-22: at 150 % the route had its own small scroll bar, 2 lines) – a
 // thin bar on the right edge takes the mouse; elsewhere clicks still go to the game.
-let lastSize = 0, lastNeed = 0;
+let lastSize = 0, lastNeed = 0, smallSince = 0;
 function reportSize() {
   if (!overlay || preview) return;
   const card = document.querySelector(".card");
@@ -1453,8 +1453,18 @@ function reportSize() {
   // 2.1.37b: a part window at its home place ends above the game's controls (parts.rs); more scrolls.
   const partMax = PART && s && s.partMax ? s.partMax[PART] : null;
   const max = Math.floor(Math.min(screen.availHeight * 0.9, partMax || Infinity));
-  const scrolls = h > max;
+  // 2.1.41 (TEST-41: pulled small, the build list was cut off and nothing scrolled – not the wheel,
+  // no ▼, no bar): 2.1.40 only knew "taller than its room"; now a window can be shorter than its
+  // content (pulled, Kompakt, moved by hand) – then it scrolls too. Not for a moment while the
+  // window is still growing (no flash of the bar): at once with an own height, else after 0.6 s.
+  const lay = (s && s.layout) || {};
+  const tooSmall = !!PART && h > innerHeight + 4;
+  smallSince = tooSmall ? smallSince || Date.now() : 0;
+  const own = !!PART && (!!(lay.tall && lay.tall[PART]) || (lay.size && lay.size[PART]) === "compact");
+  const scrolls = h > max || (tooSmall && (own || Date.now() - smallSince > 600));
+  const was = document.documentElement.classList.contains("scrolls");
   document.documentElement.classList.toggle("scrolls", scrolls);
+  if (was !== scrolls) reportHits();
   // 2.1.41: the corner to pull sits at the card's visible bottom right.
   if (PART && !$("rgrip").hidden) {
     const cb = card.getBoundingClientRect();
@@ -1473,6 +1483,8 @@ function reportSize() {
   if (Math.abs(h - lastSize) > 2 || (PART && Math.abs(need - lastNeed) > 2)) { lastSize = h; lastNeed = need; call(`/poe2/size?h=${h}${PART ? `&need=${need}` : ""}`); }
 }
 addEventListener("scroll", () => { if (s) reportSize(); }, { passive: true });
+// 2.1.41: after every change of the window's size (the corner, Kompakt/Normal/Groß): scroll or not, at once.
+addEventListener("resize", () => { if (s) { reportSize(); reportHits(); setTimeout(() => { if (s) reportSize(); }, 700); } });
 
 // Where the overlay takes the mouse; everywhere else clicks pass to the
 // game. 2.1.32 (TEST-23): the whole card with its edge – the mouse wheel a
