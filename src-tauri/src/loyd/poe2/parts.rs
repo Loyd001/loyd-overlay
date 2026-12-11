@@ -198,6 +198,18 @@ impl Layout {
         (self.tall.contains_key(part) || self.size_of(part) == "compact").then(|| self.want(part, need, scale))
     }
 
+    /// 2.1.41 (TEST-41: after the box had been moved by hand, "Normal" did not give it its size
+    /// back): the height a part's window gets by itself. Moved by hand: always what it wants
+    /// (pulled, Kompakt, else its content – a picked size wins over a pulled height at once);
+    /// at its home place only pulled or Kompakt (else the room the layout gives).
+    pub fn own_height(&self, part: &str, need: f64, scale: f64) -> Option<f64> {
+        if self.places.contains_key(part) {
+            Some(self.want(part, need, scale))
+        } else {
+            self.fixed(part, need, scale)
+        }
+    }
+
     /// Made shorter last when the screen has too little room: "Groß" and a pulled height.
     pub fn keeps(&self, part: &str) -> bool {
         self.size_of(part) == "large" || self.tall.contains_key(part)
@@ -655,10 +667,13 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     for (part, m) in changed {
         size(app, &part, m, scale, Some(m), None);
     }
-    // 2.1.41: a window moved by hand with its own height (pulled, Kompakt) keeps it.
+    // 2.1.41: a window moved by hand gets what it wants (pulled, Kompakt, else its content):
+    // a size picked in the menu takes effect at once (TEST-41), also back to "Normal".
     for p in PARTS.iter().filter(|p| lay.places.contains_key(**p)) {
-        if let Some(f) = lay.fixed(p, heights.get(p).copied().unwrap_or(0.0), scale) {
-            size(app, p, f, scale, None, Some(f));
+        if need.contains_key(*p) || lay.fixed(p, 0.0, scale).is_some() {
+            if let Some(f) = lay.own_height(p, need.get(*p).copied().unwrap_or(usual_height(p) * s), scale) {
+                size(app, p, f, scale, None, Some(f));
+            }
         }
     }
     for (part, (x, y, _)) in plan {
@@ -1088,6 +1103,18 @@ mod tests {
         assert_eq!(l.tall["quest"], TALL_MIN, "kept in range");
         l.set_size("build", "normal");
         assert!(!l.tall.contains_key("build") && l.size_of("build") == "normal", "a size picked: the pulled height goes");
+        // TEST-41: moved by hand, pulled, Kompakt, then Normal: the content's height again (not the
+        // compact or pulled one); at its home place the layout's room decides (None).
+        let mut m = old.clone();
+        m.places.insert("build".into(), (100, 100));
+        m.set_tall("build", 900.0);
+        assert_eq!(m.own_height("build", 400.0, 1.0), Some(900.0), "pulled");
+        m.set_size("build", "compact");
+        assert_eq!(m.own_height("build", 400.0, 1.0), Some(230.0), "Kompakt");
+        m.set_size("build", "normal");
+        assert_eq!(m.own_height("build", 400.0, 1.0), Some(400.0), "Normal: as its content again");
+        assert!(m.json()["tall"].get("build").is_none(), "the menu marks Normal again (pulled = none marked)");
+        assert_eq!(old.own_height("build", 400.0, 1.0), None, "at home: the layout's room");
         l.set_size("nope", "large");
         l.set_size("build", "giant");
         assert!(!l.size.contains_key("nope") && l.size_of("build") == "normal");
@@ -1108,6 +1135,10 @@ mod tests {
         assert!(RESIZE_EVERY >= std::time::Duration::from_millis(100) && RESIZE_STEP >= 8.0);
         let page = include_str!("page.html");
         assert!(page.contains("call(\"/poe2/partresize\")") && page.contains("size-compact") && page.contains("data-wayfold"));
+        // TEST-41: ▲/▼ scroll and never move the window; ▼ sits left of the corner to pull.
+        let arrows = page.find("if (e.target.closest(\".moreInd\"))").expect("arrows handled");
+        assert!(arrows < page.find("call(\"/poe2/drag\");\n});").unwrap_or(usize::MAX) && arrows < page.find("e.target.closest(\"#rgrip\")").unwrap());
+        assert!(page.contains("$(\"moreDown\").style.right"));
         let panel = include_str!("../panel.html");
         assert!(panel.contains("/poe2/layout?do=size&v=") && panel.matches("sz: { compact:").count() == 3);
     }

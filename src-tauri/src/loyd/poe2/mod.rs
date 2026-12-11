@@ -2256,7 +2256,7 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
                 .map(|s| {
                     let s = s.lock();
                     let need = s.x.part_need.get(p).copied().unwrap_or(h);
-                    (s.scale, s.x.part_max.get(p).copied(), s.x.layout.fixed(p, need, s.scale))
+                    (s.scale, s.x.part_max.get(p).copied(), s.x.layout.own_height(p, need, s.scale))
                 })
                 .unwrap_or((1.0, None, None));
             parts::size(app, p, h, scale, slot, fixed);

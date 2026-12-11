@@ -25,6 +25,8 @@ html.scrolls::-webkit-scrollbar-thumb { background: rgba(230, 220, 200, .55); bo
 html.scrolls::-webkit-scrollbar-thumb:hover { background-color: var(--accent); }
 .moreInd { position: fixed; right: 16px; z-index: 50; padding: 0 6px; border-radius: 6px; font: 800 var(--t-xs)/16px Inter, sans-serif; color: var(--prim-ink); background: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 #moreUp { top: 4px; } #moreDown { bottom: 4px; }
+/* 2.1.41 (TEST-41): ▲/▼ scroll on a click; never move the window. */
+.moreInd { cursor: pointer; user-select: none; }
 /* 2.1.36: the card – a head, then boxes, each with its heading and icon. */
 .card { position: relative; width: 300px; margin: 6px; padding: 10px 10px 9px; border-radius: 14px; zoom: var(--scale);
   background: var(--card-bg), rgba(var(--bg), var(--op, .88)); border: 1px solid var(--line);
@@ -1459,6 +1461,8 @@ function reportSize() {
     $("rgrip").style.top = Math.max(0, Math.min(cb.bottom, innerHeight) - 17) + "px";
     $("rgrip").style.left = Math.max(0, Math.min(cb.right, innerWidth) - 17) + "px";
   }
+  // TEST-41: ▼ apart from the corner to pull – left of it, never on it.
+  $("moreDown").style.right = PART && !$("rgrip").hidden ? Math.max(16, innerWidth - (parseFloat($("rgrip").style.left) || innerWidth) + 12) + "px" : "";
   // 2.1.37c: what the content needs (before it scrolls) – the layout plans with it.
   const need = h;
   if (scrolls) h = max;
@@ -1753,8 +1757,14 @@ document.addEventListener("click", async (e) => {
 if (!PART) for (const id of ["dragArea", "hero"]) {
   $(id).addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("#who")) { e.preventDefault(); call("/poe2/drag"); } });
 }
+// 2.1.41 (TEST-41: a click on ▼ moved the box): ▲/▼ scroll the box, in every box.
+for (const id of ["moreUp", "moreDown"]) $(id).addEventListener("click", (e) => {
+  e.preventDefault();
+  document.scrollingElement.scrollBy({ top: (id === "moreUp" ? -1 : 1) * Math.round(innerHeight * 0.7), behavior: "smooth" });
+});
 if (PART) document.addEventListener("mousedown", (e) => {
   if (e.button !== 0 || preview || (s && s.layout && s.layout.locked)) return;
+  if (e.target.closest(".moreInd")) { e.preventDefault(); return; }
   // 2.1.41: the corner pulls the window taller or shorter (parts.rs resize), no move.
   if (e.target.closest("#rgrip")) { e.preventDefault(); call("/poe2/partresize"); return; }
   if (PART !== "knob" && e.target.closest("button, input, a, .step, [data-fold], [data-treenode], [data-miss], #who, .charMenu")) return;
