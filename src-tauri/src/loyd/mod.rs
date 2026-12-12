@@ -18,6 +18,8 @@ pub mod live;
 pub mod remote;
 pub mod guide;
 pub mod store;
+// loyd-overlay: 2.1.47 – the anonymous sign of life for loyd.gg (APP-LEBENSZEICHEN.md).
+pub mod heartbeat;
 #[cfg(test)]
 mod i18n_check;
 #[cfg(test)]
@@ -42,6 +44,8 @@ use crate::i18n::lookup::NpcLookup;
 pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStorage>, npcs: Arc<NpcLookup>) {
     diag::init(&app_data_dir);
     note_app_dir(&app_data_dir);
+    // 2.1.47: an install from before, known before the guide writes its file.
+    let existing = heartbeat::existing_install(&app_data_dir);
     backup::start(app_data_dir.clone());
     guide::init(&app_data_dir, &app.package_info().version.to_string());
     let dir = app_data_dir.clone();
@@ -71,6 +75,7 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
     }
     discord::start(app_data_dir.clone());
     live::start(app_data_dir.clone());
+    heartbeat::start(app.clone(), app_data_dir.clone(), existing);
     poe2::start(app, app_data_dir);
     diag::line("loyd start: done");
 }

@@ -106,7 +106,8 @@
       "discordTitle": "Statut Discord",
       "discordHint": "Discord affiche d’abord le jeu, p. ex. « Path of Exile 2 · Acte 1 · La Clairière », avec « avec loyd.gg » en petit dessous. Désactivé : aucun statut de l’appli.",
       "logChange": "📁 Changer de dossier",
-      "guideBtn": "Path of Exile 2 : bouton « ❓ Guide » sur la carte"
+      "guideBtn": "Path of Exile 2 : bouton « ❓ Guide » sur la carte",
+      "heartbeat": "Signe de vie anonyme à loyd.gg (version et jeu seulement, toutes les 5 minutes – pour « X jouent »)"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"
@@ -182,7 +183,8 @@
         "logPick": "Trouver le journal · choisis le dossier « Path of Exile 2 »",
         "gear": "Mon équipement · voir le retenu, × retire",
         "logChange": "Choisir un autre dossier · « Path of Exile 2 » ou « logs »",
-        "guideBtn": "❓ Guide · rejoue le premier lancement"
+        "guideBtn": "❓ Guide · rejoue le premier lancement",
+        "heartbeat": "Signe de vie · anonyme, version et jeu seulement"
       },
       "poe2Keys": {
         "window": "Carte on/off · choisis une touche",

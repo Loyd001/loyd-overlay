@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 pub const URL: &str = "https://loyd.gg/data/app-config.json";
 
 /// What loyd.gg can switch off ("aus").
-pub const FUNCTIONS: [&str; 9] = ["preischeck", "handel", "rennen", "live", "filter", "itemcheck", "daten", "discord", "meldung"];
+pub const FUNCTIONS: [&str; 10] = ["preischeck", "handel", "rennen", "live", "filter", "itemcheck", "daten", "discord", "meldung", "lebenszeichen"];
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Config {

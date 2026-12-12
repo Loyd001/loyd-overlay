@@ -109,7 +109,8 @@
       "discordTitle": "Discord-Status",
       "discordHint": "Discord zeigt zuerst das Spiel, z. B. „Path of Exile 2 · Akt 1 · Lichtfall“, darunter klein „mit loyd.gg“. Aus: kein Status von der App.",
       "logChange": "📁 Ordner ändern",
-      "guideBtn": "Path of Exile 2: Knopf „❓ Anleitung“ auf der Karte"
+      "guideBtn": "Path of Exile 2: Knopf „❓ Anleitung“ auf der Karte",
+      "heartbeat": "Anonymes Lebenszeichen an loyd.gg (nur Version und Spiel, alle 5 Minuten – für „X spielen gerade“)"
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"
@@ -185,7 +186,8 @@
         "logPick": "Log-Datei suchen · Ordner „Path of Exile 2“ wählen",
         "gear": "Meine Ausrüstung · Gemerktes ansehen, × entfernt",
         "logChange": "Anderen Ordner wählen · „Path of Exile 2“ oder „logs“",
-        "guideBtn": "❓ Anleitung · spielt den Ersten Start ab"
+        "guideBtn": "❓ Anleitung · spielt den Ersten Start ab",
+        "heartbeat": "Lebenszeichen · anonym, nur Version und Spiel"
       },
       "poe2Keys": {
         "window": "Karte ein/aus · Taste wählen",

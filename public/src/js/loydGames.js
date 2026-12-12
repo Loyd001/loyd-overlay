@@ -61,6 +61,8 @@
     ["loyd.poe2.filterSounds", true, "loyd.games.filterSounds", "Path of Exile 2: loot filter sounds (own loyd.gg sounds)"],
     ["loyd.poe2.streamerMode", false, "loyd.games.streamerMode", "Streamer mode (only for Loyd: race times to loyd.gg)"],
     ["loyd.live", true, "loyd.games.live", "Note when Loyd is live on Twitch (card and start page)"],
+    // 2.1.47: the anonymous sign of life for loyd.gg (heartbeat.rs).
+    ["loyd.heartbeat", true, "loyd.games.heartbeat", "Anonymous sign of life to loyd.gg (version and game only, every 5 minutes – for the “X are playing” count)"],
 
     ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically (a note on the card, one click to install – otherwise when you close the game)"],
     ["loyd.sound", true, "loyd.sound.on", "Sounds (level up, dodge notes, milestones, update ready)"],
