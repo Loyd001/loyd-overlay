@@ -122,6 +122,10 @@ pub fn advice(b: &Build, kind: Kind, level: u32, char_level: u32, lang: &str) ->
     let mut fits: Vec<(u32, String, Option<String>, u32)> = Vec::new();
     let mut later: Vec<(u32, String, u32)> = Vec::new();
     for st in &b.gems {
+        // 2.1.47: never advise cutting a support that cannot be socketed into its skill in 1.0.
+        if b.not_to_cut(st) && st.support.as_ref().is_some_and(|s| !super::gems10::removed(s.get("en").unwrap_or(""))) {
+            continue;
+        }
         let (text, into) = match &st.support {
             Some(s) => (s, Some(&st.gem)),
             None => (&st.gem, None),

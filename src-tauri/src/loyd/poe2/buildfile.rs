@@ -202,7 +202,9 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
                 skills.len() - 1
             }
         };
-        if let Some(sup) = st.support.as_ref().and_then(|s| gem_id(s, true)).filter(|s| *s != skill) {
+        // 2.1.47: a support that does not fit its skill in 1.0 is not put into the game's planner.
+        let fits_here = st.support.as_ref().is_none_or(|s| b.support_fit(&st.gem, s) != super::fits::Fit::No);
+        if let Some(sup) = st.support.as_ref().filter(|_| fits_here).and_then(|s| gem_id(s, true)).filter(|s| *s != skill) {
             let v = &mut skills[pos].1;
             if v.get("support_skills").is_none() {
                 v["support_skills"] = json!([]);

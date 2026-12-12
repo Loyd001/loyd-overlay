@@ -55,6 +55,8 @@ pub mod cut;
 // 2.1.39: the build as a .build file for the game's Build Planner.
 pub mod buildfile;
 pub mod gems10;
+// loyd-overlay: 2.1.47 – does a support fit its skill in 1.0 (game data).
+pub mod fits;
 pub mod starthilfe;
 mod wins;
 

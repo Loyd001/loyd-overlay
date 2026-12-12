@@ -832,6 +832,14 @@ fn gem_names() -> &'static Value {
     N.get_or_init(|| serde_json::from_str(GEM_NAMES).unwrap_or_default())
 }
 
+/// 2.1.47: the names the game data knows a skill by (`gemmen-namen.json`: its key, `en`, `spieldaten`),
+/// for fits.rs. None: not in the list.
+pub fn game_names_of(en: &str) -> Option<Vec<String>> {
+    let all = gem_names()["namen"].as_object()?;
+    let (k, n) = all.iter().find(|(k, n)| k.as_str() == en || n["en"].as_str() == Some(en))?;
+    Some([Some(k.as_str()), n["en"].as_str(), n["spieldaten"].as_str()].into_iter().flatten().map(str::to_string).collect())
+}
+
 /// 2.1.38 (the guide must name only what the game has): a gem's name from
 /// builds.json, checked against GGG's trade lists (DE/EN/FR, read 07.12.2026):
 /// the names there are kept; those builds.json names otherwise ("Spectre" =
@@ -900,6 +908,42 @@ impl Build {
         self.gems.iter().enumerate().filter(|(i, _)| !self.done(p, &format!("g:{i}"), level)).collect()
     }
 
+    /// 2.1.47: does a support of the build fit its skill in 1.0 (fits.rs)? The other gems of the
+    /// skill's group count too (a meta gem passes a support on to what is socketed in it).
+    pub fn support_fit(&self, skill: &Text, support: &Text) -> super::fits::Fit {
+        let en = skill.get("en").unwrap_or("");
+        let with: Vec<&str> = self.plan.iter().flat_map(|s| &s.groups).filter(|g| g.gem.get("en") == Some(en)).flat_map(|g| &g.supports).filter_map(|t| t.get("en")).collect();
+        super::fits::fits(en, support.get("en").unwrap_or(""), &with)
+    }
+
+    /// 2.1.47: a step not to cut – its support does not fit in 1.0, or 1.0 removed it.
+    pub fn not_to_cut(&self, g: &GemStep) -> bool {
+        g.support.as_ref().is_some_and(|s| super::gems10::removed(s.get("en").unwrap_or("")) || self.support_fit(&g.gem, s) == super::fits::Fit::No)
+    }
+
+    /// A support's name in the plan, marked when it does not fit its skill in 1.0.
+    fn support_shown(&self, skill: &Text, support: &Text, lang: &str) -> String {
+        let s = super::gems10::shown(support, lang);
+        if self.support_fit(skill, support) == super::fits::Fit::No {
+            return format!("{s}{}", super::fits::mark(&super::gems10::shown(skill, lang), lang));
+        }
+        s
+    }
+
+    fn step_text(&self, g: &GemStep, lang: &str) -> String {
+        match &g.support {
+            // 2.1.47: never "Verbinde" a support that cannot be socketed there – said plainly, not hidden.
+            Some(s) if self.support_fit(&g.gem, s) == super::fits::Fit::No => format!(
+                "⚠️ {} {} {} – {}",
+                super::gems10::shown(s, lang),
+                t3(lang, "passt in 1.0 nicht auf", "doesn’t fit in 1.0:", "ne va pas en 1.0 sur"),
+                super::gems10::shown(&g.gem, lang),
+                t3(lang, "nicht schneiden", "don’t cut it", "ne la taille pas")
+            ),
+            _ => Self::gem_text(g, lang),
+        }
+    }
+
     fn gem_text(g: &GemStep, lang: &str) -> String {
         match &g.support {
             // 2.1.40: renamed or removed in 1.0 – marked, never hidden (gems10.rs).
@@ -951,7 +995,7 @@ pub fn level_up_note(bs: &Builds, b: &Build, p: &mut Progress, level: u32, lang:
         let new: Vec<&GemStep> = b.gems.iter().filter(|g| g.from == from).collect();
         if let Some(first) = new.first() {
             let more = new.len().saturating_sub(1);
-            let mut s = Build::gem_text(first, lang);
+            let mut s = b.step_text(first, lang);
             if more > 0 {
                 s.push_str(&format!(" (+{more} {})", t3(lang, "weitere", "more", "autres")));
             }
@@ -1019,17 +1063,29 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     let nodes = b.next_nodes(p, level);
     let gems = b.next_gems(p, level);
     let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang), "icon": icon_url(&n.icon), "unofficial": n.unofficial && lang == "de" });
-    let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": Build::gem_text(g, lang), "from": g.from, "support": g.support.is_some(), "why": g.why.get(lang), "icon": icon_url(&g.icon) });
+    let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": b.step_text(g, lang), "from": g.from, "support": g.support.is_some(), "why": g.why.get(lang), "icon": icon_url(&g.icon) });
     // The next steps, and the last two done (to untick).
     let mut steps: Vec<(u32, Value)> = Vec::new();
     for n in nodes.iter().take(3) {
         steps.push((n.point + 1, json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": false })));
     }
     for g in gems.iter().take(3) {
-        steps.push((g.1.from, json!({ "key": format!("g:{}", g.0), "text": Build::gem_text(g.1, lang), "level": g.1.from, "done": false })));
+        steps.push((g.1.from, json!({ "key": format!("g:{}", g.0), "text": b.step_text(g.1, lang), "level": g.1.from, "done": false })));
     }
     steps.sort_by_key(|(l, _)| *l);
     steps.truncate(3);
+    // 2.1.47 (Loyd live: above "danach Fressrausch I", below "Loyalität"): the gem to cut next is always
+    // among the next steps, so the cut line and the steps say the same.
+    if let Some(first) = gems.iter().find(|(_, g)| !b.not_to_cut(g)) {
+        let key = format!("g:{}", first.0);
+        if !steps.iter().any(|(_, v)| v["key"] == key.as_str()) {
+            if steps.len() >= 3 {
+                steps.pop();
+            }
+            steps.push((first.1.from, json!({ "key": key, "text": b.step_text(first.1, lang), "level": first.1.from, "done": false })));
+            steps.sort_by_key(|(l, _)| *l);
+        }
+    }
     let done_nodes: Vec<&Node> = b.nodes.iter().filter(|n| b.done(p, &format!("n:{}", n.id), level)).collect();
     let recent: Vec<Value> = done_nodes.iter().rev().take(2).rev().map(|n| json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": true })).collect();
     // Ascendancy: the next nodes, and a reminder when its trial is due here.
@@ -1066,14 +1122,15 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "marks": b.marks.iter().filter_map(|m| mark_text(m, lang)).collect::<Vec<_>>(),
         "plan": plan_for(b, act, level).map(|s| json!({
             "title": s.title.get(lang), "main": s.main,
-            "groups": s.groups.iter().map(|g| json!({ "gem": super::gems10::shown(&g.gem, lang), "supports": g.supports.iter().map(|u| super::gems10::shown(u, lang)).collect::<Vec<_>>(), "spirit": g.spirit })).collect::<Vec<_>>(),
+            "groups": s.groups.iter().map(|g| json!({ "gem": super::gems10::shown(&g.gem, lang), "supports": g.supports.iter().map(|u| b.support_shown(&g.gem, u, lang)).collect::<Vec<_>>(), "spirit": g.spirit })).collect::<Vec<_>>(),
             // A later switch to the main skill: from which section.
             "mainAt": b.plan.iter().find(|x| x.main && x.from > s.from).map(|x| x.title.get(lang)),
         })),
         "ascAll": b.asc_steps.iter().enumerate().map(|(i, a)| json!({ "trial": a.trial, "text": asc_label(a, lang), "done": Build::asc_taken(p, i) })).collect::<Vec<_>>(),
         "ascNow": asc_now,
         // 2.1.46 (Loyd live): the order to cut – one gem, then the next (the support to link, or the new skill).
-        "cutNext": gems.iter().take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
+        // 2.1.47: never a support that does not fit or 1.0 removed (it stays in the steps, marked).
+        "cutNext": gems.iter().filter(|(_, g)| !b.not_to_cut(g)).take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
         "slug": b.slug, "v10": super::buildfile::v10_note(&b.v10, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
@@ -1091,7 +1148,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "way": super::baum::get().drawing(&b.cls, &b.nodes, nodes.first().map(|n| n.point), lang),
         "small": nodes.first().map(|n| n.small),
         // The next gems for the vendor search (builds.rs vendor_search).
-        "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.first().map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)) },
+        "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.iter().find(|(_, g)| !b.not_to_cut(g)).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)) },
     })
 }
 
@@ -1562,5 +1619,88 @@ mod asc46 {
         let known = ["lightning-arrow-deadeye: Aszendenz 4", "poisonburst-arrow-pathfinder: Aszendenz 4"];
         let new: Vec<&String> = missing.iter().filter(|m| !known.contains(&m.as_str())).collect();
         assert!(new.is_empty(), "{new:?}");
+    }
+}
+
+#[cfg(test)]
+mod fit47 {
+    use super::*;
+    use crate::loyd::poe2::fits::Fit;
+
+    fn all() -> Builds {
+        let f: Fields = serde_json::from_str(BUILT_IN_FIELDS).unwrap();
+        Builds::parse(BUILT_IN, &f).unwrap()
+    }
+
+    /// 2.1.47 (Loyd live: Loyalität on Höllenhund, Aufladen on Herold des Donners): every support of every
+    /// build checked against the 1.0 game data. One that does not fit is marked in the steps and the plan,
+    /// never offered to cut, never put into the game's planner – and a new one shows up here (loyd.gg must
+    /// fix its build: PRUEFLISTE / BUILD-KORREKTUREN).
+    #[test]
+    fn every_support_fits_its_skill_or_is_marked() {
+        let bs = all();
+        let mut bad: Vec<String> = Vec::new();
+        for b in &bs.builds {
+            for (i, g) in b.gems.iter().enumerate() {
+                let Some(s) = &g.support else { continue };
+                if b.support_fit(&g.gem, s) != Fit::No {
+                    continue;
+                }
+                bad.push(format!("{}: {} -> {}", b.slug, s.get("en").unwrap_or(""), g.gem.get("en").unwrap_or("")));
+                let text = b.step_text(g, "de");
+                assert!(text.starts_with("⚠️") && text.contains("nicht schneiden"), "{text}");
+                for lang in ["en", "fr"] {
+                    assert!(b.step_text(g, lang).starts_with("⚠️"), "{lang}");
+                }
+                // Not to cut at any level, not in the planner file.
+                for level in [1u32, 10, 20, 40, 60] {
+                    let mut p = Progress::default();
+                    for j in 0..i {
+                        p.ticked.insert(format!("g:{j}"));
+                    }
+                    let c = card_json(&bs, b, &p, level, 1, "de");
+                    let cut: Vec<&str> = c["cutNext"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+                    assert!(!cut.contains(&crate::loyd::poe2::gems10::shown(s, "de").as_str()) || b.gems.iter().any(|o| o.support.as_ref() == Some(s) && b.support_fit(&o.gem, s) != Fit::No), "{}: {cut:?}", b.slug);
+                }
+            }
+        }
+        bad.sort();
+        bad.dedup();
+        // What the game data says does not fit (12.12.2026, PoB PoE2 1.0) – reported to loyd.gg.
+        let known = [
+            "duelist-master-at-arms-1-0: Innervate -> Herald of Thunder",
+            "essence-drain-lich: Slow Potency -> Blasphemy",
+            "frostbolt-comet-disciple-of-varashta: Cooldown Recovery I -> Snap",
+            "lightning-spear-amazon: Deliberation -> Mirage Archer",
+            "minion-army-infernalist: Loyalty -> Summon Infernal Hound",
+            "permafrost-bolts-witchhunter: Prolonged Duration II -> Herald of Ash",
+        ];
+        let new: Vec<&String> = bad.iter().filter(|x| !known.contains(&x.as_str())).collect();
+        assert!(new.is_empty(), "new: {new:?}\nall: {bad:#?}");
+        assert!(bad.iter().any(|x| x.contains("Loyalty")) && bad.iter().any(|x| x.contains("Innervate")), "{bad:?}");
+    }
+
+    /// The cut line and the next steps say the same gem (Loyd live: above "danach Fressrausch I", below
+    /// "Loyalität"): the first gem to cut is always among the steps.
+    #[test]
+    fn the_cut_line_and_the_steps_agree() {
+        let bs = all();
+        for b in &bs.builds {
+            for level in [1u32, 5, 12, 20, 30, 45] {
+                let c = card_json(&bs, b, &Progress::default(), level, 1, "de");
+                let Some(first) = c["cutNext"][0].as_str() else { continue };
+                let steps: Vec<&str> = c["steps"].as_array().unwrap().iter().filter(|s| s["done"] == false).filter_map(|s| s["text"].as_str()).collect();
+                assert!(steps.iter().any(|s| s.contains(first)), "{} L{level}: {first} not in {steps:?}", b.slug);
+            }
+        }
+    }
+
+    /// The Infernalistin's plan says it too: Loyalty on the hound is marked in the gem plan.
+    #[test]
+    fn the_plan_marks_it() {
+        let bs = all();
+        let b = bs.get("minion-army-infernalist").unwrap();
+        let marked = b.plan.iter().flat_map(|s| &s.groups).any(|g| g.supports.iter().any(|u| b.support_shown(&g.gem, u, "de").contains("passt in 1.0 nicht")));
+        assert!(marked);
     }
 }
