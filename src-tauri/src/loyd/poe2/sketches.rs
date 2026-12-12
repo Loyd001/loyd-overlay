@@ -55,6 +55,8 @@ pub struct Area {
     pub skizze: Option<Drawing>,
     /// 2.1.46: our own correction (Loyd's stream maps) – kept over a copy from loyd.gg until it has it.
     pub eigen: bool,
+    /// 2.1.47: loyd.gg's page for the area ("/poe2/sekhemas"), a small link under the guide.
+    pub loydgg: Option<String>,
 }
 
 /// loyd.gg's own guide lines (each a text in DE/EN/FR, `nr` its point on the sketch).
@@ -409,6 +411,7 @@ impl Sketches {
         };
         let mut v = json!({
             "known": true,
+            "link": a.loydgg.as_deref().filter(|p| super::lexikon::path_ok(p)),
             "checked": sketch,
             "lines": lines,
             "points": points,

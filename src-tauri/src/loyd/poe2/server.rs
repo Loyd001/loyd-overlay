@@ -913,6 +913,31 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             }
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
+        // 2.1.47: a small link to a loyd.gg page (Aszendenz, Sekhemas, Übersetzer) – only a "/poe2/…" path.
+        "/poe2/link" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let lang = super::language(&state.lock().dir_path().to_path_buf());
+            if let Some(u) = param("to").and_then(|p| super::lexikon::url_of(&p, &lang)) {
+                super::open_in_browser(&u);
+            }
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
+        // 2.1.47: "Mehr auf loyd.gg" in the item check – only the page of the item shown (lexikon.rs).
+        "/poe2/item/page" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            if !query.split('&').any(|kv| kv == format!("t={}", token())) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let url = state.lock().item.as_ref().and_then(|c| c["page"].as_str().map(str::to_string));
+            if let Some(u) = url.filter(|u| u.starts_with("https://loyd.gg/")) {
+                super::open_in_browser(&u);
+            }
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
         "/poe2/guide" => {
             // "Ganzer Guide": the boss page on loyd.gg in the browser. Only
             // with the page's token, only a page the file names (bosses.rs).

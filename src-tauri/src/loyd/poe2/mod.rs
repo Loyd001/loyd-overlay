@@ -57,6 +57,8 @@ pub mod buildfile;
 pub mod gems10;
 // loyd-overlay: 2.1.47 – does a support fit its skill in 1.0 (game data).
 pub mod fits;
+// loyd-overlay: 2.1.47 – the loyd.gg page of an item, "?von=app" on every loyd.gg page opened.
+pub mod lexikon;
 pub mod starthilfe;
 mod wins;
 
@@ -746,6 +748,8 @@ impl Poe2 {
         let flask = item.flask();
         card["flask"] = json!(flask.map(|f| match f { items::Flask::Life => "life", items::Flask::Mana => "mana", items::Flask::Charm => "charm" }));
         card["weapon"] = json!(item.weapon());
+        // 2.1.47: "Mehr auf loyd.gg" – the German page of a unique or a gem.
+        card["page"] = json!(lexikon::page_for(item, &lang));
         let values = chosen.filter(|_| flask.is_none()).map(|b| b.values.clone()).unwrap_or_default();
         card["hasBuild"] = json!(chosen.is_some() && flask.is_none());
         // The build's skills (every language, lower case): a weapon granting one counts more.
@@ -3217,8 +3221,10 @@ static STATE: std::sync::OnceLock<Arc<Mutex<Poe2>>> = std::sync::OnceLock::new()
 static OPEN_URL: std::sync::OnceLock<Box<dyn Fn(&str) + Send + Sync>> = std::sync::OnceLock::new();
 
 pub fn open_in_browser(url: &str) {
+    // 2.1.47: a loyd.gg page says it came from the app (?von=app).
+    let url = lexikon::from_app(url);
     if let Some(f) = OPEN_URL.get() {
-        f(url);
+        f(&url);
     }
 }
 

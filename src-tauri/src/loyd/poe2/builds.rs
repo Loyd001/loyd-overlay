@@ -1236,6 +1236,8 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         })),
         "ascAll": b.asc_steps.iter().enumerate().map(|(i, a)| json!({ "trial": a.trial, "text": asc_label(a, lang), "done": Build::asc_taken(p, i) })).collect::<Vec<_>>(),
         "ascNow": asc_now,
+        // 2.1.47: the Ascendancy's page on loyd.gg (a small link at the banner).
+        "ascPage": super::lexikon::asc_page(&b.cls, b.asc.get("en").unwrap_or("")),
         // 2.1.46 (Loyd live): the order to cut – one gem, then the next (the support to link, or the new skill).
         // 2.1.47: never a support that does not fit or 1.0 removed (it stays in the steps, marked).
         "cutNext": gems.iter().filter(|(_, g)| !b.not_to_cut(g)).take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
