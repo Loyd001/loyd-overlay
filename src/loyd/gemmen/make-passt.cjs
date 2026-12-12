@@ -52,6 +52,8 @@ for (const f of fs.readdirSync(path.join(dir, "Skills")).filter((f) => f.endsWit
 const gemsSrc = read("Gems.lua");
 const gems = {};
 const supports = {};
+// 2.1.47: what each gem asks of the attributes (reqStr/reqDex/reqInt, weights in %), for the attribute points.
+const attrs = {};
 const re = /\n\t\["[^"]+"\] = \{([\s\S]*?)\n\t\},/g;
 let m;
 while ((m = re.exec(gemsSrc))) {
@@ -60,6 +62,8 @@ while ((m = re.exec(gemsSrc))) {
   if (!name) continue;
   const ids = [...body.matchAll(/\n\t\t(?:grantedEffectId|additionalGrantedEffectId\d*) = "([^"]+)"/g)].map((x) => x[1]);
   const isSupport = /\n\t\t\tsupport = true/.test(body);
+  const req = ["reqStr", "reqDex", "reqInt"].map((k) => +((body.match(new RegExp("\\n\\t\\t" + k + " = (\\d+)")) || [])[1] || 0));
+  if (req.some((x) => x > 0)) attrs[name] ||= req;
   for (const id of ids) {
     const s = skills[id];
     if (!s) continue;
@@ -78,9 +82,11 @@ const doc = {
   version: 1,
   stand: stand || "1.0",
   quelle: "Path of Building PoE2 (src/Data/Gems.lua, src/Data/Skills/*.lua) – Spieldaten, nur Tatsachen",
+  hinweisAttribute: "attribute: [Stärke, Geschick, Intelligenz] – Anteile in %, wie Gems.lua reqStr/reqDex/reqInt.",
   hinweis: "Fertigkeit: Liste der gewährten Effekte (t = skillTypes, m = minionSkillTypes). Unterstützung: req/ex = requireSkillTypes/excludeSkillTypes (umgekehrte polnische Notation mit OR/AND/NOT), wie PoB calcLib.canGrantedEffectSupportActiveSkill.",
   fertigkeiten: sorted(gems),
   unterstuetzungen: sorted(supports),
+  attribute: sorted(attrs),
 };
 fs.writeFileSync(out, JSON.stringify(doc) + "\n");
 console.log(`skills ${Object.keys(gems).length}, supports ${Object.keys(supports).length}, ${fs.statSync(out).size} bytes`);

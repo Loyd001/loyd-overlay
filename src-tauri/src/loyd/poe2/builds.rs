@@ -118,6 +118,9 @@ pub struct Node {
     pub small: bool,
     /// 2.1.43: its German name is loyd.gg's own (no official one yet): "inoffizielle Übersetzung".
     pub unofficial: bool,
+    /// 2.1.47: an attribute point ("+5 to any attribute"): the one for the build ("str", "dex", "int");
+    /// Some("") while not chosen.
+    pub attr: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -330,6 +333,7 @@ impl Builds {
                             icon: icon_of(Some(&n)),
                             small: false,
                             unofficial: false,
+                            attr: None,
                         };
                         // 2.1.41: a point 1.0 removed or changed: its replacement, or none (build-1-0.json).
                         if let Some(r) = replacement(&slug, &old) {
@@ -408,6 +412,9 @@ impl Builds {
                     })
                     .collect();
                 let for_whom = pick(b, &f.for_whom).or_else(|| ex.get("fuerWen"));
+                // 2.1.47: each attribute point for the attribute the build's gems ask for by then.
+                let braucht: Vec<String> = b.get("attribute").and_then(|a| a.get("braucht")).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+                let nodes = choose_attributes(nodes, &gems, &braucht);
                 Some(Build {
                     title: Text::from(pick(b, &f.title)),
                     url: pick(b, &f.url).and_then(Value::as_str).map(|u| if u.starts_with('/') { format!("{SITE}{u}") } else { u.to_string() }).filter(|u| u.starts_with(&format!("{SITE}/"))),
@@ -832,6 +839,72 @@ fn gem_names() -> &'static Value {
     N.get_or_init(|| serde_json::from_str(GEM_NAMES).unwrap_or_default())
 }
 
+const ATTRS: [&str; 3] = ["str", "dex", "int"];
+
+/// 2.1.47 (Loyd: the tree said only "+5 Stärke | +5 Geschick | +5 Intelligenz"): every attribute point on
+/// the way gets the attribute the build needs – from what its gems ask (game data: reqStr/reqDex/reqInt)
+/// up to ten levels ahead, so a gem coming soon is prepared in time ("hier lieber Geschick"). The points
+/// are shared in proportion to that need; only attributes the build names (loyd.gg "braucht") when it
+/// names any. Says why: the gem that asks most.
+pub fn choose_attributes(mut nodes: Vec<Node>, gems: &[GemStep], braucht: &[String]) -> Vec<Node> {
+    let mut given = [0f64; 3];
+    let mut k = 0f64;
+    for n in nodes.iter_mut().filter(|n| n.attr.is_some()) {
+        let level = n.point + 1;
+        let mut need = [0f64; 3];
+        let mut top: [Option<(f64, &GemStep)>; 3] = [None, None, None];
+        for g in gems.iter().filter(|g| g.from <= level + 10) {
+            let t = g.support.as_ref().unwrap_or(&g.gem);
+            let Some(r) = super::fits::needs(t.get("en").unwrap_or("")) else { continue };
+            let soon = if g.from > level { 1.5 } else { 1.0 };
+            for i in 0..3 {
+                let w = r[i] as f64 * soon;
+                need[i] += w;
+                if w > 0.0 && top[i].is_none_or(|(x, _)| w > x) {
+                    top[i] = Some((w, g));
+                }
+            }
+        }
+        let allowed: Vec<usize> = (0..3).filter(|&i| if braucht.is_empty() { need[i] > 0.0 } else { braucht.iter().any(|b| b == ATTRS[i]) }).collect();
+        let sum: f64 = allowed.iter().map(|&i| need[i]).sum();
+        let pick = if sum > 0.0 {
+            allowed.iter().copied().max_by(|&a, &b| (need[a] / sum * (k + 1.0) - given[a]).total_cmp(&(need[b] / sum * (k + 1.0) - given[b])).then(b.cmp(&a)))
+        } else {
+            allowed.first().copied()
+        };
+        let Some(i) = pick else { continue };
+        given[i] += 1.0;
+        k += 1.0;
+        let (de, en, fr) = [("Stärke", "Strength", "Force"), ("Geschick", "Dexterity", "Dextérité"), ("Intelligenz", "Intelligence", "Intelligence")][i];
+        n.attr = Some(ATTRS[i].to_string());
+        n.name = Text(BTreeMap::from([("de".into(), format!("Attribut: {de}")), ("en".into(), format!("Attribute: {en}")), ("fr".into(), format!("Attribut : {fr}"))]));
+        let to = |l: &str| n.why.get(l).map(str::to_string).unwrap_or_default();
+        let way = |s: String| s.split_once(" – ").map(|(_, w)| format!(" – {w}")).or_else(|| (!s.is_empty()).then(|| format!(" – {s}"))).unwrap_or_default();
+        let (wd, we, wf) = (way(to("de")), way(to("en")), way(to("fr")));
+        n.why = match top[i] {
+            Some((_, g)) => {
+                let t = g.support.as_ref().unwrap_or(&g.gem);
+                let gn = |l: &str| super::gems10::shown(t, l);
+                if g.from > level {
+                    Text(BTreeMap::from([
+                        ("de".into(), format!("+5 {de} wählen – bald {} (ab Stufe {}){wd}", gn("de"), g.from)),
+                        ("en".into(), format!("Pick +5 {en} – soon {} (from level {}){we}", gn("en"), g.from)),
+                        ("fr".into(), format!("Choisis +5 {fr} – bientôt {} (dès le niveau {}){wf}", gn("fr"), g.from)),
+                    ]))
+                } else {
+                    Text(BTreeMap::from([
+                        ("de".into(), format!("+5 {de} wählen – {} braucht es{wd}", gn("de"))),
+                        ("en".into(), format!("Pick +5 {en} – {} needs it{we}", gn("en"))),
+                        ("fr".into(), format!("Choisis +5 {fr} – {} en a besoin{wf}", gn("fr"))),
+                    ]))
+                }
+            }
+            None => Text(BTreeMap::from([("de".into(), format!("+5 {de} wählen{wd}")), ("en".into(), format!("Pick +5 {en}{we}")), ("fr".into(), format!("Choisis +5 {fr}{wf}"))])),
+        };
+    }
+    nodes
+}
+
 /// 2.1.47: the names the game data knows a skill by (`gemmen-namen.json`: its key, `en`, `spieldaten`),
 /// for fits.rs. None: not in the list.
 pub fn game_names_of(en: &str) -> Option<Vec<String>> {
@@ -1074,12 +1147,12 @@ pub fn ahead(b: &Build, p: &mut Progress, level: u32) {
 pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lang: &str) -> Value {
     let nodes = b.next_nodes(p, level);
     let gems = b.next_gems(p, level);
-    let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang), "icon": icon_url(&n.icon), "unofficial": n.unofficial && lang == "de" });
+    let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang), "icon": icon_url(&n.icon), "unofficial": n.unofficial && lang == "de", "attr": n.attr.as_deref().filter(|a| !a.is_empty()) });
     let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": b.step_text(g, lang), "from": g.from, "support": g.support.is_some(), "why": g.why.get(lang), "icon": icon_url(&g.icon) });
     // The next steps, and the last two done (to untick).
     let mut steps: Vec<(u32, Value)> = Vec::new();
     for n in nodes.iter().take(3) {
-        steps.push((n.point + 1, json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": false })));
+        steps.push((n.point + 1, json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": false, "attr": n.attr.as_deref().filter(|a| !a.is_empty()) })));
     }
     for g in gems.iter().take(3) {
         steps.push((g.1.from, json!({ "key": format!("g:{}", g.0), "text": b.step_text(g.1, lang), "level": g.1.from, "done": false })));
@@ -1160,7 +1233,8 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         // 2.1.47: never a support that does not fit or 1.0 removed (it stays in the steps, marked).
         "cutNext": gems.iter().filter(|(_, g)| !b.not_to_cut(g)).take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
         "slug": b.slug, "v10": super::buildfile::v10_note(&b.v10, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
-        "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
+        // 2.1.47: "free": a point is there to take now (the level gave it, not ticked yet).
+        "node": nodes.first().map(|n| { let mut v = node_json(n); v["free"] = json!(n.point < level); v }), "gem": gems.first().map(gem_json),
         // 2.1.47: ‹ › to look at the points before and after without changing anything.
         "browse": browse,
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
@@ -1624,7 +1698,7 @@ mod asc46 {
         // Gem plan: the order to cut, one gem then the next.
         assert!(!c["cutNext"].as_array().unwrap().is_empty(), "{c}");
         let page = include_str!("page.html");
-        assert!(page.contains("ascNowHtml(b, t) + (pn ? row(") && page.contains("k === \"plan\" ? localStorage.getItem(FOLDS[k]) !== \"0\""), "banner on the card, the gem plan open by default");
+        assert!(page.contains("ascNowHtml(b, t) + (b.node && b.node.free") && page.contains("k === \"plan\" ? localStorage.getItem(FOLDS[k]) !== \"0\""), "banner on the card, the gem plan open by default");
         for k in ["bAscPts: \"", "bAscHow: \"", "bAscGot: \"", "bCutNext: \""] {
             assert_eq!(page.matches(k).count(), 3, "{k} DE/EN/FR");
         }
@@ -1781,6 +1855,20 @@ mod points47 {
             let br = c["browse"].as_array().unwrap();
             assert!(br.iter().any(|x| x["done"] == true) && br.iter().any(|x| x["key"] == c["node"]["key"]), "{}", b.slug);
         }
+        // 2.1.47: every attribute point says which attribute (and why), only those the build names.
+        for b in &bs.builds {
+            for n in b.nodes.iter().filter(|n| n.attr.is_some()) {
+                let a = n.attr.as_deref().unwrap();
+                assert!(["str", "dex", "int"].contains(&a), "{}: point {} has no attribute", b.slug, n.point);
+                assert!(n.name.get("de").is_some_and(|x| x.starts_with("Attribut: ")) && n.why.get("de").is_some_and(|w| w.starts_with("+5 ")), "{}: {:?}", b.slug, n.why);
+            }
+            let file = super::super::buildfile::build_json(b, "de").to_string();
+            if b.nodes.iter().any(|n| n.attr.as_deref().is_some_and(|a| !a.is_empty())) {
+                assert!(file.contains(" empfohlen}"), "{}: the hover text in the game", b.slug);
+            }
+        }
+        let inf = bs.get("minion-army-infernalist").unwrap();
+        assert!(inf.nodes.iter().filter_map(|n| n.attr.as_deref()).all(|a| a == "int" || a == "str" || a == "dex"));
         let knight = bs.get("duelist-knight-1-0").expect("the knight preview");
         let c = card_json(&bs, knight, &Progress::default(), 6, 1, "de");
         assert_eq!(c["node"]["point"], 5, "the knight at level 6 takes point 5");

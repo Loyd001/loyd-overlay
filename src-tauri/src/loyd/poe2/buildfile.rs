@@ -169,6 +169,13 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
                 return None;
             }
             let why = n.why.get(lang).map(plain).unwrap_or_default();
+            // 2.1.47: GGG's format has no field for the attribute chosen – its own example says it in the
+            // hover text ("Strength +5 is recommended"); so do we, with the reason.
+            if let Some(a) = n.attr.as_deref().filter(|a| !a.is_empty()) {
+                let (de, en, fr) = match a { "str" => ("Stärke", "Strength", "Force"), "dex" => ("Geschick", "Dexterity", "Dextérité"), _ => ("Intelligenz", "Intelligence", "Intelligence") };
+                let head = match lang { "en" => format!("{en} +5 is recommended"), "fr" => format!("+5 {fr} recommandé"), _ => format!("+5 {de} empfohlen") };
+                return Some(json!({ "id": sid, "additional_text": format!("<b>{{{}}}\n{}", plain(&head), why) }));
+            }
             Some(if n.small || why.is_empty() {
                 json!(sid)
             } else {

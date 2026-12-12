@@ -333,7 +333,7 @@ impl Baum {
                         (true, None) if renamed => String::new(),
                         _ => n.icon.clone(),
                     };
-                    out.push(Node { id: id.to_string(), name: name.clone(), point: 0, keystone: n.keystone, why: why.clone(), icon, small: false, unofficial: self.is_unofficial(en) });
+                    out.push(Node { id: id.to_string(), name: name.clone(), point: 0, keystone: n.keystone, why: why.clone(), icon, small: false, unofficial: self.is_unofficial(en), attr: None });
                     continue;
                 }
                 let k = &self.knoten[&x];
@@ -349,7 +349,7 @@ impl Baum {
                     ),
                 };
                 let unofficial = k.art != 3 && self.is_unofficial(self.name_en(x, class).unwrap_or(&k.name));
-                out.push(Node { id: x.to_string(), name: small_name, point: 0, keystone: k.art == 2, why: small_why, icon: String::new(), small: true, unofficial });
+                out.push(Node { id: x.to_string(), name: small_name, point: 0, keystone: k.art == 2, why: small_why, icon: String::new(), small: true, unofficial, attr: (k.art == 3).then(String::new) });
             }
         }
         for (i, n) in out.iter_mut().enumerate() {

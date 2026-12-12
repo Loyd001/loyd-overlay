@@ -119,6 +119,14 @@ pub fn fits(skill_en: &str, support_en: &str, with: &[&str]) -> Fit {
     Fit::No
 }
 
+/// 2.1.47: what a gem asks of the attributes, in % (strength, dexterity, intelligence); None: not known.
+pub fn needs(en: &str) -> Option<[u32; 3]> {
+    let all = &data()["attribute"];
+    let v = names(en).into_iter().find_map(|n| all.get(&n))?;
+    let a = v.as_array()?;
+    Some([0, 1, 2].map(|i| a.get(i).and_then(Value::as_u64).unwrap_or(0) as u32))
+}
+
 /// The mark after a support that does not fit: " ⚠️ passt in 1.0 nicht auf Höllenhund beschwören".
 pub fn mark(skill_shown: &str, lang: &str) -> String {
     match lang {
