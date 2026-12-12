@@ -354,6 +354,11 @@ mod tests {
                     if GONE.contains(&sup) {
                         continue;
                     }
+                    // 2.1.47: a support that does not fit its skill in 1.0 stays out of the file (fits.rs).
+                    let st = b.gems.iter().find(|g| g.gem.get("en").is_some_and(|x| super::super::gems10::candidates(x).iter().any(|c| c == en)) && g.support.as_ref().and_then(|s| s.get("en")) == Some(sup));
+                    if st.is_some_and(|st| b.support_fit(&st.gem, st.support.as_ref().unwrap()) == super::super::fits::Fit::No) {
+                        continue;
+                    }
                     let sid = id_of(sup).unwrap_or_else(|| panic!("{slug}: {sup} has no game id"));
                     assert!(sid == gid || s["support_skills"].as_array().is_some_and(|l| l.iter().any(|x| x["id"] == sid.as_str())), "{slug}: {sup} for {en}");
                 }

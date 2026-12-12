@@ -392,6 +392,45 @@ impl Item {
         Item { class: like.class.clone(), rarity: Rarity::Normal, name: String::new(), base: None, level: None, unidentified: false, corrupted: false, mods: Vec::new(), lang: like.lang.clone(), needs: Vec::new(), defence: Vec::new(), text: String::new(), hand: like.hand, props: Vec::new() }
     }
 
+    /// 2.1.47 (Loyd live: a two-handed staff "besser als deine Waffe", though it takes the main hand AND
+    /// the sceptre): what a two-hander replaces – the main hand and the off hand together, one piece
+    /// with the lines, defences and values of both.
+    pub fn with_off_hand(main: Option<&Item>, off: &Item) -> Item {
+        let mut it = main.cloned().unwrap_or_else(|| Item::nothing(off));
+        it.mods.extend(off.mods.iter().cloned());
+        for (k, v) in &off.defence {
+            match it.defence.iter_mut().find(|(x, _)| x == k) {
+                Some(d) => d.1 += v,
+                None => it.defence.push((k.clone(), *v)),
+            }
+        }
+        for p in &off.props {
+            match it.props.iter_mut().find(|x| x.key == p.key) {
+                Some(x) if p.key == "spirit" => x.value += p.value,
+                Some(_) => {}
+                None => it.props.push(p.clone()),
+            }
+        }
+        it
+    }
+
+    /// 2.1.47: what an off hand is, for "Du verlierst dein …": "sceptre", "shield", "focus", "quiver",
+    /// else "weapon".
+    pub fn off_kind(&self) -> &'static str {
+        let c = self.class.to_lowercase();
+        if self.quiver() {
+            "quiver"
+        } else if ["foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w)) {
+            "focus"
+        } else if ["shield", "schild", "bouclier", "buckler"].iter().any(|w| c.contains(w)) {
+            "shield"
+        } else if weapon_kind_of(&self.class) == Some("sceptre") {
+            "sceptre"
+        } else {
+            "weapon"
+        }
+    }
+
     /// A shield, quiver or focus: the off hand of a weapon set.
     pub fn off_hand(&self) -> bool {
         let c = self.class.to_lowercase();
@@ -1220,6 +1259,8 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     let weapon_no = card["weaponFits"] == false && !card["skillForBuild"].is_string();
     // 2.1.46: a focus or shield where the minion build holds its sceptre.
     let off_no = card["offNeeds"].is_string();
+    // 2.1.47: a two-hander takes the sceptre the minion build needs (its spirit holds the minions).
+    let lost_needed = card["worn"]["lostOff"]["needed"].as_bool().unwrap_or(false);
     let mv = &worn["compare"]["move"];
     let move_gain = mv.is_object() && !mv["lost"].as_bool().unwrap_or(false);
     let move_boots = b("boots") && b("campaign") && card["valuable"].as_array().is_some_and(|v| v.iter().any(|x| x == "moveSpeed"));
@@ -1238,7 +1279,7 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     // A weapon of a kind the build uses (or one we cannot tell): its kind decides, not its
     // stats – a plain wand fills an empty hand of a wand build.
     let weapon_kind_ok = b("weapon") && !weapon_no;
-    let may_wear = !weapon_no && !off_no && (weapon_kind_ok || (eff != "bad" && !(empty && against)));
+    let may_wear = !weapon_no && !off_no && !lost_needed && (weapon_kind_ok || (eff != "bad" && !(empty && against)));
     // (recommendation, head, reason, the build's words after it, the price in the head)
     let (v, head, why, fits, with_price): (&str, &str, &str, bool, bool) = if base == "identify" || !b("wearable") {
         (base, base, s("why").unwrap_or(""), false, false)
@@ -1250,6 +1291,11 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
             top = Some("bad");
         }
         if worth { ("trade", "trade", "offSceptre", false, true) } else { ("sell", "sell", "offSceptre", false, false) }
+    } else if lost_needed {
+        if top.is_some() {
+            top = Some("bad");
+        }
+        if worth { ("trade", "trade", "lostSceptre", false, true) } else { ("sell", "sell", "lostSceptre", false, false) }
     } else if weapon_no {
         // The wrong kind of weapon: never worn, said why (the build's kinds below).
         if top.is_some() {

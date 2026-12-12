@@ -887,7 +887,9 @@ impl Build {
     /// once a later one has begun.
     fn auto_done(&self, key: &str, level: u32) -> bool {
         if let Some(id) = key.strip_prefix("n:") {
-            return self.nodes.iter().any(|n| n.id == id && n.point < level);
+            // 2.1.47 (Vogti, Zuschauer: "immer einen Punkt zu weit"): at level L you have L − 1 points – the
+            // points before are spent, point L − 1 is the one to take NOW (not already done).
+            return self.nodes.iter().any(|n| n.id == id && n.point + 1 < level);
         }
         if let Some(i) = key.strip_prefix("g:").and_then(|i| i.parse::<usize>().ok()) {
             let Some(g) = self.gems.get(i) else { return false };
@@ -1041,12 +1043,22 @@ pub fn toggle(b: &Build, p: &mut Progress, key: &str, level: u32) {
         return;
     }
     if b.done(p, key, level) {
-        if !p.ticked.remove(key) {
+        p.ticked.remove(key);
+        // 2.1.47: ↺ always undoes it – also a point ticked AND reached by the level.
+        if b.done(p, key, level) {
             p.unticked.insert(key.to_string());
         }
     } else {
         p.unticked.remove(key);
         p.ticked.insert(key.to_string());
+    }
+}
+
+/// 2.1.47: "← Zurück": the last point done is open again (the next point is that one).
+pub fn back(b: &Build, p: &mut Progress, level: u32) {
+    if let Some(n) = b.nodes.iter().filter(|n| b.done(p, &format!("n:{}", n.id), level)).max_by_key(|n| n.point) {
+        let key = format!("n:{}", n.id);
+        toggle(b, p, &key, level);
     }
 }
 
@@ -1087,6 +1099,22 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         }
     }
     let done_nodes: Vec<&Node> = b.nodes.iter().filter(|n| b.done(p, &format!("n:{}", n.id), level)).collect();
+    let browse: Vec<Value> = {
+        let at = nodes.first().map(|n| n.point).unwrap_or(u32::MAX);
+        let before: Vec<&Node> = b.nodes.iter().filter(|n| n.point < at).collect();
+        let after = b.nodes.iter().filter(|n| n.point >= at).take(8);
+        before[before.len().saturating_sub(5)..]
+            .iter()
+            .copied()
+            .chain(after)
+            .map(|n| {
+                let mut v = node_json(n);
+                v["done"] = json!(b.done(p, &format!("n:{}", n.id), level));
+                v["level"] = json!(n.point + 1);
+                v
+            })
+            .collect()
+    };
     let recent: Vec<Value> = done_nodes.iter().rev().take(2).rev().map(|n| json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": true })).collect();
     // Ascendancy: the next nodes, and a reminder when its trial is due here.
     // 2.1.46: Ascendancy points to spend now – the node, what it does, how to find it, what comes after.
@@ -1133,6 +1161,8 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "cutNext": gems.iter().filter(|(_, g)| !b.not_to_cut(g)).take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
         "slug": b.slug, "v10": super::buildfile::v10_note(&b.v10, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
+        // 2.1.47: ‹ › to look at the points before and after without changing anything.
+        "browse": browse,
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
         // Points as the game counts them (TEST-15: "bei Punkt 17" but "Punkt 3
         // von 22"): spent ≈ level − 1, or further when ticked ahead.
@@ -1383,14 +1413,15 @@ mod tests {
     fn icons_trials_and_the_tree_from_loyd_gg() {
         let bs = builds();
         let b = bs.get("boneshatter-titan").unwrap();
-        let card = card_json(&bs, b, &Progress::default(), 5, 1, "de");
+        // 2.1.47: at level 6 point 5 is the one to take (Brutal, with its picture).
+        let card = card_json(&bs, b, &Progress::default(), 6, 1, "de");
         assert!(card["node"]["icon"].as_str().is_some_and(|i| i.starts_with("/poe2/img/knoten/")), "{}", card["node"]);
         assert!(card["gem"]["icon"].is_string() || card["gem"]["icon"].is_null());
         let with_icon = bs.builds.iter().flat_map(|b| b.gems.iter()).filter(|g| icon_url(&g.icon).is_some()).count();
         assert!(with_icon > 100, "gem icons bundled: {with_icon}");
         assert_eq!(icon_url("/img/poe2/gems/nothing-like-this.webp"), None, "not bundled: a shape");
         assert_eq!(bs.trials.iter().find(|t| t.nr == 3).map(|t| (t.act, t.level)), Some((0, 60)), "act null: endgame");
-        assert_eq!(card["tree"], "https://loyd.gg/poe2/passivbaum?build=boneshatter-titan&stufe=5");
+        assert_eq!(card["tree"], "https://loyd.gg/poe2/passivbaum?build=boneshatter-titan&stufe=6");
         assert_eq!(tree_url("arc-stormweaver", 20, "fr"), "https://loyd.gg/fr/poe2/passivbaum?build=arc-stormweaver&stufe=20");
     }
 
@@ -1416,7 +1447,8 @@ mod tests {
         picked(&bs, b, &mut pick, 16);
         let p = pick.progress().unwrap().clone();
         let next = b.next_nodes(&p, 16)[0];
-        assert!(next.point >= 16, "next point is ahead of level 16: {}", next.point);
+        // 2.1.47: at level 16 you have 15 points – point 15 is the one to take now (not one too far).
+        assert_eq!(next.point, 15, "the point to take at level 16: {}", next.point);
         let (_, g) = b.next_gems(&p, 16)[0];
         assert_eq!(g.from, 16, "the section begun at 16 is shown, not one from level 1 and not 33");
         let card = card_json(&bs, b, &p, 16, 1, "de");
@@ -1526,12 +1558,14 @@ mod tests {
         // 2.1.38: every point on the way – after each level up exactly the next one.
         assert!((2..=12).all(|l| at(l).contains("Passivpunkt: Nimm als Nächstes")), "{:?}", &notes[..10]);
         assert!((2..=12).any(|l| at(l).contains("Nimm als Nächstes Brutal")), "{:?}", &notes[..10]);
-        assert!(at(2).contains("Attribut: Stärke"), "an attribute point says which one: {}", at(2));
+        // 2.1.47: level 2 = point 1, level 3 = point 2 (the attribute).
+        assert!(at(2).contains("Nahkampfschaden"), "{}", at(2));
+        assert!(at(3).contains("Attribut: Stärke"), "an attribute point says which one: {}", at(3));
         assert!(at(16).contains("Schmiedehammer") && at(16).contains("ungeschnittenen Gemmen"), "{}", at(16));
         assert!(notes.iter().any(|(_, n)| n.contains("Aszendenz 1: nimm Steinhaut")), "trial 1");
         assert_eq!(notes.iter().filter(|(_, n)| n.contains("Schmiedehammer")).count(), 1, "a section is told once");
         let card = card_json(&bs, b, pick.progress().unwrap(), 40, 3, "de");
-        assert!(card["node"]["point"].as_u64().unwrap() >= 40, "{card}");
+        assert!(card["node"]["point"].as_u64().unwrap() >= 39, "{card}");
         assert_eq!(card["url"], "https://loyd.gg/poe2/starter-builds/boneshatter-titan");
         assert!(card["asc"]["due"].as_bool().unwrap(), "act 3, trial 1 open: reminder");
     }
@@ -1590,7 +1624,7 @@ mod asc46 {
         // Gem plan: the order to cut, one gem then the next.
         assert!(!c["cutNext"].as_array().unwrap().is_empty(), "{c}");
         let page = include_str!("page.html");
-        assert!(page.contains("ascNowHtml(b, t) + (b.node") && page.contains("k === \"plan\" ? localStorage.getItem(FOLDS[k]) !== \"0\""), "banner on the card, the gem plan open by default");
+        assert!(page.contains("ascNowHtml(b, t) + (pn ? row(") && page.contains("k === \"plan\" ? localStorage.getItem(FOLDS[k]) !== \"0\""), "banner on the card, the gem plan open by default");
         for k in ["bAscPts: \"", "bAscHow: \"", "bAscGot: \"", "bCutNext: \""] {
             assert_eq!(page.matches(k).count(), 3, "{k} DE/EN/FR");
         }
@@ -1702,5 +1736,53 @@ mod fit47 {
         let b = bs.get("minion-army-infernalist").unwrap();
         let marked = b.plan.iter().flat_map(|s| &s.groups).any(|g| g.supports.iter().any(|u| b.support_shown(&g.gem, u, "de").contains("passt in 1.0 nicht")));
         assert!(marked);
+    }
+}
+
+#[cfg(test)]
+mod points47 {
+    use super::*;
+
+    fn all() -> Builds {
+        let f: Fields = serde_json::from_str(BUILT_IN_FIELDS).unwrap();
+        Builds::parse(BUILT_IN, &f).unwrap()
+    }
+
+    /// 2.1.47 (Vogti, duelist-knight: "immer einen Punkt zu weit"): at level L the point to take is L − 1,
+    /// for every build; "← Zurück" opens the last one again; ↺ always undoes; ‹ › only looks.
+    #[test]
+    fn the_point_to_take_now_and_back() {
+        let bs = all();
+        for b in &bs.builds {
+            if b.nodes.len() < 12 {
+                continue;
+            }
+            for level in [2u32, 5, 10] {
+                let p = Progress::default();
+                assert_eq!(b.next_nodes(&p, level)[0].point, level - 1, "{} L{level}", b.slug);
+            }
+            let mut p = Progress::default();
+            let key = |n: &Node| format!("n:{}", n.id);
+            let nine = key(b.next_nodes(&p, 10)[0]);
+            toggle(b, &mut p, &nine, 10);
+            assert_eq!(b.next_nodes(&p, 10)[0].point, 10, "{}: ticked → the next", b.slug);
+            back(b, &mut p, 10);
+            assert_eq!(b.next_nodes(&p, 10)[0].point, 9, "{}: ← Zurück", b.slug);
+            back(b, &mut p, 10);
+            assert_eq!(b.next_nodes(&p, 10)[0].point, 8, "{}: ← Zurück again, also a point the level gave", b.slug);
+            // ↺ on a point ticked AND reached by the level: open again.
+            let mut q = Progress::default();
+            let three = b.nodes.iter().find(|n| n.point == 3).map(key).unwrap();
+            q.ticked.insert(three.clone());
+            toggle(b, &mut q, &three, 10);
+            assert!(!b.done(&q, &three, 10), "{}: ↺ undoes", b.slug);
+            // ‹ ›: the points before and after, nothing changed.
+            let c = card_json(&bs, b, &Progress::default(), 10, 1, "de");
+            let br = c["browse"].as_array().unwrap();
+            assert!(br.iter().any(|x| x["done"] == true) && br.iter().any(|x| x["key"] == c["node"]["key"]), "{}", b.slug);
+        }
+        let knight = bs.get("duelist-knight-1-0").expect("the knight preview");
+        let c = card_json(&bs, knight, &Progress::default(), 6, 1, "de");
+        assert_eq!(c["node"]["point"], 5, "the knight at level 6 takes point 5");
     }
 }

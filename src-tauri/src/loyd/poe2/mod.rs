@@ -898,7 +898,35 @@ impl Poe2 {
                 (1..=twice.map_or(1, items::Twice::places)).map(|n| (n, item.slot_key(n))).collect()
             };
             let places: Vec<u8> = keys.iter().map(|(n, _)| *n).collect();
-            let worn: Vec<Option<items::Item>> = keys.iter().map(|(_, k)| mine.and_then(|m| m.get(k)).and_then(|t| items::parse(t))).collect();
+            let mut worn: Vec<Option<items::Item>> = keys.iter().map(|(_, k)| mine.and_then(|m| m.get(k)).and_then(|t| items::parse(t))).collect();
+            // 2.1.47 (Loyd live: "Dämmer-Pfahl", a staff, was "besser als deine Waffe – anlegen" though it takes the
+            // main hand AND the sceptre): a two-hander is compared with both hands of its set together, and losing
+            // the off hand is said – a sceptre a minion build needs is a clear no.
+            let mut lost_off: Option<serde_json::Value> = None;
+            if twice == Some(items::Twice::Set) && item.weapon() && item.hands() != items::Hands::One {
+                for (i, (n, key)) in keys.iter().enumerate() {
+                    if !key.ends_with(":main") {
+                        continue;
+                    }
+                    let Some(off) = mine.and_then(|m| m.get(&format!("set{n}:off"))).and_then(|t| items::parse(t)) else { continue };
+                    // A bow keeps its quiver.
+                    if item.hands() == items::Hands::Bow && off.quiver() {
+                        continue;
+                    }
+                    if worn[i].as_ref().is_some_and(|w| w.text.trim() == item.text.trim()) {
+                        continue;
+                    }
+                    let kind = off.off_kind();
+                    let spirit = off.props.iter().any(|p| p.key == "spirit");
+                    let minion = values.want.iter().any(|w| w == "minion");
+                    let item_spirit = item.props.iter().any(|p| p.key == "spirit");
+                    lost_off = Some(json!({
+                        "name": off.name, "kind": kind, "set": n, "main": worn[i].as_ref().map(|w| w.name.clone()),
+                        "needed": chosen.is_some() && minion && (kind == "sceptre" || spirit) && !item_spirit,
+                    }));
+                    worn[i] = Some(items::Item::with_off_hand(worn[i].as_ref(), &off));
+                }
+            }
             let same: Option<u8> = worn.iter().zip(&places).find(|(w, _)| w.as_ref().is_some_and(|w| w.text.trim() == item.text.trim())).map(|(_, n)| *n);
             // 2.1.38: always against the piece in the same place; an empty place is "nothing".
             let nothing = items::Item::nothing(item);
@@ -934,7 +962,8 @@ impl Poe2 {
                 "best": best,
                 "compare": best_cmp,
                 // 2.1.38: the place it goes to holds nothing (kept) – compared with nothing.
-                "empty": same.is_none() && free.is_some(),
+                "empty": same.is_none() && free.is_some() && lost_off.is_none(),
+                "lostOff": lost_off,
             });
             // 2.1.35: a weapon set shown whole – main hand and off hand.
             if twice == Some(items::Twice::Set) {
@@ -1237,6 +1266,12 @@ impl Poe2 {
             "ahead" => {
                 if let (Some(b), Some(p)) = (current, self.picks.get_mut(&who).and_then(builds::Pick::progress)) {
                     builds::ahead(&b, p, level);
+                }
+            }
+            // 2.1.47: "← Zurück" – the last point done is open again.
+            "back" => {
+                if let (Some(b), Some(p)) = (current, self.picks.get_mut(&who).and_then(builds::Pick::progress)) {
+                    builds::back(&b, p, level);
                 }
             }
             _ => return,
@@ -5470,6 +5505,55 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
     /// 2.1.46 (Loyd live, Skelett-Scharfschütze · Infernalistin, wand + sceptre): every item-check case
     /// of the stream – the hand by the kind of weapon, a worse sceptre, wands for the build, the worn
     /// piece after an orb, a focus where the sceptre belongs, the minions' values first; both ways round.
+    #[test]
+    fn a_two_hander_takes_both_hands() {
+        let mut p = Poe2::for_test();
+        p.dir = p.dir.join("eigen-b47");
+        let _ = std::fs::create_dir_all(&p.dir);
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.run.character = Some("Loyd".into());
+        p.picks.insert("Loyd".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let jammer = "Gegenstandsklasse: Zauberstäbe\nSeltenheit: Selten\nJammer-Bann\nVerkümmerter Zauberstab\n--------\nErfordert: Stufe 1, 11 Int\n--------\nGegenstandsstufe: 14\n--------\nGewährt Fertigkeit: Stufe 5 Chaosblitz\n--------\n25% erhöhter Zauberschaden (rune)\n+1 zur Stufe aller physischen Zauberfertigkeiten\n+11 zu maximalem Mana\n";
+        let triumph = "Gegenstandsklasse: Zepter\nSeltenheit: Selten\nTriumph-Zauber\nRasselndes Zepter\n--------\nWille: 125\n--------\nErfordert: Stufe 1\n--------\nGegenstandsstufe: 15\n--------\nGewährt Fertigkeit: Stufe 7 Skelettkrieger\n--------\n25% erhöhter Wille\nVerbündete in Eurer Präsenz verursachen 52% erhöhten Schaden\n+1 zur Stufe aller Kreaturen-Fertigkeiten\n";
+        // Loyd's staff: big numbers, but it takes the wand's hand AND the sceptre's.
+        let staff = "Gegenstandsklasse: Stäbe\nSeltenheit: Selten\nDämmer-Pfahl\nVoltaischer Stab\n--------\nErfordert: Stufe 16, 37 Int\n--------\nGegenstandsstufe: 20\n--------\nGewährt Fertigkeit: Stufe 8 Blitzschlag\n--------\n80% erhöhter Zauberschaden\n+2 zur Stufe aller Zauberfertigkeiten\n+40 zu maximalem Mana\n+30 zu maximalem Leben\n";
+        for (text, hand) in [(jammer, None), (triumph, Some("off"))] {
+            assert!(p.note_clipboard(text));
+            p.wear_item(1, hand);
+        }
+        assert!(p.note_clipboard(staff));
+        let c = p.item.clone().unwrap();
+        let r = items::recommend(&c, &json!(null));
+        let lost = &c["worn"]["lostOff"];
+        assert_eq!((lost["kind"].as_str(), lost["name"].as_str(), lost["needed"].as_bool(), lost["main"].as_str()), (Some("sceptre"), Some("Triumph-Zauber"), Some(true), Some("Jammer-Bann")), "{}", c["worn"]);
+        assert_ne!(r["v"], "wear", "never 'anlegen': {r}");
+        assert_eq!((r["why"].as_str(), r["top"].as_str()), (Some("lostSceptre"), Some("bad")), "{r}");
+        // Compared with both hands: the sceptre's lines are lost.
+        let cmp = c["worn"]["compare"].to_string();
+        assert!(cmp.contains("Kreaturen") || cmp.contains("Wille"), "the sceptre counts: {cmp}");
+        // Without a minion build: no "needed" – but still both hands compared and the loss said.
+        p.picks.insert("Loyd".into(), builds::Pick { slug: Some("arc-stormweaver".into()), ..Default::default() });
+        assert!(p.note_clipboard(staff));
+        let c = p.item.clone().unwrap();
+        assert_eq!((c["worn"]["lostOff"]["kind"].as_str(), c["worn"]["lostOff"]["needed"].as_bool()), (Some("sceptre"), Some(false)), "{}", c["worn"]);
+        // A bow keeps its quiver: nothing lost.
+        let mut q = Poe2::for_test();
+        q.dir = q.dir.join("eigen-b47-bow");
+        let _ = std::fs::create_dir_all(&q.dir);
+        q.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        q.run.character = Some("Jäger".into());
+        let bow = |name: &str, n: u32| format!("Gegenstandsklasse: Bögen\nSeltenheit: Magisch\n{name}\n--------\nErfordert: Stufe 1\n--------\nGegenstandsstufe: 5\n--------\n{n}% erhöhter physischer Schaden\n");
+        let quiver = "Gegenstandsklasse: Köcher\nSeltenheit: Magisch\nKöcher der Eile\n--------\nGegenstandsstufe: 5\n--------\n+20 zu maximalem Leben\n";
+        assert!(q.note_clipboard(&bow("Kurzbogen", 10)));
+        q.wear_item(1, None);
+        assert!(q.note_clipboard(quiver));
+        q.wear_item(1, Some("off"));
+        assert!(q.note_clipboard(&bow("Langbogen", 40)));
+        let c = q.item.clone().unwrap();
+        assert!(c["worn"]["lostOff"].is_null(), "a bow keeps its quiver: {}", c["worn"]);
+    }
+
     #[test]
     fn a_minion_build_with_wand_and_sceptre() {
         let mut p = Poe2::for_test();
