@@ -1807,14 +1807,20 @@ const shows = (st) => !overlay || preview || (PART ? (st.partsShown || []).inclu
 // 2.1.47 (Leistung): an answer like the last one is not drawn again (a clock part draws on its own timer);
 // Leistungsmodus asks every 2 s, draws clocks once a second and has no animations.
 let lastText = "", perfOn = false, sameN = 0;
+const CLOCK_PARTS = ["times", "info", "endgame"];
 async function poll() {
   if (hiddenNow && quietTicks++ % 3) return;
   let same = false;
   try {
     const res = await fetch("/poe2/state", { cache: "no-store" });
     const text = await res.text();
-    same = text === lastText && !!s;
-    if (!same) { lastText = text; s = JSON.parse(text); }
+    // A window without a clock compares without the running times (they change every second).
+    let sig = text;
+    const ns = JSON.parse(text);
+    if (PART && !CLOCK_PARTS.includes(PART)) { const c = { ...ns }; delete c.elapsed; delete c.actNow; delete c.maps; delete c.resetArmed; sig = JSON.stringify(c) + JSON.stringify(ns.maps && ns.maps.today); }
+    same = sig === lastText && !!s;
+    s = ns;
+    if (!same) lastText = sig;
     at = Date.now();
   } catch { /* closed */ }
   if (s && perfOn !== !!s.perf) { perfOn = !!s.perf; document.documentElement.classList.toggle("perf", perfOn); }
@@ -1995,9 +2001,10 @@ setBtn($("smaller"), "minus", ""); setBtn($("bigger"), "plus", ""); setBtn($("ge
 poll();
 // 2.1.47: Leistungsmodus asks half as often.
 (function tick() { setTimeout(() => { poll(); tick(); }, perfOn ? 2000 : 1000); })();
-// 2.1.37: a part window draws 4× a second only where a clock runs (times, mini infos,
-// endgame); the others once a second and on every click (the card as before). Leistungsmodus: once a second.
-if (!PART || ["times", "info", "endgame"].includes(PART)) (function clock() { setTimeout(() => { if (!hiddenNow) draw(); clock(); }, perfOn ? 1000 : 250); })();
+// 2.1.37: a part window draws on its own only where a clock runs (times, mini infos, endgame); the others when
+// the answer changed and on every click. 2.1.47 (measured: 4× a second kept the GPU at ~18 % with nothing
+// happening): once a second, right after the full second (the clock shows seconds); Leistungsmodus every 2 s.
+if (!PART || ["times", "info", "endgame"].includes(PART)) (function clock() { setTimeout(() => { if (!hiddenNow) draw(); clock(); }, (perfOn ? 2000 : 1000) - (Date.now() % 1000) + 15); })();
 </script>
 </body>
 </html>
