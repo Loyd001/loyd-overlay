@@ -108,6 +108,7 @@ html.perf .card { box-shadow: none !important; }
 .remotel span { flex: 1; }
 .loghelp { display: grid; gap: 3px; padding: 7px 9px; border: 1px solid var(--ember); background: rgba(255, 123, 58, .14); }
 .loghelp small { color: var(--soft); font-size: var(--t-xs); } .loghelp button { justify-self: start; }
+.build .livetop { margin: 2px 0 8px; }
 .livel { display: block; width: 100%; margin-top: 8px; padding: 5px 9px; border-radius: 9px; border: 1px solid rgba(255, 93, 82, .65); background: rgba(255, 93, 82, .14); color: var(--ink); font: 700 var(--t-s) Inter, "Segoe UI", sans-serif; text-align: left; cursor: pointer; }
 .filterl { display: flex; gap: 6px; align-items: center; }
 .filterl > button:first-child { flex: 1; display: flex; align-items: center; gap: 6px; text-align: left; padding: 5px 9px; border-radius: 9px; border: 1px solid rgba(121, 226, 160, .6); background: rgba(121, 226, 160, .1); color: var(--ink); font: 700 var(--t-s) Inter, "Segoe UI", sans-serif; cursor: pointer; }
@@ -1225,7 +1226,8 @@ function draw() {
     $("remoteUp").hidden = !rm.update; $("remoteUp").textContent = s.updateReady ? t.updNow : rm.store ? t.updStore : t.updCheck;
   }
   // 🔴 Loyd live (loyd.gg): one small line on top; with the race on "Rennen läuft!".
-  const lv = overlay && s.live && s.live.live;
+  // 2.1.47: the live line sits at the top of "Dein Build" (the box open most); here only without it.
+  const lv = overlay && s.live && s.live.live && s.liveNote !== "aus" && !(s.build && part("build"));
   $("livel").hidden = !lv;
   if (lv) $("livel").textContent = s.gameRunning && s.raceOn ? t.liveRace : t.liveWatch;
   // The loot filter not picked in the game yet; the one-time folding tip.
@@ -1390,6 +1392,8 @@ function drawBuild2(t) {
   const bFold = (simple ? !buildOpenSimple : folded("build")) && Date.now() > buildOpenUntil;
   const head = `<h3 class="bxh fh hit" data-fold="build" data-tip="build">${boxHead("build", t.secBuild, "", b.picking || b.none ? null : bFold)}</h3>`;
   const open = localStorage.getItem("loyd.poe2.buildSteps") === "1";
+  // 2.1.47: "🔴 Loyd ist live" at the top of the build box (klick: the stream); "aus" in the settings: none.
+  const liveTop = () => s.live && s.live.live && s.liveNote !== "aus" ? `<button class="livel livetop hit" id="livelB" type="button" data-tip="live">${esc(s.gameRunning && s.raceOn ? t.liveRace : t.liveWatch)}</button>` : "";
   // The real icon when bundled (builds.json "icon"), else a shape.
   const icon = (cls, src) => src ? `<span class="ic ${cls} has"><img src="${esc(src)}" alt="" onerror="this.parentNode.classList.remove('has');this.remove()"></span>` : `<span class="ic ${cls}"></span>`;
   const btns = () => `<div class="bb"><button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${esc(t.bTree)}</button><button class="btn hit" id="vendor" data-tip="vendor">${ico("vendor")}${esc(t.bVendor)}</button><button class="btn hit" id="searches" data-tip="searches">${ico("search")}${esc(t.bSearches)}</button><button class="btn hit" id="bfile" data-tip="buildFile">🎮 ${esc(t.bFile)}</button><button class="btn hit" id="bshare" data-tip="buildShare">📤 ${esc(t.bShare)}</button></div>` +
@@ -1422,7 +1426,7 @@ function drawBuild2(t) {
       (b.newClass ? `<div class="bnote">🆕 ${esc(t.newClass)}</div>` : "") +
       `<button class="mini hit pick" data-bpick="" data-tip="buildNone">${esc(t.bNone)}</button>` + (b.note ? `<div class="bnote">${esc(b.note)}</div>` : "");
   } else if (b.none) {
-    html = head + `<button class="btn hit" data-bdo="picker" data-tip="buildPick">${ico("build")}${esc(t.bPick)}</button>`;
+    html = head + liveTop() + `<button class="btn hit" data-bdo="picker" data-tip="buildPick">${ico("build")}${esc(t.bPick)}</button>`;
   } else {
     const p = b.progress || {};
     const pct = p.pointsTotal ? Math.round(100 * p.points / p.pointsTotal) : 0;
@@ -1438,7 +1442,7 @@ function drawBuild2(t) {
     const nodeBtns = pn ? { browsing, chip: attrChip(pn.attr), html: `<span class="rb"><button class="mini hit" data-bnav="-1" data-tip="browse"${bi <= 0 ? " disabled" : ""}>‹</button><button class="mini hit" data-bnav="1" data-tip="browse"${bi < 0 || bi >= br.length - 1 ? " disabled" : ""}>›</button>` +
       (browsing ? `<button class="mini hit" data-bnav="0" data-tip="browseNow">●</button>` : `<button class="mini hit" data-bdo="back" data-tip="back">←</button><button class="mini hit" data-btick="${esc(pn.key)}" data-bname="${esc(pn.name)}" data-tip="tick">✓</button>`) + `</span>` } : null;
     const undoHtml = undoTick && Date.now() < undoTick.until ? `<div class="undo"><span>✓ ${esc(undoTick.name)}</span><button class="mini hit" data-bundo="1" data-tip="undo">${esc(t.bUndo)}</button></div>` : "";
-    html = head + `<div class="bh"><img class="cls" src="/poe2/img/asc/${esc(b.img)}.webp" onerror="this.onerror=null;this.src='/poe2/img/klassen/${esc(b.clsImg)}.webp'" alt=""><b>${esc(b.title)}</b><button class="mini hit" data-bdo="picker" data-tip="buildChange">${esc(t.bChange)}</button></div>` +
+    html = head + liveTop() + `<div class="bh"><img class="cls" src="/poe2/img/asc/${esc(b.img)}.webp" onerror="this.onerror=null;this.src='/poe2/img/klassen/${esc(b.clsImg)}.webp'" alt=""><b>${esc(b.title)}</b><button class="mini hit" data-bdo="picker" data-tip="buildChange">${esc(t.bChange)}</button></div>` +
       (b.asc && b.asc.due ? `<div class="due"><span>${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span><button class="mini hit" data-btick="${esc(b.asc.key)}" data-tip="tick">✓</button></div>` : "") +
       ascNowHtml(b, t) + (b.node && b.node.free && !browsing ? `<div class="pfree" data-tip="pfree">🟡 ${esc((s.bfUsed ? t.bFreeWay : t.bFree).replace("{n}", b.node.name))}</div>` : "") + (pn ? row(pn.keystone ? "key" : "node", pn.icon, browsing ? (pn.done ? t.bBrowseDone : t.bBrowse).replace("{p}", pn.point) : t.bPoint, pn.name, pn.why, t.bAtPoint.replace("{p}", pn.point) + (pn.unofficial ? " · inoffizielle Übersetzung" : ""), pn.key, nodeBtns) : "") + undoHtml +
       wayHtml(b.way) +
@@ -1880,7 +1884,7 @@ document.addEventListener("click", async (e) => {
   // 2.1.33: a click on text does nothing; the keyboard goes back to the game
   // once the mouse leaves the card (the app watches that, TEST-24).
   if (!b) return;
-  if (b.id === "livel") { await call("/start/live"); return; }
+  if (b.id === "livel" || b.id === "livelB") { await call("/start/live"); return; }
   // 2.1.36: Einfach | Profi, the language, the done steps, the share folder.
   if (b.dataset.setmode) { await call(`/poe2/cardset?k=loyd.poe2.cardMode&v=${b.dataset.setmode}`); lastBuild = ""; poll(); return; }
   if (b.dataset.lang) { await call(`/poe2/lang?v=${b.dataset.lang}`); lastBuild = ""; poll(); return; }

@@ -23,6 +23,8 @@ pub mod areas;
 pub mod builds;
 pub mod bosses;
 pub mod callouts;
+// loyd-overlay: 2.1.47 – "Loyd ist jetzt live" and "Antwort von loyd.gg" over the game, only when safe.
+pub mod attention;
 pub mod glossary;
 pub mod hints;
 pub mod img;
@@ -150,6 +152,8 @@ pub struct Poe2 {
 /// What 2.1.25 added to the state (one place for both starts).
 #[derive(Default)]
 pub struct Extra {
+    /// 2.1.47: the live note and the report answer over the game (attention.rs).
+    pub attn: attention::Attention,
     /// The game's language, by the log's lines ("de", "en", "fr").
     pub game_lang: Option<String>,
     /// Rewards told about at an act's end, per character (poe2-told.json).
@@ -658,6 +662,7 @@ impl Poe2 {
         v["bfNews"] = json!(crate::loyd::guide::with(|g| !g.was_used("buildFile") && !g.was_used("buildFileNo")).unwrap_or(false));
         v["updateLong"] = json!(crate::loyd::update::ready_long());
         v["perf"] = json!(setting(&self.dir, PERF_KEY).as_deref() == Some("true"));
+        v["liveNote"] = json!(setting(&self.dir, attention::LIVE_NOTE_KEY).filter(|m| attention::LIVE_MODES.contains(&m.as_str())).unwrap_or_else(|| "gross".into()));
         // 2.1.47: the build is in the game's planner (its bright way) – the free-point note says so.
         v["bfUsed"] = json!(crate::loyd::guide::with(|g| g.was_used("buildFile")).unwrap_or(false));
         v["newStrip"] = crate::loyd::guide::with(|g| g.strip("poe2")).unwrap_or(serde_json::Value::Null);
@@ -1123,6 +1128,44 @@ impl Poe2 {
         self.notes.retain(|(_, _, _, until)| *until > now);
         let from = self.notes.last().map_or(now, |(_, _, _, u)| (*u).max(now));
         self.notes.push((text, kind, from, from + ms));
+    }
+
+    /// 2.1.47: the live note and the answer to a report, each once, in a safe moment (attention.rs).
+    pub fn check_attention(&mut self, now: i64) {
+        let lang = language(&self.dir);
+        let in_town = self.run.area_id.as_deref().is_some_and(is_town_id);
+        let mode = setting(&self.dir, attention::LIVE_NOTE_KEY).filter(|m| attention::LIVE_MODES.contains(&m.as_str())).unwrap_or_else(|| "gross".into());
+        let st = crate::loyd::live::status(&self.dir, now);
+        let (live, test) = (st["live"].as_bool() == Some(true), st["test"].as_bool() == Some(true));
+        if self.x.attn.live_due(live, test, &mode, in_town, now) {
+            self.push_note(attention::live_text(&lang).to_string(), "live", attention::LIVE_SHOWN_MS, now);
+        }
+        let reply = self.x.report_done.clone();
+        if self.x.attn.reply_due(reply.as_ref().map(|(n, _)| n.as_str()), in_town, now) {
+            let answer = reply.map(|(_, a)| a).unwrap_or_default();
+            self.push_note(attention::reply_text(&answer, &lang), "reply", attention::REPLY_SHOWN_MS, now);
+        }
+    }
+
+    /// 2.1.47: the kind of the note showing now (a live or answer note is clickable, with ×).
+    pub fn note_kind_now(&self, now: i64) -> Option<&'static str> {
+        if self.callout.as_ref().is_some_and(|(_, u)| *u > now) {
+            return Some("warn");
+        }
+        self.notes.iter().find(|(_, _, from, until)| *from <= now && now < *until).map(|(_, k, _, _)| *k)
+    }
+
+    /// 2.1.47: × on a note (or a click that opened the stream): it goes now.
+    pub fn close_note(&mut self, now: i64) {
+        if let Some(i) = self.notes.iter().position(|(_, _, from, until)| *from <= now && now < *until) {
+            let (_, _, _, until) = self.notes.remove(i);
+            // The ones queued after it move up: the next starts now.
+            let shift = until - now;
+            for n in self.notes.iter_mut().filter(|n| n.2 >= until) {
+                n.2 -= shift;
+                n.3 -= shift;
+            }
+        }
     }
 
     /// Sounds (Settings): on, and how loud (0..100).
@@ -2878,6 +2921,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
         }
         if slow {
             last_slow = Instant::now();
+            // 2.1.47: the live note and a report's answer, when the moment is safe.
+            state.lock().check_attention(crate::clock::now_ms());
             // 2.1.37: windows off every screen (a monitor gone) come back.
             parts::rescue(&app, &state);
             // A map left for 20 minutes is over (Karten-Tracker).
@@ -3148,8 +3193,11 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // 2.1.39: the big tour (its own window over the others) while the overlay shows.
             tour::sync(&app, &state, all && !collapsed && !in_menu);
             // The notes' window: while PoE2 is the game shown and they are on.
-            let notes = (by_hand || auto) && front && { let s = state.lock(); s.callouts_on() || s.build_on() };
-            show_callout_window(&app, notes);
+            // 2.1.47: a live or answer note shows also with callouts and the build off; it takes clicks.
+            let kind = state.lock().note_kind_now(crate::clock::now_ms());
+            let mine = matches!(kind, Some("live" | "reply"));
+            let notes = (by_hand || auto) && front && ({ let s = state.lock(); s.callouts_on() || s.build_on() } || mine);
+            show_callout_window(&app, notes, notes && mine);
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
             let trades = !state.lock().x.trades.is_empty();
             wins::show_trade_window(&app, trades);
@@ -3448,15 +3496,21 @@ fn create_callout_window(app: &tauri::AppHandle, port: u16) {
     }
 }
 
-fn show_callout_window(app: &tauri::AppHandle, show: bool) {
+fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool) {
     use tauri::Manager;
+    // 2.1.47: clicks pass through – except while a live or answer note shows (6–10 s, its own small window).
+    static CLICKS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let Some(w) = app.get_webview_window(CALLOUT_LABEL) else { return };
     let visible = w.is_visible().unwrap_or(false);
     if show && !visible {
         let _ = w.show();
-        let _ = w.set_ignore_cursor_events(true);
+        let _ = w.set_ignore_cursor_events(!clickable);
+        CLICKS.store(clickable, std::sync::atomic::Ordering::SeqCst);
     } else if !show && visible {
         let _ = w.hide();
+    }
+    if show && CLICKS.swap(clickable, std::sync::atomic::Ordering::SeqCst) != clickable {
+        let _ = w.set_ignore_cursor_events(!clickable);
     }
 }
 
@@ -4045,6 +4099,8 @@ impl Poe2 {
 
     /// A new area: the death count of the last one gone; the level warning.
     pub fn note_new_area(&mut self, now: i64) {
+        // 2.1.47: an area change is a safe moment for a note (attention.rs).
+        self.x.attn.area(now);
         let here = self.route.find(self.run.area_id.as_deref(), self.run.area_name.as_deref()).map(|a| (a.id.clone(), a.town, a.level));
         if self.x.boss_deaths.as_ref().is_some_and(|(id, _)| Some(id) != here.as_ref().map(|h| &h.0)) {
             self.x.boss_deaths = None;
@@ -5571,6 +5627,30 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         assert!(q.note_clipboard(&bow("Langbogen", 40)));
         let c = q.item.clone().unwrap();
         assert!(c["worn"]["lostOff"].is_null(), "a bow keeps its quiver: {}", c["worn"]);
+    }
+
+    #[test]
+    fn notes_close_and_a_reply_comes_when_safe() {
+        let mut p = Poe2::for_test();
+        p.push_note("live".into(), "live", 6_000, 1_000);
+        p.push_note("next".into(), "info", 5_000, 1_000);
+        assert_eq!(p.note_kind_now(2_000), Some("live"));
+        p.close_note(2_000);
+        assert_eq!((p.note_kind_now(2_000), p.note_kind_now(6_900), p.note_kind_now(7_100)), (Some("info"), Some("info"), None), "the next moves up");
+        // A report answered: in town, once.
+        p.notes.clear();
+        p.run.area_id = Some("G2_9_1".into());
+        p.x.attn.area(0);
+        p.x.report_done = Some(("nr1".into(), "Ist behoben, danke!".into()));
+        p.check_attention(60_000);
+        assert_eq!(p.note_kind_now(60_000), None, "not in a fight area");
+        p.run.area_id = Some("G1_town".into());
+        p.check_attention(61_000);
+        assert_eq!(p.note_kind_now(61_000), Some("reply"));
+        assert!(p.callout_json(61_000)["text"].as_str().is_some_and(|t| t.contains("Ist behoben")));
+        p.close_note(61_500);
+        p.check_attention(62_000);
+        assert_eq!(p.note_kind_now(62_000), None, "once");
     }
 
     #[test]

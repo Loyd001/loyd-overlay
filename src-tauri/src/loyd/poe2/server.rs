@@ -209,7 +209,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 Some("card") => {
                     let s = state.lock();
                     let on = |k: &str| super::setting(s.dir_path(), k).as_deref() != Some("false");
-                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "front": on(super::FRONT_KEY), "perf": super::setting(s.dir_path(), super::PERF_KEY).as_deref() == Some("true"), "keys": super::keys::labels(s.dir_path()).into_iter().find(|(a, _)| *a == super::keys::Action::Window).map(|(_, l)| l), "gear": s.x.worn.values().map(|m| m.len()).sum::<usize>() }))
+                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "front": on(super::FRONT_KEY), "perf": super::setting(s.dir_path(), super::PERF_KEY).as_deref() == Some("true"), "liveNote": super::setting(s.dir_path(), super::attention::LIVE_NOTE_KEY).unwrap_or_else(|| "gross".into()), "keys": super::keys::labels(s.dir_path()).into_iter().find(|(a, _)| *a == super::keys::Action::Window).map(|(_, l)| l), "gear": s.x.worn.values().map(|m| m.len()).sum::<usize>() }))
                 }
                 // 2.1.37 Baukasten: the knob's menu.
                 Some("layout") => {
@@ -345,7 +345,25 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             let json = state.lock().item_json().to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
-        "/poe2/callout" => respond(&mut stream, "200 OK", "text/html; charset=utf-8", CALLOUT.as_bytes()),
+        "/poe2/callout" => {
+            let page = CALLOUT.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        // 2.1.47: a click on the live note opens the stream; × closes a note.
+        "/poe2/callout/do" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let now = crate::clock::now_ms();
+            let kind = state.lock().note_kind_now(now);
+            if param("op").as_deref() == Some("open") && kind == Some("live") {
+                super::open_in_browser(crate::loyd::live::TWITCH);
+            }
+            state.lock().close_note(now);
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
         // 2.1.26: the passive tree's window (its frame) and the buyers' list.
         "/poe2/tree" => {
             let page = TREE.replace("__LOYD_TOKEN__", token());
@@ -704,6 +722,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         super::CARD_OPACITY_KEY => v.parse::<u32>().is_ok_and(|o| (40..=100).contains(&o)),
                         super::FRONT_KEY => v == "true" || v == "false",
                         super::PERF_KEY => v == "true" || v == "false",
+                        super::attention::LIVE_NOTE_KEY => super::attention::LIVE_MODES.contains(&v.as_str()),
                         super::CARD_FOLD_KEY => super::fold_ok(&v),
                         super::FOLD_TIP_KEY => v == "false",
                         // 2.1.40: the Drops note closed for this day ("2026-12-12").
