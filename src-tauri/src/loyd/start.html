@@ -69,7 +69,7 @@ footer { margin-top: 12px; color: var(--mute); font-size: 11.5px; }
 .demo[hidden] { display: none; }
 .demo div + div { margin-top: 4px; }
 /* 2.1.43: while Loyd is live – red and pulsing. */
-.live.now { border-color: #ff3d6e; background: rgba(255, 61, 110, .24); animation: livePulse 1.6s ease-in-out infinite; }
+.live.now { border-color: #ff3d6e; background: rgba(255, 61, 110, .24); animation: livePulse 1.6s ease-in-out 6; /* 2.1.47: not for ever (GPU) */ }
 @keyframes livePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 61, 110, .6); } 50% { box-shadow: 0 0 0 7px rgba(255, 61, 110, 0); } }
 @media (prefers-reduced-motion: reduce) { .live.now { animation: none; } }
 #check { cursor: pointer; border: 1px solid rgba(94, 231, 255, .55); border-radius: 9px; padding: 7px 11px; text-align: left; font: 700 13px Inter, sans-serif; color: var(--ink); background: rgba(94, 231, 255, .1); }
