@@ -152,7 +152,9 @@ impl Bosses {
                     "helps": helps,
                     "tips": b.attacks.iter().filter_map(|(_, avoid)| avoid.get(lang)).take(3).collect::<Vec<_>>(),
                     "url": b.url,
-                    "optional": b.optional,
+                    // 2.1.46: a boss the Ascendancy needs is never "optional" (route.rs FOR_ASCENDANCY).
+                    "optional": b.optional && !super::route::for_ascendancy(b.name.get("en").unwrap_or("")),
+                    "asc": super::route::for_ascendancy(b.name.get("en").unwrap_or("")),
                     "actBoss": b.act_boss,
                 })
             })

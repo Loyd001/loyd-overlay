@@ -27,6 +27,14 @@ while ((m = re.exec(src))) {
   if (!(key in gems) || gems[key].tier > +tier) gems[key] = { tier: +tier, kind };
 }
 const builds = JSON.parse(fs.readFileSync(buildsFile, "utf8")).builds;
+// 2.1.46: also our 1.0 previews (build-1-0.json beside builds.json), and the names 1.0 gives:
+// the patch notes' renames (gemmen-1-0.json) and a tier I written with or without " I" ("Pin I" → "Pin").
+const pathM = require("path");
+const v10F = pathM.join(pathM.dirname(buildsFile), "build-1-0.json");
+if (fs.existsSync(v10F)) builds.push(...(JSON.parse(fs.readFileSync(v10F, "utf8")).vorschau || []));
+const g10F = pathM.join(__dirname, "../../data/poe2/gemmen-1-0.json");
+const REN = fs.existsSync(g10F) ? (JSON.parse(fs.readFileSync(g10F, "utf8")).umbenannt || {}) : {};
+const alts = (n) => [n, REN[n], / I$/.test(n) ? n.replace(/ I$/, "") : n + " I"].filter(Boolean);
 // 2.1.39: names builds.json gives otherwise than the game (gemmen-namen.json, as builds.rs reads them).
 const N = JSON.parse(fs.readFileSync(require("path").join(__dirname, "../../data/poe2/gemmen-namen.json"), "utf8")).namen;
 const off = (e) => (e && N[e] ? N[e].en : e);
@@ -50,6 +58,8 @@ for (const k of [...used].sort()) {
   if (dataName[n] && !gems[k] && gems[k.slice(0, 2) + dataName[n]]) gems[k] = gems[k.slice(0, 2) + dataName[n]];
   // A skill the build lists as another skill's support (a warcry, a curse): a skill.
   if (!gems[k] && k.startsWith("S:") && gems["G:" + n]) { list[n] = gems["G:" + n]; continue; }
+  if (!gems[k]) { const a = alts(dataName[n] || n).map((x) => k.slice(0, 2) + x).find((x) => gems[x]); if (a) gems[k] = gems[a]; }
+  if (!gems[k] && k.startsWith("S:")) { const a = alts(n).map((x) => "G:" + x).find((x) => gems[x]); if (a) { list[n] = gems[a]; continue; } }
   if (!gems[k]) { missing.push(n); continue; }
   (k.startsWith("S:") ? sup : list)[n] = gems[k];
 }

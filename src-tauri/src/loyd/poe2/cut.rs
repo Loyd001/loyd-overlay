@@ -61,9 +61,11 @@ fn tiers() -> &'static (Tiers, Tiers) {
 /// tier the patch notes give.
 fn tier_of(en: &str, support: bool) -> Option<(u32, &'static str)> {
     let (gems, sups) = tiers();
-    let key = super::gems10::data_name(en).to_lowercase();
-    let (t, k) = if support { sups.get(&key).or_else(|| gems.get(&key)) } else { gems.get(&key) }?;
-    Some((super::gems10::tier(&key, crate::clock::now_ms()).unwrap_or(*t), k.as_str()))
+    // 2.1.46: by every name the game data may have it under (gems10::candidates).
+    super::gems10::candidates(en).into_iter().map(|n| n.to_lowercase()).find_map(|key| {
+        let (t, k) = if support { sups.get(&key).or_else(|| gems.get(&key)) } else { gems.get(&key) }?;
+        Some((super::gems10::tier(&key, crate::clock::now_ms()).unwrap_or(*t), k.as_str()))
+    })
 }
 
 /// "XIII" → 13.

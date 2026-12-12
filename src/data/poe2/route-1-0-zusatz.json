@@ -1,0 +1,53 @@
+{
+ "format": "loyd-poe2-route-zusatz",
+ "version": 1,
+ "stand": "2026-12-12",
+ "hinweis": "2.1.46: Quests, die PoE2 1.0 (Liga Conquerors of Wraeclast) neu gebracht hat und die route.json (loyd.gg) noch nicht kennt. Deutscher Wortlaut wie im Quest-Log des Spiels (Loyds Live-Test 11./12.12.2026); Englisch/Französisch vorläufig (eigene Worte, bis die offiziellen Texte da sind). Alle optional (Liga, nicht nötig für die Kampagne). Kennt route.json einen Schritt schon (gleiche id), bleibt deren.",
+ "schritte": [
+  {
+   "gebiet": "G1_town",
+   "id": "z10_varric_1",
+   "text": {
+    "de": "Ruf zu den Waffen: Sprecht mit Varric und reist zum Waldaußenposten",
+    "en": "League: talk to Varric and travel to the forest outpost (provisional)",
+    "fr": "Ligue : parle à Varric et rends-toi à l’avant-poste forestier (provisoire)"
+   }
+  },
+  {
+   "gebiet": "G1_town",
+   "id": "z10_varric_2",
+   "text": {
+    "de": "Die ruhelosen Toten: Besorgt Nachschub (40/40) und sprecht mit Varric für eine Reise zum Blutigen Friedhof",
+    "en": "League: gather supplies (40/40), then talk to Varric to travel to the bloody cemetery (provisional)",
+    "fr": "Ligue : rassemble des provisions (40/40), puis parle à Varric pour aller au cimetière sanglant (provisoire)"
+   }
+  },
+  {
+   "gebiet": "x2_vastiri_outskirts",
+   "id": "z10_varric_3",
+   "text": {
+    "de": "Ein Ruf zu den Waffen: Reist nach: Die Ardura-Karawane",
+    "en": "League: travel to the Ardura Caravan (provisional)",
+    "fr": "Ligue : rends-toi à la caravane d’Ardura (provisoire)"
+   }
+  },
+  {
+   "gebiet": "x2_mawdun_mine",
+   "id": "z10_sanguar",
+   "text": {
+    "de": "Was verborgen liegt: Spürt den Sanguar-Akolythen auf (Sanguar-Kodex in der Mawdun-Mine)",
+    "en": "Track down the Sanguar acolyte (Sanguar codex in the Mawdun Mine) (provisional)",
+    "fr": "Retrouve l’acolyte sanguar (codex sanguar dans la mine de Mawdun) (provisoire)"
+   }
+  },
+  {
+   "gebiet": "x2_halani_gates",
+   "id": "z10_asala_tore",
+   "text": {
+    "de": "Aufstieg zur Macht: Findet mit Asala einen Weg zum Öffnen der Tore",
+    "en": "Find a way to open the gates with Asala (provisional)",
+    "fr": "Trouve avec Asala un moyen d’ouvrir les portes (provisoire)"
+   }
+  }
+ ]
+}

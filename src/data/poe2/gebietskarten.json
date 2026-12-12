@@ -241,16 +241,16 @@
    },
    "akt": 1,
    "form": "offen",
-   "geprueft": true,
+   "geprueft": false,
    "neben": [
     "The Red Vale"
    ],
    "weg": {
-    "de": "Große offene Fläche: Wegpunkt unten, das Rote Tal oben links, das Dickicht rechts.",
-    "en": "One large open field: waypoint below, the Red Vale top left, the Tangle to the right.",
-    "fr": "Une grande zone ouverte : point de passage en bas, la Vallée rouge en haut à gauche, l’Enchevêtrement à droite."
+    "de": "Aufbau wechselt bei jedem Besuch: Wegpunkt, Rotes Tal und Düsteres Dickicht liegen jedes Mal woanders – die Karte (Tab) zeigt die Ausgänge, sobald du in der Nähe bist.",
+    "en": "The layout changes every visit: waypoint, Red Vale and Grim Tangle are somewhere else each time – the map (Tab) shows the exits once you are near.",
+    "fr": "La disposition change à chaque visite : point de passage, Vallée rouge et Enchevêtrement sont ailleurs à chaque fois – la carte (Tab) montre les sorties dès que tu es proche."
    },
-   "skizze": {
+   "skizzeAlt": {
     "flaeche": [
      "M5 103 L50 83 L78 77 L99 41 L92 11 L109 6 L193 7 L250 42 L275 86 L243 119 L165 142 L102 145 L60 125 L46 114 Z"
     ],
@@ -316,7 +316,9 @@
      }
     ],
     "von": "loyd.gg"
-   }
+   },
+   "zufall": true,
+   "eigen": true
   },
   {
    "id": "x1_red_vale",
@@ -327,13 +329,13 @@
    },
    "akt": 1,
    "form": "offen",
-   "geprueft": true,
+   "geprueft": false,
    "weg": {
-    "de": "Sackgasse: drei Obelisken aktivieren – beim dritten kommt der Boss.",
-    "en": "Dead end: activate three obelisks – the third brings the boss.",
-    "fr": "Cul-de-sac : active trois obélisques – le troisième fait venir le boss."
+    "de": "Sackgasse: drei Obelisken aktivieren – beim dritten kommt der Boss. Der Aufbau wechselt bei jedem Besuch.",
+    "en": "Dead end: activate three obelisks – the boss comes at the third. The layout changes every visit.",
+    "fr": "Cul-de-sac : active trois obélisques – le boss arrive au troisième. La disposition change à chaque visite."
    },
-   "skizze": {
+   "skizzeAlt": {
     "flaeche": [
      "M140 146 C 60 146, 14 118, 16 78 C 18 30, 80 10, 140 10 C 210 10, 266 36, 264 82 C 262 124, 214 146, 140 146 Z"
     ],
@@ -377,7 +379,9 @@
      }
     ],
     "von": "loyd.gg"
-   }
+   },
+   "zufall": true,
+   "eigen": true
   },
   {
    "id": "x1_grim_tangle",
@@ -1155,10 +1159,11 @@
    "boss": "seite",
    "ziel": "ende",
    "weg": {
-    "de": "Gelbe Papiersiegel zeigen den Boss-Zweig, der andere führt hinaus.",
-    "en": "Yellow paper seals mark the boss branch; the other leads out.",
-    "fr": "Des sceaux de papier jaunes marquent la branche du boss ; l’autre mène dehors."
-   }
+    "de": "Folge den Runensiegeln (goldene Säulen) – sie führen zu Balbala; nur sie hat Balbalas Barya für die Prüfung der Sekhemas.",
+    "en": "Follow the rune seals (golden pillars) – they lead to Balbala; only she has Balbala’s Barya for the Trial of the Sekhemas.",
+    "fr": "Suis les sceaux runiques (piliers dorés) – ils mènent à Balbala ; elle seule a la Barya de Balbala pour l’Épreuve des Sekhemas."
+   },
+   "eigen": true
   },
   {
    "id": "x2_bone_pits",
@@ -2323,6 +2328,69 @@
     "en": "A maze of halls.",
     "fr": "Un labyrinthe de salles."
    }
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "Trial of the Sekhemas"
+    ],
+    "de": [
+     "Prüfung der Sekhemas"
+    ],
+    "fr": [
+     "L’Épreuve des Sekhemas",
+     "L'Épreuve des Sekhemas"
+    ]
+   },
+   "akt": 2,
+   "geprueft": false,
+   "weg": {
+    "de": "Prüfung der Sekhemas: kürzester Weg zum Boss, Ehre nicht auf 0 fallen lassen.",
+    "en": "Trial of the Sekhemas: shortest way to the boss, don’t let your Honour drop to 0.",
+    "fr": "Épreuve des Sekhemas : chemin le plus court jusqu’au boss, ne laisse pas ton Honneur tomber à 0."
+   },
+   "guide": {
+    "ziel": [
+     {
+      "de": "Den Boss am Ende besiegen – danach hast du 2 Aszendenzpunkte. Die erste Prüfung hat nur 1 Stockwerk.",
+      "en": "Beat the boss at the end – then you have 2 Ascendancy points. The first trial has only 1 floor.",
+      "fr": "Vaincs le boss à la fin – tu as ensuite 2 points d’Ascendance. La première épreuve n’a qu’un étage."
+     }
+    ],
+    "weg": [
+     {
+      "de": "Ehre ist dein zweites Leben: fällt sie auf 0, ist die Prüfung gescheitert.",
+      "en": "Honour is your second life: if it drops to 0, the trial has failed.",
+      "fr": "L’Honneur est ta seconde vie : s’il tombe à 0, l’épreuve échoue."
+     },
+     {
+      "de": "Maus über die Räume auf der Karte: zeigt die Art des Raums und seine Nachteile – nimm den kürzesten Weg zum Boss.",
+      "en": "Hover the rooms on the map: shows each room’s kind and its drawbacks – take the shortest way to the boss.",
+      "fr": "Survole les salles sur la carte : tu vois leur type et leurs malus – prends le chemin le plus court jusqu’au boss."
+     },
+     {
+      "de": "Balbalas Barya geht beim ersten Mal nicht kaputt – du kannst es nochmal versuchen.",
+      "en": "Balbala’s Barya does not break the first time – you can try again.",
+      "fr": "La Barya de Balbala ne se brise pas la première fois – tu peux réessayer."
+     }
+    ],
+    "lohnt": [
+     {
+      "de": "Heiliges Wasser: beim Händler in der Prüfung Segen kaufen oder Nachteile entfernen.",
+      "en": "Sacred Water: at the trader in the trial buy boons or remove drawbacks.",
+      "fr": "Eau sacrée : chez le marchand de l’épreuve, achète des bénédictions ou retire des malus."
+     }
+    ],
+    "skip": [
+     {
+      "de": "Schlüssel-Räume sind nur Bonus – für die Aszendenz brauchst du sie nicht.",
+      "en": "Key rooms are only a bonus – you don’t need them for the Ascendancy.",
+      "fr": "Les salles à clé ne sont qu’un bonus – inutiles pour l’Ascendance."
+     }
+    ]
+   },
+   "eigen": true
   }
  ]
 }

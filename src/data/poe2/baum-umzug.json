@@ -1,7 +1,7 @@
 {
  "format": "loyd-poe2-baum-umzug",
  "version": 2,
- "von": "0.5.5",
+ "von": "1.0.0 preview",
  "nach": "1.0.0 preview",
  "ids": {
   "63579": "44765"
@@ -25,7 +25,7 @@
      "alt": "63579",
      "neu": "44765",
      "name": "Momentum",
-     "abstand": 2355,
+     "abstand": 0,
      "kandidaten": 1
     }
    ],
@@ -306,6 +306,62 @@
   "tempest-flurry-acolyte-of-chayula": {
    "klasse": "Monk",
    "bleibt": 14,
+   "umgezogen": [],
+   "fehlt": [],
+   "waffenset": [],
+   "aszendenzFehlt": []
+  },
+  "duelist-knight-1-0": {
+   "klasse": "Duelist",
+   "bleibt": 19,
+   "umgezogen": [],
+   "fehlt": [],
+   "waffenset": [],
+   "aszendenzFehlt": []
+  },
+  "shadow-assassin-1-0": {
+   "klasse": "Shadow",
+   "bleibt": 23,
+   "umgezogen": [],
+   "fehlt": [],
+   "waffenset": [],
+   "aszendenzFehlt": []
+  },
+  "duelist-master-at-arms-1-0": {
+   "klasse": "Duelist",
+   "bleibt": 21,
+   "umgezogen": [],
+   "fehlt": [],
+   "waffenset": [],
+   "aszendenzFehlt": []
+  },
+  "shadow-infiltrator-1-0": {
+   "klasse": "Shadow",
+   "bleibt": 23,
+   "umgezogen": [],
+   "fehlt": [],
+   "waffenset": [],
+   "aszendenzFehlt": []
+  },
+  "warrior-smith-shield-wall-1-0": {
+   "klasse": "Warrior",
+   "bleibt": 23,
+   "umgezogen": [],
+   "fehlt": [],
+   "waffenset": [],
+   "aszendenzFehlt": []
+  },
+  "witch-lich-plants-1-0": {
+   "klasse": "Witch",
+   "bleibt": 26,
+   "umgezogen": [],
+   "fehlt": [],
+   "waffenset": [],
+   "aszendenzFehlt": []
+  },
+  "huntress-ritualist-thorns-1-0": {
+   "klasse": "Huntress",
+   "bleibt": 9,
    "umgezogen": [],
    "fehlt": [],
    "waffenset": [],

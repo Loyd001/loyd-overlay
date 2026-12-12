@@ -53,6 +53,8 @@ pub struct Area {
     pub guide: Option<Guide>,
     /// 2.1.37b: loyd.gg's own drawing (replaces the sketch made from `form`).
     pub skizze: Option<Drawing>,
+    /// 2.1.46: our own correction (Loyd's stream maps) – kept over a copy from loyd.gg until it has it.
+    pub eigen: bool,
 }
 
 /// loyd.gg's own guide lines (each a text in DE/EN/FR, `nr` its point on the sketch).
@@ -251,7 +253,24 @@ impl Sketches {
 
     /// loyd.gg's copy kept in the app's folder, else the one built in.
     pub fn load(dir: &Path) -> Self {
-        std::fs::read_to_string(dir.join(KEPT)).ok().and_then(|t| Self::parse(&t)).unwrap_or_else(|| Self::parse(BUILT_IN).unwrap_or_default())
+        let mut s = std::fs::read_to_string(dir.join(KEPT)).ok().and_then(|t| Self::parse(&t)).unwrap_or_else(|| Self::parse(BUILT_IN).unwrap_or_default());
+        s.keep_ours(&Self::parse(BUILT_IN).unwrap_or_default());
+        s
+    }
+
+    /// 2.1.46: our corrections (`eigen`, from Loyd's stream maps: areas built anew each visit, the
+    /// Sekhemas guide) over the same areas of a copy from loyd.gg; ones it lacks are added.
+    pub fn keep_ours(&mut self, built_in: &Sketches) {
+        for o in built_in.areas.iter().filter(|a| a.eigen) {
+            let same = |a: &Area| match (&a.id, &o.id) {
+                (Some(x), Some(y)) => x == y,
+                _ => a.namen.get("en").zip(o.namen.get("en")).is_some_and(|(x, y)| x.iter().any(|n| y.contains(n))),
+            };
+            match self.areas.iter_mut().find(|a| same(a)) {
+                Some(a) => *a = o.clone(),
+                None => self.areas.push(o.clone()),
+            }
+        }
     }
 
     /// The area by the route's id, else by a name the log wrote.
@@ -486,10 +505,11 @@ mod tests {
             ("Aggorat", "offen"), ("Apex of Filth", "offen"), ("Cemetery of the Eternals", "offen"), ("Hunting Grounds", "offen"),
             ("Jungle Ruins", "offen"), ("Keth", "offen"), ("Mastodon Badlands", "offen"), ("Mawdun Mine", "schlauch"),
             ("Mud Burrow", "schlauch"), ("Ogham Farmlands", "offen"), ("Ogham Manor", "stockwerke"), ("Temple of Kopec", "stockwerke"),
-            ("The Bone Pits", "offen"), ("The Drowned City", "offen"), ("The Grelwood", "offen"), ("The Grim Tangle", "schlauch"),
-            ("The Molten Vault", "schlauch"), ("The Red Vale", "offen"), ("The Titan Grotto", "hoehle"), ("The Venom Crypts", "hoehle"),
+            ("The Bone Pits", "offen"), ("The Drowned City", "offen"), ("The Grim Tangle", "schlauch"),
+            ("The Molten Vault", "schlauch"), ("The Titan Grotto", "hoehle"), ("The Venom Crypts", "hoehle"),
             ("Tomb of the Consort", "hoehle"), ("Utzaal", "offen"), ("Valley of the Titans", "offen"), ("Volcanic Warrens", "hoehle"),
         ];
+        // 2.1.46: the Grelwood and the Red Vale are built anew each visit (Loyd's stream maps) – no sketch.
         want.sort();
         assert_eq!(checked, want);
         // Points only where the source names the place.
@@ -508,7 +528,8 @@ mod tests {
     fn our_own_act_one_sketches() {
         let at_g = |d: &Drawing, art: &str| d.punkte.iter().find(|p| p.art == art).map(|p| (p.x, p.y)).unwrap();
         let s = Sketches::parse(BUILT_IN).unwrap();
-        let ids = ["G1_1", "x1_clearfell", "x1_mud_burrow", "x1_grelwood", "x1_red_vale", "x1_grim_tangle", "x1_cemetery", "x1_tomb_consort",
+        // 2.1.46: not the Grelwood and the Red Vale (built anew each visit, Loyd's stream maps).
+        let ids = ["G1_1", "x1_clearfell", "x1_mud_burrow", "x1_grim_tangle", "x1_cemetery", "x1_tomb_consort",
             "x1_mausoleum", "x1_hunting_grounds", "x1_freythorn", "x1_ogham_farmlands", "x1_ogham_village", "x1_manor_ramparts", "x1_ogham_manor"];
         let mut seen: Vec<String> = Vec::new();
         for id in ids {
@@ -542,11 +563,9 @@ mod tests {
         assert!(at("eingang").0 < 40.0 && at("wegpunkt").1 > 100.0 && (100.0..180.0).contains(&at("wegpunkt").0));
         assert!(at("ausgang").0 > 220.0 && at("ausgang").1 < 75.0 && at("neben").1 > 100.0);
         assert!((at("neben").0 - at("wegpunkt").0).abs() < 25.0, "Mud Burrow beside the waypoint");
-        // The Grelwood: entrance left, waypoint lower left third, Red Vale at the top left of the middle, Grim Tangle right.
-        let g = s.find(Some("x1_grelwood"), &[]).unwrap().skizze.clone().unwrap();
-        let to = |n: &str| g.punkte.iter().find(|p| p.gebiet == n).map(|p| (p.x, p.y)).unwrap();
-        assert!(to("The Red Vale").0 < 140.0 && to("The Red Vale").1 < 30.0 && to("The Grim Tangle").0 > 200.0);
-        assert!(at_g(&g, "eingang").0 < 30.0 && at_g(&g, "wegpunkt").0 < 120.0 && at_g(&g, "wegpunkt").1 > 90.0);
+        // 2.1.46: the Grelwood is built anew each visit (Loyd's stream: waypoint top left, Red Vale right) – no fixed places.
+        assert!(s.find(Some("x1_grelwood"), &[]).unwrap().skizze.is_none());
+        let _ = at_g;
     }
 
     /// 2.1.39 (Loyd: "Glockenkrähe", "Draven", "Dorf Ogham" ran over the edge; "Clearfell" in a
@@ -659,5 +678,35 @@ mod tests {
         assert!(!s.areas[0].geprueft && s.areas[0].form.is_none(), "an unknown shape is no sketch");
         assert!(!s.areas[1].geprueft, "an unknown place is no sketch");
         assert!(s.areas[2].geprueft && s.areas[2].neben.len() == 4);
+    }
+}
+
+#[cfg(test)]
+mod ours46 {
+    use super::*;
+
+    /// 2.1.46 (Loyd's stream maps: the Grelwood and the Red Vale built otherwise than our sketch, the Sekhemas
+    /// without a guide): areas built anew each visit claim no directions; our corrections and the Sekhemas guide
+    /// stay over a copy from loyd.gg.
+    #[test]
+    fn our_corrections_stay_over_loyd_ggs_copy() {
+        let ours = Sketches::parse(BUILT_IN).unwrap();
+        let mut theirs = ours.clone();
+        theirs.areas.retain(|a| a.id.is_some());
+        for a in theirs.areas.iter_mut() {
+            a.eigen = false;
+            if a.id.as_deref() == Some("x1_grelwood") {
+                a.weg.insert("de".into(), "Wegpunkt unten, das Rote Tal oben links".into());
+            }
+        }
+        theirs.keep_ours(&ours);
+        let g = theirs.find(Some("x1_grelwood"), &[]).unwrap();
+        assert!(g.weg["de"].contains("Aufbau wechselt") && g.skizze.is_none() && !g.geprueft, "no fixed directions");
+        let s = theirs.find(None, &["Prüfung der Sekhemas"]).expect("the Sekhemas guide");
+        let guide = s.guide.as_ref().unwrap();
+        assert!(guide.weg.iter().any(|l| l.de.as_deref().is_some_and(|t| t.contains("Ehre"))) && guide.skip.iter().any(|l| l.de.as_deref().is_some_and(|t| t.contains("Schlüssel"))));
+        let t = theirs.find(Some("x2_traitors_passage"), &[]).unwrap();
+        assert!(t.weg["de"].contains("Runensiegel"));
+        assert!(theirs.find(Some("x1_mausoleum"), &[]).unwrap().skizze.is_some(), "the Mausoleum matched the stream – its drawing stays");
     }
 }

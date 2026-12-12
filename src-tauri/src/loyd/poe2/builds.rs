@@ -138,6 +138,8 @@ pub struct AscStep {
     pub icon: String,
     /// 2.1.43: what to choose there (Lessons in War → "Forge of the Molten One"), the game's name.
     pub choice: Option<Text>,
+    /// 2.1.46: what it does, one sentence (the build's `warum`, else its line in loyd.gg's `ascWhy`).
+    pub why: Text,
 }
 
 /// 2.1.43: the gems of a section of the build (an act): each skill with its supports; Spirit gems marked.
@@ -397,7 +399,12 @@ impl Builds {
                                 None => t.get("en").map(|_| t.clone()),
                             }
                         });
-                        Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node, icon: icon_of(raw), choice })
+                        // 2.1.46: one sentence what it does – the step's own, else loyd.gg's line naming it.
+                        let why = a.get("warum").map(|w| Text::from(Some(w))).filter(|t| t.get("de").is_some()).unwrap_or_else(|| {
+                            let en = raw.and_then(|n| n.get("en")).and_then(Value::as_str).unwrap_or("").to_string();
+                            b.get("ascWhy").and_then(Value::as_array).into_iter().flatten().find(|w| !en.is_empty() && w.get("en").and_then(Value::as_str).is_some_and(|s| s.contains(&en))).map(|w| Text::from(Some(w))).unwrap_or_default()
+                        });
+                        Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node, icon: icon_of(raw), choice, why })
                     })
                     .collect();
                 let for_whom = pick(b, &f.for_whom).or_else(|| ex.get("fuerWen"));
@@ -852,6 +859,17 @@ fn name(t: &Text, lang: &str) -> String {
     t.get(lang).unwrap_or("?").to_string()
 }
 
+/// 2.1.46: loyd.gg's line without its number and the node's name ("1. „Loyal Hellhound“: dein Höllenhund;
+/// …" → "Dein Höllenhund; …").
+fn strip_number(s: &str) -> String {
+    let mut t = s.trim();
+    if let Some(i) = t.char_indices().take(90).find(|(i, c)| *c == ':' && t[..*i].ends_with(['“', '"', '»', '”', '\''])).map(|(i, _)| i) {
+        t = t[i + 1..].trim();
+    }
+    let mut c = t.chars();
+    c.next().map_or_else(String::new, |f| f.to_uppercase().collect::<String>() + c.as_str())
+}
+
 fn tr(m: &BTreeMap<String, String>, lang: &str) -> String {
     m.get(lang).or_else(|| m.get("de")).cloned().unwrap_or_default()
 }
@@ -894,6 +912,23 @@ impl Build {
     pub fn next_asc(&self, p: &Progress) -> Option<(u32, Vec<&Text>)> {
         let trial = self.asc_steps.iter().map(|a| a.trial).filter(|t| !p.trials_done.contains(t)).min()?;
         Some((trial, self.asc_steps.iter().filter(|a| a.trial == trial).map(|a| &a.node).collect()))
+    }
+
+    /// 2.1.46 (Loyd live: two Ascendancy points after the Trial of the Sekhemas, the card already said
+    /// "Aszendenz 2"): a node counts as taken only when ticked ("x:<i>"); the first one not taken of a
+    /// trial done is the one to take now.
+    pub fn asc_taken(p: &Progress, i: usize) -> bool {
+        p.ticked.contains(&format!("x:{i}"))
+    }
+
+    /// The points the trials done gave (two each) and not yet spent on our nodes, and the nodes to take
+    /// now (in the build's order, only of trials done).
+    pub fn asc_open(&self, p: &Progress) -> (u32, Vec<usize>) {
+        let earned = 2 * p.trials_done.len() as u32;
+        let taken = (0..self.asc_steps.len()).filter(|i| Self::asc_taken(p, *i)).count() as u32;
+        let open: Vec<usize> = self.asc_steps.iter().enumerate().filter(|(i, a)| p.trials_done.contains(&a.trial) && !Self::asc_taken(p, *i)).map(|(i, _)| i).collect();
+        let points = if open.is_empty() { 0 } else { earned.saturating_sub(taken).max(1) };
+        (points, open)
     }
 }
 
@@ -954,6 +989,13 @@ pub fn toggle(b: &Build, p: &mut Progress, key: &str, level: u32) {
         }
         return;
     }
+    // 2.1.46: an Ascendancy node taken (✓ "Genommen"), or not.
+    if key.starts_with("x:") {
+        if !p.ticked.remove(key) {
+            p.ticked.insert(key.to_string());
+        }
+        return;
+    }
     if b.done(p, key, level) {
         if !p.ticked.remove(key) {
             p.unticked.insert(key.to_string());
@@ -991,6 +1033,20 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     let done_nodes: Vec<&Node> = b.nodes.iter().filter(|n| b.done(p, &format!("n:{}", n.id), level)).collect();
     let recent: Vec<Value> = done_nodes.iter().rev().take(2).rev().map(|n| json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": true })).collect();
     // Ascendancy: the next nodes, and a reminder when its trial is due here.
+    // 2.1.46: Ascendancy points to spend now – the node, what it does, how to find it, what comes after.
+    let (points, open) = b.asc_open(p);
+    let asc_now = open.first().map(|&i| {
+        let a = &b.asc_steps[i];
+        let after = open.get(1).copied().or_else(|| (i + 1..b.asc_steps.len()).find(|j| !Build::asc_taken(p, *j))).map(|j| asc_label(&b.asc_steps[j], lang));
+        json!({
+            "points": points, "key": format!("x:{i}"), "trial": a.trial, "node": asc_label(a, lang),
+            // What to type into the game's search: the node's name as the game shows it (German names when the game is German).
+            "search": asc_name(&a.node, lang).split(" (").next().unwrap_or("").to_string(),
+            "choice": a.choice.as_ref().map(|c| name(c, lang)),
+            "why": a.why.get(lang).or_else(|| a.why.get("de")).map(|s| strip_number(s)),
+            "after": after,
+        })
+    });
     let asc = b.next_asc(p).map(|(trial, _)| {
         let t = bs.trials.iter().find(|x| x.nr == trial);
         let due = t.is_some_and(|t| (t.act > 0 && act >= t.act) || level >= t.level);
@@ -1014,7 +1070,10 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
             // A later switch to the main skill: from which section.
             "mainAt": b.plan.iter().find(|x| x.main && x.from > s.from).map(|x| x.title.get(lang)),
         })),
-        "ascAll": b.asc_steps.iter().map(|a| json!({ "trial": a.trial, "text": asc_label(a, lang), "done": p.trials_done.contains(&a.trial) })).collect::<Vec<_>>(),
+        "ascAll": b.asc_steps.iter().enumerate().map(|(i, a)| json!({ "trial": a.trial, "text": asc_label(a, lang), "done": Build::asc_taken(p, i) })).collect::<Vec<_>>(),
+        "ascNow": asc_now,
+        // 2.1.46 (Loyd live): the order to cut – one gem, then the next (the support to link, or the new skill).
+        "cutNext": gems.iter().take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
         "slug": b.slug, "v10": super::buildfile::v10_note(&b.v10, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         "node": nodes.first().map(|n| node_json(n)), "gem": gems.first().map(gem_json),
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
@@ -1103,7 +1162,7 @@ mod tests {
         assert!(bs.get("shield-wall-warbringer").unwrap().nodes.iter().any(|n| n.id == "44765" && n.name.get("en") == Some("Momentum")), "moved: Momentum at its new id");
         let blood = bs.get("bonestorm-blood-mage").unwrap();
         let third = blood.asc_steps.iter().find(|a| a.trial == 3).expect("trial 3 kept");
-        assert_eq!(third.node.get("de"), Some("Sanguine Tides (1.0: vorläufig)"));
+        assert_eq!(third.node.get("de"), Some("Blutrote Gezeiten (1.0: vorläufig)"), "2.1.46: the game's German name");
         // The notes, in the box and the game's planner.
         assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – wir passen den Build nach dem Start an."));
         let page = include_str!("page.html");
@@ -1178,7 +1237,7 @@ mod tests {
         let card3 = card_json(&bs, b, &Progress::default(), 35, 3, "en");
         assert_eq!((card3["plan"]["title"].as_str(), card3["plan"]["main"].as_bool()), (Some("Act 3"), Some(true)));
         assert_eq!(card["marks"][1], "Community-Favorit vor dem Start");
-        assert_eq!(card["ascAll"][0]["text"], "Lessons in War → Forge of the Molten One");
+        assert_eq!(card["ascAll"][0]["text"], "Lektionen aus dem Krieg → Forge of the Molten One", "2.1.46: the game's German name, the choice as the game has it");
         assert!(card["asc"]["nodes"][0].as_str().unwrap().contains("→ Forge of the Molten One"));
         let picker = bs.picker_json("Duellant", "de");
         let it = picker["builds"].as_array().unwrap().iter().find(|x| x["slug"] == "beispiel-waffenmeister-1-0").unwrap();
@@ -1418,5 +1477,90 @@ mod tests {
         assert!(card["node"]["point"].as_u64().unwrap() >= 40, "{card}");
         assert_eq!(card["url"], "https://loyd.gg/poe2/starter-builds/boneshatter-titan");
         assert!(card["asc"]["due"].as_bool().unwrap(), "act 3, trial 1 open: reminder");
+    }
+}
+
+#[cfg(test)]
+mod asc46 {
+    use super::*;
+
+    fn all() -> Builds {
+        let f: Fields = serde_json::from_str(BUILT_IN_FIELDS).unwrap();
+        Builds::parse(BUILT_IN, &f).unwrap()
+    }
+
+    /// 2.1.46 (Loyd live: two points after the Trial of the Sekhemas, the card already on "Aszendenz 2"):
+    /// the points of a trial done stay on the card – the node, what it does, how to find it, what comes
+    /// after – until ✓; only then the next. For every build of every class, in the build's order.
+    #[test]
+    fn ascendancy_points_stay_until_taken() {
+        let bs = all();
+        for b in &bs.builds {
+            let mut p = Progress::default();
+            assert!(card_json(&bs, b, &p, 10, 1, "de")["ascNow"].is_null(), "{}: no trial done, nothing to take", b.slug);
+            let mut seen = 0;
+            for t in 1..=4u32 {
+                p.trials_done.insert(t);
+                loop {
+                    let c = card_json(&bs, b, &p, 40, 3, "de");
+                    let a = &c["ascNow"];
+                    if a.is_null() {
+                        break;
+                    }
+                    let key = a["key"].as_str().unwrap().to_string();
+                    let i: usize = key[2..].parse().unwrap();
+                    assert_eq!(i, seen, "{}: in the build's order", b.slug);
+                    assert!(b.asc_steps[i].trial <= t, "{}: only nodes of trials done", b.slug);
+                    assert!(a["points"].as_u64().unwrap() >= 1 && !a["node"].as_str().unwrap().is_empty() && !a["search"].as_str().unwrap().is_empty(), "{}: {a}", b.slug);
+                    toggle(b, &mut p, &key, 40);
+                    seen += 1;
+                }
+            }
+            assert_eq!(seen, b.asc_steps.len(), "{}: every node once", b.slug);
+        }
+        // The Infernalistin: two points after trial 1 – Loyaler Höllenhund, then (after trial 2) Verändertes Fleisch.
+        let b = bs.get("minion-army-infernalist").unwrap();
+        let mut p = Progress::default();
+        p.trials_done.insert(1);
+        let c = card_json(&bs, b, &p, 22, 2, "de");
+        let a = &c["ascNow"];
+        assert_eq!((a["points"].as_u64(), a["node"].as_str(), a["search"].as_str()), (Some(2), Some("Loyaler Höllenhund"), Some("Loyaler Höllenhund")), "{a}");
+        assert!(a["why"].as_str().is_some_and(|w| w.starts_with("Dein Höllenhund")), "{a}");
+        assert_eq!(a["after"].as_str(), Some("Verändertes Fleisch"));
+        toggle(b, &mut p, "x:0", 22);
+        let c = card_json(&bs, b, &p, 22, 2, "de");
+        assert!(c["ascNow"].is_null() && c["ascAll"][0]["done"] == true && c["ascAll"][1]["done"] == false, "{c}");
+        // Gem plan: the order to cut, one gem then the next.
+        assert!(!c["cutNext"].as_array().unwrap().is_empty(), "{c}");
+        let page = include_str!("page.html");
+        assert!(page.contains("ascNowHtml(b, t) + (b.node") && page.contains("k === \"plan\" ? localStorage.getItem(FOLDS[k]) !== \"0\""), "banner on the card, the gem plan open by default");
+        for k in ["bAscPts: \"", "bAscHow: \"", "bAscGot: \"", "bCutNext: \""] {
+            assert_eq!(page.matches(k).count(), 3, "{k} DE/EN/FR");
+        }
+    }
+
+    /// 2.1.46 (Nachtrag – Prüfliste): every starter build (Duellant and Schatten too) has its Ascendancy for all
+    /// four trials, its weapon kinds and a gem plan.
+    #[test]
+    fn every_build_is_complete() {
+        let bs = all();
+        let mut missing = Vec::new();
+        for b in &bs.builds {
+            for t in 1..=4u32 {
+                if !b.asc_steps.iter().any(|a| a.trial == t) {
+                    missing.push(format!("{}: Aszendenz {t}", b.slug));
+                }
+            }
+            if !b.values.weapons.iter().any(|w| super::super::items::weapon_kind_of(w).is_some()) {
+                missing.push(format!("{}: Waffen", b.slug));
+            }
+            if b.plan.iter().all(|s| s.groups.is_empty()) {
+                missing.push(format!("{}: Gemmen-Plan", b.slug));
+            }
+        }
+        // Known gaps of loyd.gg's data (reported to Loyd, PRUEFLISTE-2.1.46.md): the bow builds have 3 trials.
+        let known = ["lightning-arrow-deadeye: Aszendenz 4", "poisonburst-arrow-pathfinder: Aszendenz 4"];
+        let new: Vec<&String> = missing.iter().filter(|m| !known.contains(&m.as_str())).collect();
+        assert!(new.is_empty(), "{new:?}");
     }
 }

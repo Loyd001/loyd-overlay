@@ -1142,7 +1142,13 @@ impl Poe2 {
                 if let Some(s) = self.session.as_mut() {
                     s.asc = true;
                 }
-                self.push_note(milestone(&lang, "asc", 0), "milestone", 3_000, now);
+                // 2.1.46: with the node to take now ("✨ Aszendenz geholt! Nimm jetzt: Loyaler Höllenhund").
+                let first = build.as_ref().and_then(|b| b.asc_steps.iter().find(|a| a.trial == 1)).map(|a| a.node.get(&lang).or(a.node.get("en")).unwrap_or("").to_string()).filter(|n| !n.is_empty());
+                let text = match first {
+                    Some(n) => format!("{} {} {n}", milestone(&lang, "asc", 0), match lang.as_str() { "en" => "Take now:", "fr" => "Prends maintenant :", _ => "Nimm jetzt:" }),
+                    None => milestone(&lang, "asc", 0),
+                };
+                self.push_note(text, "milestone", 6_000, now);
             }
         }
         if let Some(b) = build {
@@ -1359,6 +1365,7 @@ impl Poe2 {
             "text": s.text.get(&lang),
             "done": self.progress.done(who, &s.id),
             "optional": s.optional,
+            "asc": s.asc,
             // 2.1.36: ticked by the app once you are further on in the route
             // (`Progress::catch_up`); optional ones and rewards stay yours.
             "auto": !s.optional,
@@ -1405,7 +1412,30 @@ impl Poe2 {
             ),
             // 2.1.36: the boss box also when the next area has one.
             "nextBoss": self.next_boss(a, &lang),
+            // 2.1.46 (Loyd live, Lichtfall-Lager: only "mit Renly, Una und Finn sprechen" (done) while the game
+            // already said "Findet den Eingang zum Düsteren Dickicht im Grelwald"): everything here done – the
+            // first area of the route from this act on with a task still open, and that task.
+            "upNext": self.up_next(who, a, &lang),
         })
+    }
+
+    /// 2.1.46: where the story goes on when nothing is left here (a town, or all done): the route's first
+    /// area from this act on (not this one) with a task not optional and not done – its name and task.
+    fn up_next(&self, who: &str, a: &route::Area, lang: &str) -> serde_json::Value {
+        let open_here = a.steps.iter().any(|s| !s.optional && !self.progress.done(who, &s.id));
+        if open_here {
+            return json!(null);
+        }
+        let start = self.route.areas.iter().position(|x| x.id == a.id).unwrap_or(0);
+        self.route.areas[start + 1..]
+            .iter()
+            .chain(self.route.areas[..start].iter().filter(|x| x.act >= a.act && a.act > 0))
+            .filter(|x| x.act >= a.act && !x.town)
+            .find_map(|x| {
+                let s = x.steps.iter().find(|s| !s.optional && !self.progress.done(who, &s.id))?;
+                Some(json!({ "area": x.name.get(lang).or(x.name.get("en")), "task": s.text.get(lang).or(s.text.get("en")) }))
+            })
+            .unwrap_or(json!(null))
     }
 
     /// 2.1.36: the next area on the route (its `next`, else the one after)
@@ -5441,6 +5471,8 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
     #[test]
     fn a_minion_build_with_wand_and_sceptre() {
         let mut p = Poe2::for_test();
+        p.dir = p.dir.join("eigen-a46");
+        let _ = std::fs::create_dir_all(&p.dir);
         p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
         p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
         p.run.character = Some("Loyd".into());
@@ -5572,6 +5604,8 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         ];
         for (main, off, new, want) in combos {
             let mut p = Poe2::for_test();
+            p.dir = p.dir.join("eigen-w46-1");
+            let _ = std::fs::create_dir_all(&p.dir);
             p.run.character = Some("Ich".into());
             assert!(p.note_clipboard(&item(main, "Haupt", 30)));
             p.wear_item(1, None);
@@ -5584,6 +5618,8 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         }
         // Two daggers: both of the same kind – the weaker one is the one to swap.
         let mut p = Poe2::for_test();
+            p.dir = p.dir.join("eigen-w46-2");
+            let _ = std::fs::create_dir_all(&p.dir);
         p.run.character = Some("Ich".into());
         assert!(p.note_clipboard(&item("Daggers", "Dolch A", 40)));
         p.wear_item(1, None);
@@ -5607,6 +5643,31 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         assert!(get("duelist-master-at-arms-1-0").values.weapons.iter().any(|w| items::weapon_kind_of(w) == Some("sword")));
         assert!(get("warrior-smith-shield-wall-1-0").values.weapons.iter().any(|w| w == "shields") && get("warrior-smith-shield-wall-1-0").values.weapons.iter().any(|w| w == "Mace"));
         assert!(!get("witch-lich-plants-1-0").values.want.iter().any(|w| w == "minion"), "a spell lich is no minion build");
+    }
+
+    /// 2.1.46 (Loyd live, Lichtfall-Lager: only the done "mit Renly, Una und Finn sprechen"): nothing left in
+    /// the camp – the box says where the story goes on (the Grelwood's task); the 1.0 quests are there, optional;
+    /// Balbala is needed for the Ascendancy, not optional.
+    #[test]
+    fn the_story_goes_on_from_the_camp() {
+        let mut p = Poe2::for_test();
+        p.route = route::Route::from_json(route::BUILT_IN_ROUTE, &serde_json::from_str(route::BUILT_IN_FIELDS).unwrap()).unwrap();
+        p.run.character = Some("Loyd".into());
+        p.run.area_id = Some("G1_town".into());
+        let town = p.route.area("G1_town").unwrap().clone();
+        assert!(town.steps.iter().any(|s| s.id == "z10_varric_1" && s.optional), "the league's quest in the camp");
+        let a = p.area_json();
+        assert!(a["upNext"].is_null() || town.steps.iter().all(|s| s.optional), "something to do here: no 'weiter'");
+        for s in &town.steps {
+            p.progress.set("Loyd", &s.id, true);
+        }
+        let a = p.area_json();
+        let up = &a["upNext"];
+        assert!(up["area"].is_string() && up["task"].is_string(), "{a}");
+        let balbala = p.route.area("x2_traitors_passage").unwrap();
+        assert!(balbala.steps.iter().any(|s| s.boss && s.asc && !s.optional), "Balbala: needed for the Ascendancy");
+        let page = include_str!("page.html");
+        assert!(page.contains("a.upNext && a.upNext.area") && page.matches("bossAsc: \"").count() == 3);
     }
 
     /// 2.1.34 (TEST-24): windows from the card open beside it without a gap, on

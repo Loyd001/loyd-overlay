@@ -213,6 +213,33 @@ pub struct Step {
     pub act_boss: bool,
     /// Ids it had before.
     pub earlier: Vec<String>,
+    /// 2.1.46: a boss the Ascendancy needs (its drop opens a trial) – never "optional".
+    pub asc: bool,
+}
+
+/// 2.1.46 (Loyd live: "Balbala, die Verräterin (optional)" – only she drops Balbala's Barya for the first
+/// Trial of the Sekhemas; loyd.gg's trials: "mit Balbalas Barya, Beute von Balbala, die Verräterin"): bosses
+/// whose drop a trial needs, by their English name. Only what the trials' data says.
+pub const FOR_ASCENDANCY: [&str; 1] = ["Balbala"];
+
+pub fn for_ascendancy(en: &str) -> bool {
+    FOR_ASCENDANCY.iter().any(|b| en.contains(b))
+}
+
+/// 2.1.46: quests PoE2 1.0 brought (the league's Varric, the Sanguar acolyte) – the game's German words.
+pub const EXTRA_1_0: &str = include_str!("../../../../src/data/poe2/route-1-0-zusatz.json");
+
+/// Our extra steps into the areas they belong to, after the route's own; a step the route has (same id) stays theirs.
+pub fn add_extra(areas: &mut [Area], text: &str) {
+    let Ok(v) = serde_json::from_str::<Value>(text) else { return };
+    for s in v["schritte"].as_array().into_iter().flatten() {
+        let (Some(at), Some(id)) = (s["gebiet"].as_str(), s["id"].as_str()) else { continue };
+        if let Some(a) = areas.iter_mut().find(|a| a.id == at) {
+            if !a.steps.iter().any(|x| x.id == id) {
+                a.steps.push(Step { id: id.to_string(), text: Text::from(s.get("text")), optional: true, ..Default::default() });
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -285,6 +312,9 @@ impl Route {
                                 t.contains("(optional)") || t.contains("(facultatif)")
                             }),
                         };
+                        let is_boss = pick(s, &f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str());
+                        let asc = is_boss && for_ascendancy(text.get("en").unwrap_or(""));
+                        let optional = optional && !asc;
                         Some(Step {
                             id: pick(s, &f.step_id)?.as_str()?.to_string(),
                             text,
@@ -299,6 +329,7 @@ impl Route {
                             boss: pick(s, &f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str()),
                             act_boss: pick(s, &f.act_boss).and_then(Value::as_bool).unwrap_or(false),
                             earlier: ids(pick(s, &f.earlier)),
+                            asc,
                         })
                     })
                     .collect();
@@ -359,6 +390,8 @@ impl Route {
                 });
             }
         }
+        // 2.1.46: the quests 1.0 brought that the route does not know yet (route-1-0-zusatz.json), optional.
+        add_extra(&mut areas, EXTRA_1_0);
         let stated_total = v.get("zaehlung").and_then(|z| z.get("gesamt")).and_then(Value::as_u64);
         (!areas.is_empty()).then(|| Route {
             version: pick(&v, &f.version).and_then(Value::as_i64).unwrap_or(0),
@@ -683,7 +716,8 @@ mod tests {
         assert!(!r.area("x1_mud").unwrap().boss, "the area's boss: true, but only an optional boss");
         assert_eq!(r.find(Some("G9"), Some("lichtung")).unwrap().id, "G1_3", "by the name the German log gives");
         assert_eq!(r.stated_total, Some(4));
-        assert_eq!(r.counted().len(), 5, "all steps and rewards");
+        // 2.1.46: + the two 1.0 quests of the camp (route-1-0-zusatz.json, optional).
+        assert_eq!(r.counted().len(), 5 + 2, "all steps and rewards");
         let mut f = fields();
         f.counting.optional_steps = false;
         f.counting.town_steps = false;

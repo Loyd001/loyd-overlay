@@ -1,7 +1,7 @@
 {
  "format": "loyd-poe2-gemmen",
  "version": 1,
- "stand": "0.5 (Spieldaten vom 2026-12-08)",
+ "stand": "1.0.0 preview (Path of Building, Gems.lua)",
  "hinweis": "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md.",
  "gemmen": {
   "Arc": {
@@ -24,9 +24,21 @@
    "tier": 0,
    "kind": "spirit"
   },
+  "Blade Plunge": {
+   "tier": 5,
+   "kind": "skill"
+  },
+  "Blade of Night": {
+   "tier": 3,
+   "kind": "skill"
+  },
   "Blasphemy": {
    "tier": 8,
    "kind": "spirit"
+  },
+  "Bloodied Blade": {
+   "tier": 1,
+   "kind": "skill"
   },
   "Bone Cage": {
    "tier": 3,
@@ -48,8 +60,16 @@
    "tier": 14,
    "kind": "spirit"
   },
+  "Charged Slash": {
+   "tier": 1,
+   "kind": "skill"
+  },
   "Charged Staff": {
    "tier": 9,
+   "kind": "skill"
+  },
+  "Cluster Trap": {
+   "tier": 13,
    "kind": "skill"
   },
   "Combat Frenzy": {
@@ -60,8 +80,24 @@
    "tier": 11,
    "kind": "skill"
   },
+  "Concussive Trap": {
+   "tier": 3,
+   "kind": "skill"
+  },
   "Contagion": {
    "tier": 1,
+   "kind": "skill"
+  },
+  "Contingency Plan": {
+   "tier": 11,
+   "kind": "skill"
+  },
+  "Convalescence": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Cyclone": {
+   "tier": 7,
    "kind": "skill"
   },
   "Dark Effigy": {
@@ -69,6 +105,10 @@
    "kind": "skill"
   },
   "Despair": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Detonate": {
    "tier": 9,
    "kind": "skill"
   },
@@ -80,12 +120,28 @@
    "tier": 1,
    "kind": "skill"
   },
+  "Echoing Strikes": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Electrocution Trap": {
+   "tier": 9,
+   "kind": "skill"
+  },
   "Elemental Weakness": {
    "tier": 7,
    "kind": "skill"
   },
+  "Entangle": {
+   "tier": 1,
+   "kind": "skill"
+  },
   "Essence Drain": {
    "tier": 3,
+   "kind": "skill"
+  },
+  "Ethereal Knives": {
+   "tier": 1,
    "kind": "skill"
   },
   "Explosive Grenade": {
@@ -144,6 +200,10 @@
    "tier": 3,
    "kind": "skill"
   },
+  "Freezing Trap": {
+   "tier": 1,
+   "kind": "skill"
+  },
   "Frost Bomb": {
    "tier": 1,
    "kind": "skill"
@@ -173,7 +233,7 @@
    "kind": "skill"
   },
   "Galvanic Shards": {
-   "tier": 5,
+   "tier": 9,
    "kind": "skill"
   },
   "Gas Arrow": {
@@ -188,6 +248,10 @@
    "tier": 1,
    "kind": "skill"
   },
+  "Grim Bargain": {
+   "tier": 8,
+   "kind": "spirit"
+  },
   "Hammer of the Gods": {
    "tier": 13,
    "kind": "skill"
@@ -197,6 +261,10 @@
    "kind": "skill"
   },
   "Herald of Ash": {
+   "tier": 4,
+   "kind": "spirit"
+  },
+  "Herald of Blood": {
    "tier": 4,
    "kind": "spirit"
   },
@@ -225,10 +293,14 @@
    "kind": "skill"
   },
   "Ice-Tipped Arrows": {
-   "tier": 5,
+   "tier": 9,
    "kind": "skill"
   },
   "Infernal Cry": {
+   "tier": 3,
+   "kind": "skill"
+  },
+  "Intimidate": {
    "tier": 3,
    "kind": "skill"
   },
@@ -284,12 +356,16 @@
    "tier": 11,
    "kind": "skill"
   },
+  "Null Trap": {
+   "tier": 11,
+   "kind": "skill"
+  },
   "Oil Grenade": {
    "tier": 9,
    "kind": "skill"
   },
   "Orb of Storms": {
-   "tier": 3,
+   "tier": 5,
    "kind": "skill"
   },
   "Pain Offering": {
@@ -306,6 +382,10 @@
   },
   "Permafrost Bolts": {
    "tier": 1,
+   "kind": "skill"
+  },
+  "Pestilent Volley": {
+   "tier": 3,
    "kind": "skill"
   },
   "Poisonburst Arrow": {
@@ -328,11 +408,19 @@
    "tier": 11,
    "kind": "skill"
   },
+  "Ravenous Swarm": {
+   "tier": 4,
+   "kind": "spirit"
+  },
   "Refutation": {
    "tier": 0,
    "kind": "skill"
   },
   "Rolling Slam": {
+   "tier": 1,
+   "kind": "skill"
+  },
+  "Sand Scour": {
    "tier": 1,
    "kind": "skill"
   },
@@ -344,8 +432,16 @@
    "tier": 4,
    "kind": "spirit"
   },
+  "Scrap Collector": {
+   "tier": 4,
+   "kind": "spirit"
+  },
   "Seismic Cry": {
    "tier": 11,
+   "kind": "skill"
+  },
+  "Shadow Extraction": {
+   "tier": 7,
    "kind": "skill"
   },
   "Shard Scavenger": {
@@ -366,6 +462,10 @@
   },
   "Shockwave Totem": {
    "tier": 3,
+   "kind": "skill"
+  },
+  "Shroud": {
+   "tier": 1,
    "kind": "skill"
   },
   "Sigil of Power": {
@@ -389,7 +489,7 @@
    "kind": "spirit"
   },
   "Snap": {
-   "tier": 5,
+   "tier": 3,
    "kind": "skill"
   },
   "Sniper's Mark": {
@@ -401,7 +501,11 @@
    "kind": "spirit"
   },
   "Spark": {
-   "tier": 1,
+   "tier": 0,
+   "kind": "skill"
+  },
+  "Spearfield": {
+   "tier": 5,
    "kind": "skill"
   },
   "Storm Lance": {
@@ -413,7 +517,7 @@
    "kind": "skill"
   },
   "Stormblast Bolts": {
-   "tier": 9,
+   "tier": 11,
    "kind": "skill"
   },
   "Stormcaller Arrow": {
@@ -423,6 +527,10 @@
   "Summon Infernal Hound": {
    "tier": 0,
    "kind": "spirit"
+  },
+  "Sunder": {
+   "tier": 9,
+   "kind": "skill"
   },
   "Tame Beast": {
    "tier": 7,
@@ -438,6 +546,14 @@
   },
   "Temporal Chains": {
    "tier": 7,
+   "kind": "skill"
+  },
+  "Thrashing Vines": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Thunderstorm": {
+   "tier": 5,
    "kind": "skill"
   },
   "Tornado Shot": {
@@ -458,6 +574,10 @@
   },
   "Vine Arrow": {
    "tier": 3,
+   "kind": "skill"
+  },
+  "Viper Strike": {
+   "tier": 1,
    "kind": "skill"
   },
   "Vivid Stampede": {
@@ -492,6 +612,10 @@
    "tier": 1,
    "kind": "skill"
   },
+  "Whispers of the Damned": {
+   "tier": 5,
+   "kind": "skill"
+  },
   "Wild Protector": {
    "tier": 0,
    "kind": "spirit"
@@ -503,6 +627,10 @@
   "Withering Presence": {
    "tier": 4,
    "kind": "spirit"
+  },
+  "Worldcutter": {
+   "tier": 11,
+   "kind": "skill"
   }
  },
  "unterstuetzungen": {
@@ -514,12 +642,16 @@
    "tier": 2,
    "kind": "support"
   },
+  "Ancestral Call II": {
+   "tier": 5,
+   "kind": "support"
+  },
   "Arcane Surge": {
    "tier": 1,
    "kind": "support"
   },
   "Armour Break I": {
-   "tier": 2,
+   "tier": 0,
    "kind": "support"
   },
   "Armour Demolisher I": {
@@ -539,7 +671,7 @@
    "kind": "support"
   },
   "Branching Fissures I": {
-   "tier": 3,
+   "tier": 0,
    "kind": "support"
   },
   "Brink I": {
@@ -560,6 +692,10 @@
   },
   "Burgeon I": {
    "tier": 1,
+   "kind": "support"
+  },
+  "Burgeon II": {
+   "tier": 4,
    "kind": "support"
   },
   "Bursting Plague": {
@@ -626,8 +762,8 @@
    "tier": 5,
    "kind": "support"
   },
-  "Cold Penetration": {
-   "tier": 2,
+  "Conceal": {
+   "tier": 1,
    "kind": "support"
   },
   "Concentrated Area": {
@@ -648,6 +784,10 @@
   },
   "Cooldown Recovery II": {
    "tier": 4,
+   "kind": "support"
+  },
+  "Corrosion": {
+   "tier": 1,
    "kind": "support"
   },
   "Crater": {
@@ -726,12 +866,16 @@
    "tier": 5,
    "kind": "support"
   },
+  "Escalating Poison": {
+   "tier": 1,
+   "kind": "support"
+  },
   "Eternal Mark": {
    "tier": 3,
    "kind": "support"
   },
   "Execrate": {
-   "tier": 3,
+   "tier": 0,
    "kind": "support"
   },
   "Execute I": {
@@ -739,6 +883,10 @@
    "kind": "support"
   },
   "Execute II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Exposing Cry": {
    "tier": 4,
    "kind": "support"
   },
@@ -760,10 +908,6 @@
   },
   "Fire Mastery": {
    "tier": 5,
-   "kind": "support"
-  },
-  "Fire Penetration I": {
-   "tier": 2,
    "kind": "support"
   },
   "Fist of War I": {
@@ -807,7 +951,7 @@
    "kind": "support"
   },
   "Heightened Curse": {
-   "tier": 1,
+   "tier": 5,
    "kind": "support"
   },
   "Hourglass": {
@@ -854,6 +998,10 @@
    "tier": 1,
    "kind": "support"
   },
+  "Life Leech II": {
+   "tier": 3,
+   "kind": "support"
+  },
   "Life Leech III": {
    "tier": 5,
    "kind": "support"
@@ -864,6 +1012,10 @@
   },
   "Lightning Mastery": {
    "tier": 5,
+   "kind": "support"
+  },
+  "Living Lightning": {
+   "tier": 2,
    "kind": "support"
   },
   "Long Fuse II": {
@@ -888,6 +1040,10 @@
   },
   "Maim": {
    "tier": 2,
+   "kind": "support"
+  },
+  "Malignant Growth": {
+   "tier": 5,
    "kind": "support"
   },
   "Mark for Death": {
@@ -947,7 +1103,7 @@
    "kind": "support"
   },
   "Overreach": {
-   "tier": 2,
+   "tier": 0,
    "kind": "support"
   },
   "Perpetual Charge": {
@@ -959,7 +1115,7 @@
    "kind": "support"
   },
   "Persistent Ground III": {
-   "tier": 5,
+   "tier": 0,
    "kind": "support"
   },
   "Pierce II": {
@@ -971,7 +1127,7 @@
    "kind": "support"
   },
   "Poison II": {
-   "tier": 3,
+   "tier": 0,
    "kind": "support"
   },
   "Potent Exposure": {
@@ -982,16 +1138,16 @@
    "tier": 1,
    "kind": "support"
   },
-  "Projectile Acceleration III": {
-   "tier": 5,
-   "kind": "support"
-  },
   "Prolonged Duration I": {
    "tier": 1,
    "kind": "support"
   },
   "Prolonged Duration II": {
    "tier": 3,
+   "kind": "support"
+  },
+  "Pure Brutality": {
+   "tier": 5,
    "kind": "support"
   },
   "Rage I": {
@@ -1019,7 +1175,7 @@
    "kind": "support"
   },
   "Rapid Attacks III": {
-   "tier": 5,
+   "tier": 0,
    "kind": "support"
   },
   "Rapid Casting I": {
@@ -1031,15 +1187,15 @@
    "kind": "support"
   },
   "Remnant Potency I": {
-   "tier": 2,
-   "kind": "support"
-  },
-  "Remnant Potency II": {
    "tier": 3,
    "kind": "support"
   },
+  "Remnant Potency II": {
+   "tier": 5,
+   "kind": "support"
+  },
   "Remnant Potency III": {
-   "tier": 4,
+   "tier": 0,
    "kind": "support"
   },
   "Retreat I": {
@@ -1060,6 +1216,10 @@
   },
   "Sacrificial Lamb I": {
    "tier": 1,
+   "kind": "support"
+  },
+  "Second Wind I": {
+   "tier": 2,
    "kind": "support"
   },
   "Second Wind III": {
@@ -1131,7 +1291,7 @@
    "kind": "support"
   },
   "Urgent Totems III": {
-   "tier": 4,
+   "tier": 0,
    "kind": "support"
   },
   "Wildshards I": {

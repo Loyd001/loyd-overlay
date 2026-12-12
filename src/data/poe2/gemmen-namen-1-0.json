@@ -1,0 +1,128 @@
+{
+ "format": "loyd-poe2-gemmen-namen-1-0",
+ "version": 1,
+ "stand": "2026-12-12",
+ "hinweis": "2.1.46: offizielle deutsche/französische Namen der Gemmen, die unsere Builds nur englisch nennen. Jeder deutsche Name steht so in GGGs Handelsliste (de.pathofexile.com/api/trade2/data/items, Kategorie gem); französisch nur, wenn er in der französischen Liste steht, sonst Englisch.",
+ "namen": {
+  "Twister": {
+   "de": "Windhose",
+   "fr": "Trombe"
+  },
+  "Deep Freeze": {
+   "de": "Tieffrieren",
+   "fr": "Congélation"
+  },
+  "Convalescence": {
+   "de": "Rekonvaleszenz",
+   "fr": "Convalescence"
+  },
+  "Crescendo I": {
+   "de": "Crescendo I",
+   "fr": "Crescendo I"
+  },
+  "Cyclone": {
+   "de": "Wirbelsturm",
+   "fr": "Cyclone"
+  },
+  "Bloodied Blade": {
+   "de": "Blutige Klinge",
+   "fr": "Lame ensanglantée"
+  },
+  "Charged Slash": {
+   "de": "Geladener Schlag",
+   "fr": "Taillade chargée"
+  },
+  "Intimidate": {
+   "de": "Einschüchtern",
+   "fr": "Intimidate"
+  },
+  "Blade Plunge": {
+   "de": "Klingenstich",
+   "fr": "Plongée de lame"
+  },
+  "Echoing Strikes": {
+   "de": "Widerhallende Schläge",
+   "fr": "Echoing Strikes"
+  },
+  "Worldcutter": {
+   "de": "Weltenschnitzer",
+   "fr": "Worldcutter"
+  },
+  "Viper Strike": {
+   "de": "Vipernschlag",
+   "fr": "Frappe de vipère"
+  },
+  "First Blood": {
+   "de": "Erstes Blut",
+   "fr": "Premier sang"
+  },
+  "Shroud": {
+   "de": "Schleier",
+   "fr": "Linceul"
+  },
+  "Conceal": {
+   "de": "Verbergen",
+   "fr": "Dissimulation"
+  },
+  "Ethereal Knives": {
+   "de": "Ätherische Klingen",
+   "fr": "Couteaux éthérés"
+  },
+  "Blade of Night": {
+   "de": "Klinge der Nacht",
+   "fr": "Lame de la nuit"
+  },
+  "Pestilent Volley": {
+   "de": "Giftsalve",
+   "fr": "Pestilent Volley"
+  },
+  "Shadow Extraction": {
+   "de": "Schattenextraktion",
+   "fr": "Shadow Extraction"
+  },
+  "Grim Bargain": {
+   "de": "Düstere Übereinkunft",
+   "fr": "Grim Bargain"
+  },
+  "Whispers of the Damned": {
+   "de": "Flüstern der Verdammten",
+   "fr": "Whispers of the Damned"
+  },
+  "Sand Scour": {
+   "de": "Sandabrieb",
+   "fr": "Balayage de sable"
+  },
+  "Pure Brutality": {
+   "de": "Reine Brutalität",
+   "fr": "Brutalité pure"
+  },
+  "Freezing Trap": {
+   "de": "Eisfalle",
+   "fr": "Piège gelant"
+  },
+  "Concussive Trap": {
+   "de": "Erschütternde Falle",
+   "fr": "Piège percutant"
+  },
+  "Scrap Collector": {
+   "de": "Schrottsammler",
+   "fr": "Scrap Collector"
+  },
+  "Electrocution Trap": {
+   "de": "Elektrisierungsfalle",
+   "fr": "Electrocution Trap"
+  },
+  "Detonate": {
+   "de": "Detonieren",
+   "fr": "Detonate"
+  },
+  "Null Trap": {
+   "de": "Leerenfalle",
+   "fr": "Null Trap"
+  },
+  "Malignant Growth": {
+   "de": "Bösartiges Wachstum",
+   "fr": "Croissance maligne"
+  }
+ }
+}

@@ -31,10 +31,18 @@ while ((m = re.exec(src))) {
   if (!(name in gemIds[k])) gemIds[k][name] = id;
 }
 const builds = JSON.parse(fs.readFileSync(buildsFile, "utf8")).builds;
+// 2.1.46: also our 1.0 previews (build-1-0.json beside builds.json), and the names 1.0 gives:
+// the patch notes' renames (gemmen-1-0.json) and a tier I written with or without " I" ("Pin I" → "Pin").
+const pathM = require("path");
+const v10F = pathM.join(pathM.dirname(buildsFile), "build-1-0.json");
+if (fs.existsSync(v10F)) builds.push(...(JSON.parse(fs.readFileSync(v10F, "utf8")).vorschau || []));
+const g10F = pathM.join(__dirname, "../../data/poe2/gemmen-1-0.json");
+const REN = fs.existsSync(g10F) ? (JSON.parse(fs.readFileSync(g10F, "utf8")).umbenannt || {}) : {};
+const alts = (n) => [n, REN[n], / I$/.test(n) ? n.replace(/ I$/, "") : n + " I"].filter(Boolean);
 // 2.1.39: names builds.json gives otherwise than the game (gemmen-namen.json, as builds.rs reads them).
 const N = JSON.parse(fs.readFileSync(require("path").join(__dirname, "../../data/poe2/gemmen-namen.json"), "utf8")).namen;
 const off = (e) => (e && N[e] ? N[e].en : e);
-const inData = (k, e) => gemIds[k][(N[e] && N[e].spieldaten) || off(e)];
+const inData = (k, e) => alts((N[e] && N[e].spieldaten) || off(e)).map((x) => gemIds[k][x]).find(Boolean);
 const gems = {}, supports = {}, missing = [];
 for (const b of builds) for (const s of b.gemmen || []) for (const n of s.neu || []) {
   if (n.art === "gemme") {

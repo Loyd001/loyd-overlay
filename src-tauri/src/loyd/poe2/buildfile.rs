@@ -36,8 +36,7 @@ fn ids() -> &'static Value {
 pub fn known_gem(en: &str) -> bool {
     let id = ids();
     // 2.1.40: also by a name 1.0 gave it (gems10.rs).
-    let en = super::gems10::data_name(en);
-    id["gemmen"][&en].is_string() || id["unterstuetzungen"][&en].is_string()
+    super::gems10::candidates(en).iter().any(|en| id["gemmen"][en].is_string() || id["unterstuetzungen"][en].is_string())
 }
 
 /// Text for the game's markup (`<b>{…}`): no braces or angle brackets of our own.
@@ -145,6 +144,14 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
         // 2.1.41: the build's own 1.0 note (builds.rs `v10`), in the game's planner too.
         desc = if desc.is_empty() { note.to_string() } else { format!("{note} · {desc}") };
     }
+    // 2.1.46 (Loyd live: the planner marks only the passive tree): GGG's format has no place for the
+    // Ascendancy's points (only the Ascendancy itself) – their order goes into the description.
+    let order: Vec<String> = b.asc_steps.iter().map(|a| format!("{}. {}", a.trial, a.node.get(lang).or(a.node.get("en")).unwrap_or("?"))).collect();
+    if !order.is_empty() {
+        let label = match lang { "en" => "Ascendancy (pick it yourself)", "fr" => "Ascendance (à choisir toi-même)", _ => "Aszendenz (wählst du selbst)" };
+        let line = format!("{label}: {}", order.join(" → "));
+        desc = if desc.is_empty() { line } else { format!("{desc} · {line}") };
+    }
     if !desc.is_empty() {
         out["description"] = json!(desc);
     }
@@ -175,9 +182,8 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
     // Skills from the level they come, their supports from theirs.
     let gem_id = |t: &super::route::Text, support: bool| -> Option<String> {
         // 2.1.40: also by a name 1.0 gave it (gems10.rs).
-        let en = super::gems10::data_name(t.get("en")?);
         let table = if support { &id["unterstuetzungen"] } else { &id["gemmen"] };
-        table[&en].as_str().or_else(|| id["gemmen"][&en].as_str()).map(str::to_string)
+        super::gems10::candidates(t.get("en")?).iter().find_map(|en| table[en].as_str().or_else(|| id["gemmen"][en].as_str()).map(str::to_string))
     };
     let mut skills: Vec<(String, Value)> = Vec::new();
     for st in &b.gems {
@@ -324,7 +330,7 @@ mod tests {
         let raw: Value = serde_json::from_str(builds::BUILT_IN).unwrap();
         let names: Value = serde_json::from_str(builds::GEM_NAMES).unwrap();
         let off = |en: &str| names["namen"][en]["en"].as_str().unwrap_or(en).to_string();
-        let id_of = |en: &str| ids()["gemmen"][&off(en)].as_str().or_else(|| ids()["unterstuetzungen"][&off(en)].as_str()).map(str::to_string);
+        let id_of = |en: &str| super::super::gems10::candidates(&off(en)).iter().find_map(|n| ids()["gemmen"][n].as_str().or_else(|| ids()["unterstuetzungen"][n].as_str()).map(str::to_string));
         let all = all();
         for rb in raw["builds"].as_array().unwrap() {
             let slug = rb["slug"].as_str().unwrap();
@@ -337,10 +343,15 @@ mod tests {
                     continue;
                 }
                 let en = gem["en"].as_str().unwrap();
+                // 2.1.46: not in 1.0's game data any more (loyd.gg's build still has it – PRUEFLISTE-2.1.46.md).
+                const GONE: [&str; 3] = ["Cold Penetration", "Fire Penetration I", "Projectile Acceleration III"];
                 let gid = id_of(en).unwrap_or_else(|| panic!("{slug}: {en} has no game id"));
                 let s = skills.iter().find(|s| s["id"] == gid.as_str()).unwrap_or_else(|| panic!("{slug}: {en} not in the file"));
                 if step["art"] != "gemme" {
                     let sup = step["unterstuetzung"]["en"].as_str().unwrap();
+                    if GONE.contains(&sup) {
+                        continue;
+                    }
                     let sid = id_of(sup).unwrap_or_else(|| panic!("{slug}: {sup} has no game id"));
                     assert!(sid == gid || s["support_skills"].as_array().is_some_and(|l| l.iter().any(|x| x["id"] == sid.as_str())), "{slug}: {sup} for {en}");
                 }
