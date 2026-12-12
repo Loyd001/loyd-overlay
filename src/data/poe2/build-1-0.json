@@ -3652,9 +3652,9 @@
        },
        "unterstuetzungen": [
         {
-         "de": "Aufladen",
-         "en": "Innervate",
-         "fr": "Innervation"
+         "de": "Schock",
+         "en": "Shock",
+         "fr": "Électrocution"
         },
         {
          "de": "Konzentrierter Bereich",
@@ -3693,12 +3693,14 @@
         "fr": "Héraut du tonnerre"
        },
        "unterstuetzung": {
-        "de": "Aufladen",
-        "en": "Innervate",
-        "fr": "Innervation"
+        "de": "Schock",
+        "en": "Shock",
+        "fr": "Électrocution"
        },
        "warum": {
-        "de": ""
+        "de": "In 1.0 geändert: „Aufladen“ passt nicht auf „Herold des Donners“ (wie loyd.gg).",
+        "en": "Changed in 1.0: Innervate does not fit Herald of Thunder (as on loyd.gg).",
+        "fr": "Modifié en 1.0 : « Innervation » ne va pas sur Herald of Thunder (comme sur loyd.gg)."
        }
       },
       {

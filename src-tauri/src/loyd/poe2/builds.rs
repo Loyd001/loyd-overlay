@@ -192,6 +192,9 @@ pub struct Build {
     /// (the build's core changed in 1.0 – a friendly note, the build stays), "vorschau" (a first
     /// build of a new class); empty: as loyd.gg has it.
     pub v10: String,
+    /// 2.1.47: loyd.gg moved its builds to the 1.0 tree itself (12.12.): its own words what 1.0 changed
+    /// ("stand10.hinweis"), instead of our "wir passen den Build nach dem Start an".
+    pub v10_text: Text,
     /// 2.1.43: "vorschau", "community-favorit" (build-1-0.json `kennzeichen`).
     pub marks: Vec<String>,
     /// 2.1.43: the gem plan per act (builds.json `gemmen`: `gruppen`, `akt`, `hauptskill`).
@@ -458,6 +461,7 @@ impl Builds {
                     for_whom: Text::from(for_whom),
                     short: Text::from(extra.get("kurzname").and_then(|k| k.get(&slug))),
                     v10: v10_status(&slug),
+                    v10_text: b.get("stand10").filter(|s| s["geaendert"].as_bool() == Some(true)).map(|s| Text::from(s.get("hinweis"))).unwrap_or_default(),
                     marks: b.get("kennzeichen").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).filter(|m| MARKS.contains(m)).map(str::to_string).collect(),
                     plan: gem_plan(&sections, &f),
                     strengths: b.get("staerken").and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
@@ -946,6 +950,9 @@ fn strip_number(s: &str) -> String {
     let mut t = s.trim();
     if let Some(i) = t.char_indices().take(90).find(|(i, c)| *c == ':' && t[..*i].ends_with(['“', '"', '»', '”', '\''])).map(|(i, _)| i) {
         t = t[i + 1..].trim();
+    } else if let Some(i) = t.char_indices().take(90).find(|(i, _)| t[*i..].starts_with(" – ") && t[..*i].ends_with(['“', '"', '»', '”', '\''])).map(|(i, _)| i) {
+        // 2.1.47: loyd.gg writes "1. „Loyaler Höllenhund“ – ein Feuer-Begleiter …" now.
+        t = t[i + " – ".len()..].trim();
     }
     let mut c = t.chars();
     c.next().map_or_else(String::new, |f| f.to_uppercase().collect::<String>() + c.as_str())
@@ -1232,7 +1239,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         // 2.1.46 (Loyd live): the order to cut – one gem, then the next (the support to link, or the new skill).
         // 2.1.47: never a support that does not fit or 1.0 removed (it stays in the steps, marked).
         "cutNext": gems.iter().filter(|(_, g)| !b.not_to_cut(g)).take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
-        "slug": b.slug, "v10": super::buildfile::v10_note(&b.v10, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
+        "slug": b.slug, "v10": super::buildfile::v10_shown(b, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         // 2.1.47: "free": a point is there to take now (the level gave it, not ticked yet).
         "node": nodes.first().map(|n| { let mut v = node_json(n); v["free"] = json!(n.point < level); v }), "gem": gems.first().map(gem_json),
         // 2.1.47: ‹ › to look at the points before and after without changing anything.
@@ -1291,14 +1298,15 @@ mod tests {
         let p = bs.get("poisonburst-arrow-pathfinder").unwrap();
         assert_eq!(p.v10, "veraendert");
         let dose = p.nodes.iter().find(|n| n.id == "46182" && !n.small).expect("Intense Dose replaces Heartstopping");
-        assert!(dose.why.get("de").unwrap().starts_with("1.0: vorläufig – Ersatz für „Heartstopping“"), "{:?}", dose.why);
+        // 2.1.47: loyd.gg moved its builds to the 1.0 tree itself (12.12.) – its own words, its own note.
+        assert!(super::super::buildfile::v10_shown(p, "de").is_some_and(|n| n.contains("Gift")), "{:?}", p.v10_text);
         assert_eq!(dose.name.get("en"), Some("Intense Dose"));
         assert!(!p.nodes.iter().any(|n| ["38537", "39369", "13407"].contains(&n.id.as_str())), "removed points gone");
         assert!(!p.nodes.iter().any(|n| !n.small && n.name.get("en") == Some("Oath of the Brotherhood")), "no stealth point as a goal of a bow build");
         for (slug, id, kind) in [("twister-spirit-walker", "56493", "vorlaeufig"), ("lightning-spear-amazon", "19337", "vorlaeufig"), ("ice-strike-invoker", "55835", "veraendert"), ("bonestorm-blood-mage", "23738", "veraendert")] {
             let b = bs.get(slug).unwrap();
             assert_eq!(b.v10, kind, "{slug}");
-            assert!(b.nodes.iter().any(|n| n.id == id && !n.small && n.why.get("en").is_some_and(|w| w.starts_with("1.0: provisional"))), "{slug}");
+            assert!(b.nodes.iter().any(|n| n.id == id && !n.small), "{slug}");
         }
         assert_eq!(bs.get("boneshatter-titan").unwrap().v10, "", "unchanged builds: no note");
         // GGG's 1.0 export reused old ids for OTHER points: every point shown (and in the game's
@@ -1323,7 +1331,7 @@ mod tests {
         assert!(bs.get("shield-wall-warbringer").unwrap().nodes.iter().any(|n| n.id == "44765" && n.name.get("en") == Some("Momentum")), "moved: Momentum at its new id");
         let blood = bs.get("bonestorm-blood-mage").unwrap();
         let third = blood.asc_steps.iter().find(|a| a.trial == 3).expect("trial 3 kept");
-        assert_eq!(third.node.get("de"), Some("Blutrote Gezeiten (1.0: vorläufig)"), "2.1.46: the game's German name");
+        assert_eq!(third.node.get("de"), Some("Blutrote Gezeiten"), "2.1.47: loyd.gg has it in its build now – the game's German name, no longer provisional");
         // The notes, in the box and the game's planner.
         assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – wir passen den Build nach dem Start an."));
         let page = include_str!("page.html");
@@ -1474,7 +1482,7 @@ mod tests {
         assert_eq!(list[0]["slug"], "minion-army-infernalist", "the recommended one first");
         assert_eq!(list[0]["recommended"], true);
         assert!(list.iter().all(|b| b["tier"].is_string() && b["diff"].is_string() && b["forWhom"].is_string()));
-        assert!(p["note"].as_str().unwrap().contains("0.5"));
+        assert!(p["note"].as_str().is_some_and(|n| n.contains("1.0")), "loyd.gg's note on its builds");
         for cls in ["warrior", "ranger", "huntress", "witch", "sorceress", "mercenary", "monk", "druid"] {
             assert_eq!(bs.builds.iter().filter(|b| b.cls == cls && b.recommended).count(), 1, "one recommendation for {cls}");
         }
@@ -1690,7 +1698,7 @@ mod asc46 {
         let c = card_json(&bs, b, &p, 22, 2, "de");
         let a = &c["ascNow"];
         assert_eq!((a["points"].as_u64(), a["node"].as_str(), a["search"].as_str()), (Some(2), Some("Loyaler Höllenhund"), Some("Loyaler Höllenhund")), "{a}");
-        assert!(a["why"].as_str().is_some_and(|w| w.starts_with("Dein Höllenhund")), "{a}");
+        assert!(a["why"].as_str().is_some_and(|w| w.starts_with("Ein Feuer-Begleiter") && !w.contains("Loyaler Höllenhund“")), "{a}");
         assert_eq!(a["after"].as_str(), Some("Verändertes Fleisch"));
         toggle(b, &mut p, "x:0", 22);
         let c = card_json(&bs, b, &p, 22, 2, "de");
@@ -1775,17 +1783,9 @@ mod fit47 {
         bad.sort();
         bad.dedup();
         // What the game data says does not fit (12.12.2026, PoB PoE2 1.0) – reported to loyd.gg.
-        let known = [
-            "duelist-master-at-arms-1-0: Innervate -> Herald of Thunder",
-            "essence-drain-lich: Slow Potency -> Blasphemy",
-            "frostbolt-comet-disciple-of-varashta: Cooldown Recovery I -> Snap",
-            "lightning-spear-amazon: Deliberation -> Mirage Archer",
-            "minion-army-infernalist: Loyalty -> Summon Infernal Hound",
-            "permafrost-bolts-witchhunter: Prolonged Duration II -> Herald of Ash",
-        ];
-        let new: Vec<&String> = bad.iter().filter(|x| !known.contains(&x.as_str())).collect();
-        assert!(new.is_empty(), "new: {new:?}\nall: {bad:#?}");
-        assert!(bad.iter().any(|x| x.contains("Loyalty")) && bad.iter().any(|x| x.contains("Innervate")), "{bad:?}");
+        // 12.12.2026: loyd.gg replaced all six (BUILD-KORREKTUREN-1-0.md), our preview too (Innervate → Shock):
+        // none left. A new one shows up here at once.
+        assert!(bad.is_empty(), "{bad:#?}");
     }
 
     /// The cut line and the next steps say the same gem (Loyd live: above "danach Fressrausch I", below
@@ -1803,13 +1803,18 @@ mod fit47 {
         }
     }
 
-    /// The Infernalistin's plan says it too: Loyalty on the hound is marked in the gem plan.
+    /// The plan says it too (Loyalty on the hound, as the Infernalistin's build had it before 12.12.).
     #[test]
     fn the_plan_marks_it() {
         let bs = all();
-        let b = bs.get("minion-army-infernalist").unwrap();
+        let mut b = bs.get("minion-army-infernalist").unwrap().clone();
+        let t = |en: &str, de: &str| Text(BTreeMap::from([("en".into(), en.to_string()), ("de".into(), de.to_string()), ("fr".into(), en.to_string())]));
+        let (hound, loyalty) = (t("Summon Infernal Hound", "Höllenhund beschwören"), t("Loyalty", "Loyalität"));
+        b.plan[0].groups.push(GemGroup { gem: hound.clone(), supports: vec![loyalty.clone()], spirit: false });
         let marked = b.plan.iter().flat_map(|s| &s.groups).any(|g| g.supports.iter().any(|u| b.support_shown(&g.gem, u, "de").contains("passt in 1.0 nicht")));
         assert!(marked);
+        let step = GemStep { from: 10, gem: hound, support: Some(loyalty), why: Text::default(), icon: String::new() };
+        assert!(b.not_to_cut(&step) && b.step_text(&step, "de").starts_with("⚠️ Loyalität passt in 1.0 nicht auf Höllenhund beschwören"), "{}", b.step_text(&step, "de"));
     }
 }
 

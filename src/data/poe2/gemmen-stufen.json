@@ -1,7 +1,7 @@
 {
  "format": "loyd-poe2-gemmen",
  "version": 1,
- "stand": "1.0.0 preview (Path of Building, Gems.lua)",
+ "stand": "1.0 (Path of Building PoE2 dev 8685487, 12.12.2026)",
  "hinweis": "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md.",
  "gemmen": {
   "Arc": {
@@ -650,10 +650,6 @@
    "tier": 1,
    "kind": "support"
   },
-  "Armour Break I": {
-   "tier": 0,
-   "kind": "support"
-  },
   "Armour Demolisher I": {
    "tier": 1,
    "kind": "support"
@@ -668,10 +664,6 @@
   },
   "Blind II": {
    "tier": 5,
-   "kind": "support"
-  },
-  "Branching Fissures I": {
-   "tier": 0,
    "kind": "support"
   },
   "Brink I": {
@@ -870,12 +862,12 @@
    "tier": 1,
    "kind": "support"
   },
-  "Eternal Mark": {
-   "tier": 3,
+  "Eternal Flame I": {
+   "tier": 1,
    "kind": "support"
   },
-  "Execrate": {
-   "tier": 0,
+  "Eternal Mark": {
+   "tier": 3,
    "kind": "support"
   },
   "Execute I": {
@@ -1102,8 +1094,8 @@
    "tier": 4,
    "kind": "support"
   },
-  "Overreach": {
-   "tier": 0,
+  "Payload": {
+   "tier": 4,
    "kind": "support"
   },
   "Perpetual Charge": {
@@ -1114,8 +1106,8 @@
    "tier": 2,
    "kind": "support"
   },
-  "Persistent Ground III": {
-   "tier": 0,
+  "Persistent Ground II": {
+   "tier": 5,
    "kind": "support"
   },
   "Pierce II": {
@@ -1124,10 +1116,6 @@
   },
   "Pin I": {
    "tier": 1,
-   "kind": "support"
-  },
-  "Poison II": {
-   "tier": 0,
    "kind": "support"
   },
   "Potent Exposure": {
@@ -1174,10 +1162,6 @@
    "tier": 4,
    "kind": "support"
   },
-  "Rapid Attacks III": {
-   "tier": 0,
-   "kind": "support"
-  },
   "Rapid Casting I": {
    "tier": 1,
    "kind": "support"
@@ -1192,10 +1176,6 @@
   },
   "Remnant Potency II": {
    "tier": 5,
-   "kind": "support"
-  },
-  "Remnant Potency III": {
-   "tier": 0,
    "kind": "support"
   },
   "Retreat I": {
@@ -1288,10 +1268,6 @@
   },
   "Urgent Totems II": {
    "tier": 3,
-   "kind": "support"
-  },
-  "Urgent Totems III": {
-   "tier": 0,
    "kind": "support"
   },
   "Wildshards I": {

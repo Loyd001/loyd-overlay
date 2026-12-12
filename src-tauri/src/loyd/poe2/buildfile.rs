@@ -90,6 +90,18 @@ pub fn short_name(b: &Build, lang: &str) -> String {
 }
 
 /// 2.1.41: a build's short 1.0 note ("vorlaeufig", "veraendert", "vorschau"; builds.rs `v10`).
+/// 2.1.47: the 1.0 note of a build – loyd.gg's own words when it changed the build itself (in the
+/// player's language; German only: a short line in theirs), else ours by its status.
+pub fn v10_shown(b: &Build, lang: &str) -> Option<String> {
+    if let Some(t) = b.v10_text.get(lang).filter(|t| !t.trim().is_empty()) {
+        return Some(t.to_string());
+    }
+    if b.v10_text.get("de").is_some_and(|t| !t.trim().is_empty()) {
+        return Some(match lang { "en" => "Changed in 1.0 – loyd.gg has updated this build.", "fr" => "Modifié en 1.0 – loyd.gg a mis ce build à jour.", _ => "In 1.0 geändert – loyd.gg hat den Build angepasst." }.to_string());
+    }
+    v10_note(&b.v10, lang).map(str::to_string)
+}
+
 pub fn v10_note(kind: &str, lang: &str) -> Option<&'static str> {
     Some(match (kind, lang) {
         ("veraendert", "en") => "Changed a lot in 1.0 – we’ll adjust the build after the launch.",
@@ -140,7 +152,7 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
             _ => "Path of Exile 2 1.0: Der Passivbaum wurde überarbeitet – dieser Weg wird gerade aktualisiert und kann bis dahin abweichen.",
         };
         desc = if desc.is_empty() { note.to_string() } else { format!("{note} · {desc}") };
-    } else if let Some(note) = v10_note(&b.v10, lang) {
+    } else if let Some(note) = v10_shown(b, lang) {
         // 2.1.41: the build's own 1.0 note (builds.rs `v10`), in the game's planner too.
         desc = if desc.is_empty() { note.to_string() } else { format!("{note} · {desc}") };
     }
