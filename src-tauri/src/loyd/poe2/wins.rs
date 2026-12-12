@@ -195,6 +195,7 @@ pub fn tree_op(app: &tauri::AppHandle, op: &str) {
 
 pub fn create_trade_window(app: &tauri::AppHandle, port: u16) {
     let Ok(url) = format!("http://127.0.0.1:{port}/poe2/trade").parse() else { return };
+    // created once (at the start, `start`) – 2.1.47: never a second one.
     let built = crate::platform::window::share_process(
         tauri::WebviewWindowBuilder::new(app, TRADE_LABEL, tauri::WebviewUrl::External(url)),
         crate::platform::ProcessGroup::Plugins,

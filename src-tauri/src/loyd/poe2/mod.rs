@@ -466,6 +466,8 @@ pub fn fold_ok(v: &str) -> bool {
 }
 /// The card only while PoE2 is in front (on unless "false").
 pub const FRONT_KEY: &str = "loyd.poe2.onlyInFront";
+/// 2.1.47: at most this many notes wait behind the one showing (push_note).
+pub const NOTES_WAITING: usize = 3;
 /// 2.1.47 (a player: "Spiel läuft mit der App total schwammig und ruckelig"): Leistungsmodus – no animations,
 /// the windows ask and draw less often. Off unless "true".
 pub const PERF_KEY: &str = "loyd.poe2.perf";
@@ -1126,6 +1128,29 @@ impl Poe2 {
             }
         }
         self.notes.retain(|(_, _, _, until)| *until > now);
+        // 2.1.47 (a report from 2.1.45: "alle Fenster gehen nicht weg, werden immer mehr"): the notes over the
+        // game never pile up – the same text not twice, and at most NOTES_WAITING wait; a new one then takes
+        // the place of the oldest waiting one (live and answer notes are never dropped for an info note).
+        if self.notes.iter().any(|n| n.0 == text) {
+            return;
+        }
+        let waiting: Vec<usize> = (0..self.notes.len()).filter(|&i| self.notes[i].2 > now).collect();
+        if waiting.len() >= NOTES_WAITING {
+            match waiting.iter().copied().find(|&i| !matches!(self.notes[i].1, "live" | "reply")) {
+                Some(i) => {
+                    self.notes.remove(i);
+                }
+                None => return,
+            }
+            // The rest close up behind the one showing.
+            let mut at = self.notes.iter().filter(|n| n.2 <= now).map(|n| n.3).max().unwrap_or(now);
+            for n in self.notes.iter_mut().filter(|n| n.2 > now) {
+                let len = n.3 - n.2;
+                n.2 = at;
+                n.3 = at + len;
+                at = n.3;
+            }
+        }
         let from = self.notes.last().map_or(now, |(_, _, _, u)| (*u).max(now));
         self.notes.push((text, kind, from, from + ms));
     }
@@ -3423,6 +3448,7 @@ fn create_window(app: &tauri::AppHandle, port: u16, dir: &Path, scale: f64) {
     crate::loyd::diag::line("poe2 window: building");
     // With the flags every window has (WebView2 refuses a window whose flags
     // differ: TEST-3, no window at all).
+    // created once (at the start, `start`) – 2.1.47: never a second one.
     let built = crate::platform::window::share_process(
         tauri::WebviewWindowBuilder::new(app, WINDOW_LABEL, tauri::WebviewUrl::External(url)),
         crate::platform::ProcessGroup::Plugins,
@@ -3466,6 +3492,7 @@ const CALLOUT_LABEL: &str = "loyd-poe2-callout";
 /// game is on, see-through, clicks pass through; empty while no note shows.
 fn create_callout_window(app: &tauri::AppHandle, port: u16) {
     let Ok(url) = format!("http://127.0.0.1:{port}/poe2/callout").parse() else { return };
+    // created once (at the start, `start`) – 2.1.47: never a second one.
     let built = crate::platform::window::share_process(
         tauri::WebviewWindowBuilder::new(app, CALLOUT_LABEL, tauri::WebviewUrl::External(url)),
         crate::platform::ProcessGroup::Plugins,
@@ -5629,6 +5656,35 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         assert!(c["worn"]["lostOff"].is_null(), "a bow keeps its quiver: {}", c["worn"]);
     }
 
+    /// 2.1.47 (2.1.45 report: "alle Fenster gehen nicht weg, werden immer mehr"): notes never pile up,
+    /// and every window is made once (a label each – a second build of the same label is refused).
+    #[test]
+    fn notes_never_pile_up_and_windows_are_one_each() {
+        let mut p = Poe2::for_test();
+        for i in 0..50 {
+            p.push_note(format!("Hinweis {i}"), "info", 7_000, 1_000);
+        }
+        assert!(p.notes.len() <= 1 + NOTES_WAITING, "{}", p.notes.len());
+        assert!(p.notes.iter().map(|n| n.3).max().unwrap() <= 1_000 + 7_000 * (1 + NOTES_WAITING as i64), "never far ahead");
+        p.push_note("Hinweis 49".into(), "info", 7_000, 1_000);
+        assert_eq!(p.notes.iter().filter(|n| n.0 == "Hinweis 49").count(), 1, "the same text not twice");
+        p.push_note("live".into(), "live", 6_000, 1_000);
+        for i in 0..10 {
+            p.push_note(format!("später {i}"), "info", 7_000, 1_000);
+        }
+        assert!(p.notes.iter().any(|n| n.1 == "live"), "a live note is never pushed out");
+        // Every window of the overlay has its own fixed label and is looked up before it is made.
+        for src in [include_str!("mod.rs"), include_str!("parts.rs"), include_str!("wins.rs"), include_str!("tour.rs")] {
+            for (i, pat) in src.match_indices("WebviewWindowBuilder::new(app, ") {
+                if src[i + pat.len()..].starts_with('"') {
+                    continue; // this test itself
+                }
+                let before = &src[i.saturating_sub(2500)..i];
+                assert!(before.contains("get_webview_window(") || before.contains("// created once"), "a window made without looking first: {}", &src[i..i + 80]);
+            }
+        }
+    }
+
     #[test]
     fn notes_close_and_a_reply_comes_when_safe() {
         let mut p = Poe2::for_test();
@@ -6113,6 +6169,7 @@ const ITEM_WIDTH: f64 = 340.0;
 /// until an item is copied.
 fn create_item_window(app: &tauri::AppHandle, port: u16) {
     let Ok(url) = format!("http://127.0.0.1:{port}/poe2/item").parse() else { return };
+    // created once (at the start, `start`) – 2.1.47: never a second one.
     let built = crate::platform::window::share_process(
         tauri::WebviewWindowBuilder::new(app, ITEM_LABEL, tauri::WebviewUrl::External(url)),
         crate::platform::ProcessGroup::Plugins,

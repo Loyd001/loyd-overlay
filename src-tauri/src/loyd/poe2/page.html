@@ -386,6 +386,10 @@ body.part:not(.locked) .card { cursor: move; }
 body.part .card button, body.part .card .hit, body.part .card input { cursor: pointer; }
 body.knob .card, body.knob .moreInd { display: none !important; }
 /* 2.1.41 (Loyd: the build box scrolled all the time): pull a part window taller or shorter at its corner. */
+/* 2.1.47: every part window can be hidden with its own × (on again in the ⚙ menu). */
+.partx { position: fixed; top: 4px; right: 4px; z-index: 45; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--btn); color: var(--mute); font: 700 13px/1 Inter, sans-serif; cursor: pointer; opacity: 0; transition: opacity .15s; }
+body.part:hover .partx { opacity: .9; }
+.partx:hover { color: var(--ink); }
 .rgrip { position: fixed; width: 16px; height: 16px; z-index: 40; cursor: ns-resize; opacity: .6; border-radius: 0 0 7px 0;
   background: linear-gradient(135deg, transparent 50%, rgba(240, 200, 105, .85) 50%, rgba(240, 200, 105, .85) 60%, transparent 60%, transparent 70%, rgba(240, 200, 105, .85) 70%, rgba(240, 200, 105, .85) 80%, transparent 80%); }
 .rgrip:hover { opacity: 1; }
@@ -574,6 +578,7 @@ body.overlay .loghelp.obs-hide { display: grid; }
 <div id="knobWrap"><button class="hit" id="knob" type="button" data-tip="knob"></button><button class="hit" id="knobCog" type="button" data-tip="knobMenu"></button></div>
 <div class="moreInd obs-hide" id="moreUp" hidden data-tip="moreUp">▲</div>
 <div class="rgrip obs-hide" id="rgrip" hidden data-tip="partResize"></div>
+<button class="partx hit" id="partX" type="button" hidden data-tip="partHide">×</button>
 <div class="pullFrame" id="pullFrame" hidden></div>
 <div class="moreInd obs-hide" id="moreDown" hidden data-tip="moreDown">▼</div>
 <script src="/poe2/icons.js"></script>
@@ -1228,6 +1233,7 @@ function draw() {
   // 🔴 Loyd live (loyd.gg): one small line on top; with the race on "Rennen läuft!".
   // 2.1.47: the live line sits at the top of "Dein Build" (the box open most); here only without it.
   const lv = overlay && s.live && s.live.live && s.liveNote !== "aus" && !(s.build && part("build"));
+  $("partX").hidden = !(overlay && PART && PART !== "knob" && !preview);
   $("livel").hidden = !lv;
   if (lv) $("livel").textContent = s.gameRunning && s.raceOn ? t.liveRace : t.liveWatch;
   // The loot filter not picked in the game yet; the one-time folding tip.
@@ -1993,6 +1999,8 @@ if (PART) document.addEventListener("mousedown", (e) => {
   if (e.clientX >= document.documentElement.clientWidth) return;
   // 2.1.41: the corner pulls the window taller or shorter (parts.rs resize), no move.
   if (e.target.closest("#rgrip")) { e.preventDefault(); call("/poe2/partresize"); return; }
+  // 2.1.47: × hides this part window (on again in the ⚙ menu).
+  if (e.target.closest("#partX") && PART && PART !== "knob") { e.preventDefault(); call(`/poe2/layout?do=part&v=${encodeURIComponent(PART)}&on=0`); return; }
   if (PART !== "knob" && e.target.closest("button, input, a, .step, [data-fold], [data-treenode], [data-miss], #who, .charMenu")) return;
   if (PART === "knob" && e.target.closest("#knobCog")) return;
   call("/poe2/drag");
