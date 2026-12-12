@@ -1170,6 +1170,12 @@
    "namen": {
     "en": [
      "The Bone Pits"
+    ],
+    "de": [
+     "Die Knochengruben"
+    ],
+    "fr": [
+     "Les Fosses à ossements"
     ]
    },
    "akt": 2,
@@ -1179,7 +1185,20 @@
     "de": "Unter dem großen Schädel durch, dann um die Grube zur Gegenseite.",
     "en": "Under the huge skull, then round the pit to the far side.",
     "fr": "Sous le grand crâne, puis autour de la fosse jusqu’à l’autre côté."
-   }
+   },
+   "guide": {
+    "ziel": [],
+    "weg": [
+     {
+      "de": "Sun-Clan-Relikt kann hier droppen (Quest „Uralte Gelübde“).",
+      "en": "The Sun clan relic can drop here (quest “Ancient Vows”).",
+      "fr": "La relique du clan du Soleil peut tomber ici (quête « Ancient Vows »)."
+     }
+    ],
+    "lohnt": [],
+    "skip": []
+   },
+   "eigen": true
   },
   {
    "id": "x2_keth",
@@ -1192,10 +1211,29 @@
    "form": "offen",
    "geprueft": true,
    "weg": {
-    "de": "Der Ausgang liegt meist schräg gegenüber dem Start.",
-    "en": "The exit is usually diagonally across from the start.",
-    "fr": "La sortie est souvent en diagonale par rapport au départ."
-   }
+    "de": "Start an der Ardura-Karawane (Kontrollpunkt und Wegpunkt); der Ausgang „Die Verlorene Stadt“ liegt am gegenüberliegenden Ende.",
+    "en": "Start at the Ardura Caravan (checkpoint and waypoint); the exit “The Lost City” is at the opposite end.",
+    "fr": "Départ à la Caravane des Arduras (point de contrôle et point de passage) ; la sortie « La Cité perdue » est à l’autre bout."
+   },
+   "guide": {
+    "ziel": [
+     {
+      "de": "Ausgang „Die Verlorene Stadt“ am gegenüberliegenden Ende.",
+      "en": "Exit “The Lost City” at the opposite end.",
+      "fr": "Sortie « La Cité perdue » à l’autre bout."
+     }
+    ],
+    "weg": [
+     {
+      "de": "Kabala-Clan-Relikt kann hier von Gegnern droppen (Quest „Uralte Gelübde“).",
+      "en": "The Kabala clan relic can drop from enemies here (quest “Ancient Vows”).",
+      "fr": "La relique du clan Kabala peut tomber des ennemis ici (quête « Ancient Vows »)."
+     }
+    ],
+    "lohnt": [],
+    "skip": []
+   },
+   "eigen": true
   },
   {
    "id": "x2_buried_shrines",
@@ -1220,16 +1258,47 @@
    "namen": {
     "en": [
      "Valley of the Titans"
+    ],
+    "de": [
+     "Tal der Titanen"
+    ],
+    "fr": [
+     "Vallée des Titans"
     ]
    },
    "akt": 2,
    "form": "offen",
    "geprueft": true,
    "weg": {
-    "de": "Drei Siegel am Rand im Dreieck; Riesenköpfe im Boden zeigen die Wege.",
-    "en": "Three seals on the rim in a triangle; giant heads in the ground mark the routes.",
-    "fr": "Trois sceaux sur le pourtour en triangle ; des têtes de géants marquent les chemins."
-   }
+    "de": "Ausgang „Die Grotte der Titanen“: die große leuchtende Höhle in der Felswand, der Wegpunkt direkt rechts daneben.",
+    "en": "Exit “The Titan Grotto”: the big glowing cave in the rock face, the waypoint right beside it.",
+    "fr": "Sortie « La Grotte des Titans » : la grande grotte lumineuse dans la paroi, le point de passage juste à droite."
+   },
+   "guide": {
+    "ziel": [
+     {
+      "de": "Ausgang „Die Grotte der Titanen“: große leuchtende Höhle in der Felswand, Wegpunkt direkt rechts daneben.",
+      "en": "Exit “The Titan Grotto”: big glowing cave in the rock face, waypoint right beside it.",
+      "fr": "Sortie « La Grotte des Titans » : grande grotte lumineuse dans la paroi, point de passage juste à droite."
+     }
+    ],
+    "weg": [
+     {
+      "de": "Drei Siegel am Rand; Riesenköpfe im Boden zeigen die Wege.",
+      "en": "Three seals on the rim; giant heads in the ground mark the routes.",
+      "fr": "Trois sceaux sur le pourtour ; des têtes de géants marquent les chemins."
+     }
+    ],
+    "lohnt": [
+     {
+      "de": "Quest „Uralte Gelübde“: Relikte am Altar einsetzen – dauerhafter Bonus nach Wahl.",
+      "en": "Quest “Ancient Vows”: place relics at the altar – a permanent bonus of your choice.",
+      "fr": "Quête « Ancient Vows » : dépose les reliques sur l’autel – bonus permanent au choix."
+     }
+    ],
+    "skip": []
+   },
+   "eigen": true
   },
   {
    "id": "x2_titan_grotto",
@@ -1320,22 +1389,59 @@
    "namen": {
     "en": [
      "Mastodon Badlands"
+    ],
+    "de": [
+     "Mastodon-Ödlande"
+    ],
+    "fr": [
+     "Terres ravagées des Mastodontes"
     ]
    },
    "akt": 2,
    "form": "offen",
    "geprueft": true,
    "weg": {
-    "de": "Risse im Boden führen zur Lichtlosen Passage; sonst über die Karte.",
-    "en": "Cracks in the ground lead to the Lightless Passage; else use the map.",
-    "fr": "Des fissures mènent au Passage sans-lumière ; sinon passe par la carte."
-   }
+    "de": "Zwei Ausgänge: zuerst der Hauptweg zu „Die Knochengruben“. Risse im Boden führen nur zur Lichtlosen Passage.",
+    "en": "Two exits: the main way to “The Bone Pits” first. Cracks in the ground only lead to the Lightless Passage.",
+    "fr": "Deux sorties : d’abord le chemin principal vers « Les Fosses à ossements ». Les fissures mènent seulement au Passage sans-lumière."
+   },
+   "guide": {
+    "ziel": [
+     {
+      "de": "Hauptweg: der Ausgang zu „Die Knochengruben“ (dort geht die Geschichte weiter).",
+      "en": "Main way: the exit to “The Bone Pits” (the story goes on there).",
+      "fr": "Chemin principal : la sortie vers « Les Fosses à ossements » (l’histoire continue là)."
+     }
+    ],
+    "weg": [
+     {
+      "de": "Nebenweg: Risse im Boden → Lichtlose Passage → Der Brunnen der Seelen.",
+      "en": "Side way: cracks in the ground → Lightless Passage → The Well of Souls.",
+      "fr": "Chemin secondaire : fissures → Passage sans-lumière → Le Puits des Âmes."
+     }
+    ],
+    "lohnt": [],
+    "skip": [
+     {
+      "de": "Die Lichtlose Passage ist für die Geschichte nicht nötig.",
+      "en": "The Lightless Passage is not needed for the story.",
+      "fr": "Le Passage sans-lumière n’est pas nécessaire pour l’histoire."
+     }
+    ]
+   },
+   "eigen": true
   },
   {
    "id": null,
    "namen": {
     "en": [
      "Lightless Passage"
+    ],
+    "de": [
+     "Lichtlose Passage"
+    ],
+    "fr": [
+     "Le Passage sans-lumière"
     ]
    },
    "akt": 2,
@@ -1343,10 +1449,29 @@
    "geprueft": false,
    "ziel": "ende",
    "weg": {
-    "de": "Seitentunnel auslassen – der Ausgang liegt auf der anderen Seite.",
-    "en": "Skip the side tunnels – the way out is on the far side.",
-    "fr": "Ignore les tunnels latéraux – la sortie est de l’autre côté."
-   }
+    "de": "Start am Wegpunkt mit Kontrollpunkt; der Ausgang „Der Brunnen der Seelen“ liegt am anderen Ende der Passage.",
+    "en": "Start at the waypoint with a checkpoint; the exit “The Well of Souls” is at the far end of the passage.",
+    "fr": "Départ au point de passage avec point de contrôle ; la sortie « Le Puits des Âmes » est à l’autre bout du passage."
+   },
+   "guide": {
+    "ziel": [
+     {
+      "de": "Ausgang „Der Brunnen der Seelen“ am anderen Ende (bei Loyd: Start unten rechts, Ausgang ganz oben links).",
+      "en": "Exit “The Well of Souls” at the far end (for Loyd: start bottom right, exit far top left).",
+      "fr": "Sortie « Le Puits des Âmes » à l’autre bout (chez Loyd : départ en bas à droite, sortie tout en haut à gauche)."
+     }
+    ],
+    "weg": [
+     {
+      "de": "Seitentunnel auslassen.",
+      "en": "Skip the side tunnels.",
+      "fr": "Ignore les tunnels latéraux."
+     }
+    ],
+    "lohnt": [],
+    "skip": []
+   },
+   "eigen": true
   },
   {
    "id": null,
@@ -2387,6 +2512,52 @@
       "de": "Schlüssel-Räume sind nur Bonus – für die Aszendenz brauchst du sie nicht.",
       "en": "Key rooms are only a bonus – you don’t need them for the Ascendancy.",
       "fr": "Les salles à clé ne sont qu’un bonus – inutiles pour l’Ascendance."
+     }
+    ]
+   },
+   "eigen": true
+  },
+  {
+   "id": null,
+   "namen": {
+    "en": [
+     "The Well of Souls"
+    ],
+    "de": [
+     "Der Brunnen der Seelen"
+    ],
+    "fr": [
+     "Le Puits des Âmes"
+    ]
+   },
+   "akt": 2,
+   "geprueft": false,
+   "weg": {
+    "de": "Hier legst du einen Gegenstand mit verhülltem entweihtem Modifikator ein und wählst 1 von 3.",
+    "en": "Here you place an item with a veiled desecrated modifier and pick 1 of 3.",
+    "fr": "Ici, tu déposes un objet avec un modificateur profané voilé et choisis 1 parmi 3."
+   },
+   "guide": {
+    "ziel": [
+     {
+      "de": "Seltenen Gegenstand mit verhülltem entweihtem Modifikator einlegen → „Enthüllen“ → 1 von 3 wählen.",
+      "en": "Place a rare item with a veiled desecrated modifier → reveal it → pick 1 of 3.",
+      "fr": "Dépose un objet rare avec un modificateur profané voilé → révèle-le → choisis 1 parmi 3."
+     }
+    ],
+    "weg": [
+     {
+      "de": "So entsteht er: Abgrund-Knochen auf einen seltenen Gegenstand – Kieferknochen für Waffe oder Köcher, Rippe für Rüstung, Schlüsselbein für Schmuck.",
+      "en": "How you get one: an Abyssal bone on a rare item – jawbone for a weapon or quiver, rib for armour, collarbone for jewellery.",
+      "fr": "Comment l’obtenir : un os abyssal sur un objet rare – mâchoire pour arme ou carquois, côte pour armure, clavicule pour bijou."
+     }
+    ],
+    "lohnt": [],
+    "skip": [
+     {
+      "de": "Ohne so einen Gegenstand gibt es hier nichts zu tun. Später erreichst du den Brunnen über sein Symbol auf der Weltkarte.",
+      "en": "Without such an item there is nothing to do here. Later you reach the well through its icon on the world map.",
+      "fr": "Sans un tel objet, rien à faire ici. Plus tard, tu rejoins le puits par son icône sur la carte du monde."
      }
     ]
    },

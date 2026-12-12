@@ -1397,7 +1397,10 @@ impl Poe2 {
             let hideout = id.to_ascii_lowercase().contains("hideout");
             // 2.1.40: its act (an unknown area after act 4 is act 5–6: "Route für Akt 5–6 folgt").
             let act = self.patterns.act_of(id).map(|(n, cruel)| if cruel { 0 } else { n }).filter(|n| *n > 0).unwrap_or(self.run.act);
-            return json!({ "act": act, "id": id, "name": name, "known": false, "map": map, "hideout": hideout, "town": is_town_id(id), "level": self.run.area_level, "boss": !boss_box.is_empty(), "bossBox": boss_box, "bossDeaths": self.x.boss_deaths.as_ref().filter(|(b, _)| b == id).map_or(0, |(_, n)| *n) });
+            // 2.1.47 (Loyd live: "Neues Gebiet – Daten kommen gleich." stayed for good in the Mastodon-Ödlande): an
+            // area the route has no step for says so – and that the area guide has tips, when it has.
+            let guide = name.as_deref().is_some_and(|n| self.x.sketches.find(None, &[n]).is_some());
+            return json!({ "act": act, "id": id, "name": name, "known": false, "guide": guide, "map": map, "hideout": hideout, "town": is_town_id(id), "level": self.run.area_level, "boss": !boss_box.is_empty(), "bossBox": boss_box, "bossDeaths": self.x.boss_deaths.as_ref().filter(|(b, _)| b == id).map_or(0, |(_, n)| *n) });
         };
         let steps: Vec<_> = a.steps.iter().map(|s| json!({
             "id": s.id,
@@ -3386,6 +3389,9 @@ fn create_window(app: &tauri::AppHandle, port: u16, dir: &Path, scale: f64) {
                 .map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32))
                 .collect();
             let (x, y) = place_on_screen(place, &screens);
+            // 2.1.47: wholly on the screen, never half off an edge.
+            let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((326, 400));
+            let (x, y) = parts::pull_in((x, y), size, &screens);
             let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
             let _ = w.set_ignore_cursor_events(true);
         }

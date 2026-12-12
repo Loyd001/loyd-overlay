@@ -449,6 +449,18 @@ pub fn home(part: &str, on: &[&str], w: f64, h: f64, scale: f64) -> (f64, f64) {
 /// Whether a window at `place` with `size` can be reached: at least 60×30 px
 /// of it on one of the screens (x, y, w, h). A monitor removed or a lower
 /// resolution: false, and it is brought back.
+#[cfg(test)]
+#[test]
+fn a_window_is_pulled_in_from_the_edge() {
+    let one = [(0, 0, 1920, 1080)];
+    assert_eq!(pull_in((-120, 300), (260, 400), &one), (0, 300), "half off the left edge");
+    assert_eq!(pull_in((1800, 900), (260, 400), &one), (1660, 680), "bottom right");
+    assert_eq!(pull_in((100, 100), (260, 400), &one), (100, 100), "inside: unchanged");
+    let two = [(0, 0, 2560, 1440), (-1920, 0, 1920, 1080)];
+    assert_eq!(pull_in((-1500, 200), (260, 400), &two), (-1500, 200), "on the left monitor");
+    assert_eq!(pull_in((-30, 200), (260, 400), &two), (0, 200), "across two screens: onto the one it is on mostly");
+}
+
 pub fn reachable(place: (i32, i32), size: (i32, i32), screens: &[(i32, i32, i32, i32)]) -> bool {
     let (x, y) = place;
     let (w, h) = (size.0.max(1), size.1.max(1));
@@ -457,6 +469,18 @@ pub fn reachable(place: (i32, i32), size: (i32, i32), screens: &[(i32, i32, i32,
         let iy = (y + h).min(sy + sh) - y.max(sy);
         ix >= w.min(60) && iy >= h.min(30) && y >= sy - 10
     })
+}
+
+/// 2.1.47 (Loyd live: a red element half off the left edge, "…CHEN"): a window wholly on the screen it
+/// is on the most – pulled in from an edge, never cut off. Without screens: as it was.
+pub fn pull_in(place: (i32, i32), size: (i32, i32), screens: &[(i32, i32, i32, i32)]) -> (i32, i32) {
+    let (x, y) = place;
+    let (w, h) = (size.0.max(1), size.1.max(1));
+    let overlap = |&(sx, sy, sw, sh): &(i32, i32, i32, i32)| ((x + w).min(sx + sw) - x.max(sx)).max(0) as i64 * ((y + h).min(sy + sh) - y.max(sy)).max(0) as i64;
+    match screens.iter().max_by_key(|s| overlap(s)) {
+        Some(&(sx, sy, sw, sh)) => (x.clamp(sx, (sx + sw - w).max(sx)), y.clamp(sy, (sy + sh - h).max(sy))),
+        None => place,
+    }
 }
 
 // ------------------------------------------------------------ the windows
@@ -526,7 +550,8 @@ fn ensure(app: &tauri::AppHandle, port: u16, part: &str, lay: &Layout, scale: f6
     match built {
         Ok(w) => {
             let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((326, 120));
-            let at = place.filter(|p| reachable(*p, size, &screens(&w))).unwrap_or_else(|| home_physical(&w, part, lay, scale));
+            let on = screens(&w);
+            let at = place.filter(|p| reachable(*p, size, &on)).map(|p| pull_in(p, size, &on)).unwrap_or_else(|| home_physical(&w, part, lay, scale));
             let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
             let _ = w.set_ignore_cursor_events(true);
             crate::loyd::diag::line(&format!("part window built: {part}"));

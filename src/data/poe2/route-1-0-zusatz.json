@@ -3,6 +3,24 @@
  "version": 1,
  "stand": "2026-12-12",
  "hinweis": "2.1.46: Quests, die PoE2 1.0 (Liga Conquerors of Wraeclast) neu gebracht hat und die route.json (loyd.gg) noch nicht kennt. Deutscher Wortlaut wie im Quest-Log des Spiels (Loyds Live-Test 11./12.12.2026); Englisch/Französisch vorläufig (eigene Worte, bis die offiziellen Texte da sind). Alle optional (Liga, nicht nötig für die Kampagne). Kennt route.json einen Schritt schon (gleiche id), bleibt deren.",
+ "ersetzen": [
+  {
+   "schritt": "x2_valley_titans-s1",
+   "text": {
+    "de": "Relikte am Altar einsetzen (Quest „Uralte Gelübde“) – Kabala-Clan-Relikt kann von Gegnern in Keth droppen, Sun-Clan-Relikt in den Knochengruben",
+    "en": "Place the relics at the altar (quest Ancient Vows) – the Kabala clan relic can drop from enemies in Keth, the Sun clan relic in the Bone Pits",
+    "fr": "Déposer les reliques sur l’autel (quête Ancient Vows) – la relique du clan Kabala peut tomber des ennemis à Keth, celle du clan du Soleil dans les Fosses à ossements"
+   }
+  },
+  {
+   "schritt": "x2_valley_titans-r1",
+   "text": {
+    "de": "Dauerhafter Bonus nach Wahl am Altar der Relikte (später änderbar)",
+    "en": "Permanent bonus of your choice at the relic altar (changeable later)",
+    "fr": "Bonus permanent au choix à l’autel des reliques (modifiable plus tard)"
+   }
+  }
+ ],
  "schritte": [
   {
    "gebiet": "G1_town",

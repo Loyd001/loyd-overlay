@@ -338,6 +338,9 @@ impl Sketches {
             });
             lines.push(json!({ "kind": kind, "text": text, "side": side_name, "nr": nr }));
         };
+        // 2.1.47: our guide's lines first; the route's facts fill what the guide leaves out (Keth's guide
+        // tells the way, the route still its reward and its optional boss).
+        let own = |k: &str| a.guide.as_ref().is_some_and(|g| match k { "ziel" => !g.ziel.is_empty(), "weg" => !g.weg.is_empty(), "lohnt" => !g.lohnt.is_empty(), _ => !g.skip.is_empty() });
         if let Some(g) = &a.guide {
             for (kind, list) in [("ziel", &g.ziel), ("weg", &g.weg), ("lohnt", &g.lohnt), ("skip", &g.skip)] {
                 for l in list {
@@ -346,18 +349,32 @@ impl Sketches {
                     }
                 }
             }
-        } else {
+        }
+        if a.guide.is_none() || facts.is_some() {
             let f = facts.cloned().unwrap_or_default();
-            for (text, optional, boss, _) in f.steps.iter().filter(|s| !s.1) {
-                let _ = optional;
-                push("ziel", Some(text.clone()), None, place_of(if *boss { "boss" } else { "goal" }), drawn_nr(if *boss { "boss" } else { "goal" }, None));
+            if !own("ziel") {
+                for (text, optional, boss, _) in f.steps.iter().filter(|s| !s.1) {
+                    let _ = optional;
+                    push("ziel", Some(text.clone()), None, place_of(if *boss { "boss" } else { "goal" }), drawn_nr(if *boss { "boss" } else { "goal" }, None));
+                }
             }
-            if let Some(w) = &way {
+            if let Some(w) = way.as_ref().filter(|_| !own("weg") && a.guide.is_none()) {
                 push("weg", Some(w.clone()), None, place_of("exit"), drawn_nr("exit", None));
             }
+            // 2.1.47 (Loyd live, Keth: "Lohnt sich: 2 Waffenset-Punkte" and "Optional – kannst du auslassen: Kabala"
+            // at once): an optional boss the area's reward is for is said once – "Optional, lohnt sich aber".
+            let named: Vec<String> = f.steps.iter().filter(|s| s.1 && s.3.is_none()).map(|(text, _, boss, _)| short_name(text, lang, *boss)).filter(|n| !n.is_empty()).collect();
+            let worth_it = |r: &str| named.iter().find(|n| r.contains(n.as_str())).cloned();
+            let mut paid: Vec<String> = Vec::new();
             for r in &f.rewards {
                 // An area reward mostly comes from an optional boss (Crowbell, Candlemass), else the boss.
-                push("lohnt", Some(r.clone()), None, place_of("boss"), drawn_nr("bossopt", None));
+                match worth_it(r) {
+                    Some(n) => {
+                        paid.push(n);
+                        push("optLohnt", Some(r.clone()), None, place_of("boss"), drawn_nr("bossopt", None));
+                    }
+                    None => push("lohnt", Some(r.clone()), None, place_of("boss"), drawn_nr("bossopt", None)),
+                }
             }
             for (text, _, boss, reward) in f.steps.iter().filter(|s| s.1 && s.3.is_some()) {
                 push("lohnt", Some(format!("{text} – {}", reward.clone().unwrap_or_default())), None, place_of(if *boss { "boss" } else { "goal" }), drawn_nr(if *boss { "bossopt" } else { "goal" }, None));
@@ -374,8 +391,8 @@ impl Sketches {
             }
             // 2.1.38b ("Den Dornengeist besiegen" under "Überspringen" read like an
             // order): the optional steps as one line of short names.
-            let optional: Vec<String> = f.steps.iter().filter(|s| s.1 && s.3.is_none()).map(|(text, _, boss, _)| short_name(text, lang, *boss)).filter(|n| !n.is_empty()).collect();
-            if !optional.is_empty() {
+            let optional: Vec<String> = named.iter().filter(|n| !paid.contains(n)).cloned().collect();
+            if !optional.is_empty() && !own("skip") {
                 push("skip", Some(optional.join(", ")), None, None, None);
             }
             // The whole area: a side path of another area (a dead end like the Mud
@@ -435,15 +452,26 @@ mod tests {
         let side = |n: &str| Side { name: n.to_string(), needed: false, reward: None };
         // 2.1.38: the Riverbank's layout is not described by the source – only its lines.
         assert!(!s.find(Some("G1_1"), &[]).unwrap().geprueft);
-        // An old shape sketch (Keth, shown only when switched on).
+        // An old shape sketch (Keth, shown only when switched on). 2.1.47: our guide (landmarks, the relic), and
+        // its optional boss with the reward said once – "Optional, lohnt sich aber" (Loyd live).
         let keth = s.find(Some("x2_keth"), &[]).unwrap();
-        let f = Facts { steps: vec![("Kabala besiegen".into(), false, true, None)], rewards: vec![], town: false };
+        let f = Facts { steps: vec![("Kabala besiegen".into(), true, true, None)], rewards: vec!["2 Waffenset-Passivpunkte (für Kabala)".into()], town: false };
         let v = s.json(Some(keth), "de", Some(&f), &side);
         assert_eq!(v["checked"], true);
         assert_eq!(v["shape"], "offen");
         assert_eq!(v["lines"][0]["kind"], "ziel");
-        assert_eq!(v["lines"][1]["kind"], "weg");
-        assert_eq!(v["lines"][1]["nr"], 1, "the way line is point 1 (the exit)");
+        assert!(v["lines"][0]["text"].as_str().unwrap().contains("Die Verlorene Stadt"), "{v}");
+        let lines = v["lines"].as_array().unwrap();
+        assert!(lines.iter().any(|l| l["kind"] == "optLohnt" && l["text"].as_str().is_some_and(|t| t.contains("Waffenset"))), "{v}");
+        assert!(!lines.iter().any(|l| l["kind"] == "skip" && l["text"].as_str().is_some_and(|t| t.contains("Kabala"))), "not also under skip: {v}");
+        assert!(lines.iter().any(|l| l["text"].as_str().is_some_and(|t| t.contains("Kabala-Clan-Relikt"))), "where the relic drops: {v}");
+        // Mastodon-Ödlande: both exits, the main way first; the Well of Souls explained.
+        let m = s.find(None, &["Mastodon-Ödlande"]).unwrap();
+        let v = s.json(Some(m), "de", None, &side);
+        assert!(v["lines"][0]["text"].as_str().unwrap().contains("Die Knochengruben"), "{v}");
+        let w = s.find(None, &["The Well of Souls"]).unwrap();
+        let v = s.json(Some(w), "de", None, &side).to_string();
+        assert!(v.contains("verhülltem entweihtem Modifikator") && v.contains("Weltkarte"), "{v}");
         // 2.1.39: our own drawing (Ogham Manor) – its numbers are the guide lines' numbers.
         let manor = s.find(Some("x1_ogham_manor"), &[]).unwrap();
         let f = Facts { steps: vec![("Graf Geonor besiegen".into(), false, true, None), ("Lichtmess besiegen".into(), true, true, None)], rewards: vec!["+20 Leben".into()], town: false };

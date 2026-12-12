@@ -232,6 +232,19 @@ pub const EXTRA_1_0: &str = include_str!("../../../../src/data/poe2/route-1-0-zu
 /// Our extra steps into the areas they belong to, after the route's own; a step the route has (same id) stays theirs.
 pub fn add_extra(areas: &mut [Area], text: &str) {
     let Ok(v) = serde_json::from_str::<Value>(text) else { return };
+    // 2.1.47: our corrections of a step's or reward's words (Loyd live: "Relic Altar", where the relics drop).
+    for e in v["ersetzen"].as_array().into_iter().flatten() {
+        let Some(id) = e["schritt"].as_str() else { continue };
+        let t = Text::from(e.get("text"));
+        for a in areas.iter_mut() {
+            for s in a.steps.iter_mut().filter(|s| s.id == id) {
+                s.text = t.clone();
+            }
+            for w in a.rewards.iter_mut().filter(|w| w.id == id) {
+                w.text = t.clone();
+            }
+        }
+    }
     for s in v["schritte"].as_array().into_iter().flatten() {
         let (Some(at), Some(id)) = (s["gebiet"].as_str(), s["id"].as_str()) else { continue };
         if let Some(a) = areas.iter_mut().find(|a| a.id == at) {
@@ -762,6 +775,12 @@ mod tests {
     #[test]
     fn the_built_in_route_reads() {
         assert!(Route::from_json(BUILT_IN_ROUTE, &fields()).unwrap().area("G1_town").is_some());
+        // 2.1.47: our corrections of a step's words (Loyd live: "Relic Altar", where the relics drop) – also over loyd.gg's copy.
+        let v = Route::from_json(BUILT_IN_ROUTE, &fields()).unwrap();
+        let valley = v.area("x2_valley_titans").unwrap();
+        let de = valley.steps.iter().find(|s| s.id == "x2_valley_titans-s1").and_then(|s| s.text.get("de")).unwrap_or("");
+        assert!(de.contains("Uralte Gelübde") && de.contains("Keth") && de.contains("Knochengruben") && !de.contains("Relic Altar"), "{de}");
+        assert!(valley.rewards.iter().all(|w| !w.text.get("de").unwrap_or("").contains("Relic Altar")));
     }
 
     /// TEST-14: "0 von 81" in Ogham. Entering an area ticks the required
