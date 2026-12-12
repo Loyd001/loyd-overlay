@@ -142,7 +142,7 @@ fn pick(m: &std::collections::BTreeMap<String, String>, lang: &str) -> String {
 /// A property line as a pattern: numbers → #, no sign, "# %" → "#%", the
 /// note in brackets at the end gone ("(implicit)", "(rune)" …), lower case.
 pub fn norm(line: &str) -> String {
-    let mut s = line.trim().to_string();
+    let mut s = strip_ranges(line.trim());
     while s.ends_with(')') {
         match s.rfind(" (") {
             Some(i) => s.truncate(i),
@@ -168,6 +168,32 @@ pub fn norm(line: &str) -> String {
     }
     let out = out.replace("+#", "#").replace("# %", "#%");
     out.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+}
+
+/// 2.1.46 (Loyd live: "Erhaltet 15(10-18) Leben pro getötetem Gegner" read as 12.5 – "Mehr Leben
+/// (13 statt 5)"): the roll's range the game copies after a value ("15(10-18)") is not a value.
+pub fn strip_ranges(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    while let Some(i) = rest.find('(') {
+        let inner_end = rest[i..].find(')').map(|e| i + e);
+        let after_digit = rest[..i].chars().last().is_some_and(|c| c.is_ascii_digit());
+        match inner_end {
+            Some(e) if after_digit && {
+                let inner = &rest[i + 1..e];
+                inner.contains('-') && inner.chars().all(|c| c.is_ascii_digit() || c == '-' || c == '.' || c == ',' || c == ' ')
+            } => {
+                out.push_str(&rest[..i]);
+                rest = &rest[e + 1..];
+            }
+            _ => {
+                out.push_str(&rest[..=i]);
+                rest = &rest[i + 1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -943,6 +969,10 @@ pub fn fit(item: &Item, stats: &Stats, want: &[String], not: &[String]) -> Optio
             }
         }
     }
+    // 2.1.46: a minion build – what its minions get first ("Diener + Energieschild").
+    if want.iter().any(|w| w == "minion") {
+        good.sort_by_key(|t| t != "minion");
+    }
     let verdict = match (good.is_empty(), bad.is_empty()) {
         (false, true) => "good",
         (false, false) => "part",
@@ -958,6 +988,7 @@ pub fn fit(item: &Item, stats: &Stats, want: &[String], not: &[String]) -> Optio
 
 /// A line's value for comparing: one number, or the middle of "3 to 7".
 fn line_value(line: &str) -> f64 {
+    let line = strip_ranges(line);
     let nums: Vec<f64> = line
         .split(|c: char| !(c.is_ascii_digit() || c == '.'))
         .filter_map(|x| x.trim_matches('.').parse::<f64>().ok())
@@ -1008,6 +1039,10 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
         m
     };
     let (a, b) = (lines(new), lines(worn));
+    // 2.1.46 (Loyd live, Skelett-Scharfschütze): for a minion build the minions' values count most –
+    // "+1 zur Stufe aller Kreaturen-Fertigkeiten" first, spirit, the minions' damage, speed and life;
+    // more spell damage does next to nothing for it.
+    let minions = want.iter().any(|w| w == "minion");
     let weight = |key: &str, line: &str, it: &Item| -> f64 {
         if let Some(k) = key.strip_prefix("defence:") {
             return if want.iter().any(|w| w == k) { 3.0 } else { 1.0 };
@@ -1018,7 +1053,7 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
                 "dps" if not.iter().any(|w| w == "attack") => NOT_WEIGHT,
                 "dps" => 1.5,
                 // The skill the build uses counts most; another one is still a skill.
-                s if s.starts_with("skill:") => if uses.iter().any(|u| u == &s["skill:".len()..]) { 3.0 } else { 1.0 },
+                s if s.starts_with("skill:") => if uses.iter().any(|u| u == &s["skill:".len()..]) || (minions && granted_fits(&s["skill:".len()..], &[], want)) { 3.0 } else { 1.0 },
                 "flask:amount" => 3.0,
                 "charm:duration" => 2.0,
                 "uses" => 1.5,
@@ -1033,6 +1068,17 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
             return NOT_WEIGHT;
         }
         let w = stats.explain(line, &it.lang, "en").map_or(1, |(_, _, w)| w.max(1)) as f64;
+        if minions {
+            if minion_levels(line, stats, &it.lang) {
+                return 4.5;
+            }
+            if tags.iter().any(|t| t == "minion") {
+                return (w * 1.5).max(3.0);
+            }
+            if tags.iter().any(|t| t == "spell") && !want.iter().any(|t| t == "spell") {
+                return NOT_WEIGHT;
+            }
+        }
         if tags.iter().any(|t| want.contains(t)) { w * 1.5 } else { w }
     };
     let mut diffs: Vec<(f64, Value)> = Vec::new();
@@ -1069,6 +1115,7 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
         let name: Option<String> = match def {
             Some(dk) => Some(dk.to_string()),
             None if k == "prop:dps" => Some("dps".into()),
+            None if minions && minion_levels(line, stats, &it.lang) => Some("minionLevels".into()),
             None if k.starts_with("prop:") || on_you(line) => None,
             None => stats.tags(line, &it.lang).first().map(|t| if t == "res" { res_kind(line).map_or_else(|| t.clone(), |r| format!("res:{r}")) } else { t.clone() }),
         };
@@ -1122,6 +1169,30 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
     json!({ "verdict": verdict, "gains": gains, "losses": losses, "score": (score * 10.0).round() / 10.0, "move": mv, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>(), "reason": reason, "newRarity": new.rarity.key(), "wornRarity": worn.rarity.key() })
 }
 
+/// 2.1.46: "+1 zur Stufe aller Kreaturen-Fertigkeiten" – levels for every minion skill.
+pub fn minion_levels(line: &str, stats: &Stats, lang: &str) -> bool {
+    stats.exact(line, lang).is_some_and(|(k, _, _)| k == "skillLevels") && stats.tags(line, lang).iter().any(|t| t == "minion")
+}
+
+/// 2.1.46 (Loyd live: the worn sceptre made better with an orb – new name, "Besser als deine jetzige
+/// Waffe – anlegen"): the same piece after an orb. Same item class and item level, the same skill
+/// granted, and every line it had with an own roll (not a rune or implicit) still there, more lines now.
+/// A plain (normal) piece is never taken for one – two drops of one base would look the same.
+pub fn upgraded_from(new: &Item, worn: &Item) -> bool {
+    let own = |it: &Item| it.mods.iter().map(|m| strip_ranges(m.trim())).filter(|m| !m.trim_end().ends_with(')')).collect::<Vec<_>>();
+    let (n, w) = (own(new), own(worn));
+    let skill = |it: &Item| granted(it).map(|(s, l)| (s.to_lowercase(), l));
+    new.text.trim() != worn.text.trim()
+        && new.class == worn.class
+        && new.level.is_some()
+        && new.level == worn.level
+        && !w.is_empty()
+        && n.len() > w.len()
+        && w.iter().all(|m| n.contains(m))
+        && skill(new) == skill(worn)
+        && !new.unidentified
+}
+
 /// The simple rating: "keep", "sell", "trash" or "identify", and why (a
 /// key the window words in its language).
 /// 2.1.37b: ONE recommendation that never contradicts the answer on top
@@ -1147,6 +1218,8 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     // 2.1.38c: the weapon's kind must be one the build (or, without one, the class) uses –
     // unless it grants a skill the build uses.
     let weapon_no = card["weaponFits"] == false && !card["skillForBuild"].is_string();
+    // 2.1.46: a focus or shield where the minion build holds its sceptre.
+    let off_no = card["offNeeds"].is_string();
     let mv = &worn["compare"]["move"];
     let move_gain = mv.is_object() && !mv["lost"].as_bool().unwrap_or(false);
     let move_boots = b("boots") && b("campaign") && card["valuable"].as_array().is_some_and(|v| v.iter().any(|x| x == "moveSpeed"));
@@ -1165,13 +1238,18 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     // A weapon of a kind the build uses (or one we cannot tell): its kind decides, not its
     // stats – a plain wand fills an empty hand of a wand build.
     let weapon_kind_ok = b("weapon") && !weapon_no;
-    let may_wear = !weapon_no && (weapon_kind_ok || (eff != "bad" && !(empty && against)));
+    let may_wear = !weapon_no && !off_no && (weapon_kind_ok || (eff != "bad" && !(empty && against)));
     // (recommendation, head, reason, the build's words after it, the price in the head)
     let (v, head, why, fits, with_price): (&str, &str, &str, bool, bool) = if base == "identify" || !b("wearable") {
         (base, base, s("why").unwrap_or(""), false, false)
     } else if same {
         // Worn now: kept until something better comes – never sold or thrown away.
         ("keepWorn", "keepWorn", "worn", true, false)
+    } else if off_no {
+        if top.is_some() {
+            top = Some("bad");
+        }
+        if worth { ("trade", "trade", "offSceptre", false, true) } else { ("sell", "sell", "offSceptre", false, false) }
     } else if weapon_no {
         // The wrong kind of weapon: never worn, said why (the build's kinds below).
         if top.is_some() {

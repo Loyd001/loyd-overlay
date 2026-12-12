@@ -204,6 +204,8 @@ pub struct Extra {
     /// 2.1.32: the item shown is a made-up example (nothing can be kept as worn).
     pub item_example: bool,
     pub next_is_example: bool,
+    /// 2.1.46: the item checked is the worn piece made better with an orb – kept anew (its key).
+    pub item_upgraded: Option<String>,
     /// 2.1.37: names seen joining or leaving your area (party members, never yours).
     pub joined: std::collections::BTreeSet<String>,
     /// 2.1.37b: at the character selection or the login (the log says so): only
@@ -690,6 +692,20 @@ impl Poe2 {
         if is_test_dir(&self.dir) && !self.x.item_example {
             let _ = crate::atomic_file::write(&self.dir.join(LAST_ITEM_FILE), text.as_bytes());
         }
+        // 2.1.46 (Loyd live): the worn piece after an orb (a new name, more lines) is still the worn
+        // one – kept anew in its place, said in the window ("wurde aufgewertet, gespeichert").
+        self.x.item_upgraded = None;
+        if !self.x.item_example && item.wearable() {
+            let who = self.run.character.clone().unwrap_or_default();
+            let key = self.x.worn.get(&who).and_then(|m| m.iter().find(|(_, t)| items::parse(t).is_some_and(|w| items::upgraded_from(&item, &w))).map(|(k, _)| k.clone()));
+            if let Some(k) = key {
+                if let Some(m) = self.x.worn.get_mut(&who) {
+                    m.insert(k.clone(), item.text.clone());
+                }
+                let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
+                self.x.item_upgraded = Some(k);
+            }
+        }
         self.x.item_item = Some(item);
         self.x.item_no += 1;
         self.x.price_tries = 0;
@@ -809,6 +825,22 @@ impl Poe2 {
                 card["skillForBuild"] = json!(name);
             }
         }
+        // 2.1.46 (Loyd live, "Todesröcheln" focus for a skeleton build: "Ja" on top, "fällt weg: +1 Kreaturen,
+        // Skelettkrieger, Wille" below): a minion build with a sceptre holds the sceptre in its off hand
+        // (spirit + minions) – a focus or shield there is not for it, unless the build names that kind.
+        if let Some(b) = chosen.filter(|b| item.off_hand() && !item.quiver() && b.values.want.iter().any(|w| w == "minion")) {
+            let words: Vec<String> = b.values.weapons.iter().map(|w| w.to_lowercase()).collect();
+            let sceptre = words.iter().any(|w| items::weapon_kind_of(w) == Some("sceptre"));
+            let c = item.class.to_lowercase();
+            let focus = ["foci", "focus", "fokus", "foyer"].iter().any(|x| c.contains(x));
+            let named = words.iter().any(|w| if focus { ["foci", "focus", "fokus", "foyer"].iter().any(|x| w.contains(x)) } else { ["shield", "schild", "bouclier", "buckler"].iter().any(|x| w.contains(x)) });
+            if sceptre && !named {
+                card["offNeeds"] = json!("sceptre");
+                if card["fit"].is_object() {
+                    card["fit"]["verdict"] = json!("bad");
+                }
+            }
+        }
         // 2.1.39: an uncut gem – what to cut from it for the build (cut.rs).
         if let Some((kind, level)) = cut::uncut_of(item) {
             // TEST-38: not "Behalten – Währung", but how to use it.
@@ -842,8 +874,22 @@ impl Poe2 {
                 let n = if !holds(1) && holds(2) { 2 } else { 1 };
                 let mut k = vec![(n, item.slot_key(n))];
                 let off = format!("set{n}:off");
-                if item.one_handed_weapon() && mine.and_then(|m| m.get(&off)).and_then(|t| items::parse(t)).is_some_and(|o| o.weapon()) {
+                let at = |key: &str| mine.and_then(|m| m.get(key)).and_then(|t| items::parse(t));
+                // 2.1.46: the off hand also when it is free and the main hand holds a one-handed weapon
+                // (a wand, then the sceptre beside it).
+                let off_item = at(&off);
+                if item.one_handed_weapon() && (off_item.as_ref().is_some_and(|o| o.weapon()) || (off_item.is_none() && at(&format!("set{n}:main")).is_some_and(|m| m.one_handed_weapon()))) {
                     k.push((n, off));
+                }
+                // 2.1.46 (Loyd live: a sceptre was compared with the wand in the main hand – "fällt weg: +1 zu
+                // physischen Zauberfertigkeiten" – and called better): the hand holding the same kind of weapon
+                // is the one it is compared with (sceptre ↔ sceptre, wand ↔ wand).
+                if k.len() > 1 {
+                    let kind = item.weapon_kind();
+                    let same: Vec<(u8, String)> = k.iter().filter(|(_, key)| kind.is_some() && at(key).and_then(|w| w.weapon_kind()) == kind).cloned().collect();
+                    if !same.is_empty() {
+                        k = same;
+                    }
                 }
                 k
             } else {
@@ -871,8 +917,11 @@ impl Poe2 {
             let best = best_at.map(|i| places[i]);
             let best_cmp = best_at.and_then(|i| cmps.get(i).cloned().flatten());
             let best_hand = best_at.and_then(|i| keys[i].1.split_once(':').map(|(_, h)| h.to_string()));
+            // 2.1.46: the label says what it is compared with ("gemerktes Teil (Zepter)", not the new one's class).
+            let slot = best_at.and_then(|i| worn.get(i).cloned().flatten()).map_or_else(|| item.class.clone(), |w| w.class);
             card["worn"] = json!({
-                "slot": item.class,
+                "slot": slot,
+                "upgraded": self.x.item_upgraded.is_some() && same.is_some(),
                 "twice": twice.map(|t| match t { items::Twice::Ring => "ring", items::Twice::Set => "set", items::Twice::Charm => "charm" }),
                 "has": worn.iter().any(Option::is_some),
                 "places": worn.iter().map(Option::is_some).collect::<Vec<_>>(),
@@ -5384,6 +5433,180 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         assert!(m.contains_key("set2:off") && m.contains_key("set2:main"));
         wear_into(&mut m, "set2:off", item("Shields", "Schild", 5));
         assert!(!m.contains_key("set2:main"), "no shield with a bow");
+    }
+
+    /// 2.1.46 (Loyd live, Skelett-Scharfschütze · Infernalistin, wand + sceptre): every item-check case
+    /// of the stream – the hand by the kind of weapon, a worse sceptre, wands for the build, the worn
+    /// piece after an orb, a focus where the sceptre belongs, the minions' values first; both ways round.
+    #[test]
+    fn a_minion_build_with_wand_and_sceptre() {
+        let mut p = Poe2::for_test();
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.run.character = Some("Loyd".into());
+        p.picks.insert("Loyd".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let wand = |name: &str, base: &str, il: u32, lvl: u32, mods: &str| format!("Gegenstandsklasse: Zauberstäbe\nSeltenheit: Selten\n{name}\n{base}\n--------\nErfordert: Stufe 1, 11 Int\n--------\nGegenstandsstufe: {il}\n--------\nGewährt Fertigkeit: Stufe {lvl} Chaosblitz\n--------\n{mods}");
+        let sceptre = |rarity: &str, name: &str, il: u32, spirit: u32, lvl: u32, mods: &str| {
+            let head = if rarity == "Selten" { format!("{name}\nRasselndes Zepter") } else { name.to_string() };
+            format!("Gegenstandsklasse: Zepter\nSeltenheit: {rarity}\n{head}\n--------\nWille: {spirit}\n--------\nErfordert: Stufe 1\n--------\nGegenstandsstufe: {il}\n--------\nGewährt Fertigkeit: Stufe {lvl} Skelettkrieger\n--------\n{mods}")
+        };
+        let jammer = wand("Jammer-Bann", "Verkümmerter Zauberstab", 14, 5, "25% erhöhter Zauberschaden (rune)\n+1 zur Stufe aller physischen Zauberfertigkeiten\n+11 zu maximalem Mana\nErhaltet 6 Leben pro getötetem Gegner\n");
+        let triumph = sceptre("Selten", "Triumph-Zauber", 15, 125, 7, "25% erhöhter Wille\nVerbündete in Eurer Präsenz verursachen 52% erhöhten Schaden\nVerbündete in Eurer Präsenz haben 10% erhöhte Angriffsgeschwindigkeit\nRegeneriert 5.3 Leben pro Sekunde\n+1 zur Stufe aller Kreaturen-Fertigkeiten\n");
+        let ghul = sceptre("Selten", "Ghul-Malmer", 4, 120, 2, "20% erhöhter Wille\nVerbündete in Eurer Präsenz verursachen 33% erhöhten Schaden\nRegeneriert 1.3 Leben pro Sekunde\n+1 zur Stufe aller Kreaturen-Fertigkeiten\n19% erhöhte Manaregenerations-Rate\n");
+        let check = |p: &mut Poe2, text: &str| -> (serde_json::Value, serde_json::Value) {
+            assert!(p.note_clipboard(text));
+            let c = p.item.clone().unwrap();
+            let r = items::recommend(&c, &json!(null));
+            (c, r)
+        };
+        let wear = |p: &mut Poe2, text: &str, n: u8, hand: Option<&str>| {
+            assert!(p.note_clipboard(text));
+            p.wear_item(n, hand);
+        };
+        wear(&mut p, &jammer, 1, None);
+        wear(&mut p, &triumph, 1, Some("off"));
+        assert!(p.x.worn["Loyd"]["set1:main"].contains("Jammer-Bann") && p.x.worn["Loyd"]["set1:off"].contains("Triumph-Zauber"));
+        // A1: the weaker sceptre against the sceptre in the off hand – never the wand's lines, never "anlegen".
+        let (c, r) = check(&mut p, &ghul);
+        let w = &c["worn"];
+        assert_eq!((w["bestHand"].as_str(), w["compare"]["verdict"].as_str(), w["slot"].as_str()), (Some("off"), Some("worse"), Some("Zepter")), "{w}");
+        assert!(!w["compare"].to_string().contains("physischen Zauberfertigkeiten") && !w["compare"].to_string().contains("pro getötetem"), "no wand line: {}", w["compare"]);
+        assert_ne!(r["v"], "wear", "{r}");
+        // … and the other way round: the better one in the off hand → anlegen.
+        wear(&mut p, &ghul, 1, Some("off"));
+        let (c, r) = check(&mut p, &triumph);
+        assert_eq!((c["worn"]["bestHand"].as_str(), c["worn"]["compare"]["verdict"].as_str(), r["v"].as_str()), (Some("off"), Some("better"), Some("wear")), "{}", c["worn"]);
+        wear(&mut p, &triumph, 1, Some("off"));
+        // A2: same base, level 1 and skill level 1 against item level 4, skill level 2 – worse, both ways.
+        let small = sceptre("Normal", "Rasselndes Zepter", 1, 100, 1, "");
+        let four = sceptre("Normal", "Rasselndes Zepter", 4, 100, 2, "");
+        wear(&mut p, &four, 1, Some("off"));
+        let (c, r) = check(&mut p, &small);
+        assert_eq!((c["worn"]["bestHand"].as_str(), c["worn"]["compare"]["verdict"].as_str()), (Some("off"), Some("worse")), "{}", c["worn"]);
+        assert_ne!(r["v"], "wear");
+        assert!(c["worn"]["compare"]["diffs"].as_array().unwrap().iter().any(|d| d["up"] == false && d["shown"].to_string().contains("Skelettkrieger")), "the skill level goes down: {}", c["worn"]["compare"]);
+        wear(&mut p, &small, 1, Some("off"));
+        let (c, _) = check(&mut p, &four);
+        assert_eq!(c["worn"]["compare"]["verdict"], "better");
+        // A plain piece is never taken for the worn one made better (two drops of one base).
+        assert!(c["worn"]["upgraded"] != true && !p.x.worn["Loyd"]["set1:off"].contains("Gegenstandsstufe: 4"));
+        wear(&mut p, &triumph, 1, Some("off"));
+        // A3: wands are the build's too – compared with the worn wand, never "Waffenart nutzt dein Build nicht".
+        let plain = wand("Verkümmerter Zauberstab", "Verkümmerter Zauberstab", 1, 1, "");
+        let plain = plain.replace("Seltenheit: Selten\nVerkümmerter Zauberstab\nVerkümmerter Zauberstab", "Seltenheit: Normal\nVerkümmerter Zauberstab");
+        let thrill = wand("x", "x", 4, 2, "17% erhöhte Manaregenerations-Rate\n").replace("Seltenheit: Selten\nx\nx", "Seltenheit: Magisch\nVerkümmerter Zauberstab der Aufregung");
+        wear(&mut p, &plain, 1, None);
+        let (c, r) = check(&mut p, &thrill);
+        assert_eq!((c["weaponFits"].as_bool(), c["worn"]["bestHand"].as_str(), c["worn"]["compare"]["verdict"].as_str(), r["v"].as_str()), (Some(true), Some("main"), Some("better"), Some("wear")), "{c}");
+        wear(&mut p, &thrill, 1, None);
+        let (c, r) = check(&mut p, &plain);
+        assert_eq!((c["weaponFits"].as_bool(), c["worn"]["compare"]["verdict"].as_str()), (Some(true), Some("worse")));
+        assert_ne!(r["why"], "weaponNoFit");
+        // A4: the worn sceptre made better with an orb (a new name, one more line) is the worn one – kept anew.
+        let magic = sceptre("Magisch", "Rasselndes Zepter der Aufregung", 6, 100, 3, "19% erhöhte Manaregenerations-Rate\n");
+        let more = sceptre("Magisch", "Des Beraters Rasselndes Zepter der Aufregung", 6, 100, 3, "Verbündete in Eurer Präsenz verursachen 20% erhöhten Schaden\n19% erhöhte Manaregenerations-Rate\n");
+        wear(&mut p, &magic, 1, Some("off"));
+        let (c, r) = check(&mut p, &more);
+        assert_eq!((c["worn"]["same"].as_bool(), c["worn"]["upgraded"].as_bool(), r["v"].as_str()), (Some(true), Some(true), Some("keepWorn")), "{}", c["worn"]);
+        assert!(p.x.worn["Loyd"]["set1:off"].contains("Des Beraters"), "kept anew");
+        assert!(p.x.worn["Loyd"]["set1:main"].contains("der Aufregung") && p.x.worn["Loyd"]["set1:main"].contains("Zauberst"), "the wand stays");
+        // Another sceptre of that base with other lines is no upgrade.
+        let other = sceptre("Magisch", "Rasselndes Zepter des Molches", 6, 100, 3, "+20 zu maximalem Mana\n");
+        let (c, _) = check(&mut p, &other);
+        assert!(c["worn"]["upgraded"] != true && c["worn"]["same"] == false);
+        wear(&mut p, &triumph, 1, Some("off"));
+        // A5: a focus where the minion build holds its sceptre – "Nein, dein Build braucht ein Zepter", labelled right.
+        let focus = "Gegenstandsklasse: Fokusse\nSeltenheit: Einzigartig\nTodesröcheln\nZweig-Fokus\n--------\nEnergieschild: 30\n--------\nErfordert: Stufe 10, 20 Int\n--------\nGegenstandsstufe: 12\n--------\n+20 zu Intelligenz\n+30 zu maximalem Energieschild\n";
+        let (c, r) = check(&mut p, focus);
+        assert_eq!((c["offNeeds"].as_str(), r["top"].as_str(), r["why"].as_str(), c["worn"]["slot"].as_str()), (Some("sceptre"), Some("bad"), Some("offSceptre"), Some("Zepter")), "{c}\n{r}");
+        // A6: "+1 zur Stufe aller Kreaturen-Fertigkeiten" is the first reason; spell damage hardly counts.
+        let four_skel = sceptre("Normal", "Rasselndes Zepter", 8, 100, 4, "");
+        let breeder = sceptre("Magisch", "Des Zuchtmeisters Rasselndes Zepter des Molches", 8, 100, 2, "+1 zur Stufe aller Kreaturen-Fertigkeiten\n30% erhöhter Zauberschaden\n");
+        wear(&mut p, &four_skel, 1, Some("off"));
+        let (c, r) = check(&mut p, &breeder);
+        let reason = &c["worn"]["compare"]["reason"];
+        assert_eq!((c["worn"]["compare"]["verdict"].as_str(), r["v"].as_str(), reason["up"][0]["name"].as_str()), (Some("better"), Some("wear"), Some("minionLevels")), "{reason}");
+        assert!(reason["meh"].as_array().unwrap().iter().any(|m| m == "spell"), "spell damage hardly counts: {reason}");
+        assert_eq!(c["fit"]["good"][0], "skill", "{}", c["fit"]);
+        // Weapon set 2 only: compared with set 2's sceptre.
+        p.x.worn.clear();
+        wear(&mut p, &jammer, 2, None);
+        wear(&mut p, &triumph, 2, Some("off"));
+        let (c, _) = check(&mut p, &ghul);
+        assert_eq!((c["worn"]["best"].as_u64(), c["worn"]["bestHand"].as_str(), c["worn"]["compare"]["verdict"].as_str()), (Some(2), Some("off"), Some("worse")), "{}", c["worn"]);
+        // Nothing kept: the place is free.
+        p.x.worn.clear();
+        let (c, _) = check(&mut p, &ghul);
+        assert_eq!(c["worn"]["empty"], true);
+        // Jewellery with a granted skill: compared with the amulet, no hand.
+        let amu = |l: u32| format!("Gegenstandsklasse: Amulette\nSeltenheit: Magisch\nAmulett\n--------\nGegenstandsstufe: 10\n--------\nGewährt Fertigkeit: Stufe {l} Skelettkrieger\n--------\n+1 zur Stufe aller Kreaturen-Fertigkeiten\n");
+        wear(&mut p, &amu(3), 1, None);
+        let (c, _) = check(&mut p, &amu(1));
+        assert_eq!((c["worn"]["twice"].is_null(), c["worn"]["compare"]["verdict"].as_str(), c["worn"]["slot"].as_str()), (true, Some("worse"), Some("Amulette")), "{}", c["worn"]);
+        let page = include_str!("item.html");
+        for k in ["offSceptre: \"", "wornUp: \"", "minionLevels: \""] {
+            assert_eq!(page.matches(k).count(), 3, "{k} DE/EN/FR");
+        }
+    }
+
+    /// 2.1.46 (Nachtrag: every class, every build): each weapon combination compares the new piece with
+    /// the right hand – two-hander, bow + quiver, sword + shield, two daggers, spear, wand + focus, staff;
+    /// a roll's range ("15(10-18)") is not a value; every build knows its weapon kinds and values.
+    #[test]
+    fn every_weapon_combination_compares_the_right_hand() {
+        let item = |c: &str, name: &str, l: u32| format!("Item Class: {c}\nRarity: Rare\n{name}\nY\n--------\nItem Level: 40\n--------\n+{l}(10-60) to maximum Life\n");
+        let hand = |p: &mut Poe2, text: &str| {
+            assert!(p.note_clipboard(text));
+            let w = p.item.as_ref().unwrap()["worn"].clone();
+            (w["bestHand"].as_str().map(str::to_string), w["compare"]["verdict"].as_str().map(str::to_string), w["slot"].as_str().map(str::to_string))
+        };
+        let s = |x: &str| Some(x.to_string());
+        let combos: [(&str, &str, &str, &str); 7] = [
+            ("Two Hand Swords", "", "Two Hand Swords", "main"),
+            ("Bows", "Quivers", "Quivers", "off"),
+            ("One Hand Swords", "Shields", "Shields", "off"),
+            ("One Hand Swords", "Shields", "One Hand Swords", "main"),
+            ("Spears", "Shields", "Spears", "main"),
+            ("Wands", "Foci", "Foci", "off"),
+            ("Staves", "", "Staves", "main"),
+        ];
+        for (main, off, new, want) in combos {
+            let mut p = Poe2::for_test();
+            p.run.character = Some("Ich".into());
+            assert!(p.note_clipboard(&item(main, "Haupt", 30)));
+            p.wear_item(1, None);
+            if !off.is_empty() {
+                assert!(p.note_clipboard(&item(off, "Neben", 30)));
+                p.wear_item(1, None);
+            }
+            let (h, v, slot) = hand(&mut p, &item(new, "Neu", 3));
+            assert_eq!((h, v, slot), (s(want), s("worse"), s(new)), "{main} + {off}: {new}");
+        }
+        // Two daggers: both of the same kind – the weaker one is the one to swap.
+        let mut p = Poe2::for_test();
+        p.run.character = Some("Ich".into());
+        assert!(p.note_clipboard(&item("Daggers", "Dolch A", 40)));
+        p.wear_item(1, None);
+        assert!(p.note_clipboard(&item("Daggers", "Dolch B", 20)));
+        p.wear_item(1, Some("off"));
+        assert_eq!(hand(&mut p, &item("Daggers", "Dolch C", 30)).0, s("off"), "the 20-life dagger goes");
+        // The range the game copies is not a value: 15 against 6, not 12.5 against 5.
+        assert_eq!(items::strip_ranges("Erhaltet 15(10-18) Leben pro getötetem Gegner"), "Erhaltet 15 Leben pro getötetem Gegner");
+        assert_eq!(items::strip_ranges("20(20-26)% erhöhter Wille (augmented)"), "20% erhöhter Wille (augmented)");
+        assert_eq!(items::norm("+11(10-14) zu maximalem Mana"), items::norm("+11 zu maximalem Mana"));
+        // Every build – loyd.gg's and the previews (Duellant, Schatten …) – knows its weapon kinds and values.
+        let b = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        assert!(b.builds.len() >= 27, "{}", b.builds.len());
+        for x in &b.builds {
+            let kinds: Vec<&str> = x.values.weapons.iter().filter_map(|w| items::weapon_kind_of(w)).collect();
+            assert!(!kinds.is_empty(), "{}: main-hand kinds", x.slug);
+            assert!(!x.values.want.is_empty() && !x.values.not.is_empty(), "{}: values", x.slug);
+        }
+        let get = |s: &str| b.builds.iter().find(|x| x.slug == s).unwrap();
+        assert!(get("minion-army-infernalist").values.weapons.iter().any(|w| items::weapon_kind_of(w) == Some("wand")));
+        assert!(get("duelist-master-at-arms-1-0").values.weapons.iter().any(|w| items::weapon_kind_of(w) == Some("sword")));
+        assert!(get("warrior-smith-shield-wall-1-0").values.weapons.iter().any(|w| w == "shields") && get("warrior-smith-shield-wall-1-0").values.weapons.iter().any(|w| w == "Mace"));
+        assert!(!get("witch-lich-plants-1-0").values.want.iter().any(|w| w == "minion"), "a spell lich is no minion build");
     }
 
     /// 2.1.34 (TEST-24): windows from the card open beside it without a gap, on

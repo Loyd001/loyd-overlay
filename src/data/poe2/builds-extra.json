@@ -681,6 +681,126 @@
         "projectile",
         "minion"
       ]
+    },
+    "duelist-master-at-arms-1-0": {
+      "wichtig": [
+        "armour",
+        "evasion",
+        "life",
+        "str",
+        "dex",
+        "attack",
+        "melee",
+        "res"
+      ],
+      "unwichtig": [
+        "es",
+        "int",
+        "spell",
+        "minion"
+      ]
+    },
+    "duelist-knight-1-0": {
+      "wichtig": [
+        "armour",
+        "evasion",
+        "life",
+        "str",
+        "dex",
+        "attack",
+        "melee",
+        "res"
+      ],
+      "unwichtig": [
+        "es",
+        "int",
+        "spell",
+        "minion"
+      ]
+    },
+    "shadow-infiltrator-1-0": {
+      "wichtig": [
+        "evasion",
+        "es",
+        "life",
+        "dex",
+        "int",
+        "res"
+      ],
+      "unwichtig": [
+        "str",
+        "minion",
+        "melee"
+      ]
+    },
+    "shadow-assassin-1-0": {
+      "wichtig": [
+        "evasion",
+        "es",
+        "life",
+        "dex",
+        "attack",
+        "melee",
+        "res"
+      ],
+      "unwichtig": [
+        "str",
+        "spell",
+        "minion"
+      ]
+    },
+    "warrior-smith-shield-wall-1-0": {
+      "wichtig": [
+        "armour",
+        "life",
+        "str",
+        "attack",
+        "melee",
+        "res"
+      ],
+      "unwichtig": [
+        "es",
+        "evasion",
+        "int",
+        "dex",
+        "spell",
+        "minion"
+      ]
+    },
+    "witch-lich-plants-1-0": {
+      "wichtig": [
+        "es",
+        "life",
+        "mana",
+        "int",
+        "spell",
+        "res"
+      ],
+      "unwichtig": [
+        "armour",
+        "evasion",
+        "str",
+        "dex",
+        "minion",
+        "attack",
+        "melee"
+      ]
+    },
+    "huntress-ritualist-thorns-1-0": {
+      "wichtig": [
+        "armour",
+        "life",
+        "str",
+        "dex",
+        "attack",
+        "res"
+      ],
+      "unwichtig": [
+        "es",
+        "int",
+        "spell",
+        "minion"
+      ]
     }
   },
   "waffen": {
@@ -743,6 +863,27 @@
     "walking-calamity-shaman": [
       "Talisman",
       "Staff"
+    ],
+    "duelist-master-at-arms-1-0": [
+      "two-hand-swords"
+    ],
+    "duelist-knight-1-0": [
+      "two-hand-swords"
+    ],
+    "shadow-infiltrator-1-0": [
+      "daggers"
+    ],
+    "shadow-assassin-1-0": [
+      "daggers"
+    ],
+    "warrior-smith-shield-wall-1-0": [
+      "shields"
+    ],
+    "witch-lich-plants-1-0": [
+      "staves"
+    ],
+    "huntress-ritualist-thorns-1-0": [
+      "spears"
     ]
   },
   "kurzname": {
@@ -881,5 +1022,6 @@
       "en": "loyd Thorns",
       "fr": "loyd Épines"
     }
-  }
+  },
+  "_waffen10": "2.1.46: waffen der Vorschau-Builds aus loyd.gg builds-vorschau-1-0.json „ausruestung“ (Zweihand-Schwert, zwei Dolche, Turmschild, Stab, Speer); ohne Haupthand-Waffe ergänzt die App die Waffen der Klasse."
 }

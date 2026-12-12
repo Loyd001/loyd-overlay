@@ -421,7 +421,19 @@ impl Builds {
                             .or_else(|| Values::read(extra.get("werte").and_then(|w| w.get(&slug))))
                             .unwrap_or_else(|| Values::of_class(cls));
                         let kinds = |x: Option<&Value>| x.and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>()).filter(|k| !k.is_empty());
-                        v.weapons = kinds(b.get("waffen")).or_else(|| kinds(extra.get("waffen").and_then(|w| w.get(&slug)))).unwrap_or_else(|| Values::weapons_of_class(cls));
+                        // 2.1.46 (Loyd live: the Skelett-Scharfschütze holds a wand and a sceptre, loyd.gg names only
+                        // "sceptres" – every wand was "Diese Waffenart nutzt dein Build nicht"): loyd.gg's kinds and ours.
+                        let mut all = kinds(b.get("waffen")).unwrap_or_default();
+                        for w in kinds(extra.get("waffen").and_then(|w| w.get(&slug))).unwrap_or_default() {
+                            if !all.iter().any(|x| x.eq_ignore_ascii_case(&w)) {
+                                all.push(w);
+                            }
+                        }
+                        // Only an off hand named (a tower shield): the class's weapons for the main hand.
+                        if !all.iter().any(|w| super::items::weapon_kind_of(w).is_some()) {
+                            all.extend(Values::weapons_of_class(cls));
+                        }
+                        v.weapons = all;
                         v
                     },
                     diff: pick(b, &f.diff).and_then(Value::as_str).unwrap_or("").to_string(),

@@ -1773,20 +1773,7 @@
         "incantation"
       ]
     },
-    "minion": {
-      "en": [
-        "minion",
-        "companion"
-      ],
-      "de": [
-        "kreatur",
-        "begleiter"
-      ],
-      "fr": [
-        "créature",
-        "compagnon"
-      ]
-    },
+    "minion": {"en": ["minion", "companion", "allies in your presence"], "de": ["kreatur", "begleiter", "verbündete in eurer präsenz"], "fr": ["créature", "compagnon"]},
     "projectile": {
       "en": [
         "projectile",
