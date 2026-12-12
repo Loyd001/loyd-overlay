@@ -1151,6 +1151,17 @@ impl Poe2 {
                 at = n.3;
             }
         }
+        // 2.1.47: the live and the answer note come next – right after the one showing, the others wait.
+        if matches!(kind, "live" | "reply") {
+            let from = self.notes.iter().filter(|n| n.2 <= now).map(|n| n.3).max().unwrap_or(now).max(now);
+            let at = self.notes.iter().position(|n| n.2 > now).unwrap_or(self.notes.len());
+            for n in self.notes.iter_mut().skip(at) {
+                n.2 += ms;
+                n.3 += ms;
+            }
+            self.notes.insert(at, (text, kind, from, from + ms));
+            return;
+        }
         let from = self.notes.last().map_or(now, |(_, _, _, u)| (*u).max(now));
         self.notes.push((text, kind, from, from + ms));
     }
@@ -5673,6 +5684,15 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
             p.push_note(format!("später {i}"), "info", 7_000, 1_000);
         }
         assert!(p.notes.iter().any(|n| n.1 == "live"), "a live note is never pushed out");
+        // … and it comes next, right after the one showing.
+        let mut q = Poe2::for_test();
+        q.push_note("eins".into(), "info", 7_000, 0);
+        q.push_note("zwei".into(), "info", 7_000, 0);
+        q.push_note("drei".into(), "miss", 7_000, 0);
+        q.push_note("Loyd live".into(), "live", 6_000, 1_000);
+        assert_eq!(q.note_kind_now(6_000), Some("info"));
+        assert_eq!(q.note_kind_now(7_500), Some("live"), "next after the one showing");
+        assert_eq!(q.note_kind_now(13_500), Some("info"), "then the others");
         // Every window of the overlay has its own fixed label and is looked up before it is made.
         for src in [include_str!("mod.rs"), include_str!("parts.rs"), include_str!("wins.rs"), include_str!("tour.rs")] {
             for (i, pat) in src.match_indices("WebviewWindowBuilder::new(app, ") {
