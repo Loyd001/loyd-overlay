@@ -41,6 +41,32 @@ pub fn ready() -> Option<String> {
     READY.lock().clone()
 }
 
+/// 2.1.47 (a player still on 2.1.38): an update that waits for the game to close, kept over restarts –
+/// "{"v": version, "since": unix ms, "starts": app starts seen}". Waiting long (a day, or a second start):
+/// the card says it plainly and offers "Jetzt installieren" (the overlay restarts, the game keeps running).
+pub const WAIT_KEY: &str = "loyd.updateWaiting";
+static LONG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The waiting update has waited long.
+pub fn ready_long() -> bool {
+    ready().is_some() && LONG.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// Long: more than a day, or seen at a second start.
+pub fn long_wait(since: i64, starts: u64, now: i64) -> bool {
+    starts >= 2 || now - since > 24 * 3600 * 1000
+}
+
+/// The kept wait for `version`, counted on: (since, starts).
+pub fn wait_entry(kept: Option<&str>, version: &str, now: i64, new_start: bool) -> (i64, u64) {
+    let v: serde_json::Value = kept.and_then(|k| serde_json::from_str(k).ok()).unwrap_or_default();
+    if v["v"].as_str() == Some(version) {
+        (v["since"].as_i64().unwrap_or(now), v["starts"].as_u64().unwrap_or(1) + u64::from(new_start))
+    } else {
+        (now, 1)
+    }
+}
+
 /// A check or download running (a second press is answered "busy").
 static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -127,13 +153,23 @@ pub fn start(app: tauri::AppHandle) {
         // press of "Jetzt nach Updates suchen" is answered at once.
         let started = Instant::now();
         let mut last_check: Option<Instant> = None;
+        // 2.1.47: an update waited at the last start too – one more start counted.
+        if let Some(k) = setting(&app, WAIT_KEY).filter(|k| !k.is_empty()) {
+            if let Some(v) = serde_json::from_str::<serde_json::Value>(&k).ok().and_then(|v| v["v"].as_str().map(str::to_string)) {
+                let (since, starts) = wait_entry(Some(&k), &v, crate::clock::now_ms(), true);
+                if let Some(state) = app.try_state::<crate::app::AppState>() {
+                    state.settings.set(WAIT_KEY, &serde_json::json!({ "v": v, "since": since, "starts": starts }).to_string());
+                }
+            }
+        }
         let mut now_seen = setting(&app, CHECK_NOW_KEY);
         loop {
             let asked = setting(&app, CHECK_NOW_KEY);
             let pressed = asked != now_seen;
             now_seen = asked;
             let auto = setting(&app, AUTO_KEY).as_deref() != Some("false");
-            let due = started.elapsed() >= Duration::from_secs(20) && last_check.is_none_or(|t| t.elapsed() >= CHECK_EVERY);
+            // 2.1.47: soon after the start (5 s, was 20 s) – mostly before a game runs, so it installs at once.
+            let due = started.elapsed() >= Duration::from_secs(5) && last_check.is_none_or(|t| t.elapsed() >= CHECK_EVERY);
             if pressed || (auto && due) {
                 last_check = Some(Instant::now());
                 match on_press(ready().as_deref(), BUSY.load(std::sync::atomic::Ordering::SeqCst)) {
@@ -223,6 +259,12 @@ async fn check_and_install(app: &tauri::AppHandle) {
     {
         *READY.lock() = Some(version.clone());
         if !told {
+            let now = crate::clock::now_ms();
+            let (since, starts) = wait_entry(setting(app, WAIT_KEY).as_deref(), &version, now, false);
+            LONG.store(long_wait(since, starts, now), std::sync::atomic::Ordering::SeqCst);
+            if let Some(state) = app.try_state::<crate::app::AppState>() {
+                state.settings.set(WAIT_KEY, &serde_json::json!({ "v": version, "since": since, "starts": starts }).to_string());
+            }
             crate::loyd::diag::line(&format!("update: {version} waits until no game runs"));
             status(app, &format!("waiting:{version}"));
             told = true;
@@ -230,7 +272,11 @@ async fn check_and_install(app: &tauri::AppHandle) {
         tokio::time::sleep(Duration::from_secs(5)).await;
     }
     *READY.lock() = None;
+    LONG.store(false, std::sync::atomic::Ordering::SeqCst);
     status(app, &format!("installing:{version}"));
+    if let Some(state) = app.try_state::<crate::app::AppState>() {
+        state.settings.set(WAIT_KEY, "");
+    }
     if let Some(state) = app.try_state::<crate::app::AppState>() {
         let pending = serde_json::json!({ "version": version, "notes": update.body.clone().unwrap_or_default() });
         state.settings.set(PENDING_KEY, &pending.to_string());
@@ -283,6 +329,13 @@ mod tests {
         assert_eq!(title, "Update auf 2.1.14 installiert");
         assert!(text.starts_with("Was ist neu?") && text.contains("Teilen"));
         assert!(!may_install(true), "a game runs: wait");
+        // 2.1.47: waiting long – a day, or a second start – is said plainly.
+        let day = 24 * 3600 * 1000;
+        assert!(!long_wait(0, 1, day - 1) && long_wait(0, 1, day + 1) && long_wait(0, 2, 10));
+        let k = r#"{"v":"2.1.47","since":5,"starts":1}"#;
+        assert_eq!(wait_entry(Some(k), "2.1.47", 99, true), (5, 2), "the same update at the next start");
+        assert_eq!(wait_entry(Some(k), "2.1.48", 99, false), (99, 1), "a newer one starts anew");
+        assert_eq!(wait_entry(None, "2.1.47", 99, false), (99, 1));
         assert!(may_install(false));
     }
 }

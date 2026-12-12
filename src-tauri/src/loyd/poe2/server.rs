@@ -209,7 +209,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 Some("card") => {
                     let s = state.lock();
                     let on = |k: &str| super::setting(s.dir_path(), k).as_deref() != Some("false");
-                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "front": on(super::FRONT_KEY), "keys": super::keys::labels(s.dir_path()).into_iter().find(|(a, _)| *a == super::keys::Action::Window).map(|(_, l)| l), "gear": s.x.worn.values().map(|m| m.len()).sum::<usize>() }))
+                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "front": on(super::FRONT_KEY), "perf": super::setting(s.dir_path(), super::PERF_KEY).as_deref() == Some("true"), "keys": super::keys::labels(s.dir_path()).into_iter().find(|(a, _)| *a == super::keys::Action::Window).map(|(_, l)| l), "gear": s.x.worn.values().map(|m| m.len()).sum::<usize>() }))
                 }
                 // 2.1.37 Baukasten: the knob's menu.
                 Some("layout") => {
@@ -592,6 +592,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     std::thread::spawn(move || super::pick_log(&dir));
                 }
                 // "Bitte aktualisieren" (loyd.gg's minVersion): look for the update now.
+                // 2.1.47: the Store package updates through the Store – its page opens.
+                "/poe2/updatecheck" if crate::loyd::store::is_store() => crate::loyd::store::open_store_page(),
                 "/poe2/updatecheck" => super::set_setting(crate::loyd::update::CHECK_NOW_KEY, &crate::clock::now_ms().to_string()),
                 // "🐞 Fehler melden": loyd.gg's form with where you are (no name).
                 "/poe2/report" => {
@@ -701,6 +703,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         super::CARD_MODE_KEY => super::CARD_MODES.contains(&v.as_str()),
                         super::CARD_OPACITY_KEY => v.parse::<u32>().is_ok_and(|o| (40..=100).contains(&o)),
                         super::FRONT_KEY => v == "true" || v == "false",
+                        super::PERF_KEY => v == "true" || v == "false",
                         super::CARD_FOLD_KEY => super::fold_ok(&v),
                         super::FOLD_TIP_KEY => v == "false",
                         // 2.1.40: the Drops note closed for this day ("2026-12-12").
@@ -864,7 +867,11 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             if !query.split('&').any(|kv| kv == format!("t={}", token())) {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
-            super::set_setting(crate::loyd::update::CHECK_NOW_KEY, &crate::clock::now_ms().to_string());
+            if crate::loyd::store::is_store() {
+                crate::loyd::store::open_store_page();
+            } else {
+                super::set_setting(crate::loyd::update::CHECK_NOW_KEY, &crate::clock::now_ms().to_string());
+            }
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/start/size" => {

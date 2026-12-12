@@ -5,7 +5,7 @@
 //!
 //! - Where: `Dokumente\loyd.gg\Sicherung\<Datum_Uhrzeit>\`, outside the app's
 //!   folder (an uninstall never touches it). The last `KEEP` copies stay.
-//! - When: at the start, once a day (`EVERY_MS`), and before an update is
+//! - When: at the start, every 2 hours when something changed (`EVERY_MS`), and before an update is
 //!   installed. Nothing changed since the newest copy: no new one.
 //! - What: the player's own files (`OWN`), only when they read as JSON (a
 //!   broken file is never copied over a good copy). Not: what loyd.gg sends
@@ -29,9 +29,13 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 /// How many copies stay.
-pub const KEEP: usize = 5;
+/// 2.1.47: 12 (copies come every 2 hours now, not once a day).
+pub const KEEP: usize = 12;
 /// A copy at least this often while the overlay runs.
-pub const EVERY_MS: i64 = 24 * 3600 * 1000;
+/// 2.1.47 (Store ↔ GitHub version: the Store package keeps its own AppData, Dokumente is the same for
+/// both – the other one brings the data back from here at its first start): every 2 hours when
+/// something changed (unchanged: no new copy), so a switch loses at most that.
+pub const EVERY_MS: i64 = 2 * 3600 * 1000;
 const MANIFEST: &str = "sicherung.json";
 const FORMAT: &str = "loyd-sicherung";
 
@@ -305,7 +309,7 @@ pub fn start(app_dir: PathBuf) {
                     .and_then(|v| v.get("zeit").and_then(Value::as_i64))
                     .unwrap_or(0);
                 if chrono::Utc::now().timestamp_millis() - newest >= EVERY_MS {
-                    copy_now(&app_dir, "daily");
+                    copy_now(&app_dir, "regular");
                 }
             }
         })
@@ -385,19 +389,19 @@ mod tests {
         assert_eq!(std::fs::read_to_string(app.join("settings.json")).unwrap(), r#"{"a":"2"}"#, "untouched");
     }
 
-    /// Five copies stay; unchanged data makes none; an empty folder none.
+    /// `KEEP` copies stay; unchanged data makes none; an empty folder none.
     #[test]
     fn five_copies_and_none_of_nothing() {
         let (app, root) = dirs("five");
         assert_eq!(make_copy(&app, &root, "start", 1).unwrap(), None, "nothing to keep");
-        for i in 0..8 {
+        for i in 0..(KEEP as i64 + 3) {
             write(&app, "poe2-best.json", &format!(r#"{{"n":{i}}}"#));
             assert!(make_copy(&app, &root, "daily", 1_000_000 * (i + 1)).unwrap().is_some());
             assert_eq!(make_copy(&app, &root, "start", 1_000_000 * (i + 1) + 5).unwrap(), None, "unchanged");
         }
         let left = copies(&root);
         assert_eq!(left.len(), KEEP);
-        assert_eq!(std::fs::read_to_string(left[0].join("poe2-best.json")).unwrap(), r#"{"n":7}"#, "the newest first");
+        assert_eq!(std::fs::read_to_string(left[0].join("poe2-best.json")).unwrap(), format!(r#"{{"n":{}}}"#, KEEP + 2), "the newest first");
         std::fs::remove_dir_all(&app).unwrap();
         std::fs::create_dir_all(&app).unwrap();
         assert_eq!(make_copy(&app, &root, "daily", 99_000_000).unwrap(), None, "an emptied folder never pushes a copy out");

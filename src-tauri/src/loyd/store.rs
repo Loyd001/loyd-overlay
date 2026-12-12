@@ -22,6 +22,17 @@ pub const STORE_ID: &str = "9PLN9TVRFVMM";
 /// The Store page (for loyd.gg/app and the note).
 pub const STORE_URL: &str = "https://apps.microsoft.com/detail/9PLN9TVRFVMM";
 
+/// 2.1.47: the Store app's own page for the package ("Bitte aktualisieren" in the Store package).
+pub const STORE_APP_URL: &str = "ms-windows-store://pdp/?productid=9PLN9TVRFVMM";
+
+/// 2.1.47: "Bitte aktualisieren" in the Store package: the Store's page (its app, else the web page) –
+/// our own updater is off there, a check would do nothing.
+pub fn open_store_page() {
+    if tauri_plugin_opener::open_url(STORE_APP_URL, None::<&str>).is_err() {
+        crate::loyd::poe2::open_in_browser(STORE_URL);
+    }
+}
+
 /// Windows' own startup list (the package's StartupTask is switched there).
 pub const STARTUP_SETTINGS: &str = "ms-settings:startupapps";
 
