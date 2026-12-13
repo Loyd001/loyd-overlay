@@ -131,18 +131,21 @@ pub fn update_buttons(store: bool, lang: &str) -> [&'static str; 2] {
 }
 
 /// The answer's note: "📬 Antwort von loyd.gg: …" (short; the whole answer stays on the card).
-pub fn reply_text(answer: &str, lang: &str) -> String {
-    let head = match lang {
-        "en" => "📬 Reply from loyd.gg",
-        "fr" => "📬 Réponse de loyd.gg",
-        _ => "📬 Antwort von loyd.gg",
+/// 2.1.50 (Loyd): always "📬 Antwort von Loyd: …"; "Behoben ✅" only when marked done in the admin.
+pub fn reply_text(answer: &str, fixed: bool, lang: &str) -> String {
+    let (head, done, none) = match lang {
+        "en" => ("📬 Reply from Loyd", "Fixed ✅", "your report"),
+        "fr" => ("📬 Réponse de Loyd", "Corrigé ✅", "ton signalement"),
+        _ => ("📬 Antwort von Loyd", "Behoben ✅", "deine Meldung"),
     };
     let a: String = answer.trim().chars().take(160).collect();
-    if a.is_empty() {
-        return head.to_string();
-    }
     let more = if answer.trim().chars().count() > 160 { "…" } else { "" };
-    format!("{head}: {a}{more}")
+    match (a.is_empty(), fixed) {
+        (true, true) => format!("{head}: {none} – {done}"),
+        (true, false) => head.to_string(),
+        (false, true) => format!("{head}: {a}{more} · {done}"),
+        (false, false) => format!("{head}: {a}{more}"),
+    }
 }
 
 #[cfg(test)]
@@ -183,8 +186,11 @@ mod tests {
         assert!(a.reply_due(Some("abc"), true, 60_000));
         assert!(!a.reply_due(Some("abc"), true, 70_000), "once");
         assert!(!a.reply_due(None, true, 80_000));
-        assert!(reply_text("Ist behoben, danke!", "de") == "📬 Antwort von loyd.gg: Ist behoben, danke!");
-        assert!(reply_text(&"x".repeat(300), "en").ends_with('…'));
+        // 2.1.50: "Antwort von Loyd"; "Behoben ✅" only when marked done in the admin.
+        assert_eq!(reply_text("Test zurück", false, "de"), "📬 Antwort von Loyd: Test zurück");
+        assert_eq!(reply_text("Ist drin", true, "de"), "📬 Antwort von Loyd: Ist drin · Behoben ✅");
+        assert_eq!(reply_text("", true, "en"), "📬 Reply from Loyd: your report – Fixed ✅");
+        assert!(reply_text(&"x".repeat(300), false, "en").ends_with('…'));
         assert_eq!(live_text("fr"), "🔴 Loyd est en live – twitch.tv/loyd");
     }
 

@@ -217,6 +217,11 @@ pub struct Extra {
     /// 2.1.35: the numbers of reports sent from here; one loyd.gg answered "erledigt".
     pub reports: Vec<String>,
     pub report_done: Option<(String, String)>,
+    /// 2.1.50: that answer's report is marked done in the admin ("Behoben ✅"), not only answered.
+    pub report_fixed: bool,
+    /// 2.1.50: the notes over the game cannot be seen now (PoE2 not the game shown or not in front):
+    /// the one-time notes (live, answer, update) wait – never spent unseen.
+    pub unseen: bool,
     /// 2.1.32: the time of the log's last line (any line).
     pub log_last: i64,
     /// 2.1.32: the item shown is a made-up example (nothing can be kept as worn).
@@ -692,6 +697,7 @@ impl Poe2 {
         v["guideBtn"] = json!(self.on(GUIDE_BTN_KEY));
         // 2.1.35: "✅ Deine Meldung wurde behoben: <antwort>".
         v["reportDone"] = json!(self.x.report_done.as_ref().map(|(_, a)| a));
+        v["reportFixed"] = json!(self.x.report_fixed);
         // 2.1.36: steps the app just ticked by itself (shown about 3 seconds).
         v["autoTick"] = json!(self.x.auto_tick.filter(|(_, at)| now - at < 3_500).map(|(n, _)| n));
         v
@@ -1241,6 +1247,11 @@ impl Poe2 {
 
     /// 2.1.47: the live note and the answer to a report, each once, in a safe moment (attention.rs).
     pub fn check_attention(&mut self, now: i64) {
+        // 2.1.50 (Loyd's test: the answer note never came): only while its window can be seen –
+        // the overlay hidden (F7, the knob) does not count, PoE2 away (the browser) does.
+        if self.x.unseen {
+            return;
+        }
         let lang = language(&self.dir);
         let in_town = self.run.area_id.as_deref().is_some_and(is_town_id);
         let mode = setting(&self.dir, attention::LIVE_NOTE_KEY).filter(|m| attention::LIVE_MODES.contains(&m.as_str())).unwrap_or_else(|| "gross".into());
@@ -1252,7 +1263,7 @@ impl Poe2 {
         let reply = self.x.report_done.clone();
         if self.x.attn.reply_due(reply.as_ref().map(|(n, _)| n.as_str()), in_town, now) {
             let answer = reply.map(|(_, a)| a).unwrap_or_default();
-            self.push_note(attention::reply_text(&answer, &lang), "reply", attention::REPLY_SHOWN_MS, now);
+            self.push_note(attention::reply_text(&answer, self.x.report_fixed, &lang), "reply", attention::REPLY_SHOWN_MS, now);
         }
         // 2.1.48: "⬆️ Update X ist da – [Jetzt] [Später]", once per version; the example from Settings.
         self.x.attn.update_test(setting(&self.dir, attention::UPDATE_TEST_KEY));
@@ -1507,6 +1518,7 @@ impl Poe2 {
 
     /// 2.1.35: "✅ Deine Meldung wurde behoben" seen (× or "Neue Meldung"): that number goes.
     pub fn report_seen(&mut self) {
+        self.x.report_fixed = false;
         if let Some((nr, _)) = self.x.report_done.take() {
             self.x.reports.retain(|n| *n != nr);
             reports::save(&self.dir, &self.x.reports);
@@ -3308,6 +3320,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // from the start page (then also without a log, to set it up).
             let by_hand = crate::loyd::games::manual(crate::loyd::games::POE2);
             let auto = crate::loyd::games::visible(crate::loyd::games::POE2) && show && !hidden;
+            // 2.1.50: the overlay hidden (F7) still lets the one-time notes through.
+            let auto_any = crate::loyd::games::visible(crate::loyd::games::POE2) && show;
             // Alt-Tab to Discord or the browser: the card goes, and comes back
             // with PoE2 (not for a moment between windows: no flicker).
             if !only_front || !running || front_ok() {
@@ -3329,7 +3343,9 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // 2.1.47: a live or answer note shows also with callouts and the build off; it takes clicks.
             let kind = state.lock().note_kind_now(crate::clock::now_ms());
             let mine = matches!(kind, Some("live" | "reply" | "update"));
-            let notes = (by_hand || auto) && front && ({ let s = state.lock(); s.callouts_on() || s.build_on() } || mine);
+            // 2.1.50: live, answer and update show also with the overlay hidden (F7, the knob) – tips do not.
+            let notes = front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);
+            state.lock().x.unseen = !((by_hand || auto_any) && front);
             show_callout_window(&app, notes, notes && mine);
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
             let trades = !state.lock().x.trades.is_empty();
@@ -3458,7 +3474,15 @@ fn check_reports(state: &Arc<Mutex<Poe2>>, dir: &Path) {
     for (nr, st) in list {
         match st {
             reports::Status::Ignored => s.x.reports.retain(|n| *n != nr),
-            reports::Status::Done(answer) if s.x.report_done.is_none() && s.x.reports.contains(&nr) => s.x.report_done = Some((nr, answer)),
+            // 2.1.50: an answer shows (also on an open report); "Behoben ✅" once it is marked done.
+            reports::Status::Done(answer) if s.x.reports.contains(&nr) && s.x.report_done.as_ref().is_none_or(|(n, _)| *n == nr) => {
+                s.x.report_done = Some((nr, answer));
+                s.x.report_fixed = true;
+            }
+            reports::Status::Answered(answer) if s.x.report_done.is_none() && s.x.reports.contains(&nr) => {
+                s.x.report_done = Some((nr, answer));
+                s.x.report_fixed = false;
+            }
             _ => {}
         }
     }
@@ -5898,6 +5922,33 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         p.close_note(61_500);
         p.check_attention(62_000);
         assert_eq!(p.note_kind_now(62_000), None, "once");
+        // 2.1.50 (Loyd's test): PoE2 away (in the browser) – the note waits, never spent unseen;
+        // back in the game it comes. The overlay hidden (F7, the knob) is not "unseen".
+        p.notes.clear();
+        p.x.report_done = Some(("nr2".into(), "Test zurück".into()));
+        p.x.unseen = true;
+        p.check_attention(63_000);
+        assert_eq!(p.note_kind_now(63_000), None, "unseen: waits");
+        p.x.unseen = false;
+        p.x.layout.collapsed = true;
+        p.window_hidden = true;
+        p.check_attention(64_000);
+        assert_eq!(p.note_kind_now(64_000), Some("reply"), "hidden overlay: still comes");
+        assert_eq!(p.callout_json(64_000)["text"], "📬 Antwort von Loyd: Test zurück", "no \"behoben\" unless marked done");
+        p.notes.clear();
+        p.x.report_done = Some(("nr3".into(), "Ist drin".into()));
+        p.x.report_fixed = true;
+        p.check_attention(65_000);
+        assert_eq!(p.callout_json(65_000)["text"], "📬 Antwort von Loyd: Ist drin · Behoben ✅");
+        // Live too with the overlay hidden; the live note set to "aus": none.
+        p.notes.clear();
+        let mut a = attention::Attention::default();
+        a.area(0);
+        assert!(a.live_due(true, true, "gross", true, 66_000) && !attention::Attention::default().live_due(true, true, "aus", true, 66_000));
+        // The window: a one-time note passes a hidden overlay, a tip does not (the loop in start()).
+        let src = include_str!("mod.rs");
+        assert!(src.contains("let notes = front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);"));
+        assert!(src.contains("let auto_any = crate::loyd::games::visible(crate::loyd::games::POE2) && show;") && src.contains("state.lock().x.unseen = !((by_hand || auto_any) && front);"));
     }
 
     #[test]

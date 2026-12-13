@@ -78,6 +78,8 @@ pub fn query_url(nrs: &[String]) -> Option<String> {
 pub enum Status {
     Open,
     Done(String),
+    /// 2.1.50: answered in the admin but not marked done ("offen" with an answer).
+    Answered(String),
     Ignored,
 }
 
@@ -92,7 +94,10 @@ pub fn parse(text: &str) -> Option<Vec<(String, Status)>> {
                 let st = match m.get("status")?.as_str()? {
                     "erledigt" => Status::Done(m.get("antwort").and_then(Value::as_str).unwrap_or("").chars().take(300).collect()),
                     "ignoriert" => Status::Ignored,
-                    _ => Status::Open,
+                    _ => match m.get("antwort").and_then(Value::as_str).map(str::trim).filter(|a| !a.is_empty()) {
+                        Some(a) => Status::Answered(a.chars().take(300).collect()),
+                        None => Status::Open,
+                    },
                 };
                 Some((nr, st))
             })
@@ -121,6 +126,9 @@ mod tests {
         let r = parse(r#"{"meldungen":[{"nr":"aaaaaaaaaaaaaaaa","status":"erledigt","antwort":"Behoben in 2.1.35","sprache":"de","at":"2026-12-06"},{"nr":"bbbbbbbbbbbbbbbb","status":"ignoriert"},{"nr":"cccccccccccccccc","status":"offen"}]}"#).unwrap();
         assert_eq!(r[0].1, Status::Done("Behoben in 2.1.35".into()));
         assert_eq!((r[1].1.clone(), r[2].1.clone()), (Status::Ignored, Status::Open));
+        // 2.1.50: answered in the admin, not marked done – shown as an answer.
+        let a = parse(r#"{"meldungen":[{"nr":"dddddddddddddddd","status":"offen","antwort":"Test zurück"},{"nr":"eeeeeeeeeeeeeeee","status":"offen","antwort":"  "}]}"#).unwrap();
+        assert_eq!((a[0].1.clone(), a[1].1.clone()), (Status::Answered("Test zurück".into()), Status::Open));
         // loyd.gg's answer for a number it does not know (checked live, 05.12.2026).
         assert_eq!(parse(r#"{"meldungen":[]}"#), Some(vec![]));
         assert_eq!(parse("<html>"), None, "not JSON: try again later");
