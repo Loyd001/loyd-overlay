@@ -239,6 +239,9 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         v["hasBuild"] = serde_json::json!(build);
                         // 2.1.50: lean "Einfach" – "✨ Alles einschalten" on top.
                         v["lean"] = serde_json::json!(lean);
+                        // 2.1.51: „🟢 X nutzen gerade die loyd.gg-App“ (loyd.gg's number and threshold).
+                        crate::loyd::players::ask(crate::clock::now_ms());
+                        v["playing"] = serde_json::json!(crate::loyd::players::shown());
                         v
                     })
                 }

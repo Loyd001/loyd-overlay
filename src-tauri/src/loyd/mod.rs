@@ -15,6 +15,8 @@ pub mod diag;
 pub mod discord;
 pub mod games;
 pub mod live;
+// loyd-overlay 2.1.51: „🟢 X nutzen gerade die loyd.gg-App“ im Funktionen-Menü.
+pub mod players;
 pub mod remote;
 pub mod guide;
 pub mod store;
