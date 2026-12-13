@@ -1155,7 +1155,9 @@ impl Poe2 {
             .map(|l| if lang == "de" { l.replace("Ctrl+", "Strg+") } else { l });
         let filters: Vec<serde_json::Value> = self.x.price_filters.iter().map(price::Filter::json).collect();
         let details = setting(&self.dir, ITEM_DETAILS_KEY).as_deref() == Some("true");
-        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters, "details": details })
+        // 2.1.50 (text diet): "Esc oder Klick ins Spiel schließt." for the first three items of a start.
+        let close_hint = self.x.item_no <= 3;
+        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters, "details": details, "closeHint": close_hint })
     }
 
     /// The note showing now, for the callout window.

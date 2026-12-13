@@ -128,4 +128,31 @@ mod tests {
         assert!(include_str!("server.rs").contains("super::ITEM_DETAILS_KEY => v == \"true\" || v == \"false\""));
         assert_eq!(super::super::ITEM_DETAILS_KEY, "loyd.poe2.itemDetails");
     }
+
+    /// 2.1.50 text diet: short lines by default, no technical word without its Mini-Info,
+    /// the help lines only while they help.
+    #[test]
+    fn default_texts_stay_short() {
+        let item = include_str!("item.html");
+        let card = include_str!("page.html");
+        let tips = include_str!("../tips.js");
+        // One line each (about 45 characters fit the item window's width at 15 px).
+        let value = |page: &str, lang: &str, key: &str| -> String {
+            let block = &page[page.find(&format!("\n  {lang}: {{")).unwrap_or_else(|| panic!("{lang}"))..];
+            let at = block.find(&format!(" {key}: \"")).unwrap_or_else(|| panic!("{lang} {key}")) + key.len() + 4;
+            block[at..].split('"').next().unwrap_or("").to_string()
+        };
+        for lang in ["de", "en", "fr"] {
+            for k in ["topTrade", "topWorse", "topBetter"] {
+                let v = value(item, lang, k);
+                assert!(v.chars().count() <= 45, "{lang} {k} too long: {v}");
+            }
+            assert!(value(card, lang, "moreHint").chars().count() <= 40);
+            assert!(!value(item, lang, "pMost").to_lowercase().contains("edian"), "no \"Median\" on the price line");
+        }
+        assert!(tips.matches("\"itMedian\":").count() == 3, "the word in the Mini-Info, three languages");
+        assert!(card.contains("(simple && c && c.done >= 3)"), "the marks' legend only for the first steps");
+        assert!(card.contains("(simple && died === 0 ? b.tips.slice(0, 1) : b.tips)"), "Einfach: one boss tip, all after a death");
+        assert!(item.contains("s.closeHint === false ? \"\" : t.close") && include_str!("mod.rs").contains("let close_hint = self.x.item_no <= 3;"));
+    }
 }

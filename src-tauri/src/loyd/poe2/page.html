@@ -867,7 +867,8 @@ function drawNow(t) {
   if (a && a.wayFull && a.wayFull !== a.way) $("way").dataset.tipx = a.wayFull; else delete $("way").dataset.tipx;
   // What the two marks mean, once under the steps.
   const kinds = new Set(shown.map((x) => !x.isReward && !!x.auto));
-  $("legend").hidden = !shown.length || one;
+  // 2.1.50 (text diet): the two marks explained only for the first steps (the Mini-Info says it too).
+  $("legend").hidden = !shown.length || one || (simple && c && c.done >= 3);
   setHtml($("legend"), (kinds.has(true) || simple ? `<span>${ico("auto")}${esc(t.legAuto)}</span>` : "") + (kinds.has(false) || simple ? `<span><i class="sq"></i>${esc(t.legHand)}</span>` : ""));
   // 2.1.37 "↻ Neu starten": this character's quest progress from zero, after a yes.
   const who2 = run.character || "";
@@ -898,7 +899,7 @@ function drawNow(t) {
     const dmg = b.dmg.length ? `<div class="dm">${esc(t.bossDmg)}: <b>${esc(b.dmg.join(", "))}</b>${b.helps.length ? ` · ${esc(t.bossHelps)}: <b>${esc(b.helps.join(", "))}</b>` : ""}</div>` : "";
     return `<div class="boss${b.actBoss ? " akt" : ""}${b.optional ? " opt" : ""}"><button type="button" class="bh hit" data-fold="${esc(b.id)}" data-open="${open ? 1 : 0}" data-tip="boss">` +
       `${ico(b.actBoss ? "crown" : "boss")}<span>${esc(b.name || "")}${b.asc ? ` <small class="asc">(${esc(t.bossAsc)})</small>` : b.optional ? ` <small>(${esc(t.bossOptional)})</small>` : b.actBoss ? ` <small>${esc(t.bossAct)}</small>` : ""}</span>${ico(open ? "down" : "right")}</button>` +
-      (open ? `<div class="bb">${died > 1 && b.helps.length ? `<div class="help">${esc(t.helpTip.replace("{h}", b.helps.join(", ")))}</div>` : ""}${dmg}${died > 0 ? `<div class="dodge">${esc(t.dodge)}</div>` : ""}<ul>${b.tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` +
+      (open ? `<div class="bb">${died > 1 && b.helps.length ? `<div class="help">${esc(t.helpTip.replace("{h}", b.helps.join(", ")))}</div>` : ""}${dmg}${died > 0 ? `<div class="dodge">${esc(t.dodge)}</div>` : ""}<ul>${(simple && died === 0 ? b.tips.slice(0, 1) : b.tips).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` +
         (b.url ? `<button type="button" class="mini hit guide" data-guide="${esc(b.id)}" data-tip="bossGuide">${esc(t.bossGuide)}</button>` : "") + "</div>" : "") + "</div>";
   }).join("");
   setHtml($("bossBox"), bossHtml);
