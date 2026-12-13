@@ -253,8 +253,22 @@ pub fn add_extra(areas: &mut [Area], text: &str) {
             }
         }
     }
+    // 2.1.51: quests loyd.gg now has itself (its own step): ours is left out, its tick goes over (`earlier`).
+    let mut replaced: Vec<String> = Vec::new();
+    for r in v["abgeloest"].as_array().into_iter().flatten() {
+        let (Some(old), Some(new)) = (r["alt"].as_str(), r["neu"].as_str()) else { continue };
+        if let Some(s) = areas.iter_mut().flat_map(|a| a.steps.iter_mut()).find(|s| s.id == new) {
+            if !s.earlier.iter().any(|e| e == old) {
+                s.earlier.push(old.to_string());
+            }
+            replaced.push(old.to_string());
+        }
+    }
     for s in v["schritte"].as_array().into_iter().flatten() {
         let (Some(at), Some(id)) = (s["gebiet"].as_str(), s["id"].as_str()) else { continue };
+        if replaced.iter().any(|r| r == id) {
+            continue;
+        }
         // 2.1.51: loyd.gg gave the areas the game's ids (the old ones in `frueher`) – found by either.
         if let Some(a) = areas.iter_mut().find(|a| a.id == at || a.earlier.iter().any(|e| e == at)) {
             if !a.steps.iter().any(|x| x.id == id) {
@@ -679,6 +693,30 @@ mod tests {
         let page = include_str!("page.html");
         assert!(page.contains("<small class=\"chkTag\" data-tip=\"checking\">${esc(t.checking)}</small>") && page.contains("checking: \"wird geprüft\""));
         assert!(!BUILT_IN_ROUTE.contains("wird geprüft") || !BUILT_IN_ROUTE.contains("Genauer Startpunkt wird geprüft"), "no long checking texts");
+    }
+
+    /// 2.1.51: the 1.0 league quests – loyd.gg has four of ours itself now: never twice, ticks kept; the one it
+    /// lacks (Asala, Halani Gates) is still ours, found by the area's old id.
+    #[test]
+    fn our_extra_quests_never_twice() {
+        let f: Fields = serde_json::from_str(BUILT_IN_FIELDS).unwrap();
+        let r = Route::from_json(BUILT_IN_ROUTE, &f).unwrap();
+        let has = |id: &str| r.areas.iter().flat_map(|a| a.steps.iter()).any(|s| s.id == id);
+        for old in ["z10_varric_1", "z10_varric_2", "z10_varric_3", "z10_sanguar"] {
+            assert!(!has(old), "{old}: loyd.gg's own step instead");
+        }
+        let asala = r.area("x2_halani_gates").expect("by its old id");
+        assert!(asala.steps.iter().any(|s| s.id == "z10_asala_tore" && s.optional));
+        let mine = r.areas.iter().flat_map(|a| a.steps.iter()).find(|s| s.id == "x2_mawdun_mine-s2").unwrap();
+        assert!(mine.earlier.iter().any(|e| e == "z10_sanguar"));
+        // A tick on our old step goes over to loyd.gg's.
+        let mut p = Progress::default();
+        p.0.entry("Loyd".into()).or_default().insert("z10_sanguar".into());
+        p.carry_over(&r);
+        assert!(p.done("Loyd", "x2_mawdun_mine-s2") && !p.done("Loyd", "z10_sanguar"));
+        // An older route without loyd.gg's steps: ours, as before.
+        let old = Route::from_json(SAMPLE, &f).unwrap();
+        assert!(old.areas.iter().all(|a| !a.steps.iter().any(|s| s.id == "x2_mawdun_mine-s2")));
     }
 
     const SAMPLE: &str = r#"{ "version": 3, "acts": [ { "nr": 1, "areas": [

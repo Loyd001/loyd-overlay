@@ -6464,7 +6464,9 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         p.run.character = Some("Loyd".into());
         p.run.area_id = Some("G1_town".into());
         let town = p.route.area("G1_town").unwrap().clone();
-        assert!(town.steps.iter().any(|s| s.id == "z10_varric_1" && s.optional), "the league's quest in the camp");
+        // 2.1.51: the league's quest is loyd.gg's own step now (in Clearfell), ours gone – its tick carried over.
+        assert!(!town.steps.iter().any(|s| s.id == "z10_varric_1"));
+        assert!(p.route.areas.iter().flat_map(|a| a.steps.iter()).any(|s| s.id == "x1_clearfell-s2" && s.earlier.iter().any(|e| e == "z10_varric_1")), "the league's quest");
         let a = p.area_json();
         assert!(a["upNext"].is_null() || town.steps.iter().all(|s| s.optional), "something to do here: no 'weiter'");
         for s in &town.steps {

@@ -366,11 +366,6 @@ mod tests {
                     continue;
                 }
                 let en = gem["en"].as_str().unwrap();
-                // 2.1.51: loyd.gg's new Knight build lists „Defensive Stance“ as a skill gem – in the game it is a
-                // support (SupportGemDefensiveStance); reported (LOYDGG-2.1.51.md). Left out of the planner file until fixed.
-                if slug == "charged-slash-knight" && en == "Defensive Stance" {
-                    continue;
-                }
                 // 2.1.46: not in 1.0's game data any more (loyd.gg's build still has it – PRUEFLISTE-2.1.46.md).
                 const GONE: [&str; 3] = ["Cold Penetration", "Fire Penetration I", "Projectile Acceleration III"];
                 let gid = id_of(en).unwrap_or_else(|| panic!("{slug}: {en} has no game id"));

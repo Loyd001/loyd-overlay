@@ -2,7 +2,7 @@
  "format": "loyd-poe2-route-zusatz",
  "version": 1,
  "stand": "2026-12-12",
- "hinweis": "2.1.46: Quests, die PoE2 1.0 (Liga Conquerors of Wraeclast) neu gebracht hat und die route.json (loyd.gg) noch nicht kennt. Deutscher Wortlaut wie im Quest-Log des Spiels (Loyds Live-Test 11./12.12.2026); Englisch/Französisch vorläufig (eigene Worte, bis die offiziellen Texte da sind). Alle optional (Liga, nicht nötig für die Kampagne). Kennt route.json einen Schritt schon (gleiche id), bleibt deren.",
+ "hinweis": "2.1.46: Quests, die PoE2 1.0 (Liga Conquerors of Wraeclast) neu gebracht hat und die route.json (loyd.gg) noch nicht kennt. Deutscher Wortlaut wie im Quest-Log des Spiels (Loyds Live-Test 11./12.12.2026); Englisch/Französisch vorläufig (eigene Worte, bis die offiziellen Texte da sind). Alle optional (Liga, nicht nötig für die Kampagne). Kennt route.json einen Schritt schon (gleiche id), bleibt deren. 2.1.51: loyd.gg führt die Liga-Quests jetzt selbst (abgeloest: unser Schritt → loyd.gg-Schritt; gibt es den, entfällt unserer, abgehakt bleibt abgehakt).",
  "ersetzen": [
   {
    "schritt": "x2_valley_titans-s1",
@@ -66,6 +66,24 @@
     "en": "Find a way to open the gates with Asala (provisional)",
     "fr": "Trouve avec Asala un moyen d’ouvrir les portes (provisoire)"
    }
+  }
+ ],
+ "abgeloest": [
+  {
+   "alt": "z10_varric_1",
+   "neu": "x1_clearfell-s2"
+  },
+  {
+   "alt": "z10_varric_2",
+   "neu": "x1_mausoleum-s2"
+  },
+  {
+   "alt": "z10_varric_3",
+   "neu": "x2_ardura_caravan-s2"
+  },
+  {
+   "alt": "z10_sanguar",
+   "neu": "x2_mawdun_mine-s2"
   }
  ]
 }

@@ -26,14 +26,15 @@ struct Now {
 
 static NOW: Mutex<Now> = Mutex::new(Now { n: None, next_at: 0, busy: false });
 
-/// loyd.gg's answer: Some(Some(n)) – show n; Some(None) – under the threshold; None – not this format.
+/// loyd.gg's answer (live since 13.12.2026: `{"n":112,"sichtbar":true}`, under the threshold
+/// `{"n":null,"sichtbar":false}`): Some(Some(n)) – show n; Some(None) – nothing; None – not this format.
 pub fn read(text: &str) -> Option<Option<u64>> {
     let v: Value = serde_json::from_str(text).ok()?;
     let n = v.get("n")?;
-    if n.is_null() {
+    if v.get("sichtbar").and_then(Value::as_bool) == Some(false) || n.is_null() {
         return Some(None);
     }
-    n.as_u64().map(Some)
+    n.as_u64().filter(|n| *n > 0).map(Some)
 }
 
 /// The number to show now (None: nothing).
@@ -84,6 +85,10 @@ mod tests {
     fn the_number_as_loyd_gg_says_it() {
         assert_eq!(read(r#"{"n":212}"#), Some(Some(212)));
         assert_eq!(read(r#"{"n":null}"#), Some(None), "under the threshold: nothing");
+        // loyd.gg live (13.12.2026): `sichtbar` decides.
+        assert_eq!(read(r#"{"n":112,"sichtbar":true}"#), Some(Some(112)));
+        assert_eq!(read(r#"{"n":null,"sichtbar":false}"#), Some(None));
+        assert_eq!(read(r#"{"n":112,"sichtbar":false}"#), Some(None), "sichtbar:false – nothing, whatever n says");
         assert_eq!(read("<html>404</html>"), None);
         assert_eq!(read(r#"{"x":1}"#), None);
         // Only the menu shows it – never the card or a note over the game.

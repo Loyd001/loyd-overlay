@@ -51946,14 +51946,6 @@
       },
       {
        "gemme": {
-        "en": "Defensive Stance",
-        "de": "Defensivhaltung",
-        "fr": "Posture défensive"
-       },
-       "unterstuetzungen": []
-      },
-      {
-       "gemme": {
         "en": "Herald of Blood",
         "de": "Herold des Blutes",
         "fr": "Héraut du sang"
@@ -51974,19 +51966,6 @@
         "de": "Lässt die Risse explodieren",
         "en": "Detonates the fissures",
         "fr": "Fait exploser les fissures"
-       }
-      },
-      {
-       "art": "gemme",
-       "gemme": {
-        "en": "Defensive Stance",
-        "de": "Defensivhaltung",
-        "fr": "Posture défensive"
-       },
-       "warum": {
-        "de": "Mehr Schutz im Nahkampf",
-        "en": "More protection in melee",
-        "fr": "Plus de protection en mêlée"
        }
       }
      ]
@@ -52544,13 +52523,13 @@
    "slug": "duelist-master-at-arms-1-0",
    "title": {
     "de": "Duellant · Waffenmeister · Cyclone/Worldcutter (Vorschau)",
-    "en": "Duelist · Master at Arms · Cyclone/Worldcutter (preview)",
+    "en": "Duelist · Master-at-Arms · Cyclone/Worldcutter (preview)",
     "fr": "Duelliste · Maître d’armes · Cyclone/Worldcutter (aperçu)"
    },
    "cls": "duelist",
    "asc": {
     "de": "Waffenmeister",
-    "en": "Master at Arms",
+    "en": "Master-at-Arms",
     "fr": "Maître d’armes"
    },
    "skills": [

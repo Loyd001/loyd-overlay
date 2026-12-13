@@ -282,6 +282,14 @@ mod tests {
         assert_eq!(body(&"x".repeat(5000), "???", "", "", &info, "a").unwrap()["text"].as_str().map(|t| t.chars().count()), Some(1000));
         assert_eq!(body(&"x".repeat(20), "???", "", "", &info, "a").unwrap()["kategorie"], "fehler");
         assert_eq!(sent(200, r#"{"ok":true,"nr":"bbbbbbbbbbbbbbbb"}"#), Ok(Some("bbbbbbbbbbbbbbbb".into())));
+        // loyd.gg live (13.12.2026), the one test report: 200 {ok, nr} – the number to ask for the answer.
+        assert_eq!(sent(200, r#"{"ok":true,"nr":"5sz02puhv1620vw70vvelwuy"}"#), Ok(Some("5sz02puhv1620vw70vvelwuy".into())));
+        assert_eq!((sent(400, r#"{"error":"text"}"#), sent(429, r#"{"error":"zu_viele"}"#), sent(403, "")), (Err("text"), Err("viele"), Err("weg")));
+        // The fields loyd.gg takes (text, kategorie, name, wo, spiel, version, gebiet, stufe, build, modus, sprache, nr).
+        let keys: Vec<String> = b.as_object().unwrap().keys().cloned().collect();
+        for k in ["text", "kategorie", "name", "wo", "spiel", "version", "gebiet", "stufe", "build", "modus", "sprache", "nr"] {
+            assert!(keys.iter().any(|x| x == k), "{k}");
+        }
         assert_eq!(sent(201, ""), Ok(None));
         assert_eq!((sent(429, ""), sent(400, ""), sent(404, ""), sent(500, "")), (Err("viele"), Err("text"), Err("weg"), Err("weg")));
         assert!(SEND_URL.contains("/api/v1/"));
