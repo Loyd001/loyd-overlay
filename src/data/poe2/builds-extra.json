@@ -887,6 +887,31 @@
     ]
   },
   "kurzname": {
+    "trap-infiltrator": {
+      "de": "loyd Falle",
+      "en": "loyd Trap",
+      "fr": "loyd Piège"
+    },
+    "cyclone-master-at-arms": {
+      "de": "loyd Zyklon",
+      "en": "loyd Cyclone",
+      "fr": "loyd Cyclone"
+    },
+    "blade-of-night-assassin": {
+      "de": "loyd Nacht",
+      "en": "loyd Night",
+      "fr": "loyd Nuit"
+    },
+    "shield-wall-smith-of-kitava": {
+      "de": "loyd Mauer",
+      "en": "loyd Wall",
+      "fr": "loyd Mur"
+    },
+    "charged-slash-knight": {
+      "de": "loyd Schlag",
+      "en": "loyd Slash",
+      "fr": "loyd Taillade"
+    },
     "boneshatter-titan": {
       "de": "loyd Titan",
       "en": "loyd Titan",

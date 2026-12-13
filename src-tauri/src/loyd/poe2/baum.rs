@@ -236,6 +236,9 @@ impl Baum {
 
     /// An Ascendancy node of `asc` by its id (when given) or English name.
     pub fn asc_node(&self, asc: &str, id: Option<u32>, en: &str) -> Option<&str> {
+        // 2.1.51: „Master-at-Arms“ (official, loyd.gg's new builds) is the tree's „Master at Arms“.
+        let canon = self.aszendenz.values().map(|(a, _)| a).find(|a| same_asc(a, asc)).cloned().unwrap_or_else(|| asc.to_string());
+        let asc = canon.as_str();
         // 2.1.42: an Ascendancy on another's points (Abyssal Lich on the Lich's): their nodes, some named anew.
         if let Some((basis, namen)) = self.asc_varianten.get(asc) {
             if let Some((_, n)) = id.and_then(|i| self.aszendenz.get(&i).filter(|(a, _)| a == basis).map(|x| (i, &x.1))) {
@@ -623,4 +626,10 @@ mod tests {
         let way = b.expand("mercenary", vec![node(44765, "Distracting Presence", 1)], None);
         assert!(way.is_empty(), "another point under the old id is never shown");
     }
+}
+
+/// 2.1.51: one Ascendancy, however its name is written („Master-at-Arms“, „Master at Arms“).
+pub fn same_asc(a: &str, b: &str) -> bool {
+    let norm = |s: &str| s.to_lowercase().replace('-', " ").split_whitespace().collect::<Vec<_>>().join(" ");
+    norm(a) == norm(b)
 }

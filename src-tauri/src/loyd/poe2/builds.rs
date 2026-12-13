@@ -192,6 +192,8 @@ pub struct Build {
     /// (the build's core changed in 1.0 – a friendly note, the build stays), "vorschau" (a first
     /// build of a new class); empty: as loyd.gg has it.
     pub v10: String,
+    /// 2.1.51: loyd.gg's new builds say „noch nicht von Loyd im Spiel getestet“ (`neuHinweis`) – shown as quietly.
+    pub untested: bool,
     /// 2.1.47: loyd.gg moved its builds to the 1.0 tree itself (12.12.): its own words what 1.0 changed
     /// ("stand10.hinweis"), instead of our "wir passen den Build nach dem Start an".
     pub v10_text: Text,
@@ -424,7 +426,11 @@ impl Builds {
                     cls: pick(b, &f.cls).and_then(Value::as_str).unwrap_or("").to_string(),
                     // The official names (game data) over what builds.json says.
                     asc: {
-                        let t = Text::from(pick(b, &f.asc));
+                        let mut t = Text::from(pick(b, &f.asc));
+                        // 2.1.51: the official spelling „Master-at-Arms“ (loyd.gg's preview still says „Master at Arms“).
+                        if t.get("en").is_some_and(|e| super::baum::same_asc(e, "Master-at-Arms")) {
+                            t.0.insert("en".into(), "Master-at-Arms".into());
+                        }
                         let en = t.get("en").unwrap_or("").to_string();
                         match official().get(&en) {
                             Some((_, de, fr, _)) => Text::from(Some(&json!({ "en": en, "de": de, "fr": fr }))),
@@ -461,6 +467,7 @@ impl Builds {
                     for_whom: Text::from(for_whom),
                     short: Text::from(extra.get("kurzname").and_then(|k| k.get(&slug))),
                     v10: v10_status(&slug),
+                    untested: untested_of(b),
                     v10_text: b.get("stand10").filter(|s| s["geaendert"].as_bool() == Some(true)).map(|s| Text::from(s.get("hinweis"))).unwrap_or_default(),
                     marks: b.get("kennzeichen").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).filter(|m| MARKS.contains(m)).map(str::to_string).collect(),
                     plan: gem_plan(&sections, &f),
@@ -533,7 +540,7 @@ impl Builds {
                 json!({
                     "slug": b.slug, "title": b.title.get(lang), "tier": b.tier, "cls": b.cls,
                     "diff": self.name_of(&b.diff, lang), "budget": if b.budget.is_empty() { String::new() } else { self.name_of(&b.budget, lang) },
-                    "recommended": b.recommended, "forWhom": b.for_whom.get(lang), "v10": super::buildfile::v10_tag(&b.v10, lang),
+                    "recommended": b.recommended, "forWhom": b.for_whom.get(lang), "v10": super::buildfile::v10_tag(&b.v10, lang), "untested": b.untested,
                     // 2.1.43: "Community-Favorit vor dem Start"; one strong and one weak side.
                     "fav": b.marks.iter().any(|m| m == "community-favorit").then(|| mark_text("community-favorit", lang)).flatten(),
                     // 2.1.43: "Endgame-Ziel – kein Liga-Start".
@@ -962,6 +969,14 @@ fn tr(m: &BTreeMap<String, String>, lang: &str) -> String {
     m.get(lang).or_else(|| m.get("de")).cloned().unwrap_or_default()
 }
 
+/// 2.1.51: a new build loyd.gg marks „noch nicht von Loyd im Spiel getestet“ (its `neuHinweis` says so).
+fn untested_of(b: &Value) -> bool {
+    b.get("neu").and_then(Value::as_bool) == Some(true)
+        && b.get("neuHinweis").is_some_and(|h| {
+            h.get("de").and_then(Value::as_str).is_some_and(|t| t.contains("nicht von Loyd")) || h.get("en").and_then(Value::as_str).is_some_and(|t| t.contains("not yet tested"))
+        })
+}
+
 impl Build {
     /// The level-says-done part: points up to level − 1; gems of a section
     /// once a later one has begun.
@@ -1241,6 +1256,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         // 2.1.46 (Loyd live): the order to cut – one gem, then the next (the support to link, or the new skill).
         // 2.1.47: never a support that does not fit or 1.0 removed (it stays in the steps, marked).
         "cutNext": gems.iter().filter(|(_, g)| !b.not_to_cut(g)).take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
+        "untested": b.untested,
         "slug": b.slug, "v10": super::buildfile::v10_shown(b, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         // 2.1.47: "free": a point is there to take now (the level gave it, not ticked yet).
         "node": nodes.first().map(|n| { let mut v = node_json(n); v["free"] = json!(n.point < level); v }), "gem": gems.first().map(gem_json),
@@ -1437,7 +1453,8 @@ mod tests {
         assert_eq!(cls, ["duelist", "shadow"]);
         assert!(own.iter().all(|b| b.title.get("de").is_some_and(|t| t.contains("Platzhalter"))));
         // 2.1.41: the app shows its own first builds for them, as "Launch-Vorschau" (build-1-0.json).
-        assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).all(|b| b.v10 == "vorschau" || !super::super::baum::get().is_1_0()));
+        // 2.1.51: loyd.gg has full builds for them now – the previews stay beside them.
+        assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).any(|b| b.v10 == "vorschau") || !super::super::baum::get().is_1_0());
         for b in &g.builds {
             assert_eq!(class_id(b.asc.get("de").unwrap_or("")), Some(b.cls.as_str()), "{}", b.slug);
         }
@@ -1458,8 +1475,12 @@ mod tests {
         // 2.1.41: with the 1.0 tree a first build each (Launch-Vorschau), else "Builds folgen".
         if super::super::baum::get().is_1_0() {
             let duel: std::collections::BTreeSet<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
-            assert_eq!(duel, std::collections::BTreeSet::from(["duelist-knight-1-0", "duelist-master-at-arms-1-0"]));
-            assert_eq!(bs.picker_json("Schatten", "de")["builds"][0]["v10"], "Launch-Vorschau");
+            // 2.1.51: two full builds each (not yet played by Loyd) beside the previews.
+            assert_eq!(duel, std::collections::BTreeSet::from(["charged-slash-knight", "cyclone-master-at-arms", "duelist-knight-1-0", "duelist-master-at-arms-1-0"]));
+            let shadow = bs.picker_json("Schatten", "de");
+            let slugs: Vec<&str> = shadow["builds"].as_array().unwrap().iter().filter_map(|b| b["slug"].as_str()).collect();
+            assert!(slugs.contains(&"trap-infiltrator") && slugs.contains(&"blade-of-night-assassin") && slugs.contains(&"shadow-assassin-1-0"), "{slugs:?}");
+            assert!(shadow["builds"].as_array().unwrap().iter().any(|b| b["untested"] == true), "„noch nicht von Loyd im Spiel getestet“");
         } else {
             assert!(bs.for_class("Duellant").is_empty() && bs.picker_json("Schatten", "de")["newClass"] == true);
         }
@@ -1468,13 +1489,25 @@ mod tests {
                             ("Shadow", "shadow"), ("Schatten", "shadow"), ("Assassin", "shadow"), ("Assassine", "shadow"), ("Infiltrator", "shadow")] {
             assert_eq!(class_id(name), Some(cls), "{name}");
         }
+        // 2.1.51: the new weapon words of loyd.gg's builds (POE2-OVERLAY-FORMAT.md); traps are no weapon.
+        use super::super::items::weapon_kind_of as kind;
+        assert_eq!((kind("one-hand-swords"), kind("two-hand-swords"), kind("daggers"), kind("traps")), (Some("sword"), Some("sword"), Some("dagger"), None));
+        let all_new = ["trap-infiltrator", "cyclone-master-at-arms", "blade-of-night-assassin", "shield-wall-smith-of-kitava", "charged-slash-knight"];
+        for s in all_new {
+            let b = bs.get(s).unwrap_or_else(|| panic!("{s}"));
+            assert!(b.untested, "{s}: „noch nicht von Loyd im Spiel getestet“");
+        }
+        assert!(!bs.get("volcano-oracle").unwrap().untested, "an older new build: tested");
+        assert_eq!(bs.get("cyclone-master-at-arms").unwrap().asc.get("en"), Some("Master-at-Arms"));
+        assert_eq!(bs.get("duelist-master-at-arms-1-0").map(|b| b.asc.get("en")), Some(Some("Master-at-Arms")), "the preview too");
+        assert!(super::super::baum::same_asc("Master-at-Arms", "Master at Arms") && !super::super::baum::same_asc("Knight", "Master at Arms"));
         assert!(is_base_class("Duellant") && is_base_class("Shadow") && !is_base_class("Knight") && !is_base_class("Assassine"));
         assert_eq!((Values::of_class("duelist").weapons, Values::of_class("shadow").weapons), (vec!["Sword".to_string()], vec!["Dagger".to_string()]));
         for c in ["Knight", "Waffenmeister", "Infiltrator"] {
             let p = bs.picker_json(c, "de");
             if super::super::baum::get().is_1_0() {
                 // 2.1.41: the class's first build (Launch-Vorschau).
-                assert!(p["newClass"] == false && p["builds"][0]["v10"] == "Launch-Vorschau", "{c}");
+                assert!(p["newClass"] == false && p["builds"].as_array().is_some_and(|l| !l.is_empty()), "{c}");
             } else {
                 assert!(p["newClass"] == true && p["builds"].as_array().is_some_and(|l| l.is_empty()), "{c}: no builds yet – \"folgen\", nothing hangs");
             }

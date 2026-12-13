@@ -1,7 +1,7 @@
 {
  "format": "loyd-poe2-gemmen",
  "version": 1,
- "stand": "1.0 (Path of Building PoE2 dev 8685487, 12.12.2026)",
+ "stand": "1.0 (Path of Building PoE2 dev 868135a, 13.12.2026)",
  "hinweis": "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md.",
  "gemmen": {
   "Arc": {
@@ -35,6 +35,10 @@
   "Blasphemy": {
    "tier": 8,
    "kind": "spirit"
+  },
+  "Blood Rage": {
+   "tier": 7,
+   "kind": "skill"
   },
   "Bloodied Blade": {
    "tier": 1,
@@ -120,8 +124,20 @@
    "tier": 1,
    "kind": "skill"
   },
+  "Duplicity": {
+   "tier": 9,
+   "kind": "skill"
+  },
+  "Earthrend": {
+   "tier": 3,
+   "kind": "skill"
+  },
   "Echoing Strikes": {
    "tier": 9,
+   "kind": "skill"
+  },
+  "Eclipse": {
+   "tier": 13,
    "kind": "skill"
   },
   "Electrocution Trap": {
@@ -440,6 +456,10 @@
    "tier": 11,
    "kind": "skill"
   },
+  "Shadow Assault": {
+   "tier": 5,
+   "kind": "skill"
+  },
   "Shadow Extraction": {
    "tier": 7,
    "kind": "skill"
@@ -642,6 +662,10 @@
    "tier": 2,
    "kind": "support"
   },
+  "Ancestral Call I": {
+   "tier": 4,
+   "kind": "support"
+  },
   "Ancestral Call II": {
    "tier": 5,
    "kind": "support"
@@ -676,10 +700,6 @@
   },
   "Brutality II": {
    "tier": 2,
-   "kind": "support"
-  },
-  "Brutality III": {
-   "tier": 5,
    "kind": "support"
   },
   "Burgeon I": {
@@ -1066,10 +1086,6 @@
    "tier": 2,
    "kind": "support"
   },
-  "Minion Splash II": {
-   "tier": 5,
-   "kind": "support"
-  },
   "Momentum": {
    "tier": 2,
    "kind": "support"
@@ -1108,10 +1124,6 @@
   },
   "Persistent Ground II": {
    "tier": 5,
-   "kind": "support"
-  },
-  "Pierce II": {
-   "tier": 3,
    "kind": "support"
   },
   "Pin I": {
