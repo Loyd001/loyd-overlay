@@ -168,9 +168,15 @@ pub fn sent(status: u16, text: &str) -> Result<Option<String>, &'static str> {
 /// POST the report to loyd.gg: (HTTP status, body). No net: Err.
 #[cfg(feature = "loyd-net")]
 pub fn post(body: &Value) -> Result<(u16, String), String> {
+    post_to(SEND_URL, body)
+}
+
+/// The same POST to any address (tests send it to a local listener). The body is UTF-8 JSON and says so.
+#[cfg(feature = "loyd-net")]
+pub fn post_to(url: &str, body: &Value) -> Result<(u16, String), String> {
     tauri::async_runtime::block_on(async {
         let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).user_agent("loyd-overlay").build().map_err(|e| e.to_string())?;
-        let resp = client.post(SEND_URL).header("content-type", "application/json").body(body.to_string()).send().await.map_err(|e| e.to_string())?;
+        let resp = client.post(url).header("content-type", "application/json; charset=utf-8").body(body.to_string().into_bytes()).send().await.map_err(|e| e.to_string())?;
         let status = resp.status().as_u16();
         Ok((status, resp.text().await.unwrap_or_default()))
     })
@@ -270,6 +276,46 @@ mod tests {
     }
 
     /// 2.1.51: the report window – what goes out, and what loyd.gg's answer means.
+    /// 2.1.51: umlauts arrive as UTF-8 – the whole way of the „Senden“ button: the window's
+    /// encodeURIComponent, the local server's decode, body() and the POST (here to a local listener).
+    #[cfg(feature = "loyd-net")]
+    #[test]
+    fn umlauts_are_sent_as_utf8() {
+        use std::io::{Read, Write};
+        let typed = "TEST 2.1.51 Umlaute äöüß ÄÖÜ – bitte löschen";
+        // What encodeURIComponent makes of it in the window:
+        let from_window: String = typed.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+        let text = super::super::server::decode(&from_window);
+        assert_eq!(text, typed);
+        let b = body(&text, "frage", "", "", &serde_json::json!({}), "aaaaaaaaaaaaaaaa").unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let got = std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let mut all = Vec::new();
+            let mut buf = [0u8; 4096];
+            loop {
+                let n = s.read(&mut buf).unwrap();
+                all.extend_from_slice(&buf[..n]);
+                let Some(end) = all.windows(4).position(|w| w == b"\r\n\r\n") else { continue };
+                let head = String::from_utf8_lossy(&all[..end]).to_lowercase();
+                let len: usize = head.lines().find_map(|l| l.strip_prefix("content-length:")).map_or(0, |v| v.trim().parse().unwrap());
+                if all.len() >= end + 4 + len {
+                    s.write_all(b"HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 11\r\nconnection: close\r\n\r\n{\"ok\":true}").unwrap();
+                    return (head, all[end + 4..end + 4 + len].to_vec());
+                }
+            }
+        });
+        assert_eq!(post_to(&format!("http://127.0.0.1:{port}/api/v1/meldung"), &b).unwrap().0, 200);
+        let (head, raw) = got.join().unwrap();
+        assert!(head.contains("content-type: application/json; charset=utf-8"), "{head}");
+        // The raw bytes: ä ö ü ß Ä Ö Ü – in UTF-8, never one byte each (Windows-1252 would be E4 F6 FC DF … 96).
+        let want = "äöüß ÄÖÜ –".as_bytes();
+        assert_eq!(&want[..4], [0xC3, 0xA4, 0xC3, 0xB6]);
+        assert!(raw.windows(want.len()).any(|w| w == want));
+        assert_eq!(serde_json::from_slice::<Value>(&raw).unwrap()["text"], typed);
+    }
+
     #[test]
     fn a_report_from_the_window() {
         let info = serde_json::json!({ "spiel": "poe2", "version": "2.1.51", "gebiet": "G1_2", "stufe": "12", "build": "minion-army-infernalist", "modus": "einfach", "sprache": "de", "charakter": "NieSenden" });

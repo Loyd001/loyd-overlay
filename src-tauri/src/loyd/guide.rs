@@ -104,6 +104,10 @@ pub struct Saved {
     /// 2.1.39: the hint „Neu: Tour ansehen?“ answered – or not needed (the big tour seen).
     /// Not set with `tour_done`: a player who saw 2.1.38's small tour gets it once.
     pub tour_news: bool,
+    /// 2.1.51 (new players lost in „Einfach“): after the first start's choice the short tour – three
+    /// hints (build, gear, item check), each one sentence – instead of the big one. Not set: the big tour
+    /// („▶ Tour nochmal ansehen“, „Einführung erneut zeigen“).
+    pub tour_short: bool,
 }
 
 /// 2.1.38: the tour's steps.
@@ -210,6 +214,8 @@ impl Guide {
     /// at the first start with PoE2 or again from "Was kann die App?".
     pub fn start_coach(&mut self) {
         self.saved.coach = true;
+        // 2.1.51: asked for again – the big tour.
+        self.saved.tour_short = false;
         // 2.1.38: "Einführung erneut zeigen" shows the tour again.
         self.saved.tour_done = false;
         self.tour_step = 0;
@@ -255,6 +261,20 @@ impl Guide {
             self.start_coach();
         }
         self.save();
+    }
+
+    /// 2.1.51: the first start's questions answered or skipped – its tour is the short one (only while
+    /// the tour is still to come: a player who saw it gets nothing again).
+    pub fn set_tour_short(&mut self) {
+        if !self.saved.tour_done && !self.saved.tour_short {
+            self.saved.tour_short = true;
+            self.save();
+        }
+    }
+
+    /// 2.1.51: the tour now is the short one (three hints).
+    pub fn tour_short(&self) -> bool {
+        self.saved.tour_short
     }
 
     pub fn coach_due(&self) -> bool {

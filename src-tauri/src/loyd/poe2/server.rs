@@ -222,7 +222,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 Some("setup") => {
                     let s = state.lock();
                     let running = crate::loyd::games::running_now();
-                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running, "layout": s.x.layout.json() }))
+                    // 2.1.51: "fresh" – a new install (skipping the questions takes „Alles anzeigen“, the default).
+                    Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running, "layout": s.x.layout.json(), "fresh": crate::loyd::new_install() }))
                 }
                 // 2.1.51: the report window – what is sent along.
                 Some("report") => {
@@ -284,6 +285,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     Some("skip") => {
                         crate::loyd::guide::with(|x| {
                             x.set_setup(false);
+                            // 2.1.51: then the three hints (each with ×, „Alle überspringen“).
+                            x.set_tour_short();
                             x.set_intro_seen("poe2");
                             x.set_intro_seen("aion2");
                         });
@@ -291,7 +294,10 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     }
                     Some("done") => {
                         let g = if param("g").as_deref() == Some("aion2") { "aion2" } else { "poe2" };
-                        crate::loyd::guide::with(|x| x.set_setup(false));
+                        crate::loyd::guide::with(|x| {
+                            x.set_setup(false);
+                            x.set_tour_short();
+                        });
                         if g == "poe2" {
                             // Its card with the boxes and arrows ("Anleitung").
                             crate::loyd::guide::close_panel();
@@ -526,6 +532,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             ops.push(super::WindowOp::Parts("relayout"));
                         }
                         Some("moreSeen") => super::set_setting(super::lean::MORE_KEY, "true"),
+                        // 2.1.51: the first start's choice („Alles anzeigen (wie im Video)“ or „Einfach“).
+                        Some("firstLook") => {
+                            let mode = super::lean::first_look(lay, param("v").as_deref() == Some("simple"));
+                            super::set_setting(super::CARD_MODE_KEY, mode);
+                            ops.push(super::WindowOp::Parts("relayout"));
+                        }
                         Some("menu") => ops.push(super::WindowOp::Parts("menu")),
                         _ => {}
                     }
@@ -1167,7 +1179,7 @@ fn give_focus(state: &Mutex<super::Poe2>, path: &str) {
 }
 
 /// A query value, %-decoded (UTF-8); "+" is a space.
-fn decode(s: &str) -> String {
+pub(super) fn decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;

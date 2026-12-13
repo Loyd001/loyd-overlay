@@ -63,6 +63,19 @@ pub fn all_on(layout: &mut super::parts::Layout) {
     layout.on.clear();
 }
 
+/// 2.1.51 (TikTok players: "nur Quest und Boss", they saw the full app in the videos): the first
+/// start's choice. „Alles anzeigen (wie im Video)“ (the default): Profi – every window – with every
+/// note on; „Einfach (nur das Wichtigste)“: Einfach – a new install's stays lean. The card's mode back.
+pub fn first_look(layout: &mut super::parts::Layout, simple: bool) -> &'static str {
+    if simple {
+        layout.set_preset("simple");
+        return "simple";
+    }
+    layout.set_preset("pro");
+    all_on(layout);
+    "pro"
+}
+
 /// In the first hour of a new install (from its first start).
 pub fn first_hour(first: Option<i64>, now: i64) -> bool {
     first.is_some_and(|f| now >= f && now - f < FIRST_HOUR_MS)
@@ -105,6 +118,72 @@ mod tests {
         assert!(!more_due(true, false, Some(0), 2, MORE_AFTER_MS - 1));
         assert!(more_due(true, false, Some(0), 3, 10) && more_due(true, false, Some(0), 0, MORE_AFTER_MS));
         assert!(!more_due(false, false, Some(0), 9, MORE_AFTER_MS) && !more_due(true, true, Some(0), 9, MORE_AFTER_MS));
+    }
+
+    /// 2.1.51 (TikTok players lost in Einfach): the first start's choice. „Alles anzeigen (wie im Video)“
+    /// opens everything – Profi's windows and every note; „Einfach“ keeps a new install lean.
+    #[test]
+    fn the_first_start_choice_shows_everything_or_the_essentials() {
+        use super::super::parts::{Layout, preset_parts};
+        let fresh = || Layout { preset: "simple".into(), lean: true, ..Layout::default() };
+        let mut all = fresh();
+        assert_eq!(first_look(&mut all, false), "pro");
+        assert!(!all.is_lean() && all.preset == "pro");
+        for p in preset_parts("pro") {
+            assert!(all.is_on(p), "{p} shows with „Alles anzeigen“");
+        }
+        assert!(all.is_on("build") && all.is_on("map") && all.is_on("times"));
+        let mut simple = fresh();
+        assert_eq!(first_look(&mut simple, true), "simple");
+        assert!(simple.is_lean() && simple.is_on("quest") && !simple.is_on("build"), "Einfach: the lean card");
+        // An install from before (asked again): Einfach as it always was.
+        let mut before = Layout { preset: "pro".into(), ..Layout::default() };
+        first_look(&mut before, true);
+        assert!(!before.is_lean() && before.is_on("boss"));
+        // The panel: two large buttons, „Alles anzeigen“ marked and the default (also when skipped on a new install).
+        let panel = include_str!("../panel.html");
+        assert!(panel.contains("look = \"all\", tallest = 0;"));
+        assert!(panel.contains("[[\"all\", x.lAll, x.lAllT, 9], [\"simple\", x.lSimple, x.lSimpleT, 2]]"));
+        assert!(panel.contains("${k === \"all\" ? \" rec\" : \"\"}") && panel.contains("<span class=\"recb\">"));
+        assert!(panel.contains("$(\"skip\").onclick = async () => { if (s.fresh && g === \"poe2\") await pickLook(); call(\"/panel/setup?do=skip\"); };"));
+        assert!(panel.contains("/poe2/layout?do=firstLook&v="));
+        assert!(include_str!("server.rs").contains("\"fresh\": crate::loyd::new_install()"));
+        // Three languages, each its own words (no German left in EN/FR, no English in DE/FR).
+        let value = |lang: &str, key: &str| -> String {
+            let block = &panel[panel.find(&format!("\n  {lang}: {{ catAll: ")).unwrap_or_else(|| panic!("{lang}"))..];
+            let at = block.find(&format!(" {key}: \"")).unwrap_or_else(|| panic!("{lang} {key}")) + key.len() + 4;
+            block[at..].split('"').next().unwrap_or("").to_string()
+        };
+        assert_eq!(value("de", "lAll"), "Alles anzeigen (wie im Video)");
+        assert_eq!(value("de", "lSimple"), "Einfach (nur das Wichtigste)");
+        assert_eq!(value("en", "lAll"), "Show everything (like in the video)");
+        assert_eq!(value("fr", "lAll"), "Tout afficher (comme dans la vidéo)");
+        for key in ["qLook", "qLookT", "lAll", "lAllT", "lSimple", "lSimpleT"] {
+            let (de, en, fr) = (value("de", key), value("en", key), value("fr", key));
+            assert!(de != en && de != fr && en != fr, "{key}: three languages");
+            for w in ["Alles", "Einfach", "anzeigen", "Funktionen", "Wichtigste", "Hinweise"] {
+                assert!(!en.contains(w) && !fr.contains(w), "{key}: German word {w} in EN/FR");
+            }
+            for w in ["everything", "Simple (only", "Features", "notes"] {
+                assert!(!de.contains(w) && !fr.contains(w), "{key}: English word {w} in DE/FR");
+            }
+        }
+        // The window keeps the place where it is changed honest: ✨ Funktionen (Fenster, „Alles einschalten“).
+        assert!(value("de", "qLookT").contains("✨ Funktionen") && value("en", "qLookT").contains("✨ Features") && value("fr", "qLookT").contains("✨ Fonctions"));
+        assert!(!panel.to_lowercase().contains("bann"));
+    }
+
+    /// 2.1.51: Einfach keeps a small „Mehr Funktionen: ✨ Funktionen“ – always, no ×, while „Danach“ is folded.
+    #[test]
+    fn einfach_always_says_where_the_rest_is() {
+        let card = include_str!("page.html");
+        assert!(card.contains("$(\"leanF\").hidden = !one || nextOpen;"));
+        assert!(card.contains("<span class=\"lh\" id=\"leanMore\"></span><button class=\"mini hit\" id=\"leanFeat\""));
+        assert!(!card.contains("id=\"moreX\"") && !card.contains("id=\"moreL\""), "no × – it stays");
+        for (lang, want) in [("de", "Mehr Funktionen:"), ("en", "More features:"), ("fr", "Plus de fonctions :")] {
+            let block = &card[card.find(&format!("\n  {lang}: {{")).unwrap()..];
+            assert!(block.contains(&format!("moreHint: \"{want}\"")), "{lang}");
+        }
     }
 
     /// 2.1.50: the item window – one verdict line on top, the price below, the rest under "Details ▾"

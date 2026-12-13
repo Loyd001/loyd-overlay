@@ -41,6 +41,9 @@ button { cursor: pointer; border-radius: 12px; font: 800 18px Inter, "Segoe UI",
 #skip { border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: #cdbfa8; font-size: 16px; }
 #next { border: 0; color: #1b1208; background: linear-gradient(180deg, #ffd98a, #f2b24e); box-shadow: 0 6px 20px rgba(242, 178, 78, .4); }
 button:hover { filter: brightness(1.12); }
+/* 2.1.51: the first start's three hints – each closes with ×, „Alle überspringen“ ends them. */
+#x { position: absolute; top: 12px; right: 14px; display: none; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: #cdbfa8; font: 700 22px/1 Inter, sans-serif; border-radius: 50%; }
+body.short #x { display: block; }
 </style>
 </head>
 <body>
@@ -48,6 +51,7 @@ button:hover { filter: brightness(1.12); }
 <div id="spot"></div>
 <svg id="arrow" xmlns="http://www.w3.org/2000/svg"><path class="l" id="al" d=""></path><path class="h" id="ah" d=""></path></svg>
 <div id="card">
+  <button id="x" type="button">×</button>
   <div id="pic"></div>
   <h1 id="title"></h1>
   <div id="say"></div>
@@ -62,17 +66,23 @@ const T = {
     item: ["🔍", "Item-Check", "Maus auf ein Item, dann Strg+C – ich sag dir, ob’s besser ist."], build: ["🌳", "Dein Build", "Nach jedem Level siehst du hier deinen nächsten Passivpunkt."],
     buildfile: ["🎮", "Im Spiel anzeigen", "Ein Klick – dein Build leuchtet im Passivbaum des Spiels (P)."],
     feat: ["✨", "Funktionen", "Alles andere steckt hinter dem goldenen Knopf ✨"], knob: ["⭕", "loyd.gg-Knopf", "Klick klappt alles ein und aus, Rechtsklick ordnet die Fenster."],
-    next: "Weiter ➜", skip: "Überspringen", go: "Los geht’s ✓", mouse: "🖱️ Maus", ctrl: "Strg" },
+    pick: ["🌳", "Dein Build", "Deinen Build wählst du unter ✨ Funktionen → Passivbaum."],
+    gear: ["🎒", "Deine Ausrüstung", "In 1 Minute eingerichtet: ✨ Funktionen → Mehr → Meine Ausrüstung."],
+    next: "Weiter ➜", skip: "Überspringen", go: "Los geht’s ✓", mouse: "🖱️ Maus", ctrl: "Strg", ok: "OK ✓", skipAll: "Alle überspringen", close: "Diesen Hinweis schließen" },
   en: { goal: ["🧭", "Your goal", "Your next step is always right here."], map: ["🗺️", "Area guide", "Shows you the way through the area."],
     item: ["🔍", "Item check", "Mouse over an item, then Ctrl+C – I tell you if it’s better."], build: ["🌳", "Your build", "After every level you see your next passive point here."],
     buildfile: ["🎮", "Show in game", "One click – your build lights up in the game’s passive tree (P)."],
     feat: ["✨", "Features", "Everything else is behind the golden button ✨"], knob: ["⭕", "loyd.gg knob", "A click folds everything in and out, right click arranges the windows."],
-    next: "Next ➜", skip: "Skip", go: "Let’s go ✓", mouse: "🖱️ Mouse", ctrl: "Ctrl" },
+    pick: ["🌳", "Your build", "You choose your build under ✨ Features → Passive tree."],
+    gear: ["🎒", "Your gear", "Set up in 1 minute: ✨ Features → More → My gear."],
+    next: "Next ➜", skip: "Skip", go: "Let’s go ✓", mouse: "🖱️ Mouse", ctrl: "Ctrl", ok: "OK ✓", skipAll: "Skip all", close: "Close this hint" },
   fr: { goal: ["🧭", "Ton objectif", "Ta prochaine étape est toujours ici."], map: ["🗺️", "Guide de zone", "Te montre le chemin dans la zone."],
     item: ["🔍", "Vérif d’objet", "Souris sur un objet, puis Ctrl+C – je te dis s’il est mieux."], build: ["🌳", "Ton build", "À chaque niveau, tu vois ici ton prochain point passif."],
     buildfile: ["🎮", "Voir en jeu", "Un clic – ton build s’allume dans l’arbre passif du jeu (P)."],
     feat: ["✨", "Fonctions", "Tout le reste est derrière le bouton doré ✨"], knob: ["⭕", "Bouton loyd.gg", "Un clic replie tout, clic droit range les fenêtres."],
-    next: "Suivant ➜", skip: "Passer", go: "C’est parti ✓", mouse: "🖱️ Souris", ctrl: "Ctrl" },
+    pick: ["🌳", "Ton build", "Tu choisis ton build dans ✨ Fonctions → Arbre passif."],
+    gear: ["🎒", "Ton équipement", "Prêt en 1 minute : ✨ Fonctions → Plus → Mon équipement."],
+    next: "Suivant ➜", skip: "Passer", go: "C’est parti ✓", mouse: "🖱️ Souris", ctrl: "Ctrl", ok: "OK ✓", skipAll: "Tout passer", close: "Fermer cette astuce" },
 };
 const $ = (id) => document.getElementById(id);
 const call = (op) => fetch(`/poe2/tour/do?op=${op}&t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
@@ -100,8 +110,11 @@ function draw() {
   $("keys").innerHTML = st.id === "item" ? `<div class="keys"><kbd>${L.mouse}</kbd>+<kbd>${L.ctrl}</kbd>+<kbd>C</kbd></div>` : "";
   $("dots").innerHTML = list.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
   const last = i >= list.length - 1;
-  $("next").textContent = last ? L.go : L.next;
-  $("skip").textContent = L.skip;
+  // 2.1.51: the short tour – × closes this hint, „Alle überspringen“ all of them.
+  document.body.classList.toggle("short", !!s.short);
+  $("x").title = L.close;
+  $("next").textContent = s.short ? (last ? L.go : L.ok) : last ? L.go : L.next;
+  $("skip").textContent = s.short ? L.skipAll : L.skip;
   $("skip").style.visibility = last ? "hidden" : "visible";
   point(st);
 }
@@ -147,6 +160,7 @@ async function next() {
   busy = false;
 }
 $("next").onclick = next;
+$("x").onclick = next;
 $("skip").onclick = () => call("skip");
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") call("skip");

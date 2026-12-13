@@ -61,11 +61,33 @@ pub fn steps(windows: bool, shown: &dyn Fn(&str) -> bool) -> Vec<Step> {
     out
 }
 
+/// 2.1.51: the first start's short tour – three hints, each one sentence: where the build is chosen
+/// and the gear set up (both behind ✨ Funktionen: the arrow points at that button) and how the item
+/// check goes (in the game, no window).
+pub fn short_steps(windows: bool, shown: &dyn Fn(&str) -> bool) -> Vec<Step> {
+    // The ✨ button: at the bottom of the mini infos or the bar (Profi), of "Was jetzt?" (Einfach), of the card.
+    let feat = if windows { ["info", "bar", "quest"].iter().find(|p| shown(p)).map(|p| parts::label(p)) } else { Some(super::WINDOW_LABEL.to_string()) };
+    vec![
+        Step { id: "pick", target: feat.clone(), at: "bottom" },
+        Step { id: "gear", target: feat, at: "bottom" },
+        Step { id: "item", target: None, at: "center" },
+    ]
+}
+
+/// 2.1.51: the short tour never over a fight or a boss – only while the game is not running (the first
+/// start) or in a town or hideout. Left for a fight: it goes and comes back at the same hint in town.
+pub fn calm(game_running: bool, area: Option<&str>) -> bool {
+    !game_running || area.is_none_or(super::is_town_id)
+}
+
 /// Opens the tour window when the tour is due and the overlay shows; closes it
 /// when the overlay goes (game closed, F7, folded in). Called by the window loop.
 pub fn sync(app: &tauri::AppHandle, state: &Mutex<Poe2>, overlay: bool) {
     use tauri::Manager;
     let due = overlay && state.lock().port.is_some() && crate::loyd::guide::with(|g| g.tour_due()).flatten().is_some();
+    // 2.1.51: the short tour (first start) waits for a calm moment; the big one was asked for.
+    let short = crate::loyd::guide::with(|g| g.tour_short()).unwrap_or(false);
+    let due = due && (!short || calm(super::game_running(), state.lock().run.area_id.as_deref()));
     let w = app.get_webview_window(LABEL);
     match (due, w) {
         (true, None) => open(app, state),
@@ -137,7 +159,8 @@ pub fn state_json(app: &tauri::AppHandle, state: &Mutex<Poe2>, lang: &str) -> Va
         let _ = w.set_always_on_top(true);
     }
     let shown = |p: &str| app.get_webview_window(&parts::label(p)).is_some_and(|w| w.is_visible().unwrap_or(false));
-    let list: Vec<Value> = steps(windows, &shown)
+    let short = crate::loyd::guide::with(|g| g.tour_short()).unwrap_or(false);
+    let list: Vec<Value> = if short { short_steps(windows, &shown) } else { steps(windows, &shown) }
         .into_iter()
         .map(|st| {
             let rect = st.target.as_ref().and_then(|l| app.get_webview_window(l)).filter(|w| w.is_visible().unwrap_or(false)).and_then(|w| {
@@ -148,7 +171,7 @@ pub fn state_json(app: &tauri::AppHandle, state: &Mutex<Poe2>, lang: &str) -> Va
         })
         .collect();
     let step = crate::loyd::guide::with(|g| g.tour_due()).flatten();
-    json!({ "lang": lang, "step": step, "steps": list })
+    json!({ "lang": lang, "step": step, "steps": list, "short": short })
 }
 
 /// "Weiter", "Überspringen", "Los geht's" (`skip` also ends it after the last).
@@ -213,11 +236,42 @@ mod tests {
         assert!(page.contains("call(\"skip\")") && page.contains("\"Escape\""), "Esc and Überspringen end it");
     }
 
+    /// 2.1.51: the first start's short tour – build, gear, item check; the arrow at ✨ Funktionen (its
+    /// window as it shows: Einfach's "Was jetzt?", Profi's mini infos, the one card); never in a fight.
+    #[test]
+    fn the_short_tour_after_the_first_start() {
+        let lean = |p: &str| ["quest", parts::KNOB].contains(&p);
+        let s = short_steps(true, &lean);
+        assert_eq!(ids(&s), ["pick", "gear", "item"]);
+        assert_eq!(s[0].target.as_deref(), Some("loyd-poe2-p-quest"));
+        assert!(s[0].at == "bottom" && s[1].at == "bottom" && s[2].target.is_none());
+        let pro = |p: &str| p != "gear";
+        assert_eq!(short_steps(true, &pro)[1].target.as_deref(), Some("loyd-poe2-p-info"));
+        assert_eq!(short_steps(false, &|_| false)[0].target.as_deref(), Some(super::super::WINDOW_LABEL));
+        // Calm: the game not running yet, no area, a town, a hideout; never a fight or a boss area.
+        assert!(calm(false, Some("G1_2")) && calm(true, None) && calm(true, Some("G1_town")) && calm(true, Some("HideoutFelled")));
+        assert!(!calm(true, Some("G1_2")) && !calm(true, Some("G1_3")) && !calm(true, Some("G2_6")));
+        let src = include_str!("tour.rs");
+        assert!(src.contains("let due = due && (!short || calm(super::game_running(), state.lock().run.area_id.as_deref()));"));
+        // The guide: after the questions the short one; „Einführung erneut zeigen“ the big one.
+        let mut g = crate::loyd::guide::Guide::new(None, "2.1.51");
+        g.set_setup(false);
+        g.set_tour_short();
+        assert!(g.tour_short() && g.tour_due() == Some(0));
+        g.tour_skip();
+        g.set_tour_short();
+        assert!(!g.tour_short() || g.tour_due().is_none(), "seen: nothing again");
+        g.start_coach();
+        assert!(!g.tour_short() && g.tour_due().is_some(), "asked for again: the big tour");
+        let server = include_str!("server.rs");
+        assert_eq!(server.matches("x.set_tour_short();").count(), 2, "done and skip");
+    }
+
     /// Every step has its words in German, English and French on the page.
     #[test]
     fn every_step_in_three_languages() {
         let page = include_str!("tour.html");
-        for id in ["goal", "map", "item", "build", "buildfile", "feat", "knob"] {
+        for id in ["goal", "map", "item", "build", "buildfile", "feat", "knob", "pick", "gear"] {
             assert_eq!(page.matches(&format!("{id}: [")).count(), 3, "{id}: DE, EN, FR");
         }
         assert!(!page.to_lowercase().contains("bann"));
