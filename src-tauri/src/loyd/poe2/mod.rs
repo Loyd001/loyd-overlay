@@ -3481,8 +3481,9 @@ pub fn presence(lang: &str) -> Option<String> {
 /// The tallest a window may be on its screen (logical px, Windows scaling
 /// 100/125/150 % included): 92 % of the screen, so nothing is cut off.
 pub fn max_height(w: &tauri::WebviewWindow) -> f64 {
+    // 2.1.50 (NACHTEST 50b-6): of the work area (without the taskbar), not the whole screen.
     w.current_monitor().ok().flatten().or_else(|| w.primary_monitor().ok().flatten())
-        .map(|m| m.size().height as f64 / m.scale_factor().max(0.5) * 0.92)
+        .map(|m| m.work_area().size.height as f64 / m.scale_factor().max(0.5) * 0.92)
         .unwrap_or(900.0)
         .max(240.0)
 }
@@ -3603,8 +3604,14 @@ pub fn game_running() -> bool {
 
 /// 2.1.50 (NACHTEST 7): the first start's three questions are still to be answered – a dialog
 /// that opens by itself (the loot filter's) waits, as they share the one panel window.
+/// 50b-4: and the tour after them ("Dein Ziel – …") – one thing at a time: questions, tour, then the filter.
 fn setup_open() -> bool {
-    crate::loyd::guide::with(|g| g.setup_due()).unwrap_or(false)
+    crate::loyd::guide::with(|g| first_start_busy(g.setup_due(), g.tour_due().is_some())).unwrap_or(false)
+}
+
+/// 2.1.50 (50b-4): the first start still shows its questions or its tour.
+pub fn first_start_busy(setup_due: bool, tour_due: bool) -> bool {
+    setup_due || tour_due
 }
 
 /// The overlay window: the page, see-through, on top, clicks pass through to
@@ -4801,14 +4808,30 @@ mod tests {
         assert!(details_open(None, "simple", false), "an install from before: open");
         assert!(details_open(Some("true"), "simple", true) && !details_open(Some("false"), "pro", false), "kept choice wins");
         let page = include_str!("item.html");
-        assert!(page.contains(".dtog { display: block; margin-top: 7px; border: 1px solid var(--accent); background: var(--btn); color: var(--ink); border-radius: 6px; font: 600 11.5px"), "as large and bold as the price button");
-        assert!(page.contains(".price button { margin-top: 5px; border: 1px solid var(--line); background: var(--btn); color: var(--ink); border-radius: 6px; font: 600 11.5px"));
-        assert!(page.contains("moreOpen: \"▾ Mehr: {l}\"") && page.contains("moreCraft: \"Crafting\""));
+        // 50b-2: the whole width, as large and bold as the verdict line on top, in gold.
+        assert!(page.contains(".dtog { display: block; width: 100%; margin-top: 8px; border: 1.5px solid rgba(240, 200, 105, .75); background: rgba(240, 200, 105, .15); color: #f3dc9a; border-radius: 9px; font: 800 15px/1.3"));
+        assert!(page.contains(".top1 { margin: 5px 0 2px; padding: 7px 10px; border-radius: 9px; border: 1.5px solid var(--line); font: 800 15px/1.3"), "the verdict line: the same size");
+        assert!(page.contains("moreOpen: \"▾ Mehr anzeigen: {l}\"") && page.contains("moreCraft: \"Crafting\""));
+        // 50b-3: a hidden box never shows as an empty frame; 50b-6: the bar in gold.
+        assert!(page.contains("[hidden] { display: none !important; }") && page.contains("::-webkit-scrollbar-thumb { background: rgba(240, 200, 105, .65)"));
+        assert!(include_str!("mod.rs").contains("m.work_area().size.height as f64 / m.scale_factor().max(0.5) * 0.92"));
         // 5: nothing saved for the place – a question, not "Anlegen – der Platz ist frei"; not twice.
         assert!(page.contains("if (r.head === \"wearEmpty\") return [\"ask\", \"? \" + t.topAsk, fitWord(s, t)];"));
         assert!(page.contains("topAsk: \"Trägst du hier schon etwas? Prüf es mit Strg+C und drück 📌\""));
         assert!(page.contains("if (it.cut) box.append(el(\"b\", \"\", head));"), "the details: the reason only");
-        // 7: the loot filter's dialog waits for the three questions (they share the panel window).
+        // 7: the loot filter's dialog waits for the three questions (they share the panel window);
+        // 50b-4: and for the tour after them – never two at once.
+        assert!(first_start_busy(true, false) && first_start_busy(false, true) && !first_start_busy(false, false));
+        let dir = std::env::temp_dir().join(format!("loyd-50b4-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut g = crate::loyd::guide::Guide::new(Some(&dir), "2.1.50");
+        assert!(g.setup_due() && first_start_busy(g.setup_due(), g.tour_due().is_some()), "new install: the questions");
+        g.set_setup(false);
+        assert!(g.tour_due().is_some() && first_start_busy(g.setup_due(), g.tour_due().is_some()), "then the tour – the filter still waits");
+        g.tour_skip();
+        assert!(!first_start_busy(g.setup_due(), g.tour_due().is_some()), "tour over: now the filter");
+        let _ = std::fs::remove_dir_all(&dir);
         let src = include_str!("mod.rs");
         assert!(src.contains("if game_running() && !filter_auto && !crate::loyd::remote::off(\"filter\") && !setup_open() {"));
     }
@@ -6493,6 +6516,13 @@ fn create_item_window(app: &tauri::AppHandle, port: u16) {
 /// 2.1.37b: where the item window may be – the left half of the screen (the
 /// game's inventory opens on the right), all of it in sight. `at`: wanted top
 /// left; `size`: its size; `screen`: the monitor (x, y, w, h). Physical px.
+/// 2.1.50 (NACHTEST 50b-6): the screen without the taskbar – the item window ends above it.
+#[cfg(feature = "desktop")]
+fn work_rect(m: &tauri::Monitor) -> (i32, i32, i32, i32) {
+    let a = m.work_area();
+    (a.position.x, a.position.y, a.size.width as i32, a.size.height as i32)
+}
+
 pub fn item_spot(at: (i32, i32), size: (i32, i32), screen: (i32, i32, i32, i32)) -> (i32, i32) {
     let (sx, sy, sw, sh) = screen;
     let (w, h) = (size.0.min(sw), size.1.min(sh));
@@ -6510,7 +6540,7 @@ fn item_place(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, w: &tauri::Webvi
     let (windows, kept) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.places.get(parts::ITEM).copied()) };
     let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((ITEM_WIDTH as i32, 300));
     let Some(m) = w.primary_monitor().ok().flatten().or_else(|| w.current_monitor().ok().flatten()) else { return };
-    let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+    let screen = work_rect(&m);
     let gap = (6.0 * m.scale_factor()) as i32;
     let anchor = if windows {
         // Moved by hand: there (whole on the screen).
@@ -6567,7 +6597,7 @@ fn item_op(app: &tauri::AppHandle, op: WindowOp) {
             }
             // 2.1.37b: taller now – still whole on the screen (TEST-29: it went past the bottom).
             if let (Ok(p), Ok(sz), Some(m)) = (w.outer_position(), w.outer_size(), w.current_monitor().ok().flatten()) {
-                let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+                let screen = work_rect(&m);
                 let (x, y) = item_spot((p.x, p.y), (sz.width as i32, sz.height as i32), screen);
                 if (x, y) != (p.x, p.y) {
                     let _ = w.set_position(tauri::PhysicalPosition::new(x, y));

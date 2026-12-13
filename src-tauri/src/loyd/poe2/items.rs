@@ -1306,6 +1306,16 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
             top = Some("bad");
         }
         if worth { ("trade", "trade", "weaponNoFit", false, true) } else { ("sell", "sell", "weaponNoFit", false, false) }
+    } else if empty && !flask && base != "trash" {
+        // 2.1.50 (NACHTEST 50b-1, "Himmlische Spule" without a build: an iron ring's attack damage made it
+        // "against" a witch's class – "Verkaufen" on top): nothing kept for the place is never a sure answer.
+        // Always the question; whether it fits (the build) stands under it, the price in its own box.
+        // "Verkaufen" only when sure: a kept piece is better, or the item is little good for anyone.
+        // A piece that may be worn: "für jetzt ja" under the question (as before); one against the build: "✗".
+        if may_wear && matches!(top, Some("part" | "bad")) {
+            top = Some("now");
+        }
+        (if may_wear { "wear" } else { "keep" }, "wearEmpty", "wearEmptyWhy", false, false)
     } else if move_gain && may_wear {
         // More movement speed in the campaign wins; it counts for every build.
         if top == Some("bad") {
@@ -1482,6 +1492,41 @@ mod tests {
         assert_eq!(same["verdict"], "same");
         let r = rec_for(&spark, Some(&parse(WAND_SPARK).unwrap()), &json!(null));
         assert_ne!(r["v"], "wear");
+    }
+
+    /// 2.1.50 (NACHTEST 50b-1): nothing kept for the place – always the question on top, with or
+    /// without a build, whatever the class or price says; Loyd's ring from the test.
+    #[test]
+    fn nothing_kept_is_always_the_question() {
+        let ring = "Gegenstandsklasse: Ringe\nSeltenheit: Selten\nHimmlische Spule\nEisenring\n--------\nAnforderungen:\nStufe: 7\n--------\nGegenstandsstufe: 7\n--------\nFügt Angriffen 1 bis 4 physischen Schaden hinzu (implicit)\n--------\n+16 zu maximalem Leben\n+9% zu Feuerwiderstand\n";
+        let it = parse(ring).unwrap();
+        let s = stats();
+        let nothing = Item::nothing(&it);
+        let cmp = compare_with(&it, &nothing, &s, &[], &[], true, &[]);
+        for cls in ["", "witch", "sorceress", "warrior"] {
+            for price in [json!(null), json!({ "state": "ok", "worth": false }), json!({ "state": "ok", "worth": true, "typical": { "amount": 5.0, "name": "Exalted" } })] {
+                let mut card = card_json(&it, &s, "de");
+                card["hasBuild"] = json!(false);
+                if !cls.is_empty() {
+                    let cv = super::super::builds::Values::of_class(cls);
+                    card["classFit"] = fit(&it, &s, &cv.want, &cv.not).unwrap_or_default();
+                }
+                card["worn"] = json!({ "same": false, "empty": true, "compare": cmp });
+                let r = recommend(&card, &price);
+                assert_eq!(r["head"], "wearEmpty", "no build, class {cls:?}, price {price}: {r}");
+                assert!(r["v"] != "sell" && r["v"] != "trade" && r["v"] != "trash");
+            }
+        }
+        // With a build that does not want it: still the question ("✗ Passt nicht" stands under it).
+        let (want, not) = (vec!["es".to_string(), "int".to_string()], vec!["attack".to_string()]);
+        let mut card = card_json(&it, &s, "de");
+        card["hasBuild"] = json!(true);
+        card["fit"] = fit(&it, &s, &want, &not).unwrap_or_default();
+        card["worn"] = json!({ "same": false, "empty": true, "compare": cmp });
+        assert_eq!(recommend(&card, &json!(null))["head"], "wearEmpty");
+        // And the window: the question first, the price never in that line.
+        let page = include_str!("item.html");
+        assert!(page.find("if (r.head === \"wearEmpty\")").unwrap() < page.find("if (r.v === \"trade\")").unwrap());
     }
 
     /// An empty place counts as nothing: anything that gives something is better –
@@ -2147,3 +2192,4 @@ Gegenstandsstufe: 27
         assert_eq!(card["valuable"], json!(["moveSpeed"]));
     }
 }
+

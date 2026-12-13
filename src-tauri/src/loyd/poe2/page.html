@@ -189,6 +189,10 @@ body.lean1 #now .step .ck { width: 21px; height: 21px; margin-top: 2px; }
 body.lean1 #now .next, body.lean1 #now .way, body.lean1 #now .doneTog { font-size: var(--t-l); }
 body.lean1 #now .next .ico, body.lean1 #now .doneTog .ico { width: 16px; height: 16px; }
 .nowl { color: var(--accent); font-weight: 800; }
+/* 2.1.50 (NACHTEST 50b-5): the lean card's done steps – one short line each, the whole text on hover. */
+body.lean1 #doneSteps .step { font: 500 var(--t-s)/1.3 Inter, "Segoe UI", sans-serif; padding: 1px 4px; opacity: .8; }
+body.lean1 #doneSteps .step .ck { width: 15px; height: 15px; margin-top: 0; }
+body.lean1 #doneSteps .step .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .way { margin-top: 4px; font-size: var(--t-s); color: var(--soft); display: flex; gap: 5px; align-items: flex-start; }
 .way .ico, .next .ico { width: 13px; height: 13px; flex: none; margin-top: 1px; }
 .empty { color: var(--mute); font-size: var(--t-s); margin-top: 2px; }
@@ -846,8 +850,11 @@ function drawNow(t) {
     }
     return h + `<div class="how">${ico(auto ? "auto" : "hand")}<span>${esc(auto ? t.howAuto : t.howHand)}</span></div></li>`;
   };
+  // 2.1.50 (NACHTEST 50b-5): a done step in the lean card – its short title (up to the first sentence's end).
+  const shortOf = (x) => { const s = String(x || ""); const m = /^(.{12,70}?)(?:[.!?](?:\s|$)| – |: )/.exec(s); return (m ? m[1] : s.slice(0, 70)).trim(); };
   const stepHtml = (st, i) => {
     const auto = !st.isReward && !!st.auto;
+    if (one && st.done && i === 99) return `<li><button type="button" class="step hit done" data-step="${esc(st.id)}" data-done="1" data-tip="${auto ? "stepAuto" : "stepHand"}" title="${esc(st.text || st.id)}"><span class="ck">${ico("check")}</span><span class="tx">${esc(shortOf(st.text || st.id))}</span></button></li>`;
     // 2.1.50 (NACHTEST 8): the lean card's step is what to do now – "Jetzt:", never "Danach:".
     const label = `${one && i === 0 && !st.done ? `<b class="nowl">${esc(t.nowL)}</b> ` : ""}${st.isReward && st.permanent ? "★ " : ""}${st.actBoss ? ico("crown") + " " + esc(t.actBoss) + ": " : ""}${esc(st.text || st.id)}`;
     return `<li><button type="button" class="step hit${st.done ? " done" : ""}${tipOpen === st.id ? " open" : ""}${autoN && i === 0 && !st.done ? " flash" : ""}" data-step="${esc(st.id)}" data-done="${st.done ? 1 : 0}" data-tip="${auto ? "stepAuto" : "stepHand"}">` +
