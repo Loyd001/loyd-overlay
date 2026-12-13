@@ -1235,7 +1235,7 @@ function draw() {
   const lv = overlay && s.live && s.live.live && s.liveNote !== "aus" && !(s.build && part("build"));
   $("partX").hidden = !(overlay && PART && PART !== "knob" && !preview);
   $("livel").hidden = !lv;
-  if (lv) $("livel").textContent = s.gameRunning && s.raceOn ? t.liveRace : t.liveWatch;
+  if (lv) $("livel").textContent = s.gameRunning && s.raceLive ? t.liveRace : t.liveWatch;
   // The loot filter not picked in the game yet; the one-time folding tip.
   const ft = overlay && !preview && s.filterTodo;
   $("filterl").hidden = !ft;
@@ -1399,7 +1399,7 @@ function drawBuild2(t) {
   const head = `<h3 class="bxh fh hit" data-fold="build" data-tip="build">${boxHead("build", t.secBuild, "", b.picking || b.none ? null : bFold)}</h3>`;
   const open = localStorage.getItem("loyd.poe2.buildSteps") === "1";
   // 2.1.47: "🔴 Loyd ist live" at the top of the build box (klick: the stream); "aus" in the settings: none.
-  const liveTop = () => s.live && s.live.live && s.liveNote !== "aus" ? `<button class="livel livetop hit" id="livelB" type="button" data-tip="live">${esc(s.gameRunning && s.raceOn ? t.liveRace : t.liveWatch)}</button>` : "";
+  const liveTop = () => s.live && s.live.live && s.liveNote !== "aus" ? `<button class="livel livetop hit" id="livelB" type="button" data-tip="live">${esc(s.gameRunning && s.raceLive ? t.liveRace : t.liveWatch)}</button>` : "";
   // The real icon when bundled (builds.json "icon"), else a shape.
   const icon = (cls, src) => src ? `<span class="ic ${cls} has"><img src="${esc(src)}" alt="" onerror="this.parentNode.classList.remove('has');this.remove()"></span>` : `<span class="ic ${cls}"></span>`;
   const btns = () => `<div class="bb"><button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${esc(t.bTree)}</button><button class="btn hit" id="vendor" data-tip="vendor">${ico("vendor")}${esc(t.bVendor)}</button><button class="btn hit" id="searches" data-tip="searches">${ico("search")}${esc(t.bSearches)}</button><button class="btn hit" id="bfile" data-tip="buildFile">🎮 ${esc(t.bFile)}</button><button class="btn hit" id="bshare" data-tip="buildShare">📤 ${esc(t.bShare)}</button></div>` +

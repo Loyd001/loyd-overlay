@@ -4,14 +4,17 @@
 //! "💰 ca. 3–5 Exalted · 12 Angebote", or for currency the trade site's
 //! exchange ("1 Divine ≈ 165 Exalted").
 //!
-//! - One press, one price: a search and one fetch of its first ten offers
-//!   (or one exchange request). Nothing in the background, no live search,
-//!   no buying or whispering. Results are kept 30 minutes (the same item
-//!   again: no new request, TEST-17).
-//! - The trade site's limits (X-Rate-Limit-Ip / -State headers) are kept with
-//!   room to spare: at most half of each rule, 1.5 s between requests, and a
-//!   429's Retry-After waited out. When a request would go over: "Kurz
-//!   warten – Preis in 20 s", no request.
+//! - 2.1.48 (Loyd): only on the player's own action – the button "💰 Was ist das wert?" in the
+//!   item window, or the price key (Ctrl+D, `keys::Action::PriceCheck`). Ctrl+C alone is the item
+//!   check, no price. One action, one price: a search and one fetch of its first ten offers (or one
+//!   exchange request; with it, once in 30 minutes, the Divine rate). Nothing in the background, no
+//!   live search, nothing asked again by itself, no buying or whispering. Results are kept 30
+//!   minutes (the same item again: no new request, TEST-17).
+//! - The trade site's limits are kept with room to spare: every rule it names in
+//!   X-Rate-Limit-Rules (Ip, Account, Client) with its -State, at most half of each rule, 1.5 s
+//!   between requests, a 429's Retry-After waited out – and a 429 again and again waits longer
+//!   (60 s, 120 s, 240 s … up to 15 minutes). When a request would go over: "Preis in 20 s", no
+//!   request, nothing piled up.
 //! - The search, like the known price checkers: the item's explicit
 //!   properties with some room (from 90 % of the value), the base type; a
 //!   unique by its name. German and French items: the game's texts matched
@@ -64,6 +67,32 @@ pub fn forget_league(dir: &Path) {
     let _ = std::fs::remove_file(dir.join("poe2-leagues.json"));
 }
 const GAP: Duration = Duration::from_millis(1500);
+/// 2.1.48: the longest pause after 429s one after another (seconds).
+const BACKOFF_MAX: u64 = 900;
+
+/// 2.1.48: how long to wait after a 429: what the site says, but at least 60 s, doubled for each
+/// 429 in a row (`strikes`, 1 = the first), never more than 15 minutes unless the site says so.
+pub fn backoff(strikes: u32, retry_after: Option<u64>) -> u64 {
+    let grown = 60u64.saturating_mul(1u64 << strikes.saturating_sub(1).min(10)).min(BACKOFF_MAX);
+    retry_after.unwrap_or(0).max(grown)
+}
+
+/// 2.1.48: all of the site's rules from its headers: X-Rate-Limit-Rules names them ("Ip",
+/// "Ip,Account"), each has X-Rate-Limit-<Rule> and -<Rule>-State; joined in the same order.
+pub fn rules_from(header: &dyn Fn(&str) -> Option<String>) -> (Option<String>, Option<String>) {
+    let names = header("x-rate-limit-rules").unwrap_or_else(|| "Ip".into());
+    let (mut rules, mut state) = (Vec::new(), Vec::new());
+    for n in names.split(',').map(|n| n.trim().to_ascii_lowercase()).filter(|n| !n.is_empty()) {
+        let Some(r) = header(&format!("x-rate-limit-{n}")) else { continue };
+        // A state that does not match its rules counts as nothing used (never a wrong count).
+        let s = header(&format!("x-rate-limit-{n}-state"))
+            .filter(|s| s.split(',').count() == r.split(',').count())
+            .unwrap_or_else(|| r.split(',').map(|x| format!("0:{}:0", x.split(':').nth(1).unwrap_or("1").trim())).collect::<Vec<_>>().join(","));
+        rules.push(r);
+        state.push(s);
+    }
+    if rules.is_empty() { (None, None) } else { (Some(rules.join(",")), Some(state.join(","))) }
+}
 const MAX_FILTERS: usize = 6;
 
 pub fn user_agent(version: &str) -> String {
@@ -225,7 +254,7 @@ pub fn query_for(item: &Item, weight: &dyn Fn(&str) -> u8) -> Result<Query, &'st
     let online = json!({ "option": "online" });
     match item.rarity {
         Rarity::Currency => {
-            let id = index().items.get(&(lang.clone(), item.name.to_lowercase())).cloned().ok_or("unknown")?;
+            let id = exchange_id(&lang, &item.name).ok_or("unknown")?;
             Ok(if id == "exalted" {
                 Query::Exchange { lang, want: "divine".into(), have: "exalted".into() }
             } else {
@@ -268,9 +297,19 @@ pub fn query_for(item: &Item, weight: &dyn Fn(&str) -> u8) -> Result<Query, &'st
         }
         Rarity::Rare => Err("unidentified"),
         Rarity::Gem => Err("gem"),
+        // 2.1.48: fragments, keys, splinters and the like (normal items the trade site's exchange
+        // knows by their name): the exchange's rate.
+        Rarity::Normal | Rarity::Other if exchange_id(&lang, &item.name).is_some() => {
+            Ok(Query::Exchange { want: exchange_id(&lang, &item.name).unwrap_or_default(), lang, have: "exalted".into() })
+        }
         Rarity::Magic | Rarity::Normal => Err("magic"),
         Rarity::Other => Err("unknown"),
     }
+}
+
+/// The exchange's id for an item's name (never a heading of the list, "sep").
+fn exchange_id(lang: &str, name: &str) -> Option<String> {
+    index().items.get(&(lang.to_string(), name.to_lowercase())).filter(|id| *id != "sep").cloned()
 }
 
 // --------------------------------------------------------------- the limits
@@ -351,6 +390,10 @@ pub struct Checker {
     last: Option<Instant>,
     kept: HashMap<String, (Instant, Value)>,
     league: Option<(Instant, String)>,
+    /// 2.1.48: 429s in a row (the pause grows), back to 0 with the next answer that is not one.
+    pub strikes: u32,
+    /// 2.1.48: Exalted for one Divine, and when (kept 30 minutes) – for "≈ 0,4 Divine".
+    pub divine: Option<(Instant, f64)>,
 }
 
 impl Default for Checker {
@@ -360,7 +403,7 @@ impl Default for Checker {
         policies.insert("fetch", Policy::with(&[(12, 4), (16, 12), (50, 300)]));
         policies.insert("exchange", Policy::with(&[(5, 15), (10, 90), (30, 300)]));
         policies.insert("data", Policy::with(&[(3, 60)]));
-        Checker { policies, last: None, kept: HashMap::new(), league: None }
+        Checker { policies, last: None, kept: HashMap::new(), league: None, strikes: 0, divine: None }
     }
 }
 
@@ -382,6 +425,26 @@ impl Checker {
         if let Some(p) = self.policies.get_mut(kind) {
             p.ours.push(now);
         }
+    }
+
+    /// 2.1.48: the Divine rate, if known within the last 30 minutes.
+    pub fn divine_rate(&self, now: Instant) -> Option<f64> {
+        self.divine.filter(|(at, _)| now.duration_since(*at) < KEEP).map(|(_, r)| r)
+    }
+
+    /// 2.1.48: a 429 (the pause grows: `backoff`) or another answer (back to the start); the
+    /// seconds to wait after a 429.
+    pub fn answered(&mut self, kind: &str, status: u16, retry_after: Option<u64>, now: Instant) -> Option<u64> {
+        if status != 429 {
+            self.strikes = 0;
+            return None;
+        }
+        self.strikes += 1;
+        let secs = backoff(self.strikes, retry_after);
+        if let Some(p) = self.policies.get_mut(kind) {
+            p.blocked_until = Some(now + Duration::from_secs(secs));
+        }
+        Some(secs)
     }
 
     pub fn kept(&self, key: &str, now: Instant) -> Option<Value> {
@@ -452,12 +515,43 @@ pub fn summarize_fetch(fetch: &Value) -> Option<(Value, Value, Value)> {
     }
     let top = count.iter().map(|(_, n)| *n).max()?;
     let main = count.iter().find(|(_, n)| *n == top)?.0.clone();
-    let prices: Vec<(f64, String)> = prices.into_iter().filter(|(_, c)| *c == main).collect();
+    let mut prices: Vec<(f64, String)> = prices.into_iter().filter(|(_, c)| *c == main).collect();
+    prices.sort_by(|a, b| a.0.total_cmp(&b.0));
     let lo = prices.first()?;
-    let hi = prices.get(4.min(prices.len() - 1))?;
-    let half = prices.len().div_ceil(2);
-    let mid = &prices[(half - 1) / 2];
-    Some((json!({ "amount": lo.0, "currency": lo.1 }), json!({ "amount": hi.0, "currency": hi.1 }), json!({ "amount": mid.0, "currency": mid.1 })))
+    // 2.1.48 (Loyd): the span of the cheapest offers asked, and their median.
+    let hi = prices.last()?;
+    let n = prices.len();
+    let median = if n % 2 == 1 { prices[n / 2].0 } else { (prices[n / 2 - 1].0 + prices[n / 2].0) / 2.0 };
+    Some((json!({ "amount": lo.0, "currency": lo.1 }), json!({ "amount": hi.0, "currency": hi.1 }), json!({ "amount": median, "currency": main })))
+}
+
+/// 2.1.48: the cheapest offers as the trade site lists them (at most `max`): price, currency and
+/// since when listed (ISO time, the page says "vor 3 Std.") – no seller names.
+pub fn offers_of(fetch: &Value, max: usize) -> Vec<Value> {
+    fetch
+        .get("result")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|r| {
+            let l = r.get("listing")?;
+            let p = l.get("price")?;
+            Some(json!({ "amount": p.get("amount")?.as_f64()?, "currency": p.get("currency")?.as_str()?, "at": l.get("indexed").and_then(Value::as_str) }))
+        })
+        .take(max)
+        .collect()
+}
+
+/// 2.1.48: the other of Divine and Exalted ("≈ 0,4 Divine", "≈ 330 Erhabene"), from the rate
+/// (Exalted for one Divine); none for other currencies or without a rate.
+pub fn other_unit(v: &Value, rate: Option<f64>) -> Option<Value> {
+    let rate = rate.filter(|r| *r > 0.0)?;
+    let amount = v["amount"].as_f64()?;
+    match v["currency"].as_str()? {
+        "exalted" => Some(json!({ "amount": (amount / rate * 100.0).round() / 100.0, "currency": "divine" })),
+        "divine" => Some(json!({ "amount": (amount * rate).round(), "currency": "exalted" })),
+        _ => None,
+    }
 }
 
 /// Worth selling to players: mostly at least one Exalted (or a better
@@ -529,9 +623,16 @@ pub fn trade_url_ok(url: &str) -> bool {
 
 /// The currencies' names in the answer, in the app's language.
 pub fn with_names(mut v: Value, lang: &str) -> Value {
-    for k in ["lo", "hi", "typical"] {
+    for k in ["lo", "hi", "typical", "other"] {
         if let Some(c) = v[k]["currency"].as_str().map(str::to_string) {
             v[k]["name"] = json!(currency_name(&c, lang));
+        }
+    }
+    if let Some(list) = v.get_mut("offers").and_then(Value::as_array_mut) {
+        for o in list {
+            if let Some(c) = o["currency"].as_str().map(str::to_string) {
+                o["name"] = json!(currency_name(&c, lang));
+            }
         }
     }
     for k in ["want", "have"] {
@@ -574,15 +675,21 @@ fn request(kind: &'static str, url: &str, body: Option<&Value>, ua: &str) -> Res
         };
         let resp = req.send().await.map_err(|e| e.to_string())?;
         let h = |n: &str| resp.headers().get(n).and_then(|v| v.to_str().ok()).map(str::to_string);
-        let (rules, state, retry) = (h("x-rate-limit-ip"), h("x-rate-limit-ip-state"), h("retry-after").and_then(|r| r.parse::<u64>().ok()));
+        let (rules, state) = rules_from(&h);
+        let retry = h("retry-after").and_then(|r| r.parse::<u64>().ok());
         let status = resp.status().as_u16();
-        if let Some(p) = checker().lock().policies.get_mut(kind) {
-            p.note(rules.as_deref(), state.as_deref(), if status == 429 { retry.or(Some(60)) } else { retry }, Instant::now());
+        {
+            let mut c = checker().lock();
+            if let Some(p) = c.policies.get_mut(kind) {
+                p.note(rules.as_deref(), state.as_deref(), if status == 429 { None } else { retry }, Instant::now());
+            }
+            // 2.1.48: a 429 – waited out, longer each time in a row.
+            if let Some(secs) = c.answered(kind, status, retry, Instant::now()) {
+                crate::loyd::diag::line(&format!("poe2 price: 429, waiting {secs} s"));
+                return Err(format!("wait:{secs}"));
+            }
         }
         let body = resp.text().await.map_err(|e| e.to_string())?;
-        if status == 429 {
-            return Err(format!("wait:{}", retry.unwrap_or(60)));
-        }
         Ok(Answer { status, body })
     })
 }
@@ -669,7 +776,11 @@ fn run(q: &Query, league: &str, ua: &str) -> Result<Value, String> {
             let fv: Value = serde_json::from_str(&f.body).map_err(|e| format!("fetch {}: {e}", f.status))?;
             let (lo, hi, typical) = summarize_fetch(&fv).ok_or("no prices")?;
             let worth = worth(&typical, total) && total >= FEW_OFFERS;
-            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "worth": worth, "total": total, "unsure": total < FEW_OFFERS, "url": url }))
+            // 2.1.48: Divine ↔ Exalted – the rate kept, or asked once with this same press (only when
+            // the exchange may be asked right now; else no conversion, never a wait for it).
+            let rate = divine_rate_now(lang, league, ua, typical["currency"].as_str());
+            let other = other_unit(&typical, rate);
+            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "other": other, "rate": rate, "offers": offers_of(&fv, 5), "worth": worth, "total": total, "fetched": ids.len(), "unsure": total < FEW_OFFERS, "url": url }))
         }
         Query::Exchange { lang, want, have } => {
             let site = host(lang);
@@ -679,11 +790,41 @@ fn run(q: &Query, league: &str, ua: &str) -> Result<Value, String> {
             let url = v.get("id").and_then(Value::as_str).map(|id| format!("{site}/trade2/exchange/poe2/{}/{}", enc(league), enc(id)));
             Ok(match summarize_exchange(&v) {
                 // 2.1.39: 1 Exalted is the least one pays – "günstig (≈ 1 Erhabene)", not a price.
-                Some((rate, n)) => json!({ "state": "rate", "want": want, "have": have, "rate": rate, "total": v.get("total"), "offers": n, "unsure": (n as u64) < FEW_OFFERS, "floor": have == "exalted" && rate <= 1.0, "url": url }),
+                Some((rate, n)) => {
+                    if want == "divine" && have == "exalted" && (n as u64) >= FEW_OFFERS {
+                        checker().lock().divine = Some((Instant::now(), rate));
+                    }
+                    // 2.1.48: a dear one also in Divine ("≈ 1,2 Divine").
+                    let other = if have == "exalted" && want != "divine" {
+                        other_unit(&json!({ "amount": rate, "currency": "exalted" }), checker().lock().divine_rate(Instant::now())).filter(|o| o["amount"].as_f64().unwrap_or(0.0) >= 0.1)
+                    } else {
+                        None
+                    };
+                    json!({ "state": "rate", "want": want, "have": have, "rate": rate, "other": other, "total": v.get("total"), "offers": n, "unsure": (n as u64) < FEW_OFFERS, "floor": have == "exalted" && rate <= 1.0, "url": url })
+                }
                 None => json!({ "state": "noRate", "url": url }),
             })
         }
     }
+}
+
+/// 2.1.48: Exalted for one Divine – kept (30 minutes), else asked from the exchange with the press
+/// that needs it, only if the exchange may be asked right now (no wait, no second press).
+#[cfg(feature = "loyd-net")]
+fn divine_rate_now(lang: &str, league: &str, ua: &str, currency: Option<&str>) -> Option<f64> {
+    if !matches!(currency, Some("exalted" | "divine")) {
+        return None;
+    }
+    if let Some(r) = checker().lock().divine_rate(Instant::now()) {
+        return Some(r);
+    }
+    if checker().lock().wait(&["exchange"], Instant::now()).is_some() {
+        return None;
+    }
+    let q = Query::Exchange { lang: lang.to_string(), want: "divine".into(), have: "exalted".into() };
+    let v = run(&q, league, ua).ok()?;
+    checker().lock().kept.insert(q.cache_key(league), (Instant::now(), v));
+    checker().lock().divine_rate(Instant::now())
 }
 
 #[cfg(not(feature = "loyd-net"))]
@@ -791,6 +932,100 @@ x
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    /// 2.1.48: every rule the trade site names is kept – Ip, Account, Client – and 429s in a row
+    /// wait longer and longer.
+    #[test]
+    fn every_rule_and_a_growing_pause() {
+        let headers: HashMap<&str, &str> = [
+            ("x-rate-limit-rules", "Ip,Account"),
+            ("x-rate-limit-ip", "8:10:60,15:60:120"),
+            ("x-rate-limit-ip-state", "1:10:0,2:60:0"),
+            ("x-rate-limit-account", "3:5:60"),
+            ("x-rate-limit-account-state", "2:5:0"),
+        ]
+        .into_iter()
+        .collect();
+        let h = |n: &str| headers.get(n).map(|s| s.to_string());
+        let (rules, state) = rules_from(&h);
+        assert_eq!(rules.as_deref(), Some("8:10:60,15:60:120,3:5:60"));
+        assert_eq!(state.as_deref(), Some("1:10:0,2:60:0,2:5:0"));
+        let t0 = Instant::now();
+        let mut p = Policy::default();
+        p.note(rules.as_deref(), state.as_deref(), None, t0);
+        assert_eq!(p.rules, vec![(8, 10), (15, 60), (3, 5)]);
+        assert!(p.wait(t0).is_some(), "the account rule (2 of 3 used): wait, though the IP has room");
+        // Only the rules' names: no state → nothing counted as used, still every rule kept.
+        let only: HashMap<&str, &str> = [("x-rate-limit-rules", "Client"), ("x-rate-limit-client", "10:5:10")].into_iter().collect();
+        let (r, s) = rules_from(&|n: &str| only.get(n).map(|x| x.to_string()));
+        assert_eq!((r.as_deref(), s.as_deref()), (Some("10:5:10"), Some("0:5:0")));
+        assert_eq!(rules_from(&|_: &str| None), (None, None));
+        // 429: 60 s, 120 s, 240 s … at most 15 minutes; the site's Retry-After when it says more.
+        assert_eq!((backoff(1, None), backoff(2, None), backoff(3, None)), (60, 120, 240));
+        assert_eq!(backoff(9, None), 900);
+        assert_eq!(backoff(1, Some(10)), 60, "never less than a minute");
+        assert_eq!(backoff(1, Some(1800)), 1800, "the site's own longer wait");
+        let mut c = Checker::default();
+        assert_eq!(c.answered("search", 429, None, t0), Some(60));
+        assert_eq!(c.answered("search", 429, None, t0), Some(120));
+        assert!(c.wait(&["search", "fetch"], t0).unwrap() >= 120, "\"Preis in 120 s\" – no request");
+        assert_eq!(c.answered("search", 200, None, t0), None);
+        assert_eq!(c.strikes, 0, "an answer: back to the start");
+    }
+
+    /// 2.1.48: the result – median, span, the cheapest offers with their age, Divine ↔ Exalted.
+    #[test]
+    fn offers_with_age_and_the_other_unit() {
+        let fetch = json!({ "result": [
+            { "listing": { "indexed": "2026-12-13T10:00:00Z", "price": { "amount": 2, "currency": "exalted" }, "account": { "name": "someone" } } },
+            { "listing": { "indexed": "2026-12-12T10:00:00Z", "price": { "amount": 6, "currency": "exalted" } } },
+            { "listing": { "price": { "amount": 9, "currency": "exalted" } } } ] });
+        let o = offers_of(&fetch, 5);
+        assert_eq!(o.len(), 3);
+        assert_eq!(o[0], json!({ "amount": 2.0, "currency": "exalted", "at": "2026-12-13T10:00:00Z" }), "price and age, never a seller's name");
+        assert_eq!(o[2]["at"], Value::Null);
+        assert_eq!(offers_of(&fetch, 2).len(), 2);
+        let (lo, hi, med) = summarize_fetch(&fetch).unwrap();
+        assert_eq!((lo["amount"].as_f64(), hi["amount"].as_f64(), med["amount"].as_f64()), (Some(2.0), Some(9.0), Some(6.0)));
+        let even = json!({ "result": [ { "listing": { "price": { "amount": 2, "currency": "divine" } } }, { "listing": { "price": { "amount": 3, "currency": "divine" } } } ] });
+        assert_eq!(summarize_fetch(&even).unwrap().2["amount"].as_f64(), Some(2.5));
+        assert_eq!(other_unit(&json!({ "amount": 66, "currency": "exalted" }), Some(165.0)), Some(json!({ "amount": 0.4, "currency": "divine" })));
+        assert_eq!(other_unit(&json!({ "amount": 2, "currency": "divine" }), Some(165.0)), Some(json!({ "amount": 330.0, "currency": "exalted" })));
+        assert_eq!(other_unit(&json!({ "amount": 2, "currency": "chaos" }), Some(165.0)), None);
+        assert_eq!(other_unit(&json!({ "amount": 2, "currency": "exalted" }), None), None, "no rate known: no conversion");
+        let named = with_names(json!({ "state": "ok", "other": { "amount": 0.4, "currency": "divine" }, "offers": [{ "amount": 2, "currency": "exalted" }] }), "de");
+        assert_eq!((named["other"]["name"].as_str(), named["offers"][0]["name"].as_str()), (Some("Göttliche"), Some("Erhabene")));
+        // The rate state keeps its number of offers.
+        assert_eq!(with_names(json!({ "state": "rate", "offers": 17 }), "de")["offers"], 17);
+    }
+
+    /// 2.1.48: fragments, keys and splinters (normal items) go to the exchange; a plain base does not.
+    #[test]
+    fn fragments_and_keys_by_the_exchange() {
+        let w = |_: &str| 1;
+        let frag = "Item Class: Pinnacle Keys
+Rarity: Normal
+Ancient Crisis Fragment
+--------
+x
+";
+        assert_eq!(query_for(&parse(frag).unwrap(), &w), Ok(Query::Exchange { lang: "en".into(), want: "ancient-crisis-fragment".into(), have: "exalted".into() }));
+        let rune = "Item Class: Socketable
+Rarity: Currency
+Lesser Iron Rune
+--------
+x
+";
+        assert!(matches!(query_for(&parse(rune).unwrap(), &w), Ok(Query::Exchange { .. })));
+        let plain = "Item Class: Rings
+Rarity: Normal
+Iron Ring
+--------
+Item Level: 3
+";
+        assert_eq!(query_for(&parse(plain).unwrap(), &w), Err("magic"));
+        assert_eq!(exchange_id("en", "Reliquary Keys"), None, "a heading of the list is no item");
+    }
+
     #[test]
     fn the_limits_are_kept_with_room() {
         let t0 = Instant::now();
@@ -824,7 +1059,8 @@ x
             { "listing": { "price": { "amount": 2, "currency": "divine" } } } ] });
         let (lo, hi, typical) = summarize_fetch(&fetch).unwrap();
         assert_eq!((lo["amount"].as_f64(), hi["amount"].as_f64()), (Some(1.0), Some(5.0)));
-        assert_eq!(typical["amount"].as_f64(), Some(3.0), "six offers: the cheaper three, their middle");
+        // 2.1.48 (Loyd: the median): 1, 3, 4, 5, 5 Exalted (the Divine one left out) → 4.
+        assert_eq!(typical["amount"].as_f64(), Some(4.0), "the median of the offers in the main currency");
         assert!(worth(&typical, 22) && !worth(&typical, 2), "one or two offers are no market");
         // Mixed currencies: only the one most offers ask for (TEST-18).
         let mixed = json!({ "result": [

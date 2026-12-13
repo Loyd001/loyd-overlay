@@ -36,6 +36,26 @@ pub fn open_store_page() {
 /// Windows' own startup list (the package's StartupTask is switched there).
 pub const STARTUP_SETTINGS: &str = "ms-settings:startupapps";
 
+/// 2.1.48: the Microsoft Store's own answer for this package: an update's version ("2.1.48"), or
+/// none (none there, not the Store package, no answer). Asks only, never installs.
+#[cfg(windows)]
+pub fn update_version() -> Option<String> {
+    use windows::Services::Store::StoreContext;
+    if !is_store() {
+        return None;
+    }
+    let ctx = StoreContext::GetDefault().ok()?;
+    let list = ctx.GetAppAndOptionalStorePackageUpdatesAsync().ok()?.get().ok()?;
+    let first = list.GetAt(0).ok()?;
+    let v = first.Package().ok()?.Id().ok()?.Version().ok()?;
+    Some(format!("{}.{}.{}", v.Major, v.Minor, v.Build))
+}
+
+#[cfg(not(windows))]
+pub fn update_version() -> Option<String> {
+    None
+}
+
 /// The other version (loyd.gg/GitHub, per-user NSIS install) is there too:
 /// its uninstall entry names the product.
 #[cfg(windows)]

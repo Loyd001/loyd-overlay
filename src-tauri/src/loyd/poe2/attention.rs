@@ -7,6 +7,11 @@
 //! after your first area. Never while he is offline. "Live-Hinweis: groß / klein / aus" (klein: only the
 //! line in the build box). The live state is the one the app already asks (live.rs, every 2 minutes).
 //!
+//! 2.1.48 (Loyd): "⬆️ Update X ist da – [Jetzt] [Später]" – once per version, in a safe moment, 8 s,
+//! with ×. [Jetzt] installs at once (the overlay restarts, the game keeps running), [Später] leaves it
+//! for the game's end (the card's note stays). The Store package: "Update im Microsoft Store holen"
+//! opens the Store page. The update itself is found by update.rs (`update::announce`).
+//!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
@@ -19,6 +24,12 @@ pub const SAFE_AFTER_AREA_MS: i64 = 20_000;
 pub const LIVE_WAIT_MS: i64 = 150_000;
 pub const LIVE_SHOWN_MS: i64 = 6_000;
 pub const REPLY_SHOWN_MS: i64 = 10_000;
+/// 2.1.48: the update note.
+pub const UPDATE_SHOWN_MS: i64 = 8_000;
+/// 2.1.48: the version told about (ours, so a restart does not tell it again).
+pub const UPDATE_TOLD_KEY: &str = "loyd.poe2.updateNoteTold";
+/// 2.1.48: Settings → "Update-Hinweis zeigen (Beispiel)": a new value each press.
+pub const UPDATE_TEST_KEY: &str = "loyd.updateTest";
 
 #[derive(Debug, Default, Clone)]
 pub struct Attention {
@@ -29,6 +40,9 @@ pub struct Attention {
     pub last_area_at: i64,
     /// The report answer told about (its number).
     pub reply_told: Option<String>,
+    /// 2.1.48: the example button's value seen last (None: not looked yet), and an example waiting.
+    pub update_test_seen: Option<Option<String>>,
+    pub update_example: bool,
 }
 
 impl Attention {
@@ -56,6 +70,23 @@ impl Attention {
         false
     }
 
+    /// 2.1.48: the update note now? Once per version (`told`: the one told about), in a safe moment.
+    pub fn update_due(&self, found: Option<&str>, told: Option<&str>, in_town: bool, now: i64) -> bool {
+        found.is_some_and(|v| told != Some(v)) && self.safe(in_town, now)
+    }
+
+    /// 2.1.48: the example button pressed (a new value; the first look only notes it).
+    pub fn update_test(&mut self, value: Option<String>) {
+        match &self.update_test_seen {
+            None => self.update_test_seen = Some(value),
+            Some(seen) if *seen != value => {
+                self.update_test_seen = Some(value);
+                self.update_example = true;
+            }
+            _ => {}
+        }
+    }
+
     /// The answer to a report, once, in a safe moment.
     pub fn reply_due(&mut self, nr: Option<&str>, in_town: bool, now: i64) -> bool {
         match nr {
@@ -74,6 +105,28 @@ pub fn live_text(lang: &str) -> &'static str {
         "en" => "🔴 Loyd is live now – twitch.tv/loyd",
         "fr" => "🔴 Loyd est en live – twitch.tv/loyd",
         _ => "🔴 Loyd ist jetzt live – twitch.tv/loyd",
+    }
+}
+
+/// 2.1.48: the update note's words.
+pub fn update_text(version: &str, example: bool, lang: &str) -> String {
+    let ex = if example { match lang { "en" => " (example)", "fr" => " (exemple)", _ => " (Beispiel)" } } else { "" };
+    match lang {
+        "en" => format!("⬆️ Update {version} is here{ex}"),
+        "fr" => format!("⬆️ Mise à jour {version} disponible{ex}"),
+        _ => format!("⬆️ Update {version} ist da{ex}"),
+    }
+}
+
+/// 2.1.48: its buttons: [now, later]; the Store package's goes to the Store.
+pub fn update_buttons(store: bool, lang: &str) -> [&'static str; 2] {
+    match (lang, store) {
+        ("en", false) => ["Now", "Later"],
+        ("en", true) => ["Get the update in the Microsoft Store", "Later"],
+        ("fr", false) => ["Maintenant", "Plus tard"],
+        ("fr", true) => ["Obtenir la mise à jour dans le Microsoft Store", "Plus tard"],
+        (_, false) => ["Jetzt", "Später"],
+        (_, true) => ["Update im Microsoft Store holen", "Später"],
     }
 }
 
@@ -133,5 +186,29 @@ mod tests {
         assert!(reply_text("Ist behoben, danke!", "de") == "📬 Antwort von loyd.gg: Ist behoben, danke!");
         assert!(reply_text(&"x".repeat(300), "en").ends_with('…'));
         assert_eq!(live_text("fr"), "🔴 Loyd est en live – twitch.tv/loyd");
+    }
+
+    #[test]
+    fn the_update_note_once_per_version_when_safe() {
+        let mut a = Attention::default();
+        assert!(!a.update_due(Some("2.1.49"), None, true, 1_000), "not playing yet");
+        a.area(0);
+        assert!(!a.update_due(Some("2.1.49"), None, false, 60_000), "never in a fight");
+        assert!(a.update_due(Some("2.1.49"), None, true, 60_000), "in town");
+        assert!(a.update_due(Some("2.1.49"), None, false, 10_000), "just after an area change");
+        assert!(!a.update_due(Some("2.1.49"), Some("2.1.49"), true, 60_000), "told already");
+        assert!(a.update_due(Some("2.1.50"), Some("2.1.49"), true, 60_000), "a newer one: once more");
+        assert!(!a.update_due(None, None, true, 60_000));
+        // The example button: the first look only notes the value; each press after it shows one.
+        a.update_test(Some("1".into()));
+        assert!(!a.update_example);
+        a.update_test(Some("1".into()));
+        assert!(!a.update_example);
+        a.update_test(Some("2".into()));
+        assert!(a.update_example);
+        assert_eq!(update_text("2.1.49", false, "de"), "⬆️ Update 2.1.49 ist da");
+        assert_eq!(update_text("2.1.49", true, "en"), "⬆️ Update 2.1.49 is here (example)");
+        assert_eq!(update_buttons(false, "de"), ["Jetzt", "Später"]);
+        assert_eq!(update_buttons(true, "de")[0], "Update im Microsoft Store holen");
     }
 }

@@ -38,7 +38,8 @@
       "single": "Note: the game no longer gets this key while the overlay runs",
       "glossary": "Term search",
       "itemCheck": "Item check (explain the item under the mouse)",
-      "tree": "Passive tree window on / off"
+      "tree": "Passive tree window on / off",
+      "priceCheck": "Check the price (item under the mouse)"
     },
     "meter": {
       "groupDps": "Group DPS",
@@ -84,6 +85,7 @@
       "live": "Note when Loyd is live (card and start page)",
       "filterInstall": "🧹 Install the leveling filter",
       "liveTest": "Show the live note (example)",
+      "updateTest": "Show the update note (example)",
       "dataTitle": "Data from loyd.gg",
       "dataCheck": "Check data now",
       "dataStand": "Data: {s}",
@@ -167,6 +169,7 @@
         "hintGold": "Gold note · act 1",
         "live": "Live note · when Loyd streams",
         "liveTest": "Example · how the live note looks",
+        "updateTest": "Example · how the update note looks",
         "loydRace": "Race against Loyd · his times on the card",
         "missWarn": "Miss nothing · note at an act's end",
         "onlyInFront": "Only with PoE2 in front · Alt-Tab hides it",
@@ -192,7 +195,8 @@
         "reset": "Reset the run · press twice",
         "glossary": "Open the glossary · pick a key",
         "itemCheck": "Check an item · a key or mouse side button, Ctrl+C always works",
-        "tree": "Passive tree on/off · pick a key"
+        "tree": "Passive tree on/off · pick a key",
+        "priceCheck": "Check the price · item under the mouse, Ctrl+D by default"
       },
       "sound": {
         "on": "Sounds · on/off",

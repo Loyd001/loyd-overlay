@@ -1355,7 +1355,8 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
         ("trade", "trade", if fit == "good" { "tradeWhyWorn" } else if b("hasBuild") { "tradeWhyNo" } else { "tradeWhy" }, true, true)
     } else if fit == "good" {
         // Fits, but yours is better and nobody pays: a spare, or the vendor.
-        ("keepSpare", "keepSpare", "keepSpareWhy", true, false)
+        // 2.1.48: the price is asked only on a click – without it, nothing said about the trade site.
+        ("keepSpare", "keepSpare", if price_ok { "keepSpareWhy" } else { "keepSpareAsk" }, true, false)
     } else if price_ok && fit == "bad" {
         ("trash", "trash", "trashWhy", true, false)
     } else if price_ok && cmp == Some("worse") && fit != "part" {

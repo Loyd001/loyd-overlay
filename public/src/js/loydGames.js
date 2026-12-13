@@ -276,7 +276,14 @@
     live.dataset.i18n = "loyd.games.liveTest";
     live.textContent = t("loyd.games.liveTest", "Show the live note (example)");
     live.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.liveTest", String(Date.now())));
-    row.append(card, example, filter, live);
+    // 2.1.48: an example of the update note over the game (attention.rs).
+    const upd = document.createElement("button");
+    upd.type = "button";
+    upd.className = "settingsAction";
+    upd.dataset.i18n = "loyd.games.updateTest";
+    upd.textContent = t("loyd.games.updateTest", "Show the update note (example)");
+    upd.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.updateTest", String(Date.now())));
+    row.append(card, example, filter, live, upd);
     row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
     box.append(row);
     // The loot filter's step: Sanft / Normal / Streng (filter.rs; the app writes it anew).

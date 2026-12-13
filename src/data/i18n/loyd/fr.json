@@ -39,7 +39,8 @@
       "single": "Remarque : le jeu ne reçoit plus cette touche tant que l’overlay tourne",
       "glossary": "Recherche de termes",
       "itemCheck": "Vérification d’objet (expliquer l’objet sous la souris)",
-      "tree": "Fenêtre de l’arbre passif on / off"
+      "tree": "Fenêtre de l’arbre passif on / off",
+      "priceCheck": "Vérifier le prix (objet sous la souris)"
     },
     "meter": {
       "groupDps": "DPS groupe",
@@ -85,6 +86,7 @@
       "live": "Signaler quand Loyd est en live (carte et page d’accueil)",
       "filterInstall": "🧹 Installer le filtre de leveling",
       "liveTest": "Montrer l’alerte live (exemple)",
+      "updateTest": "Montrer l’alerte de mise à jour (exemple)",
       "dataTitle": "Données de loyd.gg",
       "dataCheck": "Vérifier les données",
       "dataStand": "Données : {s}",
@@ -168,6 +170,7 @@
         "hintGold": "Note sur l’or · acte 1",
         "live": "Alerte live · quand Loyd streame",
         "liveTest": "Exemple · à quoi ressemble l’alerte live",
+        "updateTest": "Exemple · à quoi ressemble l’alerte de mise à jour",
         "loydRace": "Course contre Loyd · ses temps sur la carte",
         "missWarn": "Rien oublier · note en fin d’acte",
         "onlyInFront": "Seulement avec PoE2 devant · Alt-Tab masque",
@@ -193,7 +196,8 @@
         "reset": "Remise à zéro · appuyer deux fois",
         "glossary": "Ouvrir le lexique · choisis une touche",
         "itemCheck": "Vérifier un objet · touche ou bouton latéral, Ctrl+C marche toujours",
-        "tree": "Arbre passif on/off · choisis une touche"
+        "tree": "Arbre passif on/off · choisis une touche",
+        "priceCheck": "Vérifier le prix · objet sous la souris, Ctrl+D par défaut"
       },
       "sound": {
         "on": "Sons · on/off",

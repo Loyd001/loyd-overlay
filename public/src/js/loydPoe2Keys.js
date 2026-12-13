@@ -16,6 +16,7 @@
     ["glossary", "", "loyd.poe2Keys.glossary", "Term search"],
     ["itemCheck", "Mouse4", "loyd.poe2Keys.itemCheck", "Item check (the item under the mouse)"],
     ["tree", "F6", "loyd.poe2Keys.tree", "Passive tree window on / off"],
+    ["priceCheck", "Ctrl+D", "loyd.poe2Keys.priceCheck", "Check the price (item under the mouse)"],
   ];
   // Keys someone else likely uses: [label, note key, note].
   const TAKEN = [

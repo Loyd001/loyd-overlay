@@ -54,7 +54,7 @@ pub fn start(state: Arc<Mutex<Poe2>>) -> Option<u16> {
     Some(port)
 }
 
-fn serve(mut stream: TcpStream, state: &Mutex<Poe2>) -> std::io::Result<()> {
+fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(2)))?;
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut request = String::new();
@@ -361,6 +361,15 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             if param("op").as_deref() == Some("open") && kind == Some("live") {
                 super::open_in_browser(crate::loyd::live::TWITCH);
             }
+            // 2.1.48: the update note's [Jetzt] – install now (the overlay restarts, the game runs on), or
+            // the Store page for the Store package; the example only closes.
+            if param("op").as_deref() == Some("now") && kind == Some("update") {
+                match state.lock().x.update_note {
+                    Some((_, true)) | None => {}
+                    Some((true, false)) => crate::loyd::store::open_store_page(),
+                    Some((false, false)) => crate::loyd::update::install_now(),
+                }
+            }
             state.lock().close_note(now);
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
@@ -430,7 +439,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -828,6 +837,10 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 for op in ops {
                     f(op);
                 }
+            }
+            // 2.1.48: "💰 Was ist das wert?" – the player's own click, one price.
+            if path == "/poe2/item/price" {
+                super::start_price(state);
             }
             // The guide or the tree opened in the browser: it keeps the keyboard.
             let opened = (path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"))) || path == "/poe2/report" || (path == "/poe2/layout" && param("do").as_deref() == Some("menu"));

@@ -12,6 +12,11 @@
 //!   `{"de": …, "en": …, "fr": …}`).
 //! - No internet, no server: nothing is shown, it tries again later.
 //! - Off with Settings → "Automatisch aktualisieren" (`AUTO_KEY`).
+//! - 2.1.48 (Loyd): while a game runs, it looks every 10 minutes (`check_every`); an update found
+//!   then waits for the game to close – and the overlay says so once over the game, in a safe
+//!   moment: "⬆️ Update X ist da – [Jetzt] [Später]" (poe2/attention.rs, `announce`). The Store
+//!   package asks the Microsoft Store itself (store.rs, `store::update_version`) and its note opens
+//!   the Store page.
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
@@ -29,6 +34,25 @@ pub const STATUS_KEY: &str = "loyd.updateStatus";
 pub const PENDING_KEY: &str = "loyd.updatePending";
 
 pub const CHECK_EVERY: Duration = Duration::from_secs(4 * 3600);
+/// 2.1.48: while a game runs (Loyd: "alle 10 Minuten").
+pub const CHECK_PLAYING: Duration = Duration::from_secs(10 * 60);
+
+/// 2.1.48: how often to look for an update – every 10 minutes while a game runs, else as before.
+pub fn check_every(playing: bool) -> Duration {
+    if playing { CHECK_PLAYING } else { CHECK_EVERY }
+}
+
+/// 2.1.48: the Store has an update for the Store package (its version).
+static STORE_FOUND: parking_lot::Mutex<Option<String>> = parking_lot::Mutex::new(None);
+
+/// 2.1.48: an update to tell about over the game: (version, through the Store). The downloaded one
+/// waiting for the game to close, or the Store's.
+pub fn announce() -> Option<(String, bool)> {
+    if let Some(v) = STORE_FOUND.lock().clone() {
+        return Some((v, true));
+    }
+    ready().map(|v| (v, false))
+}
 /// "Jetzt installieren" in the AION meter: a new value each press.
 pub const INSTALL_NOW_KEY: &str = "loyd.updateInstallNow";
 
@@ -134,6 +158,22 @@ pub fn start(app: tauri::AppHandle) {
     // off there; Settings says where updates come from.
     state.settings.set(STORE_KEY, if crate::loyd::store::is_store() { "true" } else { "false" });
     if crate::loyd::store::is_store() {
+        // 2.1.48: the Store package asks the Store (no installer of ours) – only to tell about it.
+        std::thread::Builder::new()
+            .name("loyd-store-update".into())
+            .spawn(|| {
+                std::thread::sleep(Duration::from_secs(30));
+                loop {
+                    if let Some(v) = crate::loyd::store::update_version() {
+                        if STORE_FOUND.lock().as_deref() != Some(v.as_str()) {
+                            crate::loyd::diag::line(&format!("update: {v} in the Store"));
+                        }
+                        *STORE_FOUND.lock() = Some(v);
+                    }
+                    std::thread::sleep(check_every(crate::loyd::games::any_running()));
+                }
+            })
+            .ok();
         return;
     }
     // An update just installed: say so once.
@@ -169,7 +209,8 @@ pub fn start(app: tauri::AppHandle) {
             now_seen = asked;
             let auto = setting(&app, AUTO_KEY).as_deref() != Some("false");
             // 2.1.47: soon after the start (5 s, was 20 s) – mostly before a game runs, so it installs at once.
-            let due = started.elapsed() >= Duration::from_secs(5) && last_check.is_none_or(|t| t.elapsed() >= CHECK_EVERY);
+            // 2.1.48: every 10 minutes while a game runs.
+            let due = started.elapsed() >= Duration::from_secs(5) && last_check.is_none_or(|t| t.elapsed() >= check_every(crate::loyd::games::any_running()));
             if pressed || (auto && due) {
                 last_check = Some(Instant::now());
                 match on_press(ready().as_deref(), BUSY.load(std::sync::atomic::Ordering::SeqCst)) {
@@ -337,5 +378,15 @@ mod tests {
         assert_eq!(wait_entry(Some(k), "2.1.48", 99, false), (99, 1), "a newer one starts anew");
         assert_eq!(wait_entry(None, "2.1.47", 99, false), (99, 1));
         assert!(may_install(false));
+        // 2.1.48: every 10 minutes while a game runs, else every 4 hours.
+        assert_eq!(check_every(true), Duration::from_secs(600));
+        assert_eq!(check_every(false), CHECK_EVERY);
+        assert_eq!(announce(), None, "nothing found: nothing to tell");
+        *READY.lock() = Some("2.1.99".into());
+        assert_eq!(announce(), Some(("2.1.99".to_string(), false)));
+        *STORE_FOUND.lock() = Some("2.1.98".into());
+        assert_eq!(announce(), Some(("2.1.98".to_string(), true)), "the Store package: the Store's");
+        *STORE_FOUND.lock() = None;
+        *READY.lock() = None;
     }
 }

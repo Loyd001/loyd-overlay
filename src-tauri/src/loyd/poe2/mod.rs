@@ -167,6 +167,10 @@ pub struct Extra {
     pub boss_deaths: Option<(String, u32)>,
     /// Loyd's act times (loyd.gg): act → (act ms, total ms).
     pub loyd: std::collections::BTreeMap<u32, (i64, i64)>,
+    /// 2.1.48: when Loyd's app last sent an act time (ms), for "Rennen läuft!".
+    pub loyd_stand: i64,
+    /// 2.1.48: the update note shown last: (through the Store, the example).
+    pub update_note: Option<(bool, bool)>,
     /// The price of the item shown (price.rs) and its trade page.
     pub item_price: Option<serde_json::Value>,
     pub item_item: Option<items::Item>,
@@ -256,6 +260,11 @@ pub struct Extra {
 /// "Beispiel zeigen": a made-up item for the item window, taken by its
 /// watcher (no price asked, stays open without the game).
 pub static EXAMPLE_ITEM: Mutex<Option<String>> = Mutex::new(None);
+
+/// 2.1.48: the price key was pressed (when, ms): the item it copies gets its price asked; a copy
+/// later than `PRICE_KEY_MS` after it is a plain item check again.
+pub static PRICE_NEXT: Mutex<Option<i64>> = Mutex::new(None);
+pub const PRICE_KEY_MS: i64 = 3_000;
 
 /// 2.1.35: one weapon set as the item window shows it: main hand, off hand
 /// (or both taken by a two-handed weapon; a bow leaves it to its quiver).
@@ -619,6 +628,8 @@ impl Poe2 {
         // 2.1.40 (PoE2 1.0): the note at the build's way and "Im Spiel anzeigen" (remote.rs);
         // "🎁 Twitch Drops aktiv" (from the launch to 26.12.; × hides it for the day). Apart: json!'s limit.
         v["buildNote"] = json!(crate::loyd::remote::build_note(now));
+        // 2.1.48: "Rennen läuft!" only in a real race (Loyd live, his act time of the last 3 hours).
+        v["raceLive"] = json!(v["raceOn"] == true && hints::race_live(v["live"]["live"] == true && v["live"]["test"] != true, self.x.loyd_stand, now));
         v["drops"] = json!(crate::loyd::remote::drops_on(now) && setting(&self.dir, DROPS_KEY).as_deref() != Some(local_day(now).as_str()));
         // 2.1.32 (apart: json! has a limit): in the endgame (a first map
         // done) no campaign parts; "Erster Start in 20 Sekunden" and
@@ -698,6 +709,25 @@ impl Poe2 {
     pub fn item_check_on(&self) -> bool {
         // 2.1.37: the item window switched off in the knob's menu: no item check at all.
         setting(&self.dir, items::KEY).as_deref() != Some("false") && !crate::loyd::remote::off("itemcheck") && self.x.layout.is_on(parts::ITEM)
+    }
+
+    /// 2.1.48: what the item window says about the price before anything is asked: the button
+    /// ("ask"), why there is none, a pause by loyd.gg – or nothing (the price check off).
+    pub fn price_offer(&self) -> Option<serde_json::Value> {
+        if setting(&self.dir, price::KEY).as_deref() == Some("false") {
+            return None;
+        }
+        if crate::loyd::remote::off("preischeck") {
+            return Some(json!({ "state": "none", "why": "paused" }));
+        }
+        let item = self.x.item_item.as_ref()?;
+        if self.x.item_example {
+            return None;
+        }
+        Some(match price::query_for(item, &|l| self.item_stats.weight(l)) {
+            Ok(_) => json!({ "state": "ask" }),
+            Err(why) => json!({ "state": "none", "why": why }),
+        })
     }
 
     /// A text copied while PoE2 is in front: an item? Then it is shown.
@@ -1096,7 +1126,14 @@ impl Poe2 {
     pub fn item_json(&self) -> serde_json::Value {
         // 2.1.37b: the one recommendation, never against the answer on top (items::recommend).
         let rec = self.item.as_ref().map(|i| items::recommend(i, &json!(self.x.item_price)));
-        json!({ "seq": self.item_seq, "lang": language(&self.dir), "item": self.item, "price": self.x.item_price, "rec": rec })
+        let lang = language(&self.dir);
+        // 2.1.48: next to the price button, the price key as set ("oder Strg+D über dem Item").
+        let price_key = (self.x.item_price.as_ref().is_some_and(|p| p["state"] == "ask"))
+            .then(|| keys::labels(&self.dir).into_iter().find(|(a, _)| *a == keys::Action::PriceCheck).map(|(_, l)| l))
+            .flatten()
+            .filter(|l| !l.is_empty())
+            .map(|l| if lang == "de" { l.replace("Ctrl+", "Strg+") } else { l });
+        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key })
     }
 
     /// The note showing now, for the callout window.
@@ -1106,7 +1143,14 @@ impl Poe2 {
             return json!({ "text": text, "left": until - now, "kind": "warn", "sound": sound });
         }
         match self.notes.iter().find(|(_, _, from, until)| *from <= now && now < *until) {
-            Some((text, kind, from, until)) => json!({ "text": text, "left": until - now, "kind": kind, "id": from, "sound": sound }),
+            Some((text, kind, from, until)) => {
+                let mut v = json!({ "text": text, "left": until - now, "kind": kind, "id": from, "sound": sound });
+                // 2.1.48: the update note's buttons.
+                if *kind == "update" {
+                    v["buttons"] = json!(attention::update_buttons(self.x.update_note.is_some_and(|(store, _)| store), &language(&self.dir)));
+                }
+                v
+            }
             None => json!({ "text": null }),
         }
     }
@@ -1136,7 +1180,7 @@ impl Poe2 {
         }
         let waiting: Vec<usize> = (0..self.notes.len()).filter(|&i| self.notes[i].2 > now).collect();
         if waiting.len() >= NOTES_WAITING {
-            match waiting.iter().copied().find(|&i| !matches!(self.notes[i].1, "live" | "reply")) {
+            match waiting.iter().copied().find(|&i| !matches!(self.notes[i].1, "live" | "reply" | "update")) {
                 Some(i) => {
                     self.notes.remove(i);
                 }
@@ -1152,7 +1196,7 @@ impl Poe2 {
             }
         }
         // 2.1.47: the live and the answer note come next – right after the one showing, the others wait.
-        if matches!(kind, "live" | "reply") {
+        if matches!(kind, "live" | "reply" | "update") {
             let from = self.notes.iter().filter(|n| n.2 <= now).map(|n| n.3).max().unwrap_or(now).max(now);
             let at = self.notes.iter().position(|n| n.2 > now).unwrap_or(self.notes.len());
             for n in self.notes.iter_mut().skip(at) {
@@ -1180,6 +1224,22 @@ impl Poe2 {
         if self.x.attn.reply_due(reply.as_ref().map(|(n, _)| n.as_str()), in_town, now) {
             let answer = reply.map(|(_, a)| a).unwrap_or_default();
             self.push_note(attention::reply_text(&answer, &lang), "reply", attention::REPLY_SHOWN_MS, now);
+        }
+        // 2.1.48: "⬆️ Update X ist da – [Jetzt] [Später]", once per version; the example from Settings.
+        self.x.attn.update_test(setting(&self.dir, attention::UPDATE_TEST_KEY));
+        if self.x.attn.update_example && self.x.attn.safe(in_town, now) {
+            self.x.attn.update_example = false;
+            self.x.update_note = Some((crate::loyd::store::is_store(), true));
+            self.push_note(attention::update_text(env!("CARGO_PKG_VERSION"), true, &lang), "update", attention::UPDATE_SHOWN_MS, now);
+        }
+        let found = crate::loyd::update::announce();
+        let told = setting(&self.dir, attention::UPDATE_TOLD_KEY);
+        if self.x.attn.update_due(found.as_ref().map(|(v, _)| v.as_str()), told.as_deref(), in_town, now) {
+            if let Some((v, store)) = found {
+                set_setting(attention::UPDATE_TOLD_KEY, &v);
+                self.x.update_note = Some((store, false));
+                self.push_note(attention::update_text(&v, false, &lang), "update", attention::UPDATE_SHOWN_MS, now);
+            }
         }
     }
 
@@ -3144,7 +3204,9 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     .spawn(move || {
                         if let Ok(text) = route::fetch_first(&hints::TIMES_URLS, |t| t.contains("loyd-poe2-zeiten")) {
                             let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
-                            state.lock().x.loyd = hints::loyd_times(&v);
+                            let mut s = state.lock();
+                            s.x.loyd = hints::loyd_times(&v);
+                            s.x.loyd_stand = hints::loyd_stand(&v);
                         }
                     })
                     .ok();
@@ -3166,7 +3228,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
         }
         // Every half second: the game started or closed holds or frees the keys.
         let running = game_running();
-        let want = keys::wanted(running && !crate::loyd::games::hidden(crate::loyd::games::POE2), &key_labels);
+        let want = keys::wanted(running && !crate::loyd::games::hidden(crate::loyd::games::POE2), crate::loyd::games::poe2_in_front(), &key_labels);
         if want != held {
             tracing::info!("loyd poe2: keys now {want:?} (game running: {running})");
             hotkeys(&app, state.clone(), &want);
@@ -3231,7 +3293,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // The notes' window: while PoE2 is the game shown and they are on.
             // 2.1.47: a live or answer note shows also with callouts and the build off; it takes clicks.
             let kind = state.lock().note_kind_now(crate::clock::now_ms());
-            let mine = matches!(kind, Some("live" | "reply"));
+            let mine = matches!(kind, Some("live" | "reply" | "update"));
             let notes = (by_hand || auto) && front && ({ let s = state.lock(); s.callouts_on() || s.build_on() } || mine);
             show_callout_window(&app, notes, notes && mine);
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
@@ -3651,7 +3713,7 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
             }
             s.run.reset();
         }
-        keys::Action::Window | keys::Action::ItemCheck | keys::Action::Tree => return false,
+        keys::Action::Window | keys::Action::ItemCheck | keys::Action::Tree | keys::Action::PriceCheck => return false,
         keys::Action::Glossary => {
             s.glossary_open = !s.glossary_open;
             return true;
@@ -3665,6 +3727,14 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
 fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
     if action == keys::Action::ItemCheck {
         send_copy();
+        return;
+    }
+    // 2.1.48: the price key – copy the item (as the item check) and ask its price, one press.
+    if action == keys::Action::PriceCheck {
+        if crate::loyd::games::poe2_in_front() {
+            *PRICE_NEXT.lock() = Some(crate::clock::now_ms());
+            send_copy();
+        }
         return;
     }
     if action == keys::Action::Tree {
@@ -4226,7 +4296,7 @@ impl Poe2 {
 /// The price of the item just shown: asked in the background (one press,
 /// one price), shown when it comes, if it is still the same item.
 pub fn start_price(state: &Arc<Mutex<Poe2>>) {
-    let (q, seq, dir, league, no) = {
+    let (q, seq, dir, league) = {
         let mut s = state.lock();
         if setting(&s.dir, price::KEY).as_deref() == Some("false") || crate::loyd::remote::off("preischeck") {
             // Switched off by loyd.gg (trade site trouble): say so; off in Settings: nothing.
@@ -4234,11 +4304,15 @@ pub fn start_price(state: &Arc<Mutex<Poe2>>) {
             return;
         }
         let Some(item) = s.x.item_item.clone() else { return };
+        // 2.1.48: asked already and on its way – a second click asks nothing.
+        if s.x.item_price.as_ref().is_some_and(|p| p["state"] == "loading") {
+            return;
+        }
         let stats = s.item_stats.clone();
         match price::query_for(&item, &|l| stats.weight(l)) {
             Ok(q) => {
                 s.x.item_price = Some(json!({ "state": "loading" }));
-                (q, s.item_seq, s.dir.clone(), setting(&s.dir, price::LEAGUE_KEY), s.x.item_no)
+                (q, s.item_seq, s.dir.clone(), setting(&s.dir, price::LEAGUE_KEY))
             }
             Err(why) => {
                 s.x.item_price = Some(json!({ "state": "none", "why": why }));
@@ -4263,13 +4337,11 @@ pub fn start_price(state: &Arc<Mutex<Poe2>>) {
                     json!({ "state": "error" })
                 }
             };
-            let wait = (v["state"] == "wait").then(|| v["secs"].as_u64().unwrap_or(30));
             let mut s = state.lock();
-            let retry = wait.is_some() && s.x.item_no == no && s.x.price_tries < 2;
             if s.item_seq == seq {
                 let lang = language(&s.dir);
-                let mut v = price::with_names(v, &lang);
-                v["auto"] = json!(retry);
+                // 2.1.48: a wait is said ("Preis in 12 s"), never asked again by itself.
+                let v = price::with_names(v, &lang);
                 // "💎 Bester Fund" of the session: the dearest item priced.
                 if v["state"] == "ok" {
                     let rank = price::rank(&v["typical"]);
@@ -4283,22 +4355,25 @@ pub fn start_price(state: &Arc<Mutex<Poe2>>) {
                 s.x.item_price = Some(v);
                 s.item_seq += 1;
             }
-            // Waited: the price comes by itself into the window still open
-            // for this item (still one request for one press; twice at most).
-            if let Some(secs) = wait.filter(|_| retry) {
-                s.x.price_tries += 1;
-                drop(s);
-                std::thread::sleep(Duration::from_secs(secs + 1));
-                let again = {
-                    let s = state.lock();
-                    s.x.item_no == no && s.item.is_some()
-                };
-                if again {
-                    start_price(&state);
-                }
-            }
         })
         .ok();
+}
+
+/// 2.1.48: the price key was pressed just now (taken: one press, one price).
+pub fn price_key_pressed(now: i64) -> bool {
+    PRICE_NEXT.lock().take().is_some_and(|at| now - at <= PRICE_KEY_MS)
+}
+
+/// 2.1.48 (Loyd): after an item was copied. The price key: its price is asked. Ctrl+C (the item
+/// check): no request – the window offers "💰 Was ist das wert?" (or says why there is no price).
+pub fn after_copy(state: &Arc<Mutex<Poe2>>, priced: bool) {
+    if priced {
+        start_price(state);
+        return;
+    }
+    let mut s = state.lock();
+    s.x.item_price = s.price_offer();
+    s.item_seq += 1;
 }
 
 /// The item window closes after this long without the pointer on it.
@@ -5670,6 +5745,43 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
     /// 2.1.47 (2.1.45 report: "alle Fenster gehen nicht weg, werden immer mehr"): notes never pile up,
     /// and every window is made once (a label each – a second build of the same label is refused).
     #[test]
+    fn no_price_request_without_a_click_or_the_price_key() {
+        // 2.1.48 (Loyd): Ctrl+C is the item check – the price is only offered, nothing asked.
+        let p = Arc::new(Mutex::new(Poe2::for_test()));
+        let sent = || price::checker().lock().policies.values().map(|x| x.ours.len()).sum::<usize>();
+        let before = sent();
+        let rare = "Item Class: Boots\nRarity: Rare\nDread Trail\nLaced Boots\n--------\nItem Level: 27\n--------\n+28 to maximum Life\n20% increased Movement Speed\n";
+        assert!(p.lock().note_clipboard(rare));
+        after_copy(&p, price_key_pressed(crate::clock::now_ms()));
+        assert_eq!(p.lock().x.item_price, Some(json!({ "state": "ask" })), "the button, no request");
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(sent(), before, "no request went out");
+        let magic = "Item Class: Rings\nRarity: Magic\nGlowing Ring of Silence\n--------\nItem Level: 12\n--------\n+6 to Accuracy Rating\n";
+        assert!(p.lock().note_clipboard(magic));
+        after_copy(&p, false);
+        assert_eq!(p.lock().x.item_price, Some(json!({ "state": "none", "why": "magic" })), "why there is none, without asking");
+        // The price key: its own copy only (3 s), one press – one price.
+        let now = crate::clock::now_ms();
+        *PRICE_NEXT.lock() = Some(now - 4_000);
+        assert!(!price_key_pressed(now), "an old press: a plain item check");
+        *PRICE_NEXT.lock() = Some(now - 500);
+        assert!(price_key_pressed(now));
+        assert!(!price_key_pressed(now), "taken: the next copy is a plain item check again");
+        // Asked only from the click (server) and the price key (after_copy) – nowhere else.
+        let call = ["start_", "price("].concat();
+        let src = include_str!("mod.rs");
+        let body = &src[..src.find("mod tests {").unwrap()];
+        assert_eq!(body.matches(&format!("{call}state)")).count(), 1, "after_copy only");
+        assert_eq!(body.matches(&call).count(), 2, "the definition and after_copy");
+        assert_eq!(include_str!("server.rs").matches(&call).count(), 1, "the button's click");
+        assert!(include_str!("server.rs").contains("if path == \"/poe2/item/price\" {"));
+        // A wait is said, never asked again by itself.
+        assert!(!body.contains("price_tries < 2"));
+        let page = include_str!("item.html");
+        assert!(page.contains("else p.state = \"ask\""), "after the wait: the button again");
+    }
+
+    #[test]
     fn notes_never_pile_up_and_windows_are_one_each() {
         let mut p = Poe2::for_test();
         for i in 0..50 {
@@ -6355,7 +6467,8 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
             if on && crate::loyd::games::poe2_in_front() {
                 if let Some(text) = clipboard_text() {
                     if state.lock().note_clipboard(&text) {
-                        start_price(&state);
+                        // 2.1.48: a price only for the price key's copy; else the button offers it.
+                        after_copy(&state, price_key_pressed(crate::clock::now_ms()));
                         item_place(&app, &state, &w);
                         let _ = w.show();
                         focus_game();

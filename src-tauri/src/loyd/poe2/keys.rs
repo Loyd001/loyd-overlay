@@ -34,10 +34,15 @@ pub enum Action {
     /// 2.1.26: the passive tree's window (open / close), F6 by default
     /// (not among PoE2's known default keys either).
     Tree,
+    /// 2.1.48 (Loyd): "Preis direkt prüfen", Ctrl+D by default (as Exiled Exchange 2): the item
+    /// under the mouse is copied (Ctrl+C to PoE2, like the item check) and its price asked – one
+    /// press, one price. Held only while PoE2 is in front (`wanted`), so Ctrl+D stays the
+    /// browser's bookmark key everywhere else.
+    PriceCheck,
 }
 
 impl Action {
-    pub const ALL: [Action; 7] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck, Action::Tree];
+    pub const ALL: [Action; 8] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck, Action::Tree, Action::PriceCheck];
 
     /// The settings key.
     pub fn key(self) -> &'static str {
@@ -49,6 +54,7 @@ impl Action {
             Action::Glossary => "loyd.poe2.key.glossary",
             Action::ItemCheck => "loyd.poe2.key.itemCheck",
             Action::Tree => "loyd.poe2.key.tree",
+            Action::PriceCheck => "loyd.poe2.key.priceCheck",
         }
     }
 
@@ -58,6 +64,7 @@ impl Action {
             Action::Window => "F7",
             Action::ItemCheck => "Mouse4",
             Action::Tree => "F6",
+            Action::PriceCheck => "Ctrl+D",
             _ => "",
         }
     }
@@ -102,11 +109,13 @@ pub fn labels(settings_dir: &Path) -> Vec<(Action, String)> {
         })
         .collect();
     // The item check's default (Mouse4) gives way when the player put
-    // another action on that key.
-    let taken: Vec<String> = out.iter().filter(|(a, _)| *a != Action::ItemCheck).map(|(_, l)| l.to_ascii_lowercase()).collect();
-    for (a, l) in out.iter_mut() {
-        if *a == Action::ItemCheck && !l.is_empty() && taken.contains(&l.to_ascii_lowercase()) {
-            l.clear();
+    // another action on that key; so does the price key's (Ctrl+D, 2.1.48).
+    for gives in [Action::ItemCheck, Action::PriceCheck] {
+        let taken: Vec<String> = out.iter().filter(|(a, _)| *a != gives).map(|(_, l)| l.to_ascii_lowercase()).collect();
+        for (a, l) in out.iter_mut() {
+            if *a == gives && !l.is_empty() && taken.contains(&l.to_ascii_lowercase()) {
+                l.clear();
+            }
         }
     }
     out
@@ -114,10 +123,16 @@ pub fn labels(settings_dir: &Path) -> Vec<(Action, String)> {
 
 /// The keys to hold right now: all of them while PoE2 runs, none otherwise,
 /// so F7 (or any key the player chose) reaches every other program as soon
-/// as the game is closed.
-pub fn wanted(game_running: bool, labels: &[(Action, String)]) -> Vec<(Action, String)> {
+/// as the game is closed. 2.1.48: the price key (a keyboard one) only while PoE2 is in front
+/// (`front`) – Ctrl+D in the browser stays a bookmark.
+pub fn wanted(game_running: bool, front: bool, labels: &[(Action, String)]) -> Vec<(Action, String)> {
     if game_running {
-        labels.iter().filter(|(_, l)| !l.is_empty()).cloned().collect()
+        labels
+            .iter()
+            .filter(|(_, l)| !l.is_empty())
+            .filter(|(a, l)| *a != Action::PriceCheck || front || matches!(parse(l), Some(Key::Mouse(_))))
+            .cloned()
+            .collect()
     } else {
         Vec::new()
     }
@@ -169,11 +184,17 @@ mod tests {
     #[test]
     fn keys_only_while_the_game_runs() {
         let labels = vec![(Action::Window, "F7".to_string()), (Action::Split, "Mouse4".to_string()), (Action::Reset, String::new())];
-        assert!(wanted(false, &labels).is_empty(), "game closed: no key held, not even one the player chose");
-        let on = wanted(true, &labels);
+        assert!(wanted(false, true, &labels).is_empty(), "game closed: no key held, not even one the player chose");
+        let on = wanted(true, true, &labels);
         assert_eq!(on.len(), 2, "running: every key set, none for a cleared one");
         assert!(on.contains(&(Action::Split, "Mouse4".to_string())));
-        assert!(wanted(false, &on).is_empty(), "closed again: all released");
+        assert!(wanted(false, true, &on).is_empty(), "closed again: all released");
+        // 2.1.48: the price key only while PoE2 is in front (Ctrl+D in the browser stays a bookmark).
+        let with_price = vec![(Action::Window, "F7".to_string()), (Action::PriceCheck, "Ctrl+D".to_string())];
+        assert_eq!(wanted(true, true, &with_price).len(), 2);
+        assert_eq!(wanted(true, false, &with_price), vec![(Action::Window, "F7".to_string())], "another program in front: Ctrl+D is not taken");
+        let on_mouse = vec![(Action::PriceCheck, "Mouse5".to_string())];
+        assert_eq!(wanted(true, false, &on_mouse).len(), 1, "a mouse button is only watched, never taken");
     }
 
     #[test]
@@ -199,6 +220,12 @@ mod tests {
         assert_eq!(labels(&dir)[5].1, "Mouse4", "item check: mouse button 4 by default");
         std::fs::write(dir.join("settings.json"), r#"{"loyd.poe2.key.split":"Mouse4"}"#).unwrap();
         assert_eq!(labels(&dir)[5].1, "", "Mouse4 taken by the player: the default gives way");
+        // 2.1.48: the price key, Ctrl+D by default; it gives way the same.
+        std::fs::write(dir.join("settings.json"), "{}").unwrap();
+        assert_eq!(labels(&dir)[7], (Action::PriceCheck, "Ctrl+D".to_string()));
+        assert_eq!(parse("Ctrl+D"), Some(Key::Keyboard { mods: 2, vk: 0x44 }));
+        std::fs::write(dir.join("settings.json"), r#"{"loyd.poe2.key.tree":"Ctrl+D"}"#).unwrap();
+        assert_eq!(labels(&dir)[7].1, "", "Ctrl+D put on another action: the price key's default gives way");
         std::fs::remove_dir_all(&dir).ok();
     }
 }

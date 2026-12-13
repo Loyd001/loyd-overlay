@@ -29,11 +29,17 @@ body { display: flex; align-items: center; justify-content: center; }
 #note.live { position: relative; cursor: pointer; padding-right: 56px; border-color: #ff3d6e; }
 #note.reply { position: relative; cursor: default; padding-right: 56px; font: 700 20px/1.35 Inter, "Segoe UI", system-ui, sans-serif; border-color: #79e2a0; box-shadow: 0 0 0 4px rgba(121, 226, 160, .2), 0 10px 40px rgba(0, 0, 0, .5); }
 #x { display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; font: 700 20px/1 Inter, sans-serif; cursor: pointer; }
-#note.live #x, #note.reply #x { display: block; }
+#note.live #x, #note.reply #x, #note.update #x { display: block; }
+/* 2.1.48: "⬆️ Update X ist da – [Jetzt] [Später]". */
+#note.update { position: relative; cursor: default; padding-right: 56px; font: 700 22px/1.35 Inter, "Segoe UI", system-ui, sans-serif; border-color: #5ee7ff; box-shadow: 0 0 0 4px rgba(94, 231, 255, .2), 0 10px 40px rgba(0, 0, 0, .5); }
+#bt { display: none; margin-top: 8px; gap: 10px; justify-content: center; }
+#note.update #bt { display: flex; }
+#bt button { border-radius: 8px; padding: 5px 14px; font: 700 15px/1.2 Inter, "Segoe UI", sans-serif; cursor: pointer; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
+#bt #now { background: #5ee7ff; color: #08101d; border-color: #5ee7ff; }
 </style>
 </head>
 <body>
-<div id="note"><span id="nt"></span><button id="x" type="button" aria-label="close">×</button></div>
+<div id="note"><span id="nt"></span><div id="bt"><button id="now" type="button"></button><button id="later" type="button"></button></div><button id="x" type="button" aria-label="close">×</button></div>
 <script>
 const note = document.getElementById("note"), nt = document.getElementById("nt");
 const TOKEN = "__LOYD_TOKEN__";
@@ -41,6 +47,9 @@ const TOKEN = "__LOYD_TOKEN__";
 const act = (op) => fetch(`/poe2/callout/do?op=${op}&t=${TOKEN}`, { cache: "no-store" }).then(poll).catch(() => {});
 document.getElementById("x").addEventListener("click", (e) => { e.stopPropagation(); act("close"); });
 note.addEventListener("click", () => { if (note.classList.contains("live")) act("open"); });
+// 2.1.48: the update note – [Jetzt] (or the Store), [Später] closes.
+document.getElementById("now").addEventListener("click", (e) => { e.stopPropagation(); act("now"); });
+document.getElementById("later").addEventListener("click", (e) => { e.stopPropagation(); act("close"); });
 let last = null;
 async function poll() {
   let s = null;
@@ -56,6 +65,8 @@ async function poll() {
       note.classList.toggle("info", s.kind === "info");
       note.classList.toggle("live", s.kind === "live");
       note.classList.toggle("reply", s.kind === "reply");
+      note.classList.toggle("update", s.kind === "update");
+      if (s.kind === "update" && Array.isArray(s.buttons)) { document.getElementById("now").textContent = s.buttons[0]; document.getElementById("later").textContent = s.buttons[1]; }
       tone(s.kind, s.sound);
     }
     note.classList.toggle("on", !!text);
@@ -67,7 +78,7 @@ function tone(kind, snd) {
   try {
     const ac = tone.ac || (tone.ac = new AudioContext());
     if (ac.state === "suspended") ac.resume();
-    const notes = { build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [], live: [784, 988], reply: [660, 784] }[kind] || [660];
+    const notes = { build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [], live: [784, 988], reply: [660, 784], update: [587, 784] }[kind] || [660];
     notes.forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.13;
       o.type = "sine"; o.frequency.value = f;

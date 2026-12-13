@@ -197,6 +197,20 @@ pub fn loyd_times(v: &Value) -> BTreeMap<u32, (i64, i64)> {
         .collect()
 }
 
+/// 2.1.48: when Loyd's app last sent an act time (loyd-zeiten.json "stand", ms), 0 unknown.
+pub fn loyd_stand(v: &Value) -> i64 {
+    v.get("stand").and_then(Value::as_str).and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|d| d.timestamp_millis()).unwrap_or(0)
+}
+
+/// 2.1.48: how fresh Loyd's last act time must be for "Rennen läuft!".
+pub const RACE_FRESH_MS: i64 = 3 * 3600 * 1000;
+
+/// 2.1.48 (Loyd: "Rennen läuft" only in a real race, else "Zuschauen"): Loyd is live and his app
+/// sent an act time within the last 3 hours (loyd.gg names no race of its own).
+pub fn race_live(live: bool, stand: i64, now: i64) -> bool {
+    live && stand > 0 && now - stand >= -60_000 && now - stand <= RACE_FRESH_MS
+}
+
 /// "🔥 3 Min schneller als Loyd" / "2 Min langsamer als Loyd" for an act
 /// time against Loyd's (None under a minute apart: "gleichauf").
 pub fn race_words(mine: i64, loyd: i64, lang: &str) -> String {
@@ -309,6 +323,14 @@ mod tests {
         let v = json!({ "format": "loyd-poe2-zeiten", "version": 1, "akte": [{ "akt": 1, "ms": 2_480_000, "gesamtMs": 2_480_000 }] });
         assert_eq!(loyd_times(&v).get(&1), Some(&(2_480_000, 2_480_000)));
         assert!(loyd_times(&json!({ "akte": [] })).is_empty());
+        // 2.1.48: "Rennen läuft" only live and with an act time of the last 3 hours.
+        let stand = loyd_stand(&json!({ "format": "loyd-poe2-zeiten", "stand": "2026-12-12T20:13:00+01:00" }));
+        assert_eq!(stand, chrono::DateTime::parse_from_rfc3339("2026-12-12T19:13:00Z").unwrap().timestamp_millis());
+        assert!(race_live(true, stand, stand + 3_600_000));
+        assert!(!race_live(false, stand, stand + 3_600_000), "not live: Zuschauen is not shown either");
+        assert!(!race_live(true, stand, stand + RACE_FRESH_MS + 1), "an old race: Zuschauen");
+        assert!(!race_live(true, 0, stand), "no times: Zuschauen");
+        assert_eq!(loyd_stand(&json!({})), 0);
         assert_eq!(race_words(2_285_000, 2_480_000, "de"), "🔥 3 Min schneller als Loyd");
         assert_eq!(race_words(2_600_000, 2_480_000, "de"), "2 Min langsamer als Loyd");
         let p = race_post(1, 2_285_000, 2_285_000, "Forbidden Rites", "Hexe", 0);

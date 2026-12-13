@@ -553,7 +553,7 @@
       "cat": "trade",
       "icon": "💰",
       "status": "ok",
-      "since": "2.1.25",
+      "since": "2.1.48",
       "intro": true,
       "title": {
         "de": "💰 Preis-Check",
@@ -561,9 +561,9 @@
         "fr": "💰 Prix"
       },
       "text": {
-        "de": "Seitentaste oder Strg+C über einem Item: was es auf der offiziellen Handelsseite ungefähr kostet. Ein Druck, eine Abfrage – Schätzung, keine Garantie.",
-        "en": "Side button or Ctrl+C over an item: roughly what it costs on the official trade site. One press, one lookup – an estimate, no guarantee.",
-        "fr": "Bouton latéral ou Ctrl+C sur un objet : son prix approximatif sur le site d’échange officiel. Une pression, une recherche – estimation, sans garantie."
+        "de": "Im Item-Check „💰 Was ist das wert?“ – oder Strg+D über einem Item: Median, Spanne und die günstigsten Angebote der offiziellen Handelsseite. Ein Klick, eine Abfrage – Schätzung, keine Garantie.",
+        "en": "In the item check “💰 What is it worth?” – or Ctrl+D over an item: median, span and the cheapest offers on the official trade site. One click, one lookup – an estimate, no guarantee.",
+        "fr": "Dans la vérification « 💰 Ça vaut combien ? » – ou Ctrl+D sur un objet : médiane, fourchette et les offres les moins chères du site d’échange officiel. Un clic, une recherche – estimation, sans garantie."
       },
       "introOrder": 4,
       "introTitle": {
@@ -572,9 +572,9 @@
         "fr": "🔍 Vérification d’objet avec prix"
       },
       "introText": {
-        "de": "Seitentaste oder Strg+C über einem Item: was es kann, ob es zu deinem Build passt und was es wert ist. Dazu unser Loot-Filter. Tipp: Taste Z zeigt alle Namen dauerhaft.",
-        "en": "Side button or Ctrl+C over an item: what it does, whether it fits your build and what it's worth. Plus our loot filter. Tip: key Z shows all names all the time.",
-        "fr": "Bouton latéral ou Ctrl+C sur un objet : ce qu’il fait, s’il va avec ton build et ce qu’il vaut. Plus notre filtre. Astuce : la touche Z affiche tous les noms en permanence."
+        "de": "Seitentaste oder Strg+C über einem Item: was es kann und ob es zu deinem Build passt. Strg+D (oder ein Klick) sagt, was es wert ist. Dazu unser Loot-Filter. Tipp: Taste Z zeigt alle Namen dauerhaft.",
+        "en": "Side button or Ctrl+C over an item: what it does and whether it fits your build. Ctrl+D (or a click) tells what it's worth. Plus our loot filter. Tip: key Z shows all names all the time.",
+        "fr": "Bouton latéral ou Ctrl+C sur un objet : ce qu’il fait et s’il va avec ton build. Ctrl+D (ou un clic) dit ce qu’il vaut. Plus notre filtre. Astuce : la touche Z affiche tous les noms en permanence."
       },
       "choice": "filter"
     },

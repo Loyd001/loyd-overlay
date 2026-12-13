@@ -1,6 +1,6 @@
 [package]
 name = "a2tools-dps-meter"
-version = "2.1.47"
+version = "2.1.48"
 description = "A2Tools DPS Meter - AION 2 real-time DPS overlay"
 authors = ["taengu"]
 edition = "2024"
@@ -198,6 +198,10 @@ windows = { version = "0.59", features = [
     # The game's frame rate, from DXGI's Present events (platform/win32/fps.rs).
     "Win32_System_Diagnostics_Etw",
     "Win32_System_Time",
+    # loyd-overlay: 2.1.48 – the Store package asks the Microsoft Store for an update (loyd/store.rs).
+    "Services_Store",
+    "Foundation_Collections",
+    "ApplicationModel",
 ] }
 
 # Desktop-only, so optional and enabled by `desktop`: the log service builds
