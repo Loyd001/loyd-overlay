@@ -4310,7 +4310,7 @@ impl Poe2 {
 /// The price of the item just shown: asked in the background (one press,
 /// one price), shown when it comes, if it is still the same item.
 pub fn start_price(state: &Arc<Mutex<Poe2>>) {
-    let (q, seq, dir, league) = {
+    let (q, relaxed, seq, dir, league) = {
         let mut s = state.lock();
         if setting(&s.dir, price::KEY).as_deref() == Some("false") || crate::loyd::remote::off("preischeck") {
             // Switched off by loyd.gg (trade site trouble): say so; off in Settings: nothing.
@@ -4328,7 +4328,9 @@ pub fn start_price(state: &Arc<Mutex<Poe2>>) {
         match asked {
             Ok(q) => {
                 s.x.item_price = Some(json!({ "state": "loading" }));
-                (q, s.item_seq, s.dir.clone(), setting(&s.dir, price::LEAGUE_KEY))
+                // 2.1.48b: the looser search, asked only if this one finds nothing (same press).
+                let relaxed = price::relaxed_for(&item, &|l| stats.weight(l), &|l| stats.explain(l, &item.lang, "en").map(|(k, _, _)| k));
+                (q, relaxed, s.item_seq, s.dir.clone(), setting(&s.dir, price::LEAGUE_KEY))
             }
             Err(why) => {
                 s.x.item_price = Some(json!({ "state": "none", "why": why }));
@@ -4343,7 +4345,7 @@ pub fn start_price(state: &Arc<Mutex<Poe2>>) {
             let ua = price::user_agent(env!("CARGO_PKG_VERSION"));
             let v = match price::league(&dir, league, &ua) {
                 Ok(l) => {
-                    let mut v = price::check(&q, &l, &ua);
+                    let mut v = price::check(&q, relaxed.as_ref(), &l, &ua);
                     v["league"] = json!(l);
                     v
                 }

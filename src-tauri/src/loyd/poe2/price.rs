@@ -473,6 +473,73 @@ fn exchange_id(lang: &str, name: &str) -> Option<String> {
     index().items.get(&(lang.to_string(), name.to_lowercase())).filter(|id| *id != "sep").cloned()
 }
 
+/// 2.1.48b (Loyd's test: rares with six properties – "Gerade bietet niemand so eins an", the trade
+/// site itself "Keine Ergebnisse"): the looser search asked in the same press when the first found
+/// nothing – the 2–3 weightiest properties (by the item's kind), from 80 %, the same base.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Relaxed {
+    pub body: Value,
+    /// What it still asks for: the properties' keys ("life", "moveSpeed"), else their lines.
+    pub names: Vec<String>,
+}
+
+/// From 80 % of the value (the looser search).
+fn loose_min(v: f64) -> f64 {
+    if v >= 5.0 { (v * 0.8).floor() } else { (v * 8.0).floor() / 10.0 }
+}
+
+/// 2.1.48b: the looser search for an identified rare. `key`: what a line is about ("life",
+/// "moveSpeed", "skillLevels" …, items.rs) – boots weigh movement speed more, wands, staves and
+/// sceptres their skill levels.
+pub fn relaxed_for(item: &Item, weight: &dyn Fn(&str) -> u8, key: &dyn Fn(&str) -> Option<String>) -> Option<Relaxed> {
+    if item.rarity != Rarity::Rare || item.unidentified {
+        return None;
+    }
+    let base = item.base.clone()?;
+    let lang = item.lang.clone();
+    let local = !global_class(&item.class);
+    let class = item.class.to_lowercase();
+    let boots = ["boots", "stiefel", "bottes"].iter().any(|w| class.contains(w));
+    let caster = ["wand", "stab", "stäbe", "staff", "staves", "sceptre", "zepter", "baguette", "bâton", "sceptre"].iter().any(|w| class.contains(w));
+    let mut found: Vec<(u8, String, f64, String)> = Vec::new();
+    for line in &item.mods {
+        if line_kind(line) != 'e' {
+            continue;
+        }
+        let n = norm(line);
+        let k = |c: char| index().stats.get(&(lang.clone(), c, n.clone())).cloned();
+        let Some(stat) = (if local { k('E').or_else(|| k('e')) } else { k('e').or_else(|| k('E')) }) else { continue };
+        let Some(v) = value_of(line) else { continue };
+        if found.iter().any(|(_, s, _, _)| *s == stat) {
+            continue;
+        }
+        let what = key(line);
+        let boost = match what.as_deref() {
+            Some("moveSpeed") if boots => 3,
+            Some("skillLevels") if caster => 2,
+            _ => 0,
+        };
+        let name = what.unwrap_or_else(|| super::items::strip_ranges(line).trim().to_string());
+        found.push((weight(line).saturating_add(boost), stat, loose_min(v), name));
+    }
+    // The weightiest three (those that count at all; else the first two).
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    let counted = found.iter().filter(|f| f.0 > 0).count();
+    found.truncate(if counted >= 2 { counted.min(3) } else { 2 });
+    if found.is_empty() {
+        return None;
+    }
+    let filters: Vec<Value> = found.iter().map(|(_, s, min, _)| json!({ "id": format!("explicit.stat_{s}"), "value": { "min": min } })).collect();
+    let q = json!({ "status": { "option": "online" }, "type": base, "stats": [{ "type": "and", "filters": filters }] });
+    let mut names: Vec<String> = Vec::new();
+    for (_, _, _, n) in found {
+        if !names.contains(&n) {
+            names.push(n);
+        }
+    }
+    Some(Relaxed { body: json!({ "query": q, "sort": { "price": "asc" } }), names })
+}
+
 // --------------------------------------------------------------- the limits
 
 /// One limit policy of the trade site (search, fetch, exchange, data).
@@ -930,7 +997,7 @@ pub fn league(dir: &Path, set: Option<String>, ua: &str) -> Result<String, Strin
 
 /// Ask the trade site (or the answer kept): the JSON the item window shows.
 #[cfg(feature = "loyd-net")]
-pub fn check(q: &Query, league: &str, ua: &str) -> Value {
+pub fn check(q: &Query, relaxed: Option<&Relaxed>, league: &str, ua: &str) -> Value {
     let key = q.cache_key(league);
     if let Some(v) = checker().lock().kept(&key, Instant::now()) {
         return v;
@@ -942,7 +1009,7 @@ pub fn check(q: &Query, league: &str, ua: &str) -> Value {
     if let Some(w) = checker().lock().wait(kinds, Instant::now()) {
         return json!({ "state": "wait", "secs": w });
     }
-    let out = match run(q, league, ua) {
+    let out = match run(q, relaxed, league, ua) {
         Ok(v) => v,
         Err(e) if e.starts_with("wait:") => return json!({ "state": "wait", "secs": e[5..].parse::<u64>().unwrap_or(30) }),
         Err(e) => {
@@ -962,34 +1029,50 @@ pub fn check(q: &Query, league: &str, ua: &str) -> Value {
     out
 }
 
+/// One search: its total, its page on the trade site, the first ten ids.
 #[cfg(feature = "loyd-net")]
-fn run(q: &Query, league: &str, ua: &str) -> Result<Value, String> {
+fn search_once(site: &str, league: &str, body: &Value, ua: &str) -> Result<(u64, String, String, Vec<String>), String> {
+    let a = request("search", &format!("{site}/api/trade2/search/poe2/{}", enc(league)), Some(body), ua)?;
+    let v: Value = serde_json::from_str(&a.body).map_err(|e| format!("search {}: {e}", a.status))?;
+    if a.status != 200 {
+        return Err(format!("search {}: {}", a.status, v.get("error").map(|e| e.to_string()).unwrap_or_default()));
+    }
+    let id = v.get("id").and_then(Value::as_str).ok_or("no search id")?.to_string();
+    let total = v.get("total").and_then(Value::as_u64).unwrap_or(0);
+    let url = format!("{site}/trade2/search/poe2/{}/{}", enc(league), enc(&id));
+    let ids: Vec<String> = v.get("result").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).take(10).map(str::to_string).collect();
+    Ok((total, url, id, ids))
+}
+
+#[cfg(feature = "loyd-net")]
+fn run(q: &Query, relaxed: Option<&Relaxed>, league: &str, ua: &str) -> Result<Value, String> {
     match q {
         Query::Search { lang, body } => {
             let site = host(lang);
-            let a = request("search", &format!("{site}/api/trade2/search/poe2/{}", enc(league)), Some(body), ua)?;
-            let v: Value = serde_json::from_str(&a.body).map_err(|e| format!("search {}: {e}", a.status))?;
-            if a.status != 200 {
-                return Err(format!("search {}: {}", a.status, v.get("error").map(|e| e.to_string()).unwrap_or_default()));
-            }
-            let id = v.get("id").and_then(Value::as_str).ok_or("no search id")?.to_string();
-            let total = v.get("total").and_then(Value::as_u64).unwrap_or(0);
-            let url = format!("{site}/trade2/search/poe2/{}/{}", enc(league), enc(&id));
-            let ids: Vec<&str> = v.get("result").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).take(10).collect();
+            let (mut total, mut url, mut id, mut ids) = search_once(site, league, body, ua)?;
+            // 2.1.48b: nothing found – once, in the same press, the looser search (the limits as always).
+            let mut loose: Option<&Vec<String>> = None;
             if ids.is_empty() {
-                return Ok(json!({ "state": "empty", "url": url, "total": 0 }));
+                if let Some(r) = relaxed {
+                    (total, url, id, ids) = search_once(site, league, &r.body, ua)?;
+                    loose = Some(&r.names);
+                }
+            }
+            if ids.is_empty() {
+                return Ok(json!({ "state": "empty", "url": url, "total": 0, "relaxed": loose }));
             }
             let f = request("fetch", &format!("{site}/api/trade2/fetch/{}?query={}", ids.join(","), enc(&id)), None, ua)?;
             let fv: Value = serde_json::from_str(&f.body).map_err(|e| format!("fetch {}: {e}", f.status))?;
             let (lo, hi, typical) = summarize_fetch(&fv).ok_or("no prices")?;
-            let worth = worth(&typical, total) && total >= FEW_OFFERS;
+            // Similar items only: a hint of the value, never "worth selling" by itself.
+            let worth = worth(&typical, total) && total >= FEW_OFFERS && loose.is_none();
             // 2.1.48: Divine ↔ Exalted – the rate kept, or asked once with this same press (only when
             // the exchange may be asked right now; else no conversion, never a wait for it).
             let rate = divine_rate_now(lang, league, ua, typical["currency"].as_str());
             let other = other_unit(&typical, rate);
             // 2.1.49: bait prices left out – said how many.
             let (baits, cut) = baits(&fv);
-            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "other": other, "rate": rate, "offers": offers_of(&fv, 5, cut.as_ref(), rate), "baits": baits, "worth": worth, "total": total, "fetched": ids.len(), "unsure": total < FEW_OFFERS, "url": url }))
+            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "other": other, "rate": rate, "offers": offers_of(&fv, 5, cut.as_ref(), rate), "baits": baits, "worth": worth, "total": total, "fetched": ids.len(), "unsure": total < FEW_OFFERS, "relaxed": loose, "url": url }))
         }
         Query::Exchange { lang, want, have } => {
             let site = host(lang);
@@ -1031,7 +1114,7 @@ fn divine_rate_now(lang: &str, league: &str, ua: &str, currency: Option<&str>) -
         return None;
     }
     let q = Query::Exchange { lang: lang.to_string(), want: "divine".into(), have: "exalted".into() };
-    let v = run(&q, league, ua).ok()?;
+    let v = run(&q, None, league, ua).ok()?;
     checker().lock().kept.insert(q.cache_key(league), (Instant::now(), v));
     checker().lock().divine_rate(Instant::now())
 }
@@ -1042,7 +1125,7 @@ pub fn league(_dir: &Path, set: Option<String>, _ua: &str) -> Result<String, Str
 }
 
 #[cfg(not(feature = "loyd-net"))]
-pub fn check(_q: &Query, _league: &str, _ua: &str) -> Value {
+pub fn check(_q: &Query, _relaxed: Option<&Relaxed>, _league: &str, _ua: &str) -> Value {
     json!({ "state": "error" })
 }
 
@@ -1119,16 +1202,21 @@ Gegenstandsstufe: 27
 +28 zu maximalem Leben
 20% erhöhte Bewegungsgeschwindigkeit
 ";
+        // 2.1.48b: a ring with six properties – the looser search in the same press.
+        let ring = parse(RING6).unwrap();
+        let key = |l: &str| Some(l.split_whitespace().last().unwrap_or("").to_string());
+        let v = check(&query_for(&ring, &w).unwrap(), relaxed_for(&ring, &w, &key).as_ref(), &league, &ua);
+        println!("ring6: {}", with_names(v.clone(), "de"));
         for text in [easy_en, easy_de] {
             let q = query_for(&parse(text).unwrap(), &w).unwrap();
-            let v = check(&q, &league, &ua);
+            let v = check(&q, None, &league, &ua);
             println!("{}", with_names(v.clone(), "de"));
             assert!(["ok", "empty", "wait"].contains(&v["state"].as_str().unwrap()), "{v}");
         }
         // The same search again: kept, no request.
         let q = query_for(&parse(easy_en).unwrap(), &w).unwrap();
         let before = checker().lock().policies["search"].ours.len();
-        let _ = check(&q, &league, &ua);
+        let _ = check(&q, None, &league, &ua);
         assert_eq!(checker().lock().policies["search"].ours.len(), before, "kept");
         let divine = "Item Class: Stackable Currency
 Rarity: Currency
@@ -1138,7 +1226,7 @@ Stack Size: 1/20
 --------
 x
 ";
-        let v = check(&query_for(&parse(divine).unwrap(), &w).unwrap(), &league, &ua);
+        let v = check(&query_for(&parse(divine).unwrap(), &w).unwrap(), None, &league, &ua);
         println!("{}", with_names(v.clone(), "de"));
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -1307,6 +1395,37 @@ Item Level: 20
         assert_eq!(bait_floor(&[5.0, 6.0, 7.0, 8.0]), None);
         assert_eq!(bait_floor(&[1.0, 10.0, 11.0]), None, "fewer than four offers");
         assert_eq!(bait_floor(&[1.0, 1.0, 1.0, 10.0, 11.0]), None, "never fewer than three left");
+    }
+
+    const RING6: &str = "Item Class: Rings\nRarity: Rare\nHeavenly Coil\nSapphire Ring\n--------\nItem Level: 70\n--------\n+21% to Cold Resistance (implicit)\n--------\n+62 to maximum Life\n+38% to Fire Resistance\n+31% to Lightning Resistance\n+24 to Intelligence\n+87 to Accuracy Rating\n+29 to maximum Mana\n";
+
+    /// 2.1.48b (Loyd's test: rares with six properties found nothing): the looser search keeps the
+    /// 2–3 weightiest properties from 80 %, the same base; boots keep their movement speed.
+    #[test]
+    fn a_looser_search_for_rares_with_many_properties() {
+        let w = |l: &str| if l.contains("Life") { 3 } else if l.contains("Resistance") { 2 } else { 1 };
+        let key = |l: &str| Some(if l.contains("Life") { "life" } else if l.contains("Fire") { "fireRes" } else if l.contains("Lightning") { "lightningRes" } else if l.contains("Movement") { "moveSpeed" } else { "x" }.to_string());
+        let ring = parse(RING6).unwrap();
+        let Ok(Query::Search { body: full, .. }) = query_for(&ring, &w) else { panic!() };
+        // 2.1.49: life and the three resistances as totals – five lines.
+        assert_eq!(full["query"]["stats"][0]["filters"].as_array().unwrap().len(), 5, "the full search");
+        let r = relaxed_for(&ring, &w, &key).unwrap();
+        let f = r.body["query"]["stats"][0]["filters"].as_array().unwrap();
+        assert_eq!(f.len(), 3);
+        assert_eq!(f[0], json!({ "id": "explicit.stat_3299347043", "value": { "min": 49.0 } }), "life from 80 %");
+        assert_eq!(r.names, ["life", "fireRes", "lightningRes"]);
+        assert_eq!(r.body["query"]["type"], "Sapphire Ring", "the same base");
+        // Boots: movement speed first, though the general weight says otherwise.
+        let boots = parse("Item Class: Boots\nRarity: Rare\nX\nLaced Boots\n--------\nItem Level: 30\n--------\n+40 to maximum Life\n+30% to Fire Resistance\n+20% to Cold Resistance\n20% increased Movement Speed\n+10 to Dexterity\n").unwrap();
+        let rb = relaxed_for(&boots, &w, &key).unwrap();
+        assert_eq!(rb.names[0], "moveSpeed");
+        assert_eq!(rb.names.len(), 3);
+        // Nothing to loosen for a unique, currency, a magic item.
+        assert!(relaxed_for(&parse("Item Class: Rings\nRarity: Magic\nGlowing Ring\n--------\n+6 to Accuracy Rating\n").unwrap(), &w, &key).is_none());
+        // The window: similar items said, never "niemand bietet so eins an" (it said nothing about the value).
+        let page = include_str!("item.html");
+        assert!(page.contains("pRelaxed.replace(\"{l}\"") && page.contains("? t.pLoosen : t.pOpen"));
+        assert!(!page.contains("Gerade bietet niemand so eins an"));
     }
 
     /// 2.1.48: fragments, keys and splinters (normal items) go to the exchange; a plain base does not.
