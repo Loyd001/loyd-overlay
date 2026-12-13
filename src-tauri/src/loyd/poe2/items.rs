@@ -1619,6 +1619,38 @@ mod tests {
     /// TEST-29: the answer on top and the one recommendation always agree – every
     /// combination of fit, worn piece, comparison, movement speed and price.
     #[test]
+    fn every_property_key_has_a_name_in_each_language() {
+        // 2.1.48c (Loyd: "gelockerte Suche: Leben, Feuerwiderstand, addedAttackDamage"): every key the stats can give
+        // has a shown name in de, en and fr – the window never shows an inner key.
+        let v: Value = serde_json::from_str(BUILT_IN).unwrap();
+        let mut keys: Vec<String> = vec!["skillLevels".into()];
+        for part in ["entries", "families"] {
+            for e in v[part].as_array().unwrap() {
+                keys.push(e["key"].as_str().unwrap().to_string());
+            }
+        }
+        let page = include_str!("item.html");
+        for mark in [" k: { life: \"Leben\",", " k: { life: \"life\",", " k: { life: \"vie\","] {
+            let at = page.find(mark).unwrap_or_else(|| panic!("{mark}"));
+            let block = &page[at..at + page[at..].find(" }").unwrap()];
+            for k in &keys {
+                assert!(block.contains(&format!(" {k}: \"")) || block.contains(&format!("{{ {k}: \"")), "{k}: no name in {mark}");
+            }
+        }
+        assert!(!page.contains("t.k[k] || k"), "never the key as a fallback");
+        // What a build wants ("tag"): a name in each language too.
+        let tags: Vec<&String> = v["tagWords"].as_object().unwrap().keys().filter(|k| !k.starts_with('_')).collect();
+        for l in ["\n  de: {", "\n  en: {", "\n  fr: {"] {
+            let at = page.find(l).unwrap();
+            let t = at + page[at..].find(" tag: {").unwrap();
+            let block = &page[t..t + page[t..].find(" }").unwrap()];
+            for k in &tags {
+                assert!(block.contains(&format!(" {k}: \"")) || block.contains(&format!("{{ {k}: \"")), "tag {k}: no name in {l}");
+            }
+        }
+    }
+
+    #[test]
     fn a_trade_price_is_never_to_a_vendor() {
         // 2.1.48b (Loyd: Klage-Ansporn, "Median ~5 Erhabene (unsicher, 1 Angebot)" and "beim Händler verkaufen").
         let card = json!({ "verdict": "trash", "why": "littleGood", "wearable": true, "hasBuild": true, "rarity": "rare", "fit": { "verdict": "bad" }, "worn": {} });
