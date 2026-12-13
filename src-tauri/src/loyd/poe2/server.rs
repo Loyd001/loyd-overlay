@@ -441,7 +441,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -687,6 +687,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 }
                 // "✅ Deine Meldung wurde behoben": × (2.1.35).
                 "/poe2/reportok" => s.report_seen(),
+                // 2.1.51: „Ausrüstung in 1 Minute einrichten“ (start, skip, back, stop, later).
+                "/poe2/gearsetup" => s.gear_setup_do(param("do").as_deref().unwrap_or(""), crate::clock::now_ms()),
                 // 2.1.36: the language from the card's head or the first start.
                 "/poe2/lang" => super::set_language(&param("v").unwrap_or_default()),
                 // 2.1.36: "Ordner öffnen" after sharing: only our own folders.

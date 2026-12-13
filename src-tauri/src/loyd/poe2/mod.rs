@@ -64,6 +64,8 @@ pub mod lexikon;
 pub mod starthilfe;
 // 2.1.50: "Weniger ist mehr" – a new install starts lean, notes one after another.
 pub mod lean;
+// loyd-overlay 2.1.51: „Ausrüstung in 1 Minute einrichten“.
+pub mod gearsetup;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -221,6 +223,8 @@ pub struct Extra {
     pub report_fixed: bool,
     /// 2.1.50 (NACHTEST 9): the answers seen (×), per number (reports.rs `pick`).
     pub report_seen: std::collections::BTreeMap<String, String>,
+    /// 2.1.51: the guided gear setup running now (gearsetup.rs).
+    pub gear_setup: Option<gearsetup::Run>,
     /// 2.1.50: the notes over the game cannot be seen now (PoE2 not the game shown or not in front):
     /// the one-time notes (live, answer, update) wait – never spent unseen.
     pub unseen: bool,
@@ -701,6 +705,9 @@ impl Poe2 {
         // 2.1.35: "✅ Deine Meldung wurde behoben: <antwort>".
         v["reportDone"] = json!(self.x.report_done.as_ref().map(|(_, a)| a));
         v["reportFixed"] = json!(self.x.report_fixed);
+        // 2.1.51: the gear setup on the card (a place at a time), and its offer once after the first start.
+        v["gearSetup"] = self.x.gear_setup.as_ref().filter(|r| r.active() || r.done_at.is_some_and(|d| now - d < gearsetup::DONE_SHOWN_MS)).map(|r| r.json(now)).unwrap_or(serde_json::Value::Null);
+        v["gearOffer"] = json!(gearsetup::offer_due(setting(&self.dir, gearsetup::ASKED_KEY).as_deref() == Some("true"), setup_open(), true, self.gear_kept(), self.x.gear_setup.as_ref().is_some_and(gearsetup::Run::active)));
         // 2.1.36: steps the app just ticked by itself (shown about 3 seconds).
         v["autoTick"] = json!(self.x.auto_tick.filter(|(_, at)| now - at < 3_500).map(|(n, _)| n));
         v
@@ -763,6 +770,11 @@ impl Poe2 {
     /// Anything else is not looked at further, nothing is kept.
     pub fn note_clipboard(&mut self, text: &str) -> bool {
         let Some(item) = items::parse(text) else { return false };
+        // 2.1.51: the gear setup asks for a place – this copy is that place's piece (no item window).
+        if self.x.gear_setup.as_ref().is_some_and(gearsetup::Run::active) {
+            self.gear_setup_take(item, crate::clock::now_ms());
+            return false;
+        }
         self.x.item_example = std::mem::take(&mut self.x.next_is_example);
         // 2.1.39 (TEST-37): only in the test instance the last item text is kept, so Loyd can send
         // the game's real wording (letzter-item-text.txt in the test's own data folder; nothing else).
@@ -1124,6 +1136,74 @@ impl Poe2 {
     }
 
     /// One kept piece removed ("" for all of a character, `who` "*" for all).
+    /// 2.1.51: how many pieces the character playing now has kept.
+    pub fn gear_kept(&self) -> usize {
+        self.x.worn.get(&self.run.character.clone().unwrap_or_default()).map_or(0, |m| m.len())
+    }
+
+    fn save_worn(&self) {
+        let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
+    }
+
+    /// 2.1.51: a press in the gear setup: "start", "skip" (Trage nichts: the place is freed), "back",
+    /// "stop" (×), "later" (the offer: not again by itself).
+    pub fn gear_setup_do(&mut self, op: &str, now: i64) {
+        let who = self.run.character.clone().unwrap_or_default();
+        match op {
+            "start" => {
+                self.x.gear_setup = Some(gearsetup::Run::default());
+                set_setting(gearsetup::ASKED_KEY, "true");
+                crate::loyd::guide::with(|g| g.used("gearSetup"));
+            }
+            "later" => set_setting(gearsetup::ASKED_KEY, "true"),
+            "skip" => {
+                let place = self.x.gear_setup.as_ref().and_then(gearsetup::Run::place);
+                if let Some(p) = place {
+                    if let Some(m) = self.x.worn.get_mut(&who) {
+                        m.retain(|k, t| !gearsetup::holds(p, k, t));
+                    }
+                    self.save_worn();
+                }
+                if let Some(r) = self.x.gear_setup.as_mut() {
+                    r.wrong = None;
+                    r.saved = None;
+                    r.next(None, now);
+                }
+            }
+            "back" => {
+                if let Some(r) = self.x.gear_setup.as_mut() {
+                    r.back();
+                }
+            }
+            "stop" => self.x.gear_setup = None,
+            _ => return,
+        }
+        self.changed();
+    }
+
+    /// 2.1.51: the copy during the gear setup – kept for the place asked, or said that it does not fit.
+    fn gear_setup_take(&mut self, item: items::Item, now: i64) {
+        let Some(place) = self.x.gear_setup.as_ref().and_then(gearsetup::Run::place) else { return };
+        if !gearsetup::fits(place, &item) {
+            if let Some(r) = self.x.gear_setup.as_mut() {
+                r.wrong = Some(gearsetup::kind(&item).unwrap_or("").to_string());
+            }
+            self.changed();
+            return;
+        }
+        let who = self.run.character.clone().unwrap_or_default();
+        wear_into(self.x.worn.entry(who).or_default(), &gearsetup::key(place, &item), item.text.clone());
+        self.save_worn();
+        if let Some(r) = self.x.gear_setup.as_mut() {
+            r.saved = Some((r.step, item.name.clone()));
+            r.wrong = None;
+            r.kept += 1;
+            r.next(Some(&item), now);
+        }
+        crate::loyd::guide::with(|g| g.used("wornItem"));
+        self.changed();
+    }
+
     pub fn gear_drop(&mut self, who: &str, key: &str) {
         if who == "*" {
             self.x.worn.clear();
@@ -1169,7 +1249,7 @@ impl Poe2 {
         let details = details_open(setting(&self.dir, ITEM_DETAILS_KEY).as_deref(), mode, setting(&self.dir, lean::FIRST_KEY).is_some());
         // 2.1.50 (text diet): "Esc oder Klick ins Spiel schließt." for the first three items of a start.
         let close_hint = self.x.item_no <= 3;
-        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters, "details": details, "closeHint": close_hint })
+        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters, "details": details, "closeHint": close_hint, "gearKept": self.gear_kept() })
     }
 
     /// The note showing now, for the callout window.
@@ -4797,6 +4877,48 @@ mod launch_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.1.51: „Ausrüstung in 1 Minute einrichten“ – place by place, a wrong copy said, „Trage nichts“
+    /// frees the place, afterwards the item check compares with the real piece.
+    #[test]
+    fn gear_setup_place_by_place() {
+        let mut p = Poe2::for_test();
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.run.character = Some("Me".into());
+        let helm = "Gegenstandsklasse: Helme\nSeltenheit: Selten\nGeisterhaube\nSeidenkapuze\n--------\nEnergieschild: 30\n--------\nGegenstandsstufe: 30\n--------\n+20 zu maximalem Leben\n";
+        let ring = "Gegenstandsklasse: Ringe\nSeltenheit: Selten\nHimmlische Spule\nEisenring\n--------\nGegenstandsstufe: 7\n--------\n+16 zu maximalem Leben\n+9% zu Feuerwiderstand\n";
+        assert!(p.state_json(0)["gearOffer"].is_boolean());
+        p.gear_setup_do("start", 0);
+        assert_eq!(p.state_json(0)["gearSetup"]["place"], "helm");
+        assert_eq!(p.state_json(0)["gearOffer"], false, "no offer while it runs");
+        // The helmet: kept, no item window, the next place asked.
+        assert!(!p.note_clipboard(helm), "no item window during the setup");
+        assert_eq!(p.gear_kept(), 1);
+        let st = p.state_json(0)["gearSetup"].clone();
+        assert_eq!((st["place"].as_str(), st["n"].as_u64(), st["saved"]["name"].as_str()), (Some("body"), Some(2), Some("Geisterhaube")));
+        // A ring while the body armour is asked: said, nothing kept.
+        assert!(!p.note_clipboard(ring));
+        assert_eq!((p.gear_kept(), p.state_json(0)["gearSetup"]["wrong"].as_str()), (1, Some("ring")));
+        for _ in 0..5 {
+            p.gear_setup_do("skip", 0);
+        }
+        assert_eq!(p.state_json(0)["gearSetup"]["place"], "ring1");
+        assert!(!p.note_clipboard(ring));
+        assert!(p.x.worn["Me"].keys().any(|k| k.ends_with("#1")), "left ring kept");
+        // Back, then „Trage nichts“ on the left ring: freed again.
+        p.gear_setup_do("back", 0);
+        p.gear_setup_do("skip", 0);
+        assert!(!p.x.worn["Me"].keys().any(|k| k.ends_with("#1")), "freed");
+        p.gear_setup_do("stop", 0);
+        assert!(p.state_json(0)["gearSetup"].is_null());
+        // After it, a copy is an item check again – compared with the kept helmet.
+        assert!(p.note_clipboard(helm));
+        assert_eq!(p.item_json()["item"]["worn"]["same"], true, "the same piece as kept");
+        // The three ways in: the card's offer, „Meine Ausrüstung“, the item window with a free place.
+        assert!(include_str!("page.html").contains("gearGo: \"start\""));
+        assert!(include_str!("../panel.html").contains("call(\"/poe2/gearsetup?do=start\")"));
+        assert!(include_str!("item.html").contains("if (w.empty && (s.gearKept || 0) < 3)"));
+    }
 
     /// 2.1.50 NACHTEST 4, 5, 7: "Mehr" open or folded by default; an empty place asked honestly; the
     /// first start's questions never taken over by the loot filter's dialog.
