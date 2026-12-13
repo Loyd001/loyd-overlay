@@ -1606,6 +1606,32 @@ impl Poe2 {
         )
     }
 
+    /// 2.1.51: what the report window shows and sends along (no name of anyone).
+    pub fn report_info(&self, version: &str) -> serde_json::Value {
+        let slug = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.clone()).unwrap_or_default();
+        let build_name = self.builds.get(&slug).and_then(|b| b.title.get(&language(&self.dir)).map(str::to_string)).unwrap_or_default();
+        let mode = self.x.layout.mode().unwrap_or_else(|| card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false));
+        let modus = if self.x.layout.is_lean() { "schlank" } else if mode == "pro" { "profi" } else { "einfach" };
+        json!({
+            "spiel": "poe2",
+            "version": version,
+            "gebiet": self.run.area_id.clone().unwrap_or_default(),
+            "gebietName": self.run.area_name.clone().unwrap_or_default(),
+            "stufe": if self.run.level > 0 { self.run.level.to_string() } else { String::new() },
+            "build": slug,
+            "buildName": build_name,
+            "modus": modus,
+            "sprache": language(&self.dir),
+        })
+    }
+
+    /// 2.1.51: a report sent from the window: its number kept, to ask loyd.gg for the answer.
+    pub fn report_kept(&mut self, nr: String) {
+        reports::add(&mut self.x.reports, nr);
+        reports::save(&self.dir, &self.x.reports);
+        self.changed();
+    }
+
     /// 2.1.35: "✅ Deine Meldung wurde behoben" seen (× or "Neue Meldung"): that number goes.
     /// 2.1.50 (NACHTEST 9): an answer on an open report keeps its number – "Erledigt" later comes too.
     pub fn report_seen(&mut self) {

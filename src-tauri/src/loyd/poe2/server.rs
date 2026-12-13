@@ -224,6 +224,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let running = crate::loyd::games::running_now();
                     Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running, "layout": s.x.layout.json() }))
                 }
+                // 2.1.51: the report window – what is sent along.
+                Some("report") => {
+                    let mut v = state.lock().report_info(env!("CARGO_PKG_VERSION"));
+                    v["lang"] = serde_json::json!(lang);
+                    Some(v)
+                }
                 Some("features") => {
                     // 2.1.39: the large tiles – the area guide as a window or in the card, a build to show.
                     let (windows, build, lean) = {
@@ -444,7 +450,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/report/browser" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -638,6 +644,13 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 "/poe2/report" => {
                     // "Neue Meldung" on the "behoben" line: that one is seen.
                     s.report_seen();
+                    // 2.1.51: our own report window (text, kind, optional name); the browser form from there.
+                    if let Some(open) = crate::loyd::guide::PANEL.get() {
+                        open(Some("/panel?mode=report"));
+                    }
+                }
+                // 2.1.51: „Im Browser öffnen“ in the report window – loyd.gg's form as before.
+                "/poe2/report/browser" => {
                     let url = s.report_url(env!("CARGO_PKG_VERSION"));
                     std::thread::spawn(move || super::open_report(&url));
                 }
@@ -860,11 +873,36 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 super::start_price(state);
             }
             // The guide or the tree opened in the browser: it keeps the keyboard.
-            let opened = (path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"))) || path == "/poe2/report" || (path == "/poe2/layout" && param("do").as_deref() == Some("menu"));
+            let opened = (path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"))) || path == "/poe2/report" || path == "/poe2/report/browser" || (path == "/poe2/layout" && param("do").as_deref() == Some("menu"));
             // The tree's frame keeps the keyboard while open (Esc / × close it).
             let own = (path == "/poe2/tree/do" && param("op").as_deref() != Some("close")) || (path == "/poe2/trade/do" && matches!(param("op").as_deref(), Some("size" | "drag")));
             give_focus(state, if opened || own { "/poe2/build/open" } else { path });
             respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
+        // 2.1.51: the report window's „Senden“ – sent to loyd.gg outside the lock; its number kept on success.
+        "/poe2/report/send" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let info = state.lock().report_info(env!("CARGO_PKG_VERSION"));
+            let nr = super::reports::new_nr();
+            let made = super::reports::body(&param("text").unwrap_or_default(), &param("kat").unwrap_or_default(), &param("name").unwrap_or_default(), &param("wo").unwrap_or_default(), &info, &nr);
+            let out = match made {
+                Err(why) => serde_json::json!({ "ok": false, "why": why }),
+                Ok(_) if crate::loyd::remote::off(super::reports::OFF) => serde_json::json!({ "ok": false, "why": "weg" }),
+                Ok(body) => match super::reports::post(&body).map(|(st, t)| super::reports::sent(st, &t)) {
+                    Ok(Ok(theirs)) => {
+                        state.lock().report_kept(theirs.unwrap_or(nr));
+                        crate::loyd::diag::line("reports: sent from the window");
+                        serde_json::json!({ "ok": true })
+                    }
+                    Ok(Err(why)) => serde_json::json!({ "ok": false, "why": why }),
+                    Err(_) => serde_json::json!({ "ok": false, "why": "weg" }),
+                },
+            };
+            respond(&mut stream, "200 OK", "application/json", out.to_string().as_bytes())
         }
         "/start" => {
             let page = START.replace("__LOYD_TOKEN__", token());

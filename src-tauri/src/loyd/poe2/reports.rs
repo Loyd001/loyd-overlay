@@ -122,6 +122,65 @@ pub fn query_url(nrs: &[String]) -> Option<String> {
     (!nrs.is_empty()).then(|| format!("{URL}?nr={}", nrs.join(",")))
 }
 
+/// 2.1.51: the report window in the app sends here (LOYDGG-2.1.51.md); not there yet: the form in the browser.
+pub const SEND_URL: &str = "https://loyd.gg/api/v1/meldung";
+/// The kinds the window offers.
+pub const KINDS: [&str; 3] = ["fehler", "idee", "frage"];
+
+/// 2.1.51: what the app sends – the player's words (10–1000 characters), the kind, a name or Discord name
+/// and „wo genau“ when given, and what the app knows (game, version, area, level, build, look, language)
+/// with a new number for the answer. Nothing else; never a character name of another player.
+pub fn body(text: &str, kind: &str, name: &str, wo: &str, info: &Value, nr: &str) -> Result<Value, &'static str> {
+    let clean = |s: &str, n: usize| s.chars().filter(|c| !c.is_control() || *c == '\n').collect::<String>().trim().chars().take(n).collect::<String>();
+    let text = clean(text, 1000);
+    if text.chars().count() < 10 {
+        return Err("text");
+    }
+    let get = |k: &str, n: usize| info.get(k).and_then(Value::as_str).map(|s| clean(s, n)).unwrap_or_default();
+    Ok(serde_json::json!({
+        "quelle": "app",
+        "text": text,
+        "kategorie": if KINDS.contains(&kind) { kind } else { "fehler" },
+        "name": clean(name, 100),
+        "wo": clean(wo, 120),
+        "spiel": get("spiel", 12),
+        "version": get("version", 20),
+        "gebiet": get("gebiet", 80),
+        "stufe": get("stufe", 3),
+        "build": get("build", 60),
+        "modus": get("modus", 12),
+        "sprache": get("sprache", 2),
+        "nr": nr,
+    }))
+}
+
+/// loyd.gg's answer to a sent report: Ok(its number, if it gave one) on 2xx; Err("viele") on 429,
+/// Err("text") on 400, Err("weg") for anything else (not there yet, no net) – then the browser form.
+pub fn sent(status: u16, text: &str) -> Result<Option<String>, &'static str> {
+    match status {
+        200..=299 => Ok(serde_json::from_str::<Value>(text).ok().and_then(|v| v.get("nr").and_then(Value::as_str).map(str::to_string)).filter(|n| valid(n))),
+        429 => Err("viele"),
+        400 => Err("text"),
+        _ => Err("weg"),
+    }
+}
+
+/// POST the report to loyd.gg: (HTTP status, body). No net: Err.
+#[cfg(feature = "loyd-net")]
+pub fn post(body: &Value) -> Result<(u16, String), String> {
+    tauri::async_runtime::block_on(async {
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).user_agent("loyd-overlay").build().map_err(|e| e.to_string())?;
+        let resp = client.post(SEND_URL).header("content-type", "application/json").body(body.to_string()).send().await.map_err(|e| e.to_string())?;
+        let status = resp.status().as_u16();
+        Ok((status, resp.text().await.unwrap_or_default()))
+    })
+}
+
+#[cfg(not(feature = "loyd-net"))]
+pub fn post(_body: &Value) -> Result<(u16, String), String> {
+    Err("built without loyd-net".into())
+}
+
 /// What loyd.gg says about one number.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Status {
@@ -208,6 +267,24 @@ mod tests {
         let other = parse(r#"{"meldungen":[{"nr":"zzzzzzzzzzzzzzzz","status":"erledigt","antwort":"x"},{"nr":"aaaaaaaaaaaaaaaa","status":"ignoriert"}]}"#).unwrap();
         assert_eq!(pick(&other, &mut kept, &seen), None);
         assert_eq!(kept, vec![nr.clone()]);
+    }
+
+    /// 2.1.51: the report window – what goes out, and what loyd.gg's answer means.
+    #[test]
+    fn a_report_from_the_window() {
+        let info = serde_json::json!({ "spiel": "poe2", "version": "2.1.51", "gebiet": "G1_2", "stufe": "12", "build": "minion-army-infernalist", "modus": "einfach", "sprache": "de", "charakter": "NieSenden" });
+        assert_eq!(body("zu kurz", "fehler", "", "", &info, "aaaaaaaaaaaaaaaa"), Err("text"));
+        let b = body("  Der Boss heißt im Spiel anders.\u{0007}  ", "idee", "Loyd#8619", "Akt 1", &info, "aaaaaaaaaaaaaaaa").unwrap();
+        assert_eq!(b["text"], "Der Boss heißt im Spiel anders.");
+        assert_eq!((b["kategorie"].as_str(), b["name"].as_str(), b["wo"].as_str(), b["quelle"].as_str()), (Some("idee"), Some("Loyd#8619"), Some("Akt 1"), Some("app")));
+        assert_eq!((b["version"].as_str(), b["gebiet"].as_str(), b["modus"].as_str(), b["nr"].as_str()), (Some("2.1.51"), Some("G1_2"), Some("einfach"), Some("aaaaaaaaaaaaaaaa")));
+        assert!(b.get("charakter").is_none(), "only the listed fields go out");
+        assert_eq!(body(&"x".repeat(5000), "???", "", "", &info, "a").unwrap()["text"].as_str().map(|t| t.chars().count()), Some(1000));
+        assert_eq!(body(&"x".repeat(20), "???", "", "", &info, "a").unwrap()["kategorie"], "fehler");
+        assert_eq!(sent(200, r#"{"ok":true,"nr":"bbbbbbbbbbbbbbbb"}"#), Ok(Some("bbbbbbbbbbbbbbbb".into())));
+        assert_eq!(sent(201, ""), Ok(None));
+        assert_eq!((sent(429, ""), sent(400, ""), sent(404, ""), sent(500, "")), (Err("viele"), Err("text"), Err("weg"), Err("weg")));
+        assert!(SEND_URL.contains("/api/v1/"));
     }
 
     #[test]
