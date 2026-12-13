@@ -1881,3 +1881,225 @@ mod points47 {
         assert_eq!(c["node"]["point"], 5, "the knight at level 6 takes point 5");
     }
 }
+
+/// 2.1.50 (Noonyha's report on loyd.gg: "Feuer-Anfälligkeit", a tier 4 support, for level 6–30 – it drops from
+/// area level 45): no build names a gem before it can be had, the same rules as loyd.gg's
+/// `scripts/poe2-gemmen-erhaeltlich.mjs` (BUILD-KORREKTUREN-ERHAELTLICH.md). Tiers: 1.0 game data
+/// (`gemmen-stufen-1-0.json`, Path of Building PoE2's Gems.lua). Uncut supports of tier 1–5 from area
+/// level 1/16/33/45/55; skills of tier 1/3/5/7/9/11/13 need character level 1/6/14/22/31/41/52.
+/// A gem may stand in a section when it can be had at the latest at the section's end.
+#[cfg(test)]
+mod available {
+    use serde_json::Value;
+
+    const SUPPORT_FROM: [Option<u32>; 6] = [None, Some(1), Some(16), Some(33), Some(45), Some(55)];
+    const SKILL_REQ: [u32; 21] = [0, 1, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52, 58, 64, 66, 72, 78, 84, 90];
+    const ACT: [(u32, u32); 7] = [(1, 15), (16, 32), (33, 45), (46, 53), (54, 60), (61, 64), (65, 100)];
+    /// The builds' names → the game data's (loyd.gg's `spielName`, gemmen-kompat-1-0.json).
+    const ALIAS: [(&str, &str); 16] = [
+        ("Upheaval I", "Upheaval"), ("Mark for Death", "Mark for Death I"), ("Blind I", "Surprise Attack"), ("Blind II", "Blinding Potency"),
+        ("Companion", "Companion: {0}"), ("Projectile Acceleration I", "Projectile Acceleration"), ("Mark of Siphoning", "Mark of Siphoning I"),
+        ("Mirage Archer", "Projected Mirage"), ("Spectre", "Spectre: {0}"), ("Bind Spectre", "Spectre: {0}"), ("Remnant Potency II", "Remnant Resonance"),
+        ("Remnant Potency I", "Remnant Potency"), ("Crescendo III", "Ancestral Crescendo"), ("Pin I", "Pin"), ("Galvanic Shards", "Shockburst Shards"),
+        ("Living Lightning", "Living Lightning I"),
+    ];
+
+    fn tiers() -> Value {
+        serde_json::from_str::<Value>(include_str!("../../../../src/data/poe2/gemmen-stufen-1-0.json")).unwrap()["gemmen"].clone()
+    }
+
+    /// (tier, from which level) – None: unknown or never cut (tier 0).
+    fn from(t: &Value, name: &str) -> Option<(u64, u32)> {
+        let n = ALIAS.iter().find(|(a, _)| *a == name).map_or(name, |(_, b)| b);
+        let s = t.get(n)?;
+        let tier = s[1].as_u64()?;
+        let lv = if s[0] == "u" { (*SUPPORT_FROM.get(tier as usize)?)? } else if tier > 0 { *SKILL_REQ.get(tier as usize)? } else { return None };
+        Some((tier, lv))
+    }
+
+    /// A number after position `i` (spaces skipped): (value, end).
+    fn num(s: &[char], mut i: usize) -> Option<(u32, usize)> {
+        while i < s.len() && s[i] == ' ' {
+            i += 1;
+        }
+        let st = i;
+        while i < s.len() && s[i].is_ascii_digit() {
+            i += 1;
+        }
+        (i > st).then(|| (s[st..i].iter().collect::<String>().parse().unwrap(), i))
+    }
+
+    /// "Stufe X–Y" anywhere in the name.
+    fn stufe_range(t: &str) -> Option<(u32, u32)> {
+        let c: Vec<char> = t.chars().collect();
+        let lower: Vec<char> = t.to_lowercase().chars().collect();
+        let w: Vec<char> = "stufe".chars().collect();
+        for i in (0..lower.len().saturating_sub(4)).filter(|&i| lower[i..].starts_with(&w)) {
+            if let Some((a, e)) = num(&c, i + 5) {
+                let mut j = e;
+                while j < c.len() && c[j] == ' ' {
+                    j += 1;
+                }
+                if j < c.len() && (c[j] == '–' || c[j] == '-') {
+                    if let Some((b, _)) = num(&c, j + 1) {
+                        return Some((a, b));
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// "Stufe 6–30", "Akt 2", "Akt 5–6 (ab Stufe 41)", "Ab Akt 3", "Ab Stufe 14", "Stufe 3" → (from, to).
+    fn range(t: &str) -> Option<(u32, Option<u32>)> {
+        if let Some((a, b)) = stufe_range(t) {
+            return Some((a, Some(b)));
+        }
+        let c: Vec<char> = t.chars().collect();
+        let lower: Vec<char> = t.to_lowercase().chars().collect();
+        let find = |w: &str, from: usize| -> Option<usize> {
+            let w: Vec<char> = w.chars().collect();
+            (from..lower.len().saturating_sub(w.len() - 1)).find(|&i| lower[i..].starts_with(&w))
+        };
+        let ab_st = find("ab stufe", 0).and_then(|i| num(&c, i + 8)).map(|x| x.0);
+        let open = ["ende", "karten", "endgame", "zwischenspiel"].iter().any(|w| find(w, 0).is_some()) || t.to_lowercase().starts_with("ab akt");
+        if let Some(i) = find("akt", 0) {
+            if let Some((a, e)) = num(&c, i + 3).filter(|(a, _)| (1..=7).contains(a)) {
+                let mut b = a;
+                let mut j = e;
+                while j < c.len() && c[j] == ' ' {
+                    j += 1;
+                }
+                if j < c.len() && (c[j] == '–' || c[j] == '-') {
+                    if let Some((x, _)) = num(&c, j + 1) {
+                        b = x;
+                    }
+                }
+                return Some((ab_st.unwrap_or(ACT[a as usize - 1].0), (!open).then(|| ACT[b as usize - 1].1)));
+            }
+        }
+        if let Some(a) = ab_st {
+            return Some((a, None));
+        }
+        if t.starts_with("Stufe") {
+            return num(&c, 5).map(|(a, _)| (a, Some(a)));
+        }
+        None
+    }
+
+    fn en(v: &Value) -> Option<&str> {
+        v.get("en").and_then(Value::as_str).or_else(|| v.as_str())
+    }
+
+    /// Every place a build names a gem before it can be had.
+    fn check(b: &Value, t: &Value) -> Vec<String> {
+        let slug = b["slug"].as_str().unwrap_or("?");
+        let mut out = Vec::new();
+        let mut add = |wo: &str, to: Option<u32>, f: Option<&str>, u: Option<&str>| {
+            let Some(name) = u.or(f) else { return };
+            if let (Some((tier, lv)), Some(to)) = (from(t, name), to) {
+                if lv > to {
+                    let s = format!("{slug} · {wo}: {}{} (Stufe {tier}, ab {lv})", f.unwrap_or("–"), u.map(|u| format!(" + {u}")).unwrap_or_default());
+                    if !out.contains(&s) {
+                        out.push(s);
+                    }
+                }
+            }
+        };
+        let empty = vec![];
+        let g = b["gemmen"].as_array().unwrap_or(&empty);
+        for (i, s) in g.iter().enumerate() {
+            let de = s["abschnitt"]["de"].as_str().unwrap_or("");
+            let r = range(de);
+            let own = s["ab"].as_u64().map(|x| x as u32);
+            let next = g[i + 1..].iter().filter_map(|x| x["ab"].as_u64()).find(|&x| own.is_some_and(|o| x as u32 > o));
+            let explicit = stufe_range(de).is_some();
+            let to = if explicit { r.and_then(|r| r.1) } else if let Some(n) = next { Some(n as u32 - 1) } else { r.and_then(|r| r.1) };
+            for gr in s["gruppen"].as_array().unwrap_or(&empty) {
+                let f = en(&gr["gemme"]);
+                add(de, to, f, None);
+                for u in gr["unterstuetzungen"].as_array().unwrap_or(&empty) {
+                    add(de, to, f, en(u));
+                }
+            }
+            for n in s["neu"].as_array().unwrap_or(&empty) {
+                let f = en(&n["gemme"]);
+                match n["art"].as_str() {
+                    Some("unterstuetzung") if !n["unterstuetzung"].is_null() => add(de, to, f, en(&n["unterstuetzung"])),
+                    Some("gemme") => add(de, to, f, None),
+                    _ => {}
+                }
+            }
+        }
+        for s in b["gemmenPlan"].as_array().unwrap_or(&empty) {
+            let akt = s["akt"].as_str().unwrap_or("");
+            let Some(r) = range(akt) else { continue };
+            for gr in s["gruppen"].as_array().unwrap_or(&empty) {
+                let f = en(&gr["gemme"]);
+                add(akt, r.1, f, None);
+                for u in gr["supports"].as_array().into_iter().chain(gr["unterstuetzungen"].as_array()).flatten() {
+                    add(akt, r.1, f, en(u));
+                }
+            }
+        }
+        for l in b["level"].as_array().unwrap_or(&empty) {
+            let at = l["at"]["de"].as_str().unwrap_or("");
+            let Some(r) = range(at) else { continue };
+            for gm in l["gems"].as_array().unwrap_or(&empty) {
+                add(at, Some(r.1.unwrap_or(r.0)), en(gm), None);
+            }
+        }
+        out
+    }
+
+    fn builds(text: &str) -> Vec<Value> {
+        let v: Value = serde_json::from_str(text).unwrap();
+        let mut all = v["builds"].as_array().cloned().unwrap_or_default();
+        let preview = v["vorschau"].as_array().or_else(|| v["vorschau"]["builds"].as_array()).cloned().unwrap_or_default();
+        for p in preview {
+            if !all.iter().any(|b| b["slug"] == p["slug"]) {
+                all.push(p);
+            }
+        }
+        all
+    }
+
+    #[test]
+    fn no_gem_before_it_can_be_had() {
+        let t = tiers();
+        // The rules (Noonyha's report; "Fluchmaximierer" is tier 5 in 1.0).
+        assert_eq!(from(&t, "Fire Exposure"), Some((4, 45)));
+        assert_eq!(from(&t, "Heightened Curse"), Some((5, 55)));
+        assert_eq!(from(&t, "Volcano").map(|x| x.1), Some(1));
+        assert_eq!(from(&t, "Galvanic Shards"), Some((9, 31)));
+        assert_eq!(range("Stufe 6–30"), Some((6, Some(30))));
+        assert_eq!(range("Akt 2"), Some((16, Some(32))));
+        assert_eq!(range("Akt 5–6 (ab Stufe 41)"), Some((41, Some(64))));
+        assert_eq!(range("Akt 1 (Stufe 1–12)"), Some((1, Some(12))));
+        assert_eq!(range("Ab Akt 3"), Some((33, None)));
+        assert_eq!(range("Ab Stufe 14"), Some((14, None)));
+        // Noonyha's case is found …
+        let noon = serde_json::json!({ "slug": "t", "gemmen": [{ "abschnitt": { "de": "Stufe 6–30" }, "ab": 6, "gruppen": [{ "gemme": { "en": "Volcano" }, "unterstuetzungen": [{ "en": "Fire Exposure" }] }] }, { "abschnitt": { "de": "Stufe 41–60" }, "ab": 41, "gruppen": [] }] });
+        assert_eq!(check(&noon, &t).len(), 1);
+        // … and gone from every build the app has (each build, the preview builds too).
+        let all = builds(super::BUILT_IN);
+        assert!(all.len() >= 27, "20 builds and 7 previews");
+        let found: Vec<String> = all.iter().flat_map(|b| check(b, &t)).collect();
+        assert!(found.is_empty(), "{} gem(s) too early:\n{}", found.len(), found.join("\n"));
+        // loyd.gg's corrections, the same as on the site (BUILD-KORREKTUREN-ERHAELTLICH.md).
+        let get = |slug: &str| all.iter().find(|b| b["slug"] == slug).unwrap().to_string();
+        assert!(get("ice-strike-invoker").contains("\"Rage I\"") && get("minion-army-infernalist").contains("\"Minion Splash I\"") && get("walking-calamity-shaman").contains("\"Fist of War I\""));
+        let volcano = all.iter().find(|b| b["slug"] == "volcano-oracle").unwrap();
+        let early = volcano["gemmen"].as_array().unwrap().iter().find(|s| s["abschnitt"]["de"] == "Stufe 6–30").unwrap();
+        assert!(!early.to_string().contains("Fire Exposure"), "Noonyha: not for level 6–30");
+    }
+
+    /// The data before the correction (13.12.) had the early gems – the check sees them.
+    #[test]
+    fn the_check_finds_early_gems() {
+        let t = tiers();
+        let b = serde_json::json!({ "slug": "x", "level": [{ "at": { "de": "Ab Stufe 14" }, "gems": [{ "en": "Galvanic Shards" }] }],
+            "gemmen": [{ "abschnitt": { "de": "Akt 2" }, "ab": 16, "gruppen": [{ "gemme": { "en": "Despair" }, "unterstuetzungen": [{ "en": "Heightened Curse" }] }] }] });
+        assert_eq!(check(&b, &t).len(), 2);
+    }
+}

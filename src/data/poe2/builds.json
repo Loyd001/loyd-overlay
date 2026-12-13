@@ -2221,6 +2221,14 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -2393,20 +2401,34 @@
      },
      "gems": [
       {
-       "de": "Sprunghieb",
-       "en": "Leap Slam",
-       "fr": "Bond percutant"
-      },
-      {
        "de": "Höllischer Schrei",
        "en": "Infernal Cry",
        "fr": "Cri infernal"
       }
      ],
      "text": {
-      "de": "Kampagne mit Streitkolben-Fertigkeiten; „Sprunghieb“ und „Höllischer Schrei“ früh mitnehmen, aber nicht hochstufen.",
-      "en": "Campaign with mace skills; take Leap Slam and Infernal Cry early, but don’t level them.",
-      "fr": "Campagne avec des aptitudes de masse ; prends tôt « Bond percutant » et « Cri infernal », sans les monter."
+      "de": "Kampagne mit Streitkolben-Fertigkeiten; „Höllischer Schrei“ früh mitnehmen, aber nicht hochstufen.",
+      "en": "Campaign with mace skills; take Infernal Cry early, but don’t level it.",
+      "fr": "Campagne avec des aptitudes de masse ; prends tôt « Cri infernal », sans le monter."
+     }
+    },
+    {
+     "at": {
+      "de": "Ab Stufe 22",
+      "en": "From level 22",
+      "fr": "Dès le niveau 22"
+     },
+     "gems": [
+      {
+       "de": "Sprunghieb",
+       "en": "Leap Slam",
+       "fr": "Bond percutant"
+      }
+     ],
+     "text": {
+      "de": "„Sprunghieb“ dazu – vorher gibt es die Gemme noch nicht.",
+      "en": "Add Leap Slam – it isn’t available before this level.",
+      "fr": "Ajoute « Bond percutant » – la gemme n’est pas disponible avant ce niveau."
      }
     },
     {
@@ -2998,11 +3020,6 @@
        },
        "unterstuetzungen": [
         {
-         "en": "Rapid Attacks II",
-         "de": "Schnelle Angriffe II",
-         "fr": "Attaques rapides II"
-        },
-        {
          "en": "Concentrated Area",
          "de": "Konzentrierter Bereich",
          "fr": "Zone concentrée"
@@ -3097,26 +3114,6 @@
         "de": "Grundangriff, bis die erste Fertigkeit da ist",
         "en": "Basic attack until your first skill drops",
         "fr": "Attaque de base en attendant ta première compétence"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "de": "Grundangriff der Waffe",
-        "en": "Weapon basic attack",
-        "fr": "Attaque de base de l’arme",
-        "basic": true
-       },
-       "unterstuetzung": {
-        "en": "Rapid Attacks II",
-        "de": "Schnelle Angriffe II",
-        "fr": "Attaques rapides II",
-        "icon": "/img/poe2/gems/rapid-attacks-ii.webp"
-       },
-       "warum": {
-        "de": "Noch schneller angreifen",
-        "en": "Attack even faster",
-        "fr": "Attaque encore plus vite"
        }
       },
       {
@@ -4171,6 +4168,14 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -4238,7 +4243,8 @@
     "stufe": "positiv",
     "punkte": [
      "Schildmauer (Shield Wall) greift schneller an: 1 Sekunde Grund-Angriffszeit statt 1,25.",
-     "Passivbaum: Momentum ist umgezogen, automatisch übernommen."
+     "Passivbaum: Momentum ist umgezogen, automatisch übernommen.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Schnelle Angriffe II“ erst ab Stufe 45; „Sprunghieb“ erst ab Stufe 22."
     ],
     "stand": "2026-12-11"
    },
@@ -11568,6 +11574,14 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -11794,9 +11808,9 @@
     },
     {
      "at": {
-      "de": "Ab Stufe 5",
-      "en": "From level 5",
-      "fr": "Dès le niveau 5"
+      "de": "Ab Stufe 6",
+      "en": "From level 6",
+      "fr": "Dès le niveau 6"
      },
      "gems": [
       {
@@ -11829,20 +11843,34 @@
      },
      "gems": [
       {
-       "de": "Mal des Scharfschützen",
-       "en": "Sniper's Mark",
-       "fr": "Marque du tireur d'élite"
-      },
-      {
        "de": "Sturmlanze",
        "en": "Storm Lance",
        "fr": "Lance de tempête"
       }
      ],
      "text": {
-      "de": "„Mal des Scharfschützen“ und „Sturmlanze“ gegen Bosse.",
-      "en": "Sniper's Mark and Storm Lance against bosses.",
-      "fr": "« Marque du tireur d'élite » et « Lance de tempête » contre les boss."
+      "de": "„Sturmlanze“ gegen Bosse.",
+      "en": "Storm Lance against bosses.",
+      "fr": "« Lance de tempête » contre les boss."
+     }
+    },
+    {
+     "at": {
+      "de": "Ab Stufe 22",
+      "en": "From level 22",
+      "fr": "Dès le niveau 22"
+     },
+     "gems": [
+      {
+       "de": "Mal des Scharfschützen",
+       "en": "Sniper's Mark",
+       "fr": "Marque du tireur d'élite"
+      }
+     ],
+     "text": {
+      "de": "„Mal des Scharfschützen“ dazu – vorher gibt es die Gemme noch nicht.",
+      "en": "Add Sniper's Mark – it isn’t available before this level.",
+      "fr": "Ajoute « Marque du tireur d'élite » – la gemme n’est pas disponible avant ce niveau."
      }
     },
     {
@@ -14110,6 +14138,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -14187,7 +14231,8 @@
      "Blitzspeer (Lightning Spear): nur noch 10 % statt 20 % Chance, Ladungs-Boni zu verdoppeln; Storm Lance macht mehr Schaden.",
      "Dance with Death ist entfernt – ersetzt durch Precision Salvo (vorläufig).",
      "Das Unique Refutation ist nicht mehr erhältlich; Mirage Archer heißt Projected Mirage.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Zweite Luft I“ statt „Behutsamkeit“ auf „Phantombogenschütze“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Zweite Luft I“ statt „Behutsamkeit“ auf „Phantombogenschütze“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Blitzspeer“ erst ab Stufe 6; „Mal des Scharfschützen“ erst ab Stufe 22."
     ],
     "stand": "2026-12-11"
    },
@@ -15650,24 +15695,6 @@
          "en": "Last Gasp",
          "de": "Letzter Atemzug",
          "fr": "Dernier soupir"
-        },
-        {
-         "en": "Feeding Frenzy I",
-         "de": "Fressrausch I",
-         "fr": "Frénésie dévorante I",
-         "geaendert10": {
-          "alt": {
-           "en": "Loyalty",
-           "de": "Loyalität",
-           "fr": "Loyauté"
-          },
-          "grund": "passt",
-          "hinweis": {
-           "de": "In 1.0 geändert: „Loyalität“ passt nicht mehr auf „Höllenhund beschwören“.",
-           "en": "Changed in 1.0: Loyalty no longer fits Summon Infernal Hound.",
-           "fr": "Modifié en 1.0 : « Loyauté » ne s’associe plus à « Invocation de Molosse infernal »."
-          }
-         }
         }
        ]
       }
@@ -15817,38 +15844,6 @@
         "de": "Diener kämpfen nach dem Tod kurz weiter",
         "en": "Minions keep fighting briefly after death",
         "fr": "Les serviteurs combattent encore un peu après la mort"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Summon Infernal Hound",
-        "de": "Höllenhund beschwören",
-        "fr": "Invocation de Molosse infernal"
-       },
-       "unterstuetzung": {
-        "en": "Feeding Frenzy I",
-        "de": "Fressrausch I",
-        "fr": "Frénésie dévorante I",
-        "geaendert10": {
-         "alt": {
-          "en": "Loyalty",
-          "de": "Loyalität",
-          "fr": "Loyauté"
-         },
-         "grund": "passt",
-         "hinweis": {
-          "de": "In 1.0 geändert: „Loyalität“ passt nicht mehr auf „Höllenhund beschwören“.",
-          "en": "Changed in 1.0: Loyalty no longer fits Summon Infernal Hound.",
-          "fr": "Modifié en 1.0 : « Loyauté » ne s’associe plus à « Invocation de Molosse infernal »."
-         }
-        },
-        "icon": "/img/poe2/gems/feeding-frenzy-i.webp"
-       },
-       "warum": {
-        "de": "Diener machen deutlich mehr Schaden",
-        "en": "Minions deal much more damage",
-        "fr": "Les serviteurs infligent bien plus de dégâts"
        }
       }
      ]
@@ -16225,6 +16220,37 @@
         "en": "Minions take much less damage",
         "fr": "Les serviteurs encaissent bien mieux"
        }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Summon Infernal Hound",
+        "de": "Höllenhund beschwören",
+        "fr": "Invocation de Molosse infernal"
+       },
+       "unterstuetzung": {
+        "en": "Feeding Frenzy I",
+        "de": "Fressrausch I",
+        "fr": "Frénésie dévorante I",
+        "geaendert10": {
+         "alt": {
+          "en": "Loyalty",
+          "de": "Loyalität",
+          "fr": "Loyauté"
+         },
+         "grund": "passt",
+         "hinweis": {
+          "de": "In 1.0 geändert: „Loyalität“ passt nicht mehr auf „Höllenhund beschwören“.",
+          "en": "Changed in 1.0: Loyalty no longer fits Summon Infernal Hound.",
+          "fr": "Modifié en 1.0 : « Loyauté » ne s’associe plus à « Invocation de Molosse infernal »."
+         }
+        }
+       },
+       "warum": {
+        "de": "Diener machen deutlich mehr Schaden",
+        "en": "Minions deal much more damage",
+        "fr": "Les serviteurs infligent bien plus de dégâts"
+       }
       }
      ]
     },
@@ -16252,11 +16278,6 @@
          "en": "Feeding Frenzy II",
          "de": "Fressrausch II",
          "fr": "Frénésie dévorante II"
-        },
-        {
-         "en": "Brutality III",
-         "de": "Brutalität III",
-         "fr": "Brutalité III"
         }
        ]
       },
@@ -16366,9 +16387,23 @@
          "fr": "Frénésie dévorante II"
         },
         {
-         "en": "Minion Splash II",
-         "de": "Kreaturen-Streuschaden II",
-         "fr": "Dégâts collatéraux des Créatures II"
+         "en": "Minion Splash I",
+         "de": "Kreaturen-Streuschaden I",
+         "fr": "Dégâts collatéraux des Créatures I",
+         "geaendert10": {
+          "alt": {
+           "en": "Minion Splash II",
+           "de": "Kreaturen-Streuschaden II",
+           "fr": "Dégâts collatéraux des Créatures II"
+          },
+          "grund": "stufe",
+          "ab": 55,
+          "hinweis": {
+           "de": "In 1.0 geändert: „Kreaturen-Streuschaden II“ gibt es erst ab Stufe 55 (Akt 5) – bis dahin „Kreaturen-Streuschaden I“.",
+           "en": "Changed in 1.0: Minion Splash II is only available from level 55 (Act 5) – use Minion Splash I until then.",
+           "fr": "Modifié en 1.0 : « Dégâts collatéraux des Créatures II » n’est disponible qu’à partir du niveau 55 (Acte 5) – d’ici là, « Dégâts collatéraux des Créatures I »."
+          }
+         }
         }
        ]
       },
@@ -16412,11 +16447,6 @@
          "en": "Efficiency II",
          "de": "Effizienz II",
          "fr": "Efficacité II"
-        },
-        {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
         }
        ]
       },
@@ -16526,26 +16556,6 @@
         "de": "Diener machen noch mehr Schaden",
         "en": "Minions deal even more damage",
         "fr": "Les serviteurs infligent encore plus de dégâts"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Unearth",
-        "de": "Exhumieren",
-        "fr": "Exhumation",
-        "icon": "/img/poe2/gems/unearth.webp"
-       },
-       "unterstuetzung": {
-        "en": "Brutality III",
-        "de": "Brutalität III",
-        "fr": "Brutalité III",
-        "icon": "/img/poe2/gems/brutality-iii.webp"
-       },
-       "warum": {
-        "de": "Maximaler physischer Schaden für die Fertigkeit",
-        "en": "Maximum physical damage for the skill",
-        "fr": "Dégâts physiques maximaux pour la compétence"
        }
       },
       {
@@ -16691,15 +16701,28 @@
         "icon": "/img/poe2/gems/raging-spirits.webp"
        },
        "unterstuetzung": {
-        "en": "Minion Splash II",
-        "de": "Kreaturen-Streuschaden II",
-        "fr": "Dégâts collatéraux des Créatures II",
-        "icon": "/img/poe2/gems/minion-splash-ii.webp"
+        "en": "Minion Splash I",
+        "de": "Kreaturen-Streuschaden I",
+        "fr": "Dégâts collatéraux des Créatures I",
+        "geaendert10": {
+         "alt": {
+          "en": "Minion Splash II",
+          "de": "Kreaturen-Streuschaden II",
+          "fr": "Dégâts collatéraux des Créatures II"
+         },
+         "grund": "stufe",
+         "ab": 55,
+         "hinweis": {
+          "de": "In 1.0 geändert: „Kreaturen-Streuschaden II“ gibt es erst ab Stufe 55 (Akt 5) – bis dahin „Kreaturen-Streuschaden I“.",
+          "en": "Changed in 1.0: Minion Splash II is only available from level 55 (Act 5) – use Minion Splash I until then.",
+          "fr": "Modifié en 1.0 : « Dégâts collatéraux des Créatures II » n’est disponible qu’à partir du niveau 55 (Acte 5) – d’ici là, « Dégâts collatéraux des Créatures I »."
+         }
+        }
        },
        "warum": {
-        "de": "Diener-Schläge mit größerer Fläche",
-        "en": "Minion strikes with a bigger area",
-        "fr": "Coups des serviteurs avec une zone plus grande"
+        "de": "Diener-Schläge treffen auch Gegner daneben",
+        "en": "Minion strikes splash nearby",
+        "fr": "Les coups des serviteurs touchent autour"
        }
       },
       {
@@ -16760,26 +16783,6 @@
         "de": "Fertigkeit kostet noch weniger",
         "en": "Skill costs even less",
         "fr": "La compétence coûte encore moins"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Elemental Weakness",
-        "de": "Elementarempfindlichkeit",
-        "fr": "Sensibilité aux éléments",
-        "icon": "/img/poe2/gems/elemental-weakness.webp"
-       },
-       "unterstuetzung": {
-        "en": "Heightened Curse",
-        "de": "Fluchmaximierer",
-        "fr": "Malédiction intensifiée",
-        "icon": "/img/poe2/gems/heightened-curse.webp"
-       },
-       "warum": {
-        "de": "Flüche wirken deutlich stärker",
-        "en": "Curses become much stronger",
-        "fr": "Les malédictions deviennent bien plus fortes"
        }
       },
       {
@@ -17119,6 +17122,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -17211,7 +17230,8 @@
      "Bind Spectre braucht weniger Wille für schwächere Monster.",
      "Brutality III heißt jetzt Pure Brutality; Splintering Force durch Armed Force ersetzt.",
      "Passivbaum: Klassen-Varianten der Hexe (z. B. Raw Destruction, Power of the Dead).",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Fressrausch I“ statt „Loyalität“ auf „Höllenhund beschwören“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Fressrausch I“ statt „Loyalität“ auf „Höllenhund beschwören“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Fressrausch I“ erst ab Stufe 33; „Brutalität III“ erst ab Stufe 55; „Kreaturen-Streuschaden I“ statt „Kreaturen-Streuschaden II“ bis Stufe 55; „Fluchmaximierer“ erst ab Stufe 55."
     ],
     "stand": "2026-12-11"
    },
@@ -18861,11 +18881,6 @@
          "en": "Decaying Hex",
          "de": "Verfallender Fluch",
          "fr": "Dégénérescence"
-        },
-        {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
         }
        ]
       },
@@ -19046,26 +19061,6 @@
         "de": "Fluch löst einen Schadenseffekt aus",
         "en": "Curse triggers a damaging debuff",
         "fr": "La malédiction déclenche un effet nocif"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Despair",
-        "de": "Verzweiflung",
-        "fr": "Désespoir",
-        "icon": "/img/poe2/gems/despair.webp"
-       },
-       "unterstuetzung": {
-        "en": "Heightened Curse",
-        "de": "Fluchmaximierer",
-        "fr": "Malédiction intensifiée",
-        "icon": "/img/poe2/gems/heightened-curse.webp"
-       },
-       "warum": {
-        "de": "Flüche wirken deutlich stärker",
-        "en": "Curses become much stronger",
-        "fr": "Les malédictions deviennent bien plus fortes"
        }
       },
       {
@@ -19292,11 +19287,6 @@
          "fr": "Dégénérescence"
         },
         {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
-        },
-        {
          "en": "Prolonged Duration II",
          "de": "Verlängerte Dauer II",
          "fr": "Durée prolongée II"
@@ -19351,24 +19341,6 @@
          "en": "Temporal Chains",
          "de": "Fesseln der Zeit",
          "fr": "Chaînes temporelles"
-        },
-        {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée",
-         "geaendert10": {
-          "alt": {
-           "en": "Slow Potency",
-           "de": "Langsame Wirkung",
-           "fr": "Ralentissement intense"
-          },
-          "grund": "passt",
-          "hinweis": {
-           "de": "In 1.0 geändert: „Langsame Wirkung“ passt nicht mehr auf „Blasphemie“.",
-           "en": "Changed in 1.0: Slow Potency no longer fits Blasphemy.",
-           "fr": "Modifié en 1.0 : « Ralentissement intense » ne s’associe plus à « Blasphème »."
-          }
-         }
         },
         {
          "en": "Magnified Area II",
@@ -19456,37 +19428,6 @@
         "de": "Noch größere Fläche",
         "en": "Even bigger area",
         "fr": "Zone encore plus grande"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Blasphemy",
-        "de": "Blasphemie",
-        "fr": "Blasphème"
-       },
-       "unterstuetzung": {
-        "en": "Heightened Curse",
-        "de": "Fluchmaximierer",
-        "fr": "Malédiction intensifiée",
-        "geaendert10": {
-         "alt": {
-          "en": "Slow Potency",
-          "de": "Langsame Wirkung",
-          "fr": "Ralentissement intense"
-         },
-         "grund": "passt",
-         "hinweis": {
-          "de": "In 1.0 geändert: „Langsame Wirkung“ passt nicht mehr auf „Blasphemie“.",
-          "en": "Changed in 1.0: Slow Potency no longer fits Blasphemy.",
-          "fr": "Modifié en 1.0 : « Ralentissement intense » ne s’associe plus à « Blasphème »."
-         }
-        }
-       },
-       "warum": {
-        "de": "Flüche wirken deutlich stärker",
-        "en": "Curses become much stronger",
-        "fr": "Les malédictions deviennent bien plus fortes"
        }
       }
      ]
@@ -19902,6 +19843,56 @@
         "en": "Cast even faster",
         "fr": "Lance encore plus vite"
        }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Despair",
+        "de": "Verzweiflung",
+        "fr": "Désespoir",
+        "icon": "/img/poe2/gems/despair.webp"
+       },
+       "unterstuetzung": {
+        "en": "Heightened Curse",
+        "de": "Fluchmaximierer",
+        "fr": "Malédiction intensifiée"
+       },
+       "warum": {
+        "de": "Flüche wirken deutlich stärker",
+        "en": "Curses become much stronger",
+        "fr": "Les malédictions deviennent bien plus fortes"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Blasphemy",
+        "de": "Blasphemie",
+        "fr": "Blasphème"
+       },
+       "unterstuetzung": {
+        "en": "Heightened Curse",
+        "de": "Fluchmaximierer",
+        "fr": "Malédiction intensifiée",
+        "geaendert10": {
+         "alt": {
+          "en": "Slow Potency",
+          "de": "Langsame Wirkung",
+          "fr": "Ralentissement intense"
+         },
+         "grund": "passt",
+         "hinweis": {
+          "de": "In 1.0 geändert: „Langsame Wirkung“ passt nicht mehr auf „Blasphemie“.",
+          "en": "Changed in 1.0: Slow Potency no longer fits Blasphemy.",
+          "fr": "Modifié en 1.0 : « Ralentissement intense » ne s’associe plus à « Blasphème »."
+         }
+        }
+       },
+       "warum": {
+        "de": "Flüche wirken deutlich stärker",
+        "en": "Curses become much stronger",
+        "fr": "Les malédictions deviennent bien plus fortes"
+       }
       }
      ],
      "abUngefaehr": true
@@ -20134,6 +20125,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -20207,7 +20214,8 @@
      "Contagion verteilt Gift nur noch auf einen Gegner – das Verteilen von Chaos-Schaden über Zeit (Essence Drain) bleibt laut Patch-Notes unverändert.",
      "Neue Mechanik Decay: Contagion und Essence Drain legen sie auf.",
      "Die Unterstützungen Poison II und Urgent Totems III gibt es nicht mehr.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Vergrößerter Bereich I“ statt „Langsame Wirkung“ auf „Blasphemie“; „Fluchmaximierer“ statt „Langsame Wirkung“ auf „Blasphemie“; „Dringende Totems II“ statt „Dringende Totems III“ auf „Dunkles Abbild“; „Eskalierendes Gift“ statt „Gift II“ auf „Dunkles Abbild“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Vergrößerter Bereich I“ statt „Langsame Wirkung“ auf „Blasphemie“; „Fluchmaximierer“ statt „Langsame Wirkung“ auf „Blasphemie“; „Dringende Totems II“ statt „Dringende Totems III“ auf „Dunkles Abbild“; „Eskalierendes Gift“ statt „Gift II“ auf „Dunkles Abbild“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Fluchmaximierer“ erst ab Stufe 55."
     ],
     "stand": "2026-12-11"
    },
@@ -20330,9 +20338,9 @@
     },
     {
      "at": {
-      "de": "Ab Stufe 6",
-      "en": "From level 6",
-      "fr": "Dès le niveau 6"
+      "de": "Ab Stufe 14",
+      "en": "From level 14",
+      "fr": "Dès le niveau 14"
      },
      "gems": [
       {
@@ -21413,25 +21421,6 @@
       },
       {
        "gemme": {
-        "en": "Orb of Storms",
-        "de": "Gewittersphäre",
-        "fr": "Orbe des orages"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Overabundance I",
-         "de": "Fülle I",
-         "fr": "Surabondance I"
-        },
-        {
-         "en": "Zenith I",
-         "de": "Zenit I",
-         "fr": "Zénith I"
-        }
-       ]
-      },
-      {
-       "gemme": {
         "en": "Frost Bomb",
         "de": "Frostbombe",
         "fr": "Bombe de givre"
@@ -21505,60 +21494,6 @@
         "de": "Kleinere Fläche, mehr Schaden",
         "en": "Smaller area, more damage",
         "fr": "Zone réduite, plus de dégâts"
-       }
-      },
-      {
-       "art": "gemme",
-       "gemme": {
-        "en": "Orb of Storms",
-        "de": "Gewittersphäre",
-        "fr": "Orbe des orages",
-        "icon": "/img/poe2/gems/orb-of-storms.webp"
-       },
-       "warum": {
-        "de": "Blitzkugel beschießt Gegner in der Nähe",
-        "en": "Lightning orb zaps nearby enemies",
-        "fr": "Orbe de foudre qui frappe les ennemis proches"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Orb of Storms",
-        "de": "Gewittersphäre",
-        "fr": "Orbe des orages",
-        "icon": "/img/poe2/gems/orb-of-storms.webp"
-       },
-       "unterstuetzung": {
-        "en": "Overabundance I",
-        "de": "Fülle I",
-        "fr": "Surabondance I",
-        "icon": "/img/poe2/gems/overabundance-i.webp"
-       },
-       "warum": {
-        "de": "Mehr gleichzeitig aktiv",
-        "en": "More active at once",
-        "fr": "Plus d’instances actives"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Orb of Storms",
-        "de": "Gewittersphäre",
-        "fr": "Orbe des orages",
-        "icon": "/img/poe2/gems/orb-of-storms.webp"
-       },
-       "unterstuetzung": {
-        "en": "Zenith I",
-        "de": "Zenit I",
-        "fr": "Zénith I",
-        "icon": "/img/poe2/gems/zenith-i.webp"
-       },
-       "warum": {
-        "de": "Mehr Zauberschaden bei vollem Mana",
-        "en": "More spell damage at full mana",
-        "fr": "Plus de dégâts de sort à mana plein"
        }
       },
       {
@@ -21675,6 +21610,20 @@
       {
        "art": "gemme",
        "gemme": {
+        "en": "Orb of Storms",
+        "de": "Gewittersphäre",
+        "fr": "Orbe des orages",
+        "icon": "/img/poe2/gems/orb-of-storms.webp"
+       },
+       "warum": {
+        "de": "Blitzkugel beschießt Gegner in der Nähe",
+        "en": "Lightning orb zaps nearby enemies",
+        "fr": "Orbe de foudre qui frappe les ennemis proches"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
         "en": "Arc",
         "de": "Lichtbogen",
         "fr": "Arc électrique",
@@ -21764,6 +21713,44 @@
         "de": "Friert länger und stärker ein",
         "en": "Freezes longer and harder",
         "fr": "Gèle plus longtemps et plus fort"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Orb of Storms",
+        "de": "Gewittersphäre",
+        "fr": "Orbe des orages",
+        "icon": "/img/poe2/gems/orb-of-storms.webp"
+       },
+       "unterstuetzung": {
+        "en": "Overabundance I",
+        "de": "Fülle I",
+        "fr": "Surabondance I"
+       },
+       "warum": {
+        "de": "Mehr gleichzeitig aktiv",
+        "en": "More active at once",
+        "fr": "Plus d’instances actives"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Orb of Storms",
+        "de": "Gewittersphäre",
+        "fr": "Orbe des orages",
+        "icon": "/img/poe2/gems/orb-of-storms.webp"
+       },
+       "unterstuetzung": {
+        "en": "Zenith I",
+        "de": "Zenit I",
+        "fr": "Zénith I"
+       },
+       "warum": {
+        "de": "Mehr Zauberschaden bei vollem Mana",
+        "en": "More spell damage at full mana",
+        "fr": "Plus de dégâts de sort à mana plein"
        }
       }
      ]
@@ -21887,11 +21874,6 @@
          "en": "Prolonged Duration I",
          "de": "Verlängerte Dauer I",
          "fr": "Durée prolongée I"
-        },
-        {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
         }
        ]
       },
@@ -22053,26 +22035,6 @@
         "de": "Wirkt länger",
         "en": "Lasts longer",
         "fr": "Dure plus longtemps"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Elemental Weakness",
-        "de": "Elementarempfindlichkeit",
-        "fr": "Sensibilité aux éléments",
-        "icon": "/img/poe2/gems/elemental-weakness.webp"
-       },
-       "unterstuetzung": {
-        "en": "Heightened Curse",
-        "de": "Fluchmaximierer",
-        "fr": "Malédiction intensifiée",
-        "icon": "/img/poe2/gems/heightened-curse.webp"
-       },
-       "warum": {
-        "de": "Flüche wirken deutlich stärker",
-        "en": "Curses become much stronger",
-        "fr": "Les malédictions deviennent bien plus fortes"
        }
       },
       {
@@ -22312,11 +22274,6 @@
          "en": "Harmonic Remnants II",
          "de": "Entfernte Überreste II",
          "fr": "Reliquats harmonieux II"
-        },
-        {
-         "en": "Remnant Potency II",
-         "de": "Potente Überreste II",
-         "fr": "Reliquats puissants II"
         }
        ]
       }
@@ -22495,26 +22452,6 @@
         "en": "Collect remnants from further away",
         "fr": "Ramasse les vestiges de plus loin"
        }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Mana Remnants",
-        "de": "Mana-Überreste",
-        "fr": "Reliquats de Mana",
-        "icon": "/img/poe2/gems/mana-remnants.webp"
-       },
-       "unterstuetzung": {
-        "en": "Remnant Potency II",
-        "de": "Potente Überreste II",
-        "fr": "Reliquats puissants II",
-        "icon": "/img/poe2/gems/remnant-potency-ii.webp"
-       },
-       "warum": {
-        "de": "Stärkere Überbleibsel, kurz verzögert",
-        "en": "Stronger remnants, slightly delayed",
-        "fr": "Vestiges plus forts, légèrement retardés"
-       }
       }
      ]
     },
@@ -22652,11 +22589,6 @@
          "en": "Cursed Ground",
          "de": "Verfluchter Boden",
          "fr": "Sol maudit"
-        },
-        {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
         }
        ]
       },
@@ -22709,24 +22641,6 @@
          "en": "Harmonic Remnants II",
          "de": "Entfernte Überreste II",
          "fr": "Reliquats harmonieux II"
-        },
-        {
-         "en": "Remnant Potency II",
-         "de": "Potente Überreste II",
-         "fr": "Reliquats puissants II",
-         "geaendert10": {
-          "alt": {
-           "en": "Remnant Potency III",
-           "de": "Potente Überreste III",
-           "fr": "Puissance des Reliquats III"
-          },
-          "grund": "weg",
-          "hinweis": {
-           "de": "In 1.0 geändert: „Potente Überreste III“ gibt es nicht mehr.",
-           "en": "Changed in 1.0: Remnant Potency III is no longer available.",
-           "fr": "Modifié en 1.0 : « Puissance des Reliquats III » n’est plus disponible."
-          }
-         }
         }
        ]
       }
@@ -23267,6 +23181,57 @@
         "en": "More mana regeneration while active",
         "fr": "Plus de régénération de mana tant qu’active"
        }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Elemental Weakness",
+        "de": "Elementarempfindlichkeit",
+        "fr": "Sensibilité aux éléments",
+        "icon": "/img/poe2/gems/elemental-weakness.webp"
+       },
+       "unterstuetzung": {
+        "en": "Heightened Curse",
+        "de": "Fluchmaximierer",
+        "fr": "Malédiction intensifiée"
+       },
+       "warum": {
+        "de": "Flüche wirken deutlich stärker",
+        "en": "Curses become much stronger",
+        "fr": "Les malédictions deviennent bien plus fortes"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Mana Remnants",
+        "de": "Mana-Überreste",
+        "fr": "Reliquats de Mana",
+        "icon": "/img/poe2/gems/mana-remnants.webp"
+       },
+       "unterstuetzung": {
+        "en": "Remnant Potency II",
+        "de": "Potente Überreste II",
+        "fr": "Reliquats puissants II",
+        "geaendert10": {
+         "alt": {
+          "en": "Remnant Potency III",
+          "de": "Potente Überreste III",
+          "fr": "Puissance des Reliquats III"
+         },
+         "grund": "weg",
+         "hinweis": {
+          "de": "In 1.0 geändert: „Potente Überreste III“ gibt es nicht mehr.",
+          "en": "Changed in 1.0: Remnant Potency III is no longer available.",
+          "fr": "Modifié en 1.0 : « Puissance des Reliquats III » n’est plus disponible."
+         }
+        }
+       },
+       "warum": {
+        "de": "Stärkere Überbleibsel, kurz verzögert",
+        "en": "Stronger remnants, slightly delayed",
+        "fr": "Vestiges plus forts, légèrement retardés"
+       }
       }
      ],
      "abUngefaehr": true
@@ -23508,6 +23473,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -23586,7 +23567,8 @@
      "Lichtbogen (Arc) macht deutlich mehr Grundschaden, aber nur noch 100 % statt 200 % mehr Schaden mit Blitz-Infusion und 2 % statt 3 % je verbleibender Kette.",
      "Krit-Chance kommt fast nicht mehr aus dem Passivbaum – dieser Build setzt stark auf kritische Treffer, die Chance muss über die Ausrüstung kommen.",
      "Orb of Storms ist jetzt eine Gemme der Stufe 5 (vorher 3); Remnant Potency III gibt es nicht mehr.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Potente Überreste II“ statt „Potente Überreste III“ auf „Mana-Überreste“; „Potente Überreste II“ statt „Potente Überreste III“ auf „Elemententzug“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Potente Überreste II“ statt „Potente Überreste III“ auf „Mana-Überreste“; „Potente Überreste II“ statt „Potente Überreste III“ auf „Elemententzug“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Gewittersphäre“ erst ab Stufe 14; „Fluchmaximierer“ erst ab Stufe 55; „Potente Überreste II“ erst ab Stufe 55."
     ],
     "stand": "2026-12-11"
    },
@@ -23720,9 +23702,9 @@
     },
     {
      "at": {
-      "de": "Stufe 3",
-      "en": "Level 3",
-      "fr": "Niveau 3"
+      "de": "Ab Stufe 6",
+      "en": "From level 6",
+      "fr": "Dès le niveau 6"
      },
      "gems": [
       {
@@ -24915,11 +24897,6 @@
        },
        "unterstuetzungen": [
         {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
-        },
-        {
          "en": "Efficiency I",
          "de": "Effizienz I",
          "fr": "Efficacité I"
@@ -25016,26 +24993,6 @@
         "de": "Fluch senkt Elementarresistenzen der Gegner",
         "en": "Curse lowers enemy elemental resistances",
         "fr": "Malédiction qui réduit les résistances élémentaires"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Elemental Weakness",
-        "de": "Elementarempfindlichkeit",
-        "fr": "Sensibilité aux éléments",
-        "icon": "/img/poe2/gems/elemental-weakness.webp"
-       },
-       "unterstuetzung": {
-        "en": "Heightened Curse",
-        "de": "Fluchmaximierer",
-        "fr": "Malédiction intensifiée",
-        "icon": "/img/poe2/gems/heightened-curse.webp"
-       },
-       "warum": {
-        "de": "Flüche wirken deutlich stärker",
-        "en": "Curses become much stronger",
-        "fr": "Les malédictions deviennent bien plus fortes"
        }
       },
       {
@@ -25608,6 +25565,25 @@
         "en": "Remnants are more powerful",
         "fr": "Les vestiges sont plus puissants"
        }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Elemental Weakness",
+        "de": "Elementarempfindlichkeit",
+        "fr": "Sensibilité aux éléments",
+        "icon": "/img/poe2/gems/elemental-weakness.webp"
+       },
+       "unterstuetzung": {
+        "en": "Heightened Curse",
+        "de": "Fluchmaximierer",
+        "fr": "Malédiction intensifiée"
+       },
+       "warum": {
+        "de": "Flüche wirken deutlich stärker",
+        "en": "Curses become much stronger",
+        "fr": "Les malédictions deviennent bien plus fortes"
+       }
       }
      ]
     }
@@ -25839,6 +25815,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -25923,7 +25915,8 @@
      "Krit-Chance kommt fast nicht mehr aus dem Passivbaum – der Build zielt auf sehr hohe Krit-Chance und verliert dadurch viel.",
      "Comet zaubert langsamer (2,4 Sekunden Grund-Zauberzeit statt vorher 1 + 1 Sekunde).",
      "Cold Penetration gibt es nicht mehr; Kelari's Malediction und Ruzhan's Gambit (Aszendenz) geändert.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Einfrieren“ statt „Abklingzeit I“ auf „Zerschlagen“; „Kälte-Einstimmung“ statt „Durchdringende Kälte“ auf „Frostpfeile“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Einfrieren“ statt „Abklingzeit I“ auf „Zerschlagen“; „Kälte-Einstimmung“ statt „Durchdringende Kälte“ auf „Frostpfeile“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Fluchmaximierer“ erst ab Stufe 55; „Frostpfeile“ erst ab Stufe 6."
     ],
     "alternative": "Eisnova · Chronomantin – vom Patch weniger getroffen.",
     "stand": "2026-12-11"
@@ -26116,7 +26109,21 @@
        "de": "Elementarempfindlichkeit",
        "en": "Elemental Weakness",
        "fr": "Sensibilité aux éléments"
-      },
+      }
+     ],
+     "text": {
+      "de": "„Elementarempfindlichkeit“ als Fluch.",
+      "en": "Elemental Weakness as your curse.",
+      "fr": "« Sensibilité aux éléments » comme malédiction."
+     }
+    },
+    {
+     "at": {
+      "de": "Ab Stufe 55",
+      "en": "From level 55",
+      "fr": "Dès le niveau 55"
+     },
+     "gems": [
       {
        "de": "Fluchmaximierer",
        "en": "Heightened Curse",
@@ -26124,9 +26131,9 @@
       }
      ],
      "text": {
-      "de": "„Elementarempfindlichkeit“ mit „Fluchmaximierer“.",
-      "en": "Elemental Weakness with Heightened Curse.",
-      "fr": "« Sensibilité aux éléments » avec « Malédiction intensifiée »."
+      "de": "„Fluchmaximierer“ dazu – vorher gibt es die Gemme noch nicht.",
+      "en": "Add Heightened Curse – it isn’t available before this level.",
+      "fr": "Ajoute « Malédiction intensifiée » – la gemme n’est pas disponible avant ce niveau."
      }
     },
     {
@@ -27493,13 +27500,7 @@
         "de": "Elementarempfindlichkeit",
         "fr": "Sensibilité aux éléments"
        },
-       "unterstuetzungen": [
-        {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
-        }
-       ]
+       "unterstuetzungen": []
       },
       {
        "gemme": {
@@ -27668,26 +27669,6 @@
         "de": "Fluch senkt Elementarresistenzen der Gegner",
         "en": "Curse lowers enemy elemental resistances",
         "fr": "Malédiction qui réduit les résistances élémentaires"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Elemental Weakness",
-        "de": "Elementarempfindlichkeit",
-        "fr": "Sensibilité aux éléments",
-        "icon": "/img/poe2/gems/elemental-weakness.webp"
-       },
-       "unterstuetzung": {
-        "en": "Heightened Curse",
-        "de": "Fluchmaximierer",
-        "fr": "Malédiction intensifiée",
-        "icon": "/img/poe2/gems/heightened-curse.webp"
-       },
-       "warum": {
-        "de": "Flüche wirken deutlich stärker",
-        "en": "Curses become much stronger",
-        "fr": "Les malédictions deviennent bien plus fortes"
        }
       },
       {
@@ -27867,11 +27848,6 @@
         "fr": "Sensibilité aux éléments"
        },
        "unterstuetzungen": [
-        {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
-        },
         {
          "en": "Prolonged Duration II",
          "de": "Verlängerte Dauer II",
@@ -28179,11 +28155,6 @@
         "fr": "Sensibilité aux éléments"
        },
        "unterstuetzungen": [
-        {
-         "en": "Heightened Curse",
-         "de": "Fluchmaximierer",
-         "fr": "Malédiction intensifiée"
-        },
         {
          "en": "Prolonged Duration II",
          "de": "Verlängerte Dauer II",
@@ -28856,6 +28827,25 @@
         "en": "Attack even faster",
         "fr": "Attaque encore plus vite"
        }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Elemental Weakness",
+        "de": "Elementarempfindlichkeit",
+        "fr": "Sensibilité aux éléments",
+        "icon": "/img/poe2/gems/elemental-weakness.webp"
+       },
+       "unterstuetzung": {
+        "en": "Heightened Curse",
+        "de": "Fluchmaximierer",
+        "fr": "Malédiction intensifiée"
+       },
+       "warum": {
+        "de": "Flüche wirken deutlich stärker",
+        "en": "Curses become much stronger",
+        "fr": "Les malédictions deviennent bien plus fortes"
+       }
       }
      ],
      "abUngefaehr": true
@@ -29104,6 +29094,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -29176,7 +29182,8 @@
      "Explosive Grenade verbraucht nur noch 5 statt 15 Hitze; Gas Grenade bekommt mit steigender Stufe mehr Nutzungen.",
      "Distracting Presence durch Multitasking ersetzt (vorläufig).",
      "Persistent Ground III gibt es nicht mehr; Blind und Rapid Attacks III umbenannt.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Sprengladung“ statt „Mehrfachschuss II“ auf „Mörserkanone“; „Schnelle Angriffe II“ statt „Schnelle Angriffe III“ auf „Sprunghieb“; „Beständiger Boden II“ statt „Beständiger Boden III“ auf „Ölgranate“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Sprengladung“ statt „Mehrfachschuss II“ auf „Mörserkanone“; „Schnelle Angriffe II“ statt „Schnelle Angriffe III“ auf „Sprunghieb“; „Beständiger Boden II“ statt „Beständiger Boden III“ auf „Ölgranate“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Fluchmaximierer“ erst ab Stufe 55."
     ],
     "stand": "2026-12-11"
    },
@@ -29289,7 +29296,21 @@
        "de": "Permafrostbolzen",
        "en": "Permafrost Bolts",
        "fr": "Carreaux de permagivre"
-      },
+      }
+     ],
+     "text": {
+      "de": "„Permafrostbolzen“ von Anfang an.",
+      "en": "Permafrost Bolts from the start.",
+      "fr": "« Carreaux de permagivre » dès le début."
+     }
+    },
+    {
+     "at": {
+      "de": "Ab Stufe 55",
+      "en": "From level 55",
+      "fr": "Dès le niveau 55"
+     },
+     "gems": [
       {
        "de": "Gefecht II",
        "en": "Close Combat II",
@@ -29297,9 +29318,9 @@
       }
      ],
      "text": {
-      "de": "„Permafrostbolzen“ von Anfang an; früh „Gefecht II“.",
-      "en": "Permafrost Bolts from the start; Close Combat II early.",
-      "fr": "« Carreaux de permagivre » dès le début ; « Combat rapproché II » tôt."
+      "de": "„Gefecht II“ dazu – vorher gibt es die Gemme noch nicht.",
+      "en": "Add Close Combat II – it isn’t available before this level.",
+      "fr": "Ajoute « Combat rapproché II » – la gemme n’est pas disponible avant ce niveau."
      }
     },
     {
@@ -31055,6 +31076,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -31121,7 +31158,8 @@
      "Armbrust-Munition hat feste Mana-Kosten pro Stufe; Fragmentation Rounds verliert den Bonus gegen einzigartige Gegner.",
      "Overreach gibt es nicht mehr.",
      "Sorcery Ward (Aszendenz) fängt höchstens 5.000 statt 32.000 Schaden ab.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Ewige Flamme I“ statt „Verlängerte Dauer II“ auf „Herold der Asche“; „Vergrößerter Bereich I“ statt „Übergriff“ auf „Herold des Eises“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Ewige Flamme I“ statt „Verlängerte Dauer II“ auf „Herold der Asche“; „Vergrößerter Bereich I“ statt „Übergriff“ auf „Herold des Eises“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Gefecht II“ erst ab Stufe 55."
     ],
     "stand": "2026-12-11"
    },
@@ -34094,6 +34132,14 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -35110,11 +35156,6 @@
          "en": "Ice Bite I",
          "de": "Erfrierung I",
          "fr": "Morsure du froid I"
-        },
-        {
-         "en": "Freeze",
-         "de": "Einfrieren",
-         "fr": "Gel"
         }
        ]
       },
@@ -35263,26 +35304,6 @@
        }
       },
       {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Frozen Locus",
-        "de": "Gefrorener Locus",
-        "fr": "Terre gelée",
-        "icon": "/img/poe2/gems/frozen-locus.webp"
-       },
-       "unterstuetzung": {
-        "en": "Freeze",
-        "de": "Einfrieren",
-        "fr": "Gel",
-        "icon": "/img/poe2/gems/freeze.webp"
-       },
-       "warum": {
-        "de": "Friert Gegner viel schneller ein",
-        "en": "Freezes enemies much faster",
-        "fr": "Gèle les ennemis bien plus vite"
-       }
-      },
-      {
        "art": "gemme",
        "gemme": {
         "en": "Herald of Ice",
@@ -35363,14 +35384,23 @@
          "fr": "Surabondance I"
         },
         {
-         "en": "Heavy Swing",
-         "de": "Großer Schwung",
-         "fr": "Coup massif"
-        },
-        {
-         "en": "Rage II",
-         "de": "Rausch II",
-         "fr": "Rage II"
+         "en": "Rage I",
+         "de": "Rausch I",
+         "fr": "Rage I",
+         "geaendert10": {
+          "alt": {
+           "en": "Rage II",
+           "de": "Rausch II",
+           "fr": "Rage II"
+          },
+          "grund": "stufe",
+          "ab": 45,
+          "hinweis": {
+           "de": "In 1.0 geändert: „Rausch II“ gibt es erst ab Stufe 45 (Akt 3) – bis dahin „Rausch I“.",
+           "en": "Changed in 1.0: Rage II is only available from level 45 (Act 3) – use Rage I until then.",
+           "fr": "Modifié en 1.0 : « Rage II » n’est disponible qu’à partir du niveau 45 (Acte 3) – d’ici là, « Rage I »."
+          }
+         }
         }
        ]
       },
@@ -35463,11 +35493,6 @@
        },
        "unterstuetzungen": [
         {
-         "en": "Charged Mark",
-         "de": "Geladenes Mal",
-         "fr": "Marque chargée"
-        },
-        {
          "en": "Mark of Siphoning",
          "de": "Mal des Raubs",
          "fr": "Marque de siphonnement"
@@ -35525,35 +35550,28 @@
         "icon": "/img/poe2/gems/tempest-bell.webp"
        },
        "unterstuetzung": {
-        "en": "Heavy Swing",
-        "de": "Großer Schwung",
-        "fr": "Coup massif",
-        "icon": "/img/poe2/gems/heavy-swing.webp"
+        "en": "Rage I",
+        "de": "Rausch I",
+        "fr": "Rage I",
+        "geaendert10": {
+         "alt": {
+          "en": "Rage II",
+          "de": "Rausch II",
+          "fr": "Rage II"
+         },
+         "grund": "stufe",
+         "ab": 45,
+         "hinweis": {
+          "de": "In 1.0 geändert: „Rausch II“ gibt es erst ab Stufe 45 (Akt 3) – bis dahin „Rausch I“.",
+          "en": "Changed in 1.0: Rage II is only available from level 45 (Act 3) – use Rage I until then.",
+          "fr": "Modifié en 1.0 : « Rage II » n’est disponible qu’à partir du niveau 45 (Acte 3) – d’ici là, « Rage I »."
+         }
+        }
        },
        "warum": {
-        "de": "Mehr physischer Nahkampfschaden, langsamer",
-        "en": "More melee physical damage, slower",
-        "fr": "Plus de dégâts physiques de mêlée, plus lent"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Tempest Bell",
-        "de": "Sturmglocke",
-        "fr": "Cloche tempétueuse",
-        "icon": "/img/poe2/gems/tempest-bell.webp"
-       },
-       "unterstuetzung": {
-        "en": "Rage II",
-        "de": "Rausch II",
-        "fr": "Rage II",
-        "icon": "/img/poe2/gems/rage-ii.webp"
-       },
-       "warum": {
-        "de": "Mehr Wut pro Treffer",
-        "en": "More rage per hit",
-        "fr": "Plus de rage par coup"
+        "de": "Nahkampftreffer bauen Wut auf",
+        "en": "Melee hits build rage",
+        "fr": "Les coups de mêlée génèrent de la rage"
        }
       },
       {
@@ -35727,26 +35745,6 @@
         "icon": "/img/poe2/gems/freezing-mark.webp"
        },
        "unterstuetzung": {
-        "en": "Charged Mark",
-        "de": "Geladenes Mal",
-        "fr": "Marque chargée",
-        "icon": "/img/poe2/gems/charged-mark.webp"
-       },
-       "warum": {
-        "de": "Markierung erzeugt schockenden Boden",
-        "en": "Mark creates shocking ground",
-        "fr": "La marque crée un sol électrifiant"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Freezing Mark",
-        "de": "Einfrierendes Mal",
-        "fr": "Marque glaciale",
-        "icon": "/img/poe2/gems/freezing-mark.webp"
-       },
-       "unterstuetzung": {
         "en": "Mark of Siphoning",
         "de": "Mal des Raubs",
         "fr": "Marque de siphonnement",
@@ -35756,6 +35754,25 @@
         "de": "Markierte Gegner geben dir Mana",
         "en": "Marked enemies give you mana",
         "fr": "Les ennemis marqués te rendent du mana"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Frozen Locus",
+        "de": "Gefrorener Locus",
+        "fr": "Terre gelée",
+        "icon": "/img/poe2/gems/frozen-locus.webp"
+       },
+       "unterstuetzung": {
+        "en": "Freeze",
+        "de": "Einfrieren",
+        "fr": "Gel"
+       },
+       "warum": {
+        "de": "Friert Gegner viel schneller ein",
+        "en": "Freezes enemies much faster",
+        "fr": "Gèle les ennemis bien plus vite"
        }
       }
      ],
@@ -36143,6 +36160,63 @@
         "en": "Hits maim enemies, slowing them",
         "fr": "Tes coups mutilent et ralentissent"
        }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Tempest Bell",
+        "de": "Sturmglocke",
+        "fr": "Cloche tempétueuse",
+        "icon": "/img/poe2/gems/tempest-bell.webp"
+       },
+       "unterstuetzung": {
+        "en": "Heavy Swing",
+        "de": "Großer Schwung",
+        "fr": "Coup massif"
+       },
+       "warum": {
+        "de": "Mehr physischer Nahkampfschaden, langsamer",
+        "en": "More melee physical damage, slower",
+        "fr": "Plus de dégâts physiques de mêlée, plus lent"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Tempest Bell",
+        "de": "Sturmglocke",
+        "fr": "Cloche tempétueuse",
+        "icon": "/img/poe2/gems/tempest-bell.webp"
+       },
+       "unterstuetzung": {
+        "en": "Rage II",
+        "de": "Rausch II",
+        "fr": "Rage II"
+       },
+       "warum": {
+        "de": "Mehr Wut pro Treffer",
+        "en": "More rage per hit",
+        "fr": "Plus de rage par coup"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "icon": "/img/poe2/gems/freezing-mark.webp"
+       },
+       "unterstuetzung": {
+        "en": "Charged Mark",
+        "de": "Geladenes Mal",
+        "fr": "Marque chargée"
+       },
+       "warum": {
+        "de": "Markierung erzeugt schockenden Boden",
+        "en": "Mark creates shocking ground",
+        "fr": "La marque crée un sol électrifiant"
+       }
       }
      ],
      "abUngefaehr": true
@@ -36390,6 +36464,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -36467,7 +36557,8 @@
      "Passivbaum: 4 Punkte ersetzt oder gestrichen (Krit-Bereich weg, Schatten-Punkte an dieser Stelle).",
      "Overreach gibt es nicht mehr; Crescendo III heißt Ancestral Crescendo, Pin I heißt Pin.",
      "Invoker: I am the Blizzard/Thunder und Unbound Avatar stärker.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Vergrößerter Bereich I“ statt „Übergriff“ auf „Herold des Eises“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Vergrößerter Bereich I“ statt „Übergriff“ auf „Herold des Eises“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Einfrieren“ erst ab Stufe 16; „Großer Schwung“ erst ab Stufe 45; „Rausch I“ statt „Rausch II“ bis Stufe 45; „Geladenes Mal“ erst ab Stufe 55."
     ],
     "alternative": "Stürmischer Schlaghagel · Akolyth von Chayula – vom Patch eher gestärkt.",
     "stand": "2026-12-11"
@@ -36630,7 +36721,21 @@
        "de": "Wüten",
        "en": "Rampage",
        "fr": "Charge sauvage"
-      },
+      }
+     ],
+     "text": {
+      "de": "„Wüten“ ab Akt 3.",
+      "en": "Rampage from act 3.",
+      "fr": "« Charge sauvage » dès l’acte 3."
+     }
+    },
+    {
+     "at": {
+      "de": "Ab Stufe 52",
+      "en": "From level 52",
+      "fr": "Dès le niveau 52"
+     },
+     "gems": [
       {
        "de": "Wandelnde Katastrophe",
        "en": "Walking Calamity",
@@ -36638,9 +36743,9 @@
       }
      ],
      "text": {
-      "de": "„Wüten“ ab Akt 3, dann „Wandelnde Katastrophe“.",
-      "en": "Rampage from act 3, then Walking Calamity.",
-      "fr": "« Charge sauvage » dès l’acte 3, puis « Calamité ambulante »."
+      "de": "„Wandelnde Katastrophe“ dazu – vorher gibt es die Gemme noch nicht.",
+      "en": "Add Walking Calamity – it isn’t available before this level.",
+      "fr": "Ajoute « Calamité ambulante » – la gemme n’est pas disponible avant ce niveau."
      }
     }
    ],
@@ -37317,11 +37422,6 @@
        },
        "unterstuetzungen": [
         {
-         "en": "Urgent Totems I",
-         "de": "Dringende Totems I",
-         "fr": "Vélocité totémique I"
-        },
-        {
          "en": "Overabundance I",
          "de": "Fülle I",
          "fr": "Surabondance I"
@@ -37509,26 +37609,6 @@
         "icon": "/img/poe2/gems/shockwave-totem.webp"
        },
        "unterstuetzung": {
-        "en": "Urgent Totems I",
-        "de": "Dringende Totems I",
-        "fr": "Vélocité totémique I",
-        "icon": "/img/poe2/gems/urgent-totems-i.webp"
-       },
-       "warum": {
-        "de": "Totems werden viel schneller gesetzt",
-        "en": "Totems are placed much faster",
-        "fr": "Les totems sont posés bien plus vite"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Shockwave Totem",
-        "de": "Schockwellen-Totem",
-        "fr": "Totem sismique",
-        "icon": "/img/poe2/gems/shockwave-totem.webp"
-       },
-       "unterstuetzung": {
         "en": "Overabundance I",
         "de": "Fülle I",
         "fr": "Surabondance I",
@@ -37700,9 +37780,23 @@
        },
        "unterstuetzungen": [
         {
-         "en": "Fist of War II",
-         "de": "Faust des Krieges II",
-         "fr": "Poing de guerre II"
+         "en": "Fist of War I",
+         "de": "Faust des Krieges I",
+         "fr": "Poing de guerre I",
+         "geaendert10": {
+          "alt": {
+           "en": "Fist of War II",
+           "de": "Faust des Krieges II",
+           "fr": "Poing de guerre II"
+          },
+          "grund": "stufe",
+          "ab": 33,
+          "hinweis": {
+           "de": "In 1.0 geändert: „Faust des Krieges II“ gibt es erst ab Stufe 33 (Akt 3) – bis dahin „Faust des Krieges I“.",
+           "en": "Changed in 1.0: Fist of War II is only available from level 33 (Act 3) – use Fist of War I until then.",
+           "fr": "Modifié en 1.0 : « Poing de guerre II » n’est disponible qu’à partir du niveau 33 (Acte 3) – d’ici là, « Poing de guerre I »."
+          }
+         }
         },
         {
          "en": "Magnified Area I",
@@ -37846,15 +37940,28 @@
         "icon": "/img/poe2/gems/furious-slam.webp"
        },
        "unterstuetzung": {
-        "en": "Fist of War II",
-        "de": "Faust des Krieges II",
-        "fr": "Poing de guerre II",
-        "icon": "/img/poe2/gems/fist-of-war-ii.webp"
+        "en": "Fist of War I",
+        "de": "Faust des Krieges I",
+        "fr": "Poing de guerre I",
+        "geaendert10": {
+         "alt": {
+          "en": "Fist of War II",
+          "de": "Faust des Krieges II",
+          "fr": "Poing de guerre II"
+         },
+         "grund": "stufe",
+         "ab": 33,
+         "hinweis": {
+          "de": "In 1.0 geändert: „Faust des Krieges II“ gibt es erst ab Stufe 33 (Akt 3) – bis dahin „Faust des Krieges I“.",
+          "en": "Changed in 1.0: Fist of War II is only available from level 33 (Act 3) – use Fist of War I until then.",
+          "fr": "Modifié en 1.0 : « Poing de guerre II » n’est disponible qu’à partir du niveau 33 (Acte 3) – d’ici là, « Poing de guerre I »."
+         }
+        }
        },
        "warum": {
-        "de": "Ahnen-Verstärkung kommt noch öfter",
-        "en": "Ancestral boost comes more often",
-        "fr": "Le renfort ancestral revient plus souvent"
+        "de": "Alle paar Sekunden ein Ahnen-Hieb",
+        "en": "Ancestral boost every few seconds",
+        "fr": "Renfort ancestral toutes les quelques secondes"
        }
       },
       {
@@ -37949,6 +38056,25 @@
         "de": "Größere Fläche",
         "en": "Bigger area",
         "fr": "Zone plus grande"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Shockwave Totem",
+        "de": "Schockwellen-Totem",
+        "fr": "Totem sismique",
+        "icon": "/img/poe2/gems/shockwave-totem.webp"
+       },
+       "unterstuetzung": {
+        "en": "Urgent Totems I",
+        "de": "Dringende Totems I",
+        "fr": "Vélocité totémique I"
+       },
+       "warum": {
+        "de": "Totems werden viel schneller gesetzt",
+        "en": "Totems are placed much faster",
+        "fr": "Les totems sont posés bien plus vite"
        }
       }
      ]
@@ -38401,6 +38527,25 @@
         "en": "Strong buffs from your active charges",
         "fr": "Bonus puissants grâce à tes charges actives"
        }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Furious Slam",
+        "de": "Wütender Hieb",
+        "fr": "Fracas bestial",
+        "icon": "/img/poe2/gems/furious-slam.webp"
+       },
+       "unterstuetzung": {
+        "en": "Fist of War II",
+        "de": "Faust des Krieges II",
+        "fr": "Poing de guerre II"
+       },
+       "warum": {
+        "de": "Ahnen-Verstärkung kommt noch öfter",
+        "en": "Ancestral boost comes more often",
+        "fr": "Le renfort ancestral revient plus souvent"
+       }
       }
      ]
     }
@@ -38647,6 +38792,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -38718,7 +38879,8 @@
     "punkte": [
      "Walking Calamity: 20 % statt 25 % Chance, keinen Ruhm zu verbrauchen; Fury of the Mountain kostet 25 % weniger Mana.",
      "Passivbaum: Klassen-Varianten des Druiden (z. B. Guardian of the Wilds, Primal Spirit).",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Feuer-Anfälligkeit“ statt „Durchdringendes Feuer I“ auf „Wut des Berges“; „Brutalität I“ statt „Rüstung brechen I“ auf „Prankenschlag“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Feuer-Anfälligkeit“ statt „Durchdringendes Feuer I“ auf „Wut des Berges“; „Brutalität I“ statt „Rüstung brechen I“ auf „Prankenschlag“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Dringende Totems I“ erst ab Stufe 16; „Faust des Krieges I“ statt „Faust des Krieges II“ bis Stufe 33; „Wandelnde Katastrophe“ erst ab Stufe 52."
     ],
     "stand": "2026-12-11"
    },
@@ -38841,9 +39003,9 @@
     },
     {
      "at": {
-      "de": "Ab Stufe 14",
-      "en": "From level 14",
-      "fr": "Dès le niveau 14"
+      "de": "Ab Stufe 31",
+      "en": "From level 31",
+      "fr": "Dès le niveau 31"
      },
      "gems": [
       {
@@ -39435,25 +39597,34 @@
      "gruppen": [
       {
        "gemme": {
-        "en": "Galvanic Shards",
-        "de": "Galvanische Splitter",
-        "fr": "Éclats galvaniques"
+        "en": "Armour Piercing Rounds",
+        "de": "Rüstungsdurchbohrende Bolzen",
+        "fr": "Carreaux perceurs d'armure"
        },
        "unterstuetzungen": [
         {
-         "en": "Shock",
-         "de": "Schock",
-         "fr": "Électrocution"
+         "en": "Multishot I",
+         "de": "Mehrfachschuss I",
+         "fr": "Tir multiple I"
         },
         {
-         "en": "Rising Tempest",
-         "de": "Zunehmender Sturm",
-         "fr": "Tempête grandissante"
-        },
+         "en": "Chain I",
+         "de": "Verkettung I",
+         "fr": "Ricochet I"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation"
+       },
+       "unterstuetzungen": [
         {
-         "en": "Pierce II",
-         "de": "Durchbohren II",
-         "fr": "Transpercement II"
+         "en": "Rapid Attacks I",
+         "de": "Schnelle Angriffe I",
+         "fr": "Attaques rapides I"
         }
        ]
       },
@@ -39475,74 +39646,6 @@
       }
      ],
      "neu": [
-      {
-       "art": "gemme",
-       "gemme": {
-        "en": "Galvanic Shards",
-        "de": "Galvanische Splitter",
-        "fr": "Éclats galvaniques"
-       },
-       "warum": {
-        "de": "Hauptangriff: Blitzsplitter springen weiter",
-        "en": "Main attack: lightning shards chain on",
-        "fr": "Attaque principale : les éclats rebondissent"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Galvanic Shards",
-        "de": "Galvanische Splitter",
-        "fr": "Éclats galvaniques"
-       },
-       "unterstuetzung": {
-        "en": "Shock",
-        "de": "Schock",
-        "fr": "Électrocution",
-        "icon": "/img/poe2/gems/shock.webp"
-       },
-       "warum": {
-        "de": "Schock: Gegner nehmen mehr Schaden",
-        "en": "Shock: enemies take more damage",
-        "fr": "Électrocution : plus de dégâts subis"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Galvanic Shards",
-        "de": "Galvanische Splitter",
-        "fr": "Éclats galvaniques"
-       },
-       "unterstuetzung": {
-        "en": "Rising Tempest",
-        "de": "Zunehmender Sturm",
-        "fr": "Tempête grandissante"
-       },
-       "warum": {
-        "de": "Mehr Schaden bei Wiederholungen",
-        "en": "More damage on repeats",
-        "fr": "Plus de dégâts lors des répétitions"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Galvanic Shards",
-        "de": "Galvanische Splitter",
-        "fr": "Éclats galvaniques"
-       },
-       "unterstuetzung": {
-        "en": "Pierce II",
-        "de": "Durchbohren II",
-        "fr": "Transpercement II"
-       },
-       "warum": {
-        "de": "Projektile durchschlagen mehrere Gegner",
-        "en": "Projectiles pierce several enemies",
-        "fr": "Les projectiles transpercent plusieurs ennemis"
-       }
-      },
       {
        "art": "gemme",
        "gemme": {
@@ -39639,6 +39742,19 @@
       }
      ],
      "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Galvanic Shards",
+        "de": "Galvanische Splitter",
+        "fr": "Éclats galvaniques"
+       },
+       "warum": {
+        "de": "Hauptangriff: Blitzsplitter springen weiter",
+        "en": "Main attack: lightning shards chain on",
+        "fr": "Attaque principale : les éclats rebondissent"
+       }
+      },
       {
        "art": "unterstuetzung",
        "gemme": {
@@ -39738,6 +39854,42 @@
         "de": "Mehr Ausweichen, solange du nicht getroffen wirst",
         "en": "More evasion while you aren’t hit",
         "fr": "Plus d’évasion tant que tu n’es pas touché"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Galvanic Shards",
+        "de": "Galvanische Splitter",
+        "fr": "Éclats galvaniques"
+       },
+       "unterstuetzung": {
+        "en": "Shock",
+        "de": "Schock",
+        "fr": "Électrocution"
+       },
+       "warum": {
+        "de": "Schock: Gegner nehmen mehr Schaden",
+        "en": "Shock: enemies take more damage",
+        "fr": "Électrocution : plus de dégâts subis"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Galvanic Shards",
+        "de": "Galvanische Splitter",
+        "fr": "Éclats galvaniques"
+       },
+       "unterstuetzung": {
+        "en": "Rising Tempest",
+        "de": "Zunehmender Sturm",
+        "fr": "Tempête grandissante"
+       },
+       "warum": {
+        "de": "Mehr Schaden bei Wiederholungen",
+        "en": "More damage on repeats",
+        "fr": "Plus de dégâts lors des répétitions"
        }
       }
      ]
@@ -39962,6 +40114,14 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -40032,7 +40192,8 @@
     "stufe": "mittel",
     "punkte": [
      "Galvanic Shards heißt jetzt Shockburst Shards und wurde umgebaut: ein Schadens-Puls gegen geschockte Gegner, stärker je mehr Splitter treffen.",
-     "Advanced Thaumaturgy (Aszendenz): Qualitäts-Boni für viele Fertigkeiten neu."
+     "Advanced Thaumaturgy (Aszendenz): Qualitäts-Boni für viele Fertigkeiten neu.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Galvanische Splitter“ erst ab Stufe 31."
     ],
     "stand": "2026-12-11"
    },
@@ -40692,11 +40853,6 @@
          "en": "Brutality I",
          "de": "Brutalität I",
          "fr": "Brutalité I"
-        },
-        {
-         "en": "Spell Echo",
-         "de": "Zauberecho",
-         "fr": "Écho de sortilèges"
         }
        ]
       },
@@ -40740,25 +40896,6 @@
         "de": "Mehr physischer Schaden",
         "en": "More physical damage",
         "fr": "Plus de dégâts physiques"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Bone Cage",
-        "de": "Knochenkäfig",
-        "fr": "Cage d'ossements"
-       },
-       "unterstuetzung": {
-        "en": "Spell Echo",
-        "de": "Zauberecho",
-        "fr": "Écho de sortilèges",
-        "icon": "/img/poe2/gems/spell-echo.webp"
-       },
-       "warum": {
-        "de": "Zauber wiederholt sich",
-        "en": "Spell repeats itself",
-        "fr": "Le sort se répète"
        }
       }
      ]
@@ -41257,6 +41394,22 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -41353,7 +41506,8 @@
      "Passivbaum: Critical Exploit ersetzt, Krit-Chance kommt fast nicht mehr aus dem Baum – der Build setzt stark auf kritische Treffer.",
      "Gore Spike (Aszendenz) entfernt, ersetzt durch Sanguine Tides; neu Dominion of Blood.",
      "Bonestorm: Qualität gibt jetzt 60 % mehr Aufspieß-Stärke.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Hinrichten I“ statt „Rüstung brechen I“ auf „Knochensturm“. Im Plan unten markiert."
+     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Hinrichten I“ statt „Rüstung brechen I“ auf „Knochensturm“. Im Plan unten markiert.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Zauberecho“ erst ab Stufe 16."
     ],
     "alternative": "Skelett-Scharfschütze · Infernalistin – vom Patch weniger getroffen.",
     "stand": "2026-12-11"
@@ -41994,11 +42148,6 @@
          "fr": "Durée prolongée I"
         },
         {
-         "en": "Fire Exposure",
-         "de": "Feuer-Anfälligkeit",
-         "fr": "Exposition au feu"
-        },
-        {
          "en": "Burgeon I",
          "de": "Gedeihen I",
          "fr": "Épanouissement I"
@@ -42029,26 +42178,6 @@
       }
      ],
      "neu": [
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Volcano",
-        "de": "Vulkan",
-        "fr": "Volcan",
-        "icon": "/img/poe2/gems/volcano.webp"
-       },
-       "unterstuetzung": {
-        "en": "Fire Exposure",
-        "de": "Feuer-Anfälligkeit",
-        "fr": "Exposition au feu",
-        "icon": "/img/poe2/gems/fire-exposure.webp"
-       },
-       "warum": {
-        "de": "Gegner werden anfälliger für Feuer",
-        "en": "Enemies become more exposed to fire",
-        "fr": "Les ennemis sont plus exposés au feu"
-       }
-      },
       {
        "art": "unterstuetzung",
        "gemme": {
@@ -42251,6 +42380,25 @@
         "de": "Mehr gleichzeitig aktiv",
         "en": "More active at once",
         "fr": "Plus d’instances actives"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Volcano",
+        "de": "Vulkan",
+        "fr": "Volcan",
+        "icon": "/img/poe2/gems/volcano.webp"
+       },
+       "unterstuetzung": {
+        "en": "Fire Exposure",
+        "de": "Feuer-Anfälligkeit",
+        "fr": "Exposition au feu"
+       },
+       "warum": {
+        "de": "Gegner werden anfälliger für Feuer",
+        "en": "Enemies become more exposed to fire",
+        "fr": "Les ennemis sont plus exposés au feu"
        }
       }
      ]
@@ -42463,6 +42611,14 @@
    },
    "aenderungen": [
     {
+     "datum": "2026-12-13",
+     "was": {
+      "de": "Gemmen-Plan geprüft, ab wann jede Gemme erhältlich ist (1.0-Spieldaten): zu früh genannte Gemmen verschoben oder durch eine schon erhältliche Stufe ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan checked for when each gem becomes available (1.0 game data): gems listed too early were moved or replaced by a tier that is already available (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes vérifié selon le moment où chaque gemme devient disponible (données de jeu 1.0) : les gemmes citées trop tôt ont été déplacées ou remplacées par un rang déjà disponible (marqué « modifié en 1.0 »)."
+     }
+    },
+    {
      "datum": "2026-12-05",
      "was": {
       "de": "Stärken und Schwächen, Budget mit Start- und Endgame-Version, „Was tun, wenn …?“, Wille, Attribute, Gemmen-Reihenfolge und Endgame-Abschnitt ergänzt.",
@@ -42538,7 +42694,8 @@
     "stufe": "leicht",
     "punkte": [
      "Vulkan (Volcano) macht etwas mehr Schaden.",
-     "Forced Outcome (Aszendenz): 50 % statt 30 % weniger kritischer Schadensbonus je verfehltem Treffer – schwächer; Harmony Within neu für Totems."
+     "Forced Outcome (Aszendenz): 50 % statt 30 % weniger kritischer Schadensbonus je verfehltem Treffer – schwächer; Harmony Within neu für Totems.",
+     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Feuer-Anfälligkeit“ erst ab Stufe 45."
     ],
     "stand": "2026-12-11"
    },
@@ -43721,6 +43878,14 @@
     "fr": "Pose « Bombe de givre », gèle avec « Globe de givre » et « Nova de glace », dès le niveau 41 « Comète »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-12",
+     "was": {
+      "de": "Gemmen-Plan an 1.0 angepasst: Unterstützungen, die laut 1.0-Spieldaten nicht passen oder nicht mehr erhältlich sind, ersetzt (markiert mit „in 1.0 geändert“).",
+      "en": "Gem plan updated for 1.0: supports that no longer fit or are no longer available according to the 1.0 game data were replaced (marked “changed in 1.0”).",
+      "fr": "Plan de gemmes adapté à la 1.0 : les soutiens qui ne s’associent plus ou ne sont plus disponibles selon les données de jeu 1.0 ont été remplacés (marqués « modifié en 1.0 »)."
+     }
+    },
     {
      "datum": "2026-12-05",
      "was": {
@@ -45144,9 +45309,9 @@
   }
  ],
  "pruefungenHinweis": {
-  "de": "Stufen ungefähr, Stand Early Access 0.5 – wir prüfen das zum Launch.",
-  "en": "Levels are approximate, Early Access 0.5 – we’ll check at launch.",
-  "fr": "Niveaux approximatifs, accès anticipé 0.5 – nous vérifions au lancement."
+  "de": "Stufen ungefähr, Stand Early Access 0.5 – wir prüfen das für 1.0.",
+  "en": "Levels are approximate, Early Access 0.5 – we’re checking for 1.0.",
+  "fr": "Niveaux approximatifs, accès anticipé 0.5 – nous vérifions pour la 1.0."
  },
  "stand10": {
   "baum": "1.0.0 preview",
@@ -45221,19 +45386,16 @@
        "gemme": {
         "en": "Bloodied Blade",
         "tier": 1,
-        "de": "Blutige Klinge",
-        "icon": "/img/poe2/gems/bloodied-blade.webp"
+        "de": "Blutige Klinge"
        },
        "supports": [
         {
          "en": "Rage I",
-         "de": "Rausch I",
-         "icon": "/img/poe2/gems/rage-i.webp"
+         "de": "Rausch I"
         },
         {
          "en": "Rapid Attacks I",
-         "de": "Schnelle Angriffe I",
-         "icon": "/img/poe2/gems/rapid-attacks-i.webp"
+         "de": "Schnelle Angriffe I"
         }
        ],
        "text": "Haupt-Angriff am Anfang, startet die Bluthaltung"
@@ -45242,14 +45404,12 @@
        "gemme": {
         "en": "Charged Slash",
         "tier": 1,
-        "de": "Geladener Schlag",
-        "icon": "/img/poe2/gems/charged-slash.webp"
+        "de": "Geladener Schlag"
        },
        "supports": [
         {
          "en": "Lightning Attunement",
-         "de": "Blitzeinstimmung",
-         "icon": "/img/poe2/gems/lightning-attunement.webp"
+         "de": "Blitzeinstimmung"
         }
        ],
        "text": "Für Gruppen"
@@ -45258,8 +45418,7 @@
        "gemme": {
         "en": "Sand Scour",
         "tier": 1,
-        "de": "Sandabrieb",
-        "icon": "/img/poe2/gems/sand-scour.webp"
+        "de": "Sandabrieb"
        },
        "supports": [],
        "text": "Betäubt und bringt dich in die Sandhaltung"
@@ -45268,14 +45427,12 @@
        "gemme": {
         "en": "Intimidate",
         "tier": 3,
-        "de": "Einschüchtern",
-        "icon": "/img/poe2/gems/intimidate.webp"
+        "de": "Einschüchtern"
        },
        "supports": [
         {
          "en": "Tireless",
-         "de": "Unermüdlich",
-         "icon": "/img/poe2/gems/tireless.webp"
+         "de": "Unermüdlich"
         }
        ],
        "text": "Kriegsschrei vor starken Gegnern"
@@ -45289,8 +45446,7 @@
       {
        "gemme": {
         "en": "Herald of Thunder",
-        "de": "Herold des Donners",
-        "icon": "/img/poe2/gems/herald-of-thunder.webp"
+        "de": "Herold des Donners"
        },
        "supports": [
         {
@@ -45308,13 +45464,11 @@
            "en": "Changed in 1.0: Innervate no longer fits Herald of Thunder.",
            "fr": "Modifié en 1.0 : « Innervation » ne s’associe plus à « Herald of Thunder »."
           }
-         },
-         "icon": "/img/poe2/gems/shock.webp"
+         }
         },
         {
          "en": "Concentrated Area",
-         "de": "Konzentrierter Bereich",
-         "icon": "/img/poe2/gems/concentrated-area.webp"
+         "de": "Konzentrierter Bereich"
         }
        ],
        "text": "Wille-Gemme: Blitzschläge beim Töten"
@@ -45323,8 +45477,7 @@
        "gemme": {
         "en": "Blade Plunge",
         "tier": 5,
-        "de": "Klingenstich",
-        "icon": "/img/poe2/gems/blade-plunge.webp"
+        "de": "Klingenstich"
        },
        "supports": [],
        "text": "Großer Schlag gegen Bosse, im Betäubungs-Fenster nutzen"
@@ -45339,24 +45492,20 @@
        "gemme": {
         "en": "Cyclone",
         "tier": 7,
-        "de": "Wirbelsturm",
-        "icon": "/img/poe2/gems/cyclone.webp"
+        "de": "Wirbelsturm"
        },
        "supports": [
         {
          "en": "Rapid Attacks I",
-         "de": "Schnelle Angriffe I",
-         "icon": "/img/poe2/gems/rapid-attacks-i.webp"
+         "de": "Schnelle Angriffe I"
         },
         {
          "en": "Magnified Area I",
-         "de": "Vergrößerter Bereich I",
-         "icon": "/img/poe2/gems/magnified-area-i.webp"
+         "de": "Vergrößerter Bereich I"
         },
         {
          "en": "Rage I",
-         "de": "Rausch I",
-         "icon": "/img/poe2/gems/rage-i.webp"
+         "de": "Rausch I"
         }
        ],
        "text": "Haupt-Fertigkeit fürs Mappen (vorläufige Supports)"
@@ -45371,8 +45520,7 @@
        "gemme": {
         "en": "Echoing Strikes",
         "tier": 9,
-        "de": "Widerhallende Schläge",
-        "icon": "/img/poe2/gems/echoing-strikes.webp"
+        "de": "Widerhallende Schläge"
        },
        "supports": [],
        "text": "Vor Worldcutter oder großem Schlag"
@@ -45381,24 +45529,20 @@
        "gemme": {
         "en": "Intimidate",
         "tier": 3,
-        "de": "Einschüchtern",
-        "icon": "/img/poe2/gems/intimidate.webp"
+        "de": "Einschüchtern"
        },
        "supports": [
         {
          "en": "Tireless",
-         "de": "Unermüdlich",
-         "icon": "/img/poe2/gems/tireless.webp"
+         "de": "Unermüdlich"
         },
         {
          "en": "Raging Cry",
-         "de": "Rauschender Schrei",
-         "icon": "/img/poe2/gems/raging-cry.webp"
+         "de": "Rauschender Schrei"
         },
         {
          "en": "Exposing Cry",
-         "de": "Anfälliger Schrei",
-         "icon": "/img/poe2/gems/exposing-cry.webp"
+         "de": "Anfälliger Schrei"
         }
        ],
        "text": "Kriegsschrei ausbauen"
@@ -45413,29 +45557,24 @@
        "gemme": {
         "en": "Worldcutter",
         "tier": 11,
-        "de": "Weltenschnitzer",
-        "icon": "/img/poe2/gems/worldcutter.webp"
+        "de": "Weltenschnitzer"
        },
        "supports": [
         {
          "en": "Ancestral Call II",
-         "de": "Ruf der Ahnen II",
-         "icon": "/img/poe2/gems/ancestral-call-ii.webp"
+         "de": "Ruf der Ahnen II"
         },
         {
          "en": "Heavy Swing",
-         "de": "Großer Schwung",
-         "icon": "/img/poe2/gems/heavy-swing.webp"
+         "de": "Großer Schwung"
         },
         {
          "en": "Burgeon II",
-         "de": "Gedeihen II",
-         "icon": "/img/poe2/gems/burgeon-ii.webp"
+         "de": "Gedeihen II"
         },
         {
          "en": "Pure Brutality",
-         "de": "Reine Brutalität",
-         "icon": null
+         "de": "Reine Brutalität"
         }
        ],
        "text": "3 Stufen aufladen, jede Stufe +150 % mehr Schaden"
@@ -45444,24 +45583,20 @@
        "gemme": {
         "en": "Bloodied Blade",
         "tier": 1,
-        "de": "Blutige Klinge",
-        "icon": "/img/poe2/gems/bloodied-blade.webp"
+        "de": "Blutige Klinge"
        },
        "supports": [
         {
          "en": "Rage III",
-         "de": "Rausch III",
-         "icon": "/img/poe2/gems/rage-iii.webp"
+         "de": "Rausch III"
         },
         {
          "en": "Rapid Attacks II",
-         "de": "Schnelle Angriffe II",
-         "icon": "/img/poe2/gems/rapid-attacks-ii.webp"
+         "de": "Schnelle Angriffe II"
         },
         {
          "en": "Life Leech II",
-         "de": "Lebensraub II",
-         "icon": "/img/poe2/gems/life-leech-ii.webp"
+         "de": "Lebensraub II"
         }
        ],
        "text": "Bluthaltung sicher starten"
@@ -45470,19 +45605,16 @@
        "gemme": {
         "en": "Charged Slash",
         "tier": 1,
-        "de": "Geladener Schlag",
-        "icon": "/img/poe2/gems/charged-slash.webp"
+        "de": "Geladener Schlag"
        },
        "supports": [
         {
          "en": "Lightning Attunement",
-         "de": "Blitzeinstimmung",
-         "icon": "/img/poe2/gems/lightning-attunement.webp"
+         "de": "Blitzeinstimmung"
         },
         {
          "en": "Elemental Armament II",
-         "de": "Elementare Bewaffnung II",
-         "icon": "/img/poe2/gems/elemental-armament-ii.webp"
+         "de": "Elementare Bewaffnung II"
         }
        ],
        "text": "Schockt Bosse"
@@ -47087,19 +47219,16 @@
        "gemme": {
         "en": "Bloodied Blade",
         "tier": 1,
-        "de": "Blutige Klinge",
-        "icon": "/img/poe2/gems/bloodied-blade.webp"
+        "de": "Blutige Klinge"
        },
        "supports": [
         {
          "en": "Rage I",
-         "de": "Rausch I",
-         "icon": "/img/poe2/gems/rage-i.webp"
+         "de": "Rausch I"
         },
         {
          "en": "Rapid Attacks I",
-         "de": "Schnelle Angriffe I",
-         "icon": "/img/poe2/gems/rapid-attacks-i.webp"
+         "de": "Schnelle Angriffe I"
         }
        ],
        "text": "Bluthaltung starten"
@@ -47108,8 +47237,7 @@
        "gemme": {
         "en": "Charged Slash",
         "tier": 1,
-        "de": "Geladener Schlag",
-        "icon": "/img/poe2/gems/charged-slash.webp"
+        "de": "Geladener Schlag"
        },
        "supports": [],
        "text": "Für Gruppen"
@@ -47118,14 +47246,12 @@
        "gemme": {
         "en": "Intimidate",
         "tier": 3,
-        "de": "Einschüchtern",
-        "icon": "/img/poe2/gems/intimidate.webp"
+        "de": "Einschüchtern"
        },
        "supports": [
         {
          "en": "Tireless",
-         "de": "Unermüdlich",
-         "icon": "/img/poe2/gems/tireless.webp"
+         "de": "Unermüdlich"
         }
        ],
        "text": "Kriegsschrei"
@@ -47139,8 +47265,7 @@
       {
        "gemme": {
         "en": "War Banner",
-        "de": "Kriegsbanner",
-        "icon": "/img/poe2/gems/war-banner.webp"
+        "de": "Kriegsbanner"
        },
        "supports": [],
        "text": "Banner aus Ruhm (Gemmen-Stufe 4)"
@@ -47148,8 +47273,7 @@
       {
        "gemme": {
         "en": "Herald of Blood",
-        "de": "Herold des Blutes",
-        "icon": "/img/poe2/gems/herald-of-blood.webp"
+        "de": "Herold des Blutes"
        },
        "supports": [],
        "text": "Wille-Gemme, passt zu Bluten"
@@ -47158,8 +47282,7 @@
        "gemme": {
         "en": "Blade Plunge",
         "tier": 5,
-        "de": "Klingenstich",
-        "icon": "/img/poe2/gems/blade-plunge.webp"
+        "de": "Klingenstich"
        },
        "supports": [],
        "text": "Boss-Finisher"
@@ -47174,24 +47297,20 @@
        "gemme": {
         "en": "Cyclone",
         "tier": 7,
-        "de": "Wirbelsturm",
-        "icon": "/img/poe2/gems/cyclone.webp"
+        "de": "Wirbelsturm"
        },
        "supports": [
         {
          "en": "Rapid Attacks I",
-         "de": "Schnelle Angriffe I",
-         "icon": "/img/poe2/gems/rapid-attacks-i.webp"
+         "de": "Schnelle Angriffe I"
         },
         {
          "en": "Magnified Area I",
-         "de": "Vergrößerter Bereich I",
-         "icon": "/img/poe2/gems/magnified-area-i.webp"
+         "de": "Vergrößerter Bereich I"
         },
         {
          "en": "Rage I",
-         "de": "Rausch I",
-         "icon": "/img/poe2/gems/rage-i.webp"
+         "de": "Rausch I"
         }
        ],
        "text": "Haupt-Fertigkeit (vorläufige Supports)"
@@ -47206,8 +47325,7 @@
        "gemme": {
         "en": "Echoing Strikes",
         "tier": 9,
-        "de": "Widerhallende Schläge",
-        "icon": "/img/poe2/gems/echoing-strikes.webp"
+        "de": "Widerhallende Schläge"
        },
        "supports": [],
        "text": "Verstärkter nächster Schlag"
@@ -47216,19 +47334,16 @@
        "gemme": {
         "en": "Worldcutter",
         "tier": 11,
-        "de": "Weltenschnitzer",
-        "icon": "/img/poe2/gems/worldcutter.webp"
+        "de": "Weltenschnitzer"
        },
        "supports": [
         {
          "en": "Ancestral Call II",
-         "de": "Ruf der Ahnen II",
-         "icon": "/img/poe2/gems/ancestral-call-ii.webp"
+         "de": "Ruf der Ahnen II"
         },
         {
          "en": "Heavy Swing",
-         "de": "Großer Schwung",
-         "icon": "/img/poe2/gems/heavy-swing.webp"
+         "de": "Großer Schwung"
         }
        ],
        "text": "Erzeugt aus der Bluthaltung Blutboden"
@@ -48787,19 +48902,16 @@
        "gemme": {
         "en": "Viper Strike",
         "tier": 1,
-        "de": "Vipernschlag",
-        "icon": "/img/poe2/gems/viper-strike.webp"
+        "de": "Vipernschlag"
        },
        "supports": [
         {
          "en": "Rage I",
-         "de": "Rausch I",
-         "icon": "/img/poe2/gems/rage-i.webp"
+         "de": "Rausch I"
         },
         {
          "en": "Rapid Attacks I",
-         "de": "Schnelle Angriffe I",
-         "icon": "/img/poe2/gems/rapid-attacks-i.webp"
+         "de": "Schnelle Angriffe I"
         }
        ],
        "text": "Gift-Stoß, Haupt-Angriff in Akt 1"
@@ -48808,19 +48920,16 @@
        "gemme": {
         "en": "Ethereal Knives",
         "tier": 1,
-        "de": "Ätherische Klingen",
-        "icon": "/img/poe2/gems/ethereal-knives.webp"
+        "de": "Ätherische Klingen"
        },
        "supports": [
         {
          "en": "Brutality I",
-         "de": "Brutalität I",
-         "icon": "/img/poe2/gems/brutality-i.webp"
+         "de": "Brutalität I"
         },
         {
          "en": "Rapid Attacks I",
-         "de": "Schnelle Angriffe I",
-         "icon": "/img/poe2/gems/rapid-attacks-i.webp"
+         "de": "Schnelle Angriffe I"
         }
        ],
        "text": "Messer auf Abstand"
@@ -48829,21 +48938,10 @@
        "gemme": {
         "en": "Shroud",
         "tier": 1,
-        "de": "Schleier",
-        "icon": "/img/poe2/gems/shroud.webp"
+        "de": "Schleier"
        },
        "supports": [],
        "text": "Ausweichen in die Verstohlenheit, hinterlässt einen Schatten"
-      },
-      {
-       "gemme": {
-        "en": "Whispers of the Damned",
-        "tier": 5,
-        "de": "Flüstern der Verdammten",
-        "icon": "/img/poe2/gems/whispers-of-the-damned.webp"
-       },
-       "supports": [],
-       "text": "ab Gemmen-Stufe 5"
       }
      ]
     },
@@ -48855,19 +48953,16 @@
        "gemme": {
         "en": "Freezing Trap",
         "tier": 1,
-        "de": "Eisfalle",
-        "icon": "/img/poe2/gems/freezing-trap.webp"
+        "de": "Eisfalle"
        },
        "supports": [
         {
          "en": "Elemental Armament II",
-         "de": "Elementare Bewaffnung II",
-         "icon": "/img/poe2/gems/elemental-armament-ii.webp"
+         "de": "Elementare Bewaffnung II"
         },
         {
          "en": "Cold Attunement",
-         "de": "Kälte-Einstimmung",
-         "icon": "/img/poe2/gems/cold-attunement.webp"
+         "de": "Kälte-Einstimmung"
         }
        ],
        "text": "Friert ein – immer zuerst legen"
@@ -48876,19 +48971,16 @@
        "gemme": {
         "en": "Concussive Trap",
         "tier": 3,
-        "de": "Erschütternde Falle",
-        "icon": "/img/poe2/gems/concussive-trap.webp"
+        "de": "Erschütternde Falle"
        },
        "supports": [
         {
          "en": "Elemental Armament II",
-         "de": "Elementare Bewaffnung II",
-         "icon": "/img/poe2/gems/elemental-armament-ii.webp"
+         "de": "Elementare Bewaffnung II"
         },
         {
          "en": "Cold Attunement",
-         "de": "Kälte-Einstimmung",
-         "icon": "/img/poe2/gems/cold-attunement.webp"
+         "de": "Kälte-Einstimmung"
         }
        ],
        "text": "Großer Schaden auf eingefrorene Gegner"
@@ -48897,14 +48989,12 @@
        "gemme": {
         "en": "Shroud",
         "tier": 1,
-        "de": "Schleier",
-        "icon": "/img/poe2/gems/shroud.webp"
+        "de": "Schleier"
        },
        "supports": [
         {
          "en": "Conceal",
-         "de": "Verbergen",
-         "icon": null
+         "de": "Verbergen"
         }
        ],
        "text": "Mehr Darkness pro Shroud"
@@ -48912,8 +49002,7 @@
       {
        "gemme": {
         "en": "Scrap Collector",
-        "de": "Schrottsammler",
-        "icon": "/img/poe2/gems/scrap-collector.webp"
+        "de": "Schrottsammler"
        },
        "supports": [],
        "text": "Wille-Gemme (Gemmen-Stufe 4)"
@@ -48928,19 +49017,16 @@
        "gemme": {
         "en": "Electrocution Trap",
         "tier": 9,
-        "de": "Elektrisierungsfalle",
-        "icon": "/img/poe2/gems/electrocution-trap.webp"
+        "de": "Elektrisierungsfalle"
        },
        "supports": [
         {
          "en": "Elemental Armament II",
-         "de": "Elementare Bewaffnung II",
-         "icon": "/img/poe2/gems/elemental-armament-ii.webp"
+         "de": "Elementare Bewaffnung II"
         },
         {
          "en": "Lightning Attunement",
-         "de": "Blitzeinstimmung",
-         "icon": "/img/poe2/gems/lightning-attunement.webp"
+         "de": "Blitzeinstimmung"
         }
        ],
        "text": "Elektrokution, vor Freezing legen"
@@ -48949,8 +49035,7 @@
        "gemme": {
         "en": "Detonate",
         "tier": 9,
-        "de": "Detonieren",
-        "icon": "/img/poe2/gems/detonate.webp"
+        "de": "Detonieren"
        },
        "supports": [],
        "text": "Zündet alle Fallen – aus der Verstohlenheit als Hinterhalt"
@@ -48959,14 +49044,12 @@
        "gemme": {
         "en": "Whispers of the Damned",
         "tier": 5,
-        "de": "Flüstern der Verdammten",
-        "icon": "/img/poe2/gems/whispers-of-the-damned.webp"
+        "de": "Flüstern der Verdammten"
        },
        "supports": [
         {
          "en": "Tireless",
-         "de": "Unermüdlich",
-         "icon": "/img/poe2/gems/tireless.webp"
+         "de": "Unermüdlich"
         }
        ],
        "text": ""
@@ -48981,8 +49064,7 @@
        "gemme": {
         "en": "Null Trap",
         "tier": 11,
-        "de": "Leerenfalle",
-        "icon": "/img/poe2/gems/null-trap.webp"
+        "de": "Leerenfalle"
        },
        "supports": [],
        "text": "Chaos-Fläche fürs Mappen"
@@ -48990,8 +49072,7 @@
       {
        "gemme": {
         "en": "Contingency Plan",
-        "tier": 11,
-        "icon": null
+        "tier": 11
        },
        "supports": [],
        "text": "Setzt die Abklingzeiten der Fallen zurück – zweiter Boss-Burst"
@@ -48999,8 +49080,7 @@
       {
        "gemme": {
         "en": "Cluster Trap",
-        "tier": 13,
-        "icon": null
+        "tier": 13
        },
        "supports": [],
        "text": "ab Stufe 52"
@@ -49149,16 +49229,6 @@
        },
        "warum": {
         "de": "Ausweichen in die Verstohlenheit, hinterlässt einen Schatten"
-       }
-      },
-      {
-       "art": "gemme",
-       "gemme": {
-        "en": "Whispers of the Damned",
-        "de": "Flüstern der Verdammten"
-       },
-       "warum": {
-        "de": "ab Gemmen-Stufe 5"
        }
       }
      ]
@@ -50556,19 +50626,16 @@
        "gemme": {
         "en": "Viper Strike",
         "tier": 1,
-        "de": "Vipernschlag",
-        "icon": "/img/poe2/gems/viper-strike.webp"
+        "de": "Vipernschlag"
        },
        "supports": [
         {
          "en": "Escalating Poison",
-         "de": "Eskalierendes Gift",
-         "icon": "/img/poe2/gems/escalating-poison.webp"
+         "de": "Eskalierendes Gift"
         },
         {
          "en": "Concentrated Area",
-         "de": "Konzentrierter Bereich",
-         "icon": "/img/poe2/gems/concentrated-area.webp"
+         "de": "Konzentrierter Bereich"
         }
        ],
        "text": "Haupt-Angriff, vergiftet"
@@ -50577,14 +50644,12 @@
        "gemme": {
         "en": "Shroud",
         "tier": 1,
-        "de": "Schleier",
-        "icon": "/img/poe2/gems/shroud.webp"
+        "de": "Schleier"
        },
        "supports": [
         {
          "en": "Conceal",
-         "de": "Verbergen",
-         "icon": null
+         "de": "Verbergen"
         }
        ],
        "text": "Verstohlenheit"
@@ -50593,19 +50658,16 @@
        "gemme": {
         "en": "Ethereal Knives",
         "tier": 1,
-        "de": "Ätherische Klingen",
-        "icon": "/img/poe2/gems/ethereal-knives.webp"
+        "de": "Ätherische Klingen"
        },
        "supports": [
         {
          "en": "Brutality I",
-         "de": "Brutalität I",
-         "icon": "/img/poe2/gems/brutality-i.webp"
+         "de": "Brutalität I"
         },
         {
          "en": "Retreat I",
-         "de": "Rückzug I",
-         "icon": "/img/poe2/gems/retreat-i.webp"
+         "de": "Rückzug I"
         }
        ],
        "text": "Aufspießen auf Abstand"
@@ -50614,19 +50676,16 @@
        "gemme": {
         "en": "Blade of Night",
         "tier": 3,
-        "de": "Klinge der Nacht",
-        "icon": "/img/poe2/gems/blade-of-night.webp"
+        "de": "Klinge der Nacht"
        },
        "supports": [
         {
          "en": "Lightning Attunement",
-         "de": "Blitzeinstimmung",
-         "icon": "/img/poe2/gems/lightning-attunement.webp"
+         "de": "Blitzeinstimmung"
         },
         {
          "en": "Innervate",
-         "de": "Aufladen",
-         "icon": "/img/poe2/gems/innervate.webp"
+         "de": "Aufladen"
         }
        ],
        "text": "ab Stufe 6"
@@ -50634,19 +50693,16 @@
       {
        "gemme": {
         "en": "Herald of Thunder",
-        "de": "Herold des Donners",
-        "icon": "/img/poe2/gems/herald-of-thunder.webp"
+        "de": "Herold des Donners"
        },
        "supports": [
         {
          "en": "Elemental Armament I",
-         "de": "Elementare Bewaffnung I",
-         "icon": "/img/poe2/gems/elemental-armament-i.webp"
+         "de": "Elementare Bewaffnung I"
         },
         {
          "en": "Concentrated Area",
-         "de": "Konzentrierter Bereich",
-         "icon": "/img/poe2/gems/concentrated-area.webp"
+         "de": "Konzentrierter Bereich"
         }
        ],
        "text": "Wille-Gemme"
@@ -50661,24 +50717,20 @@
        "gemme": {
         "en": "Viper Strike",
         "tier": 1,
-        "de": "Vipernschlag",
-        "icon": "/img/poe2/gems/viper-strike.webp"
+        "de": "Vipernschlag"
        },
        "supports": [
         {
          "en": "Escalating Poison",
-         "de": "Eskalierendes Gift",
-         "icon": "/img/poe2/gems/escalating-poison.webp"
+         "de": "Eskalierendes Gift"
         },
         {
          "en": "Deadly Poison I",
-         "de": "Tödliches Gift I",
-         "icon": "/img/poe2/gems/deadly-poison-i.webp"
+         "de": "Tödliches Gift I"
         },
         {
          "en": "Concentrated Area",
-         "de": "Konzentrierter Bereich",
-         "icon": "/img/poe2/gems/concentrated-area.webp"
+         "de": "Konzentrierter Bereich"
         }
        ],
        "text": ""
@@ -50687,19 +50739,16 @@
        "gemme": {
         "en": "Shroud",
         "tier": 1,
-        "de": "Schleier",
-        "icon": "/img/poe2/gems/shroud.webp"
+        "de": "Schleier"
        },
        "supports": [
         {
          "en": "Conceal",
-         "de": "Verbergen",
-         "icon": null
+         "de": "Verbergen"
         },
         {
          "en": "Second Wind I",
-         "de": "Zweite Luft I",
-         "icon": "/img/poe2/gems/second-wind-i.webp"
+         "de": "Zweite Luft I"
         }
        ],
        "text": ""
@@ -50708,19 +50757,16 @@
        "gemme": {
         "en": "Ethereal Knives",
         "tier": 1,
-        "de": "Ätherische Klingen",
-        "icon": "/img/poe2/gems/ethereal-knives.webp"
+        "de": "Ätherische Klingen"
        },
        "supports": [
         {
          "en": "Brutality II",
-         "de": "Brutalität II",
-         "icon": "/img/poe2/gems/brutality-ii.webp"
+         "de": "Brutalität II"
         },
         {
          "en": "Deliberation",
-         "de": "Behutsamkeit",
-         "icon": "/img/poe2/gems/deliberation.webp"
+         "de": "Behutsamkeit"
         }
        ],
        "text": ""
@@ -50729,8 +50775,7 @@
        "gemme": {
         "en": "Pestilent Volley",
         "tier": 3,
-        "de": "Giftsalve",
-        "icon": "/img/poe2/gems/pestilent-volley.webp"
+        "de": "Giftsalve"
        },
        "supports": [],
        "text": "Abschluss gegen Bosse"
@@ -50739,8 +50784,7 @@
        "gemme": {
         "en": "Shadow Extraction",
         "tier": 7,
-        "de": "Schattenextraktion",
-        "icon": "/img/poe2/gems/shadow-extraction.webp"
+        "de": "Schattenextraktion"
        },
        "supports": [],
        "text": "ab etwa Stufe 22 – deutlicher Schub"
@@ -50754,8 +50798,7 @@
       {
        "gemme": {
         "en": "Grim Bargain",
-        "de": "Düstere Übereinkunft",
-        "icon": null
+        "de": "Düstere Übereinkunft"
        },
        "supports": [],
        "text": "Wille-Gemme (Gemmen-Stufe 8) – oder Herald of Plague"
@@ -50764,8 +50807,7 @@
        "gemme": {
         "en": "Whispers of the Damned",
         "tier": 5,
-        "de": "Flüstern der Verdammten",
-        "icon": "/img/poe2/gems/whispers-of-the-damned.webp"
+        "de": "Flüstern der Verdammten"
        },
        "supports": [],
        "text": ""
@@ -52322,14 +52364,12 @@
       {
        "gemme": {
         "en": "Rolling Slam",
-        "de": "Rollender Hieb",
-        "icon": "/img/poe2/gems/rolling-slam.webp"
+        "de": "Rollender Hieb"
        },
        "supports": [
         {
          "en": "Rapid Attacks I",
-         "de": "Schnelle Angriffe I",
-         "icon": "/img/poe2/gems/rapid-attacks-i.webp"
+         "de": "Schnelle Angriffe I"
         }
        ],
        "text": "Leveling"
@@ -52337,14 +52377,12 @@
       {
        "gemme": {
         "en": "Boneshatter",
-        "de": "Knochenbrechen",
-        "icon": "/img/poe2/gems/boneshatter.webp"
+        "de": "Knochenbrechen"
        },
        "supports": [
         {
          "en": "Impact Shockwave",
-         "de": "Aufprallschockwelle",
-         "icon": "/img/poe2/gems/impact-shockwave.webp"
+         "de": "Aufprallschockwelle"
         }
        ],
        "text": "Gruppen"
@@ -52352,14 +52390,12 @@
       {
        "gemme": {
         "en": "Infernal Cry",
-        "de": "Höllischer Schrei",
-        "icon": "/img/poe2/gems/infernal-cry.webp"
+        "de": "Höllischer Schrei"
        },
        "supports": [
         {
          "en": "Tireless",
-         "de": "Unermüdlich",
-         "icon": "/img/poe2/gems/tireless.webp"
+         "de": "Unermüdlich"
         }
        ],
        "text": "Kriegsschrei"
@@ -52367,8 +52403,7 @@
       {
        "gemme": {
         "en": "Herald of Ash",
-        "de": "Herold der Asche",
-        "icon": "/img/poe2/gems/herald-of-ash.webp"
+        "de": "Herold der Asche"
        },
        "supports": [],
        "text": "Wille-Gemme"
@@ -52382,14 +52417,12 @@
       {
        "gemme": {
         "en": "Perfect Strike",
-        "de": "Perfekter Schlag",
-        "icon": "/img/poe2/gems/perfect-strike.webp"
+        "de": "Perfekter Schlag"
        },
        "supports": [
         {
          "en": "Window of Opportunity I",
-         "de": "Zeitfenster I",
-         "icon": "/img/poe2/gems/window-of-opportunity-i.webp"
+         "de": "Zeitfenster I"
         }
        ],
        "text": "Einzelziel"
@@ -52397,19 +52430,16 @@
       {
        "gemme": {
         "en": "Boneshatter",
-        "de": "Knochenbrechen",
-        "icon": "/img/poe2/gems/boneshatter.webp"
+        "de": "Knochenbrechen"
        },
        "supports": [
         {
          "en": "Impact Shockwave",
-         "de": "Aufprallschockwelle",
-         "icon": "/img/poe2/gems/impact-shockwave.webp"
+         "de": "Aufprallschockwelle"
         },
         {
          "en": "Magnified Area I",
-         "de": "Vergrößerter Bereich I",
-         "icon": "/img/poe2/gems/magnified-area-i.webp"
+         "de": "Vergrößerter Bereich I"
         }
        ],
        "text": ""
@@ -52423,24 +52453,20 @@
       {
        "gemme": {
         "en": "Shield Wall",
-        "de": "Schildmauer",
-        "icon": "/img/poe2/gems/shield-wall.webp"
+        "de": "Schildmauer"
        },
        "supports": [
         {
          "en": "Rapid Attacks I",
-         "de": "Schnelle Angriffe I",
-         "icon": "/img/poe2/gems/rapid-attacks-i.webp"
+         "de": "Schnelle Angriffe I"
         },
         {
          "en": "Magnified Area I",
-         "de": "Vergrößerter Bereich I",
-         "icon": "/img/poe2/gems/magnified-area-i.webp"
+         "de": "Vergrößerter Bereich I"
         },
         {
          "en": "Fire Attunement",
-         "de": "Feuereinstimmung",
-         "icon": "/img/poe2/gems/fire-attunement.webp"
+         "de": "Feuereinstimmung"
         }
        ],
        "text": "Haupt-Fertigkeit"
@@ -52448,19 +52474,16 @@
       {
        "gemme": {
         "en": "Infernal Cry",
-        "de": "Höllischer Schrei",
-        "icon": "/img/poe2/gems/infernal-cry.webp"
+        "de": "Höllischer Schrei"
        },
        "supports": [
         {
          "en": "Tireless",
-         "de": "Unermüdlich",
-         "icon": "/img/poe2/gems/tireless.webp"
+         "de": "Unermüdlich"
         },
         {
          "en": "Raging Cry",
-         "de": "Rauschender Schrei",
-         "icon": "/img/poe2/gems/raging-cry.webp"
+         "de": "Rauschender Schrei"
         }
        ],
        "text": ""
@@ -52468,14 +52491,12 @@
       {
        "gemme": {
         "en": "Shockwave Totem",
-        "de": "Schockwellen-Totem",
-        "icon": "/img/poe2/gems/shockwave-totem.webp"
+        "de": "Schockwellen-Totem"
        },
        "supports": [
         {
          "en": "Urgent Totems I",
-         "de": "Dringende Totems I",
-         "icon": "/img/poe2/gems/urgent-totems-i.webp"
+         "de": "Dringende Totems I"
         }
        ],
        "text": "Totem"
@@ -52483,8 +52504,7 @@
       {
        "gemme": {
         "en": "Leap Slam",
-        "de": "Sprunghieb",
-        "icon": "/img/poe2/gems/leap-slam.webp"
+        "de": "Sprunghieb"
        },
        "supports": [],
        "text": "Bewegung"
@@ -52498,19 +52518,16 @@
       {
        "gemme": {
         "en": "Fortifying Cry",
-        "de": "Verstärkender Schrei",
-        "icon": "/img/poe2/gems/fortifying-cry.webp"
+        "de": "Verstärkender Schrei"
        },
        "supports": [
         {
          "en": "Heavy Swing",
-         "de": "Großer Schwung",
-         "icon": "/img/poe2/gems/heavy-swing.webp"
+         "de": "Großer Schwung"
         },
         {
          "en": "Brutality II",
-         "de": "Brutalität II",
-         "icon": "/img/poe2/gems/brutality-ii.webp"
+         "de": "Brutalität II"
         }
        ],
        "text": ""
@@ -52518,24 +52535,20 @@
       {
        "gemme": {
         "en": "Shield Wall",
-        "de": "Schildmauer",
-        "icon": "/img/poe2/gems/shield-wall.webp"
+        "de": "Schildmauer"
        },
        "supports": [
         {
          "en": "Rapid Attacks II",
-         "de": "Schnelle Angriffe II",
-         "icon": "/img/poe2/gems/rapid-attacks-ii.webp"
+         "de": "Schnelle Angriffe II"
         },
         {
          "en": "Magnified Area II",
-         "de": "Vergrößerter Bereich II",
-         "icon": "/img/poe2/gems/magnified-area-ii.webp"
+         "de": "Vergrößerter Bereich II"
         },
         {
          "en": "Impale",
-         "de": "Aufspießen",
-         "icon": "/img/poe2/gems/impale.webp"
+         "de": "Aufspießen"
         }
        ],
        "text": ""
@@ -52543,14 +52556,12 @@
       {
        "gemme": {
         "en": "Sunder",
-        "de": "Verwüsten",
-        "icon": "/img/poe2/gems/sunder.webp"
+        "de": "Verwüsten"
        },
        "supports": [
         {
          "en": "Rage III",
-         "de": "Rausch III",
-         "icon": "/img/poe2/gems/rage-iii.webp"
+         "de": "Rausch III"
         }
        ],
        "text": "Auf gebrochene Rüstung"
@@ -54006,14 +54017,12 @@
       {
        "gemme": {
         "en": "Entangle",
-        "de": "Umschlingung",
-        "icon": "/img/poe2/gems/entangle.webp"
+        "de": "Umschlingung"
        },
        "supports": [
         {
          "en": "Brutality I",
-         "de": "Brutalität I",
-         "icon": "/img/poe2/gems/brutality-i.webp"
+         "de": "Brutalität I"
         }
        ],
        "text": "Gruppen"
@@ -54021,14 +54030,12 @@
       {
        "gemme": {
         "en": "Volcano",
-        "de": "Vulkan",
-        "icon": "/img/poe2/gems/volcano.webp"
+        "de": "Vulkan"
        },
        "supports": [
         {
          "en": "Burgeon I",
-         "de": "Gedeihen I",
-         "icon": "/img/poe2/gems/burgeon-i.webp"
+         "de": "Gedeihen I"
         }
        ],
        "text": "Bosse"
@@ -54036,8 +54043,7 @@
       {
        "gemme": {
         "en": "Unearth",
-        "de": "Exhumieren",
-        "icon": "/img/poe2/gems/unearth.webp"
+        "de": "Exhumieren"
        },
        "supports": [],
        "text": ""
@@ -54045,14 +54051,12 @@
       {
        "gemme": {
         "en": "Ravenous Swarm",
-        "de": "Gefräßiger Schwarm",
-        "icon": "/img/poe2/gems/ravenous-swarm.webp"
+        "de": "Gefräßiger Schwarm"
        },
        "supports": [
         {
          "en": "Corrosion",
-         "de": "Korrosion",
-         "icon": "/img/poe2/gems/corrosion.webp"
+         "de": "Korrosion"
         }
        ],
        "text": "Wille-Gemme"
@@ -54066,34 +54070,24 @@
       {
        "gemme": {
         "en": "Entangle",
-        "de": "Umschlingung",
-        "icon": "/img/poe2/gems/entangle.webp"
+        "de": "Umschlingung"
        },
-       "supports": [
-        {
-         "en": "Malignant Growth",
-         "de": "Bösartiges Wachstum",
-         "icon": null
-        }
-       ],
+       "supports": [],
        "text": ""
       },
       {
        "gemme": {
         "en": "Bonestorm",
-        "de": "Knochensturm",
-        "icon": "/img/poe2/gems/bonestorm.webp"
+        "de": "Knochensturm"
        },
        "supports": [
         {
          "en": "Burgeon I",
-         "de": "Gedeihen I",
-         "icon": "/img/poe2/gems/burgeon-i.webp"
+         "de": "Gedeihen I"
         },
         {
          "en": "Brutality II",
-         "de": "Brutalität II",
-         "icon": "/img/poe2/gems/brutality-ii.webp"
+         "de": "Brutalität II"
         }
        ],
        "text": "Bosse"
@@ -54101,14 +54095,12 @@
       {
        "gemme": {
         "en": "Thunderstorm",
-        "de": "Gewittersturm",
-        "icon": "/img/poe2/gems/thunderstorm.webp"
+        "de": "Gewittersturm"
        },
        "supports": [
         {
          "en": "Living Lightning",
-         "de": "Lebendiger Blitz",
-         "icon": "/img/poe2/gems/living-lightning.webp"
+         "de": "Lebendiger Blitz"
         }
        ],
        "text": ""
@@ -54122,19 +54114,16 @@
       {
        "gemme": {
         "en": "Thrashing Vines",
-        "de": "Peitschende Ranken",
-        "icon": "/img/poe2/gems/thrashing-vines.webp"
+        "de": "Peitschende Ranken"
        },
        "supports": [
         {
          "en": "Concentrated Area",
-         "de": "Konzentrierter Bereich",
-         "icon": "/img/poe2/gems/concentrated-area.webp"
+         "de": "Konzentrierter Bereich"
         },
         {
          "en": "Prolonged Duration II",
-         "de": "Verlängerte Dauer II",
-         "icon": "/img/poe2/gems/prolonged-duration-ii.webp"
+         "de": "Verlängerte Dauer II"
         }
        ],
        "text": ""
@@ -54142,14 +54131,12 @@
       {
        "gemme": {
         "en": "Blasphemy",
-        "de": "Blasphemie",
-        "icon": "/img/poe2/gems/blasphemy.webp"
+        "de": "Blasphemie"
        },
        "supports": [
         {
          "en": "Temporal Chains",
-         "de": "Fesseln der Zeit",
-         "icon": "/img/poe2/gems/temporal-chains.webp"
+         "de": "Fesseln der Zeit"
         }
        ],
        "text": "Fluch-Aura"
@@ -54163,24 +54150,20 @@
       {
        "gemme": {
         "en": "Entangle",
-        "de": "Umschlingung",
-        "icon": "/img/poe2/gems/entangle.webp"
+        "de": "Umschlingung"
        },
        "supports": [
         {
          "en": "Malignant Growth",
-         "de": "Bösartiges Wachstum",
-         "icon": null
+         "de": "Bösartiges Wachstum"
         },
         {
          "en": "Pure Brutality",
-         "de": "Reine Brutalität",
-         "icon": null
+         "de": "Reine Brutalität"
         },
         {
          "en": "Heft",
-         "de": "Muskelkraft",
-         "icon": "/img/poe2/gems/heft.webp"
+         "de": "Muskelkraft"
         }
        ],
        "text": ""
@@ -54188,19 +54171,16 @@
       {
        "gemme": {
         "en": "Bonestorm",
-        "de": "Knochensturm",
-        "icon": "/img/poe2/gems/bonestorm.webp"
+        "de": "Knochensturm"
        },
        "supports": [
         {
          "en": "Pure Brutality",
-         "de": "Reine Brutalität",
-         "icon": null
+         "de": "Reine Brutalität"
         },
         {
          "en": "Heft",
-         "de": "Muskelkraft",
-         "icon": "/img/poe2/gems/heft.webp"
+         "de": "Muskelkraft"
         }
        ],
        "text": ""
@@ -54208,8 +54188,7 @@
       {
        "gemme": {
         "en": "Convalescence",
-        "de": "Rekonvaleszenz",
-        "icon": "/img/poe2/gems/convalescence.webp"
+        "de": "Rekonvaleszenz"
        },
        "supports": [],
        "text": "Verteidigung"
@@ -55795,8 +55774,7 @@
       {
        "gemme": {
         "en": "Lightning Arrow",
-        "de": "Blitzpfeil",
-        "icon": "/img/poe2/gems/lightning-arrow.webp"
+        "de": "Blitzpfeil"
        },
        "supports": [],
        "text": "Leveling"
@@ -55804,8 +55782,7 @@
       {
        "gemme": {
         "en": "Lightning Rod",
-        "de": "Blitzrute",
-        "icon": "/img/poe2/gems/lightning-rod.webp"
+        "de": "Blitzrute"
        },
        "supports": [],
        "text": ""
@@ -55813,8 +55790,7 @@
       {
        "gemme": {
         "en": "Herald of Thunder",
-        "de": "Herold des Donners",
-        "icon": "/img/poe2/gems/herald-of-thunder.webp"
+        "de": "Herold des Donners"
        },
        "supports": [],
        "text": "Wille-Gemme"
@@ -55828,8 +55804,7 @@
       {
        "gemme": {
         "en": "Freezing Salvo",
-        "de": "Gefriersalve",
-        "icon": "/img/poe2/gems/freezing-salvo.webp"
+        "de": "Gefriersalve"
        },
        "supports": [],
        "text": ""
@@ -55837,8 +55812,7 @@
       {
        "gemme": {
         "en": "Barrage",
-        "de": "Sperrfeuer",
-        "icon": "/img/poe2/gems/barrage.webp"
+        "de": "Sperrfeuer"
        },
        "supports": [],
        "text": ""
@@ -55852,8 +55826,7 @@
       {
        "gemme": {
         "en": "Spearfield",
-        "de": "Speerfeld",
-        "icon": "/img/poe2/gems/spearfield.webp"
+        "de": "Speerfeld"
        },
        "supports": [],
        "text": "Haupt-Fertigkeit"
@@ -55861,14 +55834,12 @@
       {
        "gemme": {
         "en": "Blasphemy",
-        "de": "Blasphemie",
-        "icon": "/img/poe2/gems/blasphemy.webp"
+        "de": "Blasphemie"
        },
        "supports": [
         {
          "en": "Vulnerability",
-         "de": "Verwundbarkeit",
-         "icon": "/img/poe2/gems/vulnerability.webp"
+         "de": "Verwundbarkeit"
         }
        ],
        "text": ""
@@ -55876,8 +55847,7 @@
       {
        "gemme": {
         "en": "Charge Regulation",
-        "de": "Ladungsregulierung",
-        "icon": "/img/poe2/gems/charge-regulation.webp"
+        "de": "Ladungsregulierung"
        },
        "supports": [],
        "text": ""
