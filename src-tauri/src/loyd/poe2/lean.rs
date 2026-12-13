@@ -106,4 +106,26 @@ mod tests {
         assert!(more_due(true, false, Some(0), 3, 10) && more_due(true, false, Some(0), 0, MORE_AFTER_MS));
         assert!(!more_due(false, false, Some(0), 9, MORE_AFTER_MS) && !more_due(true, true, Some(0), 9, MORE_AFTER_MS));
     }
+
+    /// 2.1.50: the item window – one verdict line on top, the price below, the rest under "Details ▾"
+    /// (folded by default, kept in the app's settings); nothing taken out.
+    #[test]
+    fn the_item_window_says_one_line_first() {
+        let page = include_str!("item.html");
+        let at = |id: &str| page.find(&format!("id=\"{id}\"")).unwrap_or_else(|| panic!("{id} gone"));
+        let det = at("det");
+        assert!(at("top1") < at("price") && at("price") < at("dtog") && at("dtog") < det, "verdict, price, then Details");
+        for id in ["grants", "fit", "verdict", "cmp", "craft", "wear", "gain", "mods"] {
+            assert!(at(id) > det, "{id} is in the details (still there, folded)");
+        }
+        assert!(page.contains("<div id=\"det\" hidden>") && page.contains("detOpen = !!s.details") && page.contains("/poe2/cardset?k=loyd.poe2.itemDetails"));
+        for lang in ["de", "en", "fr"] {
+            let block = &page[page.find(&format!("\n  {lang}: {{ topTrade: ")).unwrap_or_else(|| panic!("{lang}"))..];
+            for k in ["topTrade", "topWorse", "topBetter", "more"] {
+                assert!(block.lines().nth(1).unwrap_or("").contains(&format!("{k}: \"")), "{lang}: {k}");
+            }
+        }
+        assert!(include_str!("server.rs").contains("super::ITEM_DETAILS_KEY => v == \"true\" || v == \"false\""));
+        assert_eq!(super::super::ITEM_DETAILS_KEY, "loyd.poe2.itemDetails");
+    }
 }

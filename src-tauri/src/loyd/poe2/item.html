@@ -39,6 +39,15 @@ li .x.no { color: #e9a86f; }
 .verdict b { font-size: 14px; }
 .verdict.keep b, .verdict.wear b, .verdict.use b { color: #6ff0a0; } .verdict.sell b, .verdict.trade b { color: var(--gold); } .verdict.trash b { color: #b7bdd9; } .verdict.identify b { color: var(--accent); }
 .hint { margin-top: 6px; color: var(--mute); font-size: 11px; }
+/* 2.1.50 "Weniger ist mehr": one verdict line on top, everything else under "Details ▾". */
+.top1 { margin: 5px 0 2px; padding: 7px 10px; border-radius: 9px; border: 1.5px solid var(--line); font: 800 15px/1.3 Inter, "Segoe UI", sans-serif; }
+.top1.good { border-color: rgba(111, 240, 160, .6); background: rgba(111, 240, 160, .09); color: #b9f7d0; }
+.top1.gold { border-color: rgba(240, 200, 105, .6); background: rgba(240, 200, 105, .1); color: #f3dc9a; }
+.top1.bad { border-color: rgba(183, 189, 217, .45); color: #cfd3e8; }
+.top1.warn { border-color: rgba(255, 107, 129, .6); background: rgba(255, 107, 129, .1); color: #ffc2cc; }
+.top1[hidden] { display: none; }
+.dtog { margin-top: 7px; border: 0; background: none; color: var(--accent); font: 700 12px Inter, sans-serif; cursor: pointer; padding: 0; }
+#det[hidden] { display: none; }
 /* Preis-Check (price.rs): GGG's official trade site, an estimate. */
 .price { margin-top: 7px; padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(240, 200, 105, .55); background: rgba(240, 200, 105, .1); }
 .price b { color: var(--gold); font-size: 14px; }
@@ -121,28 +130,32 @@ li.s3 .l { color: #ffb3bf; }
 <body>
 <div class="box" id="box" hidden>
   <div class="top"><span class="t" id="title"></span><button id="grip" type="button" data-tip="itGrip">⠿</button><button id="close" type="button" data-tip="itClose">×</button></div>
-  <!-- 2.1.37: "Passt zu deinem Build?" first and large, everything else below. -->
-  <!-- 2.1.39: what the item grants (a skill, spirit) – large, on top. -->
-  <div class="grants" id="grants" hidden data-tip="itGrants"></div>
-  <div class="fit first" id="fit" hidden></div>
+  <!-- 2.1.50: one verdict line with its reason on top; the price below; the rest under "Details ▾". -->
+  <div class="top1" id="top1" data-tip="itVerdict"></div>
   <!-- 2.1.39: Gemmenschneiden – what to cut from an uncut gem, large and first. -->
   <div class="cutbox" id="cut" hidden data-tip="itCut"></div>
   <div class="name" id="name"></div>
   <div class="sub" id="sub"></div>
   <div class="price" id="price" hidden data-tip="itPrice"></div>
+  <button class="dtog" id="dtog" type="button" data-tip="itMore"></button>
+  <div id="det" hidden>
+  <!-- 2.1.37: "Passt zu deinem Build?"; 2.1.39: what the item grants (a skill, spirit). -->
+  <div class="grants" id="grants" hidden data-tip="itGrants"></div>
+  <div class="fit first" id="fit" hidden></div>
   <div class="verdict" id="verdict" data-tip="itVerdict"></div>
   <div class="cmp" id="cmp" hidden></div>
   <div class="craft" id="craft" hidden data-tip="itCraft"></div>
   <div class="wear" id="wear" hidden></div>
   <div class="gain" id="gain" hidden data-tip="itGain"></div>
   <ul id="mods"></ul>
+  </div>
   <div class="hint" id="hint"></div>
 </div>
 <script src="/poe2/tips.js"></script>
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const T = {
-  de: { mainHand: "Haupthand", offHand: "Nebenhand", quiverHand: "Nebenhand (Köcher)", bothHands: "belegt beide Hände", cmpMoveLost: "🔴 Weniger Bewegungstempo ({n} % statt {o} %) → behalte deine Stiefel", tier: "Wegstein-Stufe {n} (Endgame)", gear: "🎒 Meine Ausrüstung", kept: "gemerkt: {n}", keptOne: "Gemerkt: {n}", moveWins: "Mehr Bewegungstempo – in der Kampagne zählt das am meisten, auch wenn andere Werte fehlen.", cmpMove: "🟢 Mehr Bewegungstempo ({n} % statt {o} %) → anziehen!", moveKeep: "Bewegungstempo auf Stiefeln – in der Kampagne Gold wert. Anziehen, wenn deine Stiefel weniger haben.",
+  de: { topTrade: "~{p} – im Handel verkaufen", topWorse: "Weg damit – dein Teil ist besser", topBetter: "Anlegen – besser als dein jetziges Teil", more: "Details", mainHand: "Haupthand", offHand: "Nebenhand", quiverHand: "Nebenhand (Köcher)", bothHands: "belegt beide Hände", cmpMoveLost: "🔴 Weniger Bewegungstempo ({n} % statt {o} %) → behalte deine Stiefel", tier: "Wegstein-Stufe {n} (Endgame)", gear: "🎒 Meine Ausrüstung", kept: "gemerkt: {n}", keptOne: "Gemerkt: {n}", moveWins: "Mehr Bewegungstempo – in der Kampagne zählt das am meisten, auch wenn andere Werte fehlen.", cmpMove: "🟢 Mehr Bewegungstempo ({n} % statt {o} %) → anziehen!", moveKeep: "Bewegungstempo auf Stiefeln – in der Kampagne Gold wert. Anziehen, wenn deine Stiefel weniger haben.",
     craftTitle: "🔧 Was kannst du damit machen?", toMagic: "macht es magisch (1 Eigenschaft)", toRare4: "macht es selten mit 4 Eigenschaften", addOne: "fügt eine zufällige Eigenschaft hinzu", toRare: "macht es selten (+1 Eigenschaft)", swapOne: "tauscht eine zufällige Eigenschaft gegen eine neue", reroll: "würfelt die Zahlenwerte neu", craftFull: "Voll: 6 Eigenschaften.", craftCorrupt: "Verderbt – lässt sich mit Sphären kaum noch verändern.",
     way: { danger: "⚠️ Gefährlich für dich", careful: "🟡 Machbar – aber aufpassen", safe: "✅ Sicher für deinen Build", safeAll: "✅ Nichts Gefährliches drauf", dangerWhy: "Lieber liegen lassen – oder gut vorbereitet rein.", carefulWhy: "Geht, wenn du dich gerade stark fühlst.", safeWhy: "Viel Spaß auf der Karte!", tablet: "🧩 Tafel", tabletWhy: "Macht Karten in ihrer Nähe lohnender – nichts Gefährliches.", noBuild: "Ohne Build: allgemeine Einschätzung.", gain: "Bringt: {list}", quantity: "+{n} % Menge", rarity: "+{n} % Seltenheit", pack: "+{n} % Gruppengröße", waystones: "+{n} % Wegsteine",
     k: { recovery: "Du erholst dich viel langsamer – Leben und Schutz kommen schwer zurück.", pen: "Monster gehen durch deine Elementar-Widerstände – Feuer, Kälte, Blitz tun viel mehr weh.", penOne: "Monster gehen durch einen deiner Widerstände.", marked: "Nach seltenen oder einzigartigen Monstern bist du kurz „zum Tode markiert“.", curseEW: "Fluch: deine Elementar-Widerstände sinken.", curseTC: "Fluch: du wirst langsamer.", curseEnf: "Fluch: du machst weniger Schaden.", extraEle: "Monster machen zusätzlich Elementarschaden.", extraChaos: "Monster machen zusätzlich Chaosschaden – ohne Chaos-Widerstand heftig.", speed: "Monster sind schneller (Angriff, Zauber, Laufen).", crit: "Monster treffen öfter oder härter kritisch.", projectiles: "Monster schießen mehr Projektile.", ailments: "Monster lassen dich bluten oder vergiften dich.", armoured: "Monster haben viel Rüstung – deine Angriffe machen weniger Schaden.", evasive: "Monster weichen oft aus – deine Angriffe verfehlen öfter.", monsterDef: "Monster halten mehr aus.", breakArmour: "Monster brechen deine Rüstung.", accuracy: "Monster treffen genauer – Ausweichen hilft dir weniger.", flask: "Weniger Fläschchen-Ladungen.", critRes: "Deine kritischen Treffer machen weniger Schaden.", ground: "Gefährlicher Boden – nicht stehen bleiben." } },
@@ -158,7 +171,7 @@ const T = {
     def: { armour: "Rüstung", evasion: "Ausweichwert", es: "Energieschild" },
     k: { life: "Leben", lifePct: "Leben", es: "Energieschild", fireRes: "Feuerwiderstand", coldRes: "Kältewiderstand", lightningRes: "Blitzwiderstand", allRes: "alle Widerstände", moveSpeed: "Bewegungstempo", spirit: "Wille", addedDamage: "Schaden", physPct: "Schaden", skillLevels: "Fertigkeitsstufen", mana: "Mana", esPct: "Energieschild", armour: "Rüstung", armourPct: "Rüstung", evasion: "Ausweichen", evasionPct: "Ausweichen", chaosRes: "Chaoswiderstand", str: "Stärke", dex: "Geschick", int: "Intelligenz", allAttr: "alle Attribute", attackSpeed: "Angriffstempo", castSpeed: "Zaubertempo", critChance: "kritische Trefferchance", critDamage: "kritischer Schaden", addedAttackDamage: "Angriffsschaden", spellDamage: "Zauberschaden", elemDamage: "Elementarschaden", rarity: "Seltenheit gefundener Gegenstände", lifeRegen: "Lebensregeneration", manaRegen: "Manaregeneration", lifeLeech: "Lebensraub", manaLeech: "Manaraub", onKill: "Leben/Mana pro Tötung", accuracy: "Genauigkeit", stun: "Betäubung", block: "Blocken", projSpeed: "Projektiltempo", thorns: "Dornen", light: "Lichtradius", minion: "Diener", presence: "Präsenz", armourBreak: "Rüstungsbruch", threshold: "Betäubungsschwelle", maxRes: "maximaler Widerstand", res: "Widerstand", esRecharge: "Energieschild-Aufladung", hybridDef: "Verteidigung", leech: "Raub", flask: "Fläschchen", speed: "Tempo", crit: "kritische Treffer", area: "Wirkungsbereich", duration: "Dauer", loot: "Beute", attr: "Attribute", ailment: "Zustände", damage: "Schaden" },
     tag: { life: "Leben", es: "Energieschild", armour: "Rüstung", evasion: "Ausweichen", res: "Widerstände", "res:fire": "Feuerwiderstand", "res:cold": "Kältewiderstand", "res:lightning": "Blitzwiderstand", "res:chaos": "Chaoswiderstand", "res:all": "alle Elementarwiderstände", move: "Bewegungstempo", str: "Stärke", dex: "Geschick", int: "Intelligenz", spirit: "Wille", mana: "Mana", spell: "Zauber", minion: "Diener", projectile: "Projektile", melee: "Nahkampf", attack: "Angriffe", "need:str": "Stärke-Anforderung", "need:dex": "Geschick-Anforderung", "need:int": "Intelligenz-Anforderung", bleed: "Bluten", minionLevels: "Stufen aller Diener-Fertigkeiten (stärkt auch deinen Hauptskill)", skill: "die gewährte Fertigkeit" } },
-  en: { mainHand: "Main hand", offHand: "Off hand", quiverHand: "Off hand (quiver)", bothHands: "uses both hands", cmpMoveLost: "🔴 Less movement speed ({n}% instead of {o}%) → keep your boots", tier: "Waystone tier {n} (endgame)", gear: "🎒 My gear", kept: "saved: {n}", keptOne: "Saved: {n}", moveWins: "More movement speed – in the campaign that counts most, even if other stats are missing.", cmpMove: "🟢 More movement speed ({n}% instead of {o}%) → wear it!", moveKeep: "Movement speed on boots – gold in the campaign. Wear them if yours have less.",
+  en: { topTrade: "~{p} – sell it on the trade site", topWorse: "Throw away – yours is better", topBetter: "Wear it – better than what you have", more: "Details", mainHand: "Main hand", offHand: "Off hand", quiverHand: "Off hand (quiver)", bothHands: "uses both hands", cmpMoveLost: "🔴 Less movement speed ({n}% instead of {o}%) → keep your boots", tier: "Waystone tier {n} (endgame)", gear: "🎒 My gear", kept: "saved: {n}", keptOne: "Saved: {n}", moveWins: "More movement speed – in the campaign that counts most, even if other stats are missing.", cmpMove: "🟢 More movement speed ({n}% instead of {o}%) → wear it!", moveKeep: "Movement speed on boots – gold in the campaign. Wear them if yours have less.",
     craftTitle: "🔧 What can you do with it?", toMagic: "makes it magic (1 modifier)", toRare4: "makes it rare with 4 modifiers", addOne: "adds one random modifier", toRare: "makes it rare (+1 modifier)", swapOne: "swaps one random modifier for a new one", reroll: "rerolls the numbers", craftFull: "Full: 6 modifiers.", craftCorrupt: "Corrupted – orbs can hardly change it anymore.",
     way: { danger: "⚠️ Dangerous for you", careful: "🟡 Doable – but watch out", safe: "✅ Safe for your build", safeAll: "✅ Nothing dangerous on it", dangerWhy: "Better leave it – or go in well prepared.", carefulWhy: "Fine if you feel strong right now.", safeWhy: "Have fun on the map!", tablet: "🧩 Tablet", tabletWhy: "Makes maps near it more rewarding – nothing dangerous.", noBuild: "No build: a general rating.", gain: "Gives: {list}", quantity: "+{n}% quantity", rarity: "+{n}% rarity", pack: "+{n}% pack size", waystones: "+{n}% waystones",
     k: { recovery: "You recover much slower – life and defences come back slowly.", pen: "Monsters go through your elemental resistances – fire, cold, lightning hurt a lot more.", penOne: "Monsters go through one of your resistances.", marked: "After rare or unique monsters you are “Marked for Death” for a while.", curseEW: "Curse: your elemental resistances drop.", curseTC: "Curse: you get slower.", curseEnf: "Curse: you deal less damage.", extraEle: "Monsters deal extra elemental damage.", extraChaos: "Monsters deal extra chaos damage – rough without chaos resistance.", speed: "Monsters are faster (attacks, spells, movement).", crit: "Monsters crit more often or harder.", projectiles: "Monsters fire more projectiles.", ailments: "Monsters make you bleed or poison you.", armoured: "Monsters have lots of armour – your attacks deal less damage.", evasive: "Monsters dodge a lot – your attacks miss more.", monsterDef: "Monsters take more to kill.", breakArmour: "Monsters break your armour.", accuracy: "Monsters hit more accurately – evasion helps you less.", flask: "Fewer flask charges.", critRes: "Your critical hits deal less damage.", ground: "Dangerous ground – keep moving." } },
@@ -174,7 +187,7 @@ const T = {
     def: { armour: "Armour", evasion: "Evasion", es: "Energy shield" },
     k: { life: "life", lifePct: "life", es: "energy shield", fireRes: "fire resistance", coldRes: "cold resistance", lightningRes: "lightning resistance", allRes: "all resistances", moveSpeed: "movement speed", spirit: "spirit", addedDamage: "damage", physPct: "damage", skillLevels: "skill levels", mana: "mana", esPct: "energy shield", armour: "armour", armourPct: "armour", evasion: "evasion", evasionPct: "evasion", chaosRes: "chaos resistance", str: "strength", dex: "dexterity", int: "intelligence", allAttr: "all attributes", attackSpeed: "attack speed", castSpeed: "cast speed", critChance: "critical hit chance", critDamage: "critical damage", addedAttackDamage: "attack damage", spellDamage: "spell damage", elemDamage: "elemental damage", rarity: "item rarity", lifeRegen: "life regeneration", manaRegen: "mana regeneration", lifeLeech: "life leech", manaLeech: "mana leech", onKill: "life/mana on kill", accuracy: "accuracy", stun: "stun", block: "block", projSpeed: "projectile speed", thorns: "thorns", light: "light radius", minion: "minions", presence: "presence", armourBreak: "armour break", threshold: "stun threshold", maxRes: "maximum resistance", res: "resistance", esRecharge: "energy shield recharge", hybridDef: "defences", leech: "leech", flask: "flasks", speed: "speed", crit: "critical hits", area: "area of effect", duration: "duration", loot: "loot", attr: "attributes", ailment: "ailments", damage: "damage" },
     tag: { life: "life", es: "energy shield", armour: "armour", evasion: "evasion", res: "resistances", "res:fire": "fire resistance", "res:cold": "cold resistance", "res:lightning": "lightning resistance", "res:chaos": "chaos resistance", "res:all": "all elemental resistances", move: "movement speed", str: "strength", dex: "dexterity", int: "intelligence", spirit: "spirit", mana: "mana", spell: "spells", minion: "minions", projectile: "projectiles", melee: "melee", attack: "attacks", "need:str": "needs strength", "need:dex": "needs dexterity", "need:int": "needs intelligence", bleed: "bleeding", minionLevels: "levels of all minion skills (your main skill too)", skill: "the granted skill" } },
-  fr: { mainHand: "Main principale", offHand: "Main secondaire", quiverHand: "Main secondaire (carquois)", bothHands: "occupe les deux mains", cmpMoveLost: "🔴 Moins de vitesse de déplacement ({n} % au lieu de {o} %) → garde tes bottes", tier: "Pierre de passage palier {n} (fin de jeu)", gear: "🎒 Mon équipement", kept: "retenu : {n}", keptOne: "Retenu : {n}", moveWins: "Plus de vitesse de déplacement – en campagne, c’est ce qui compte le plus, même sans les autres stats.", cmpMove: "🟢 Plus de vitesse de déplacement ({n} % au lieu de {o} %) → à équiper !", moveKeep: "Vitesse de déplacement sur des bottes – de l’or en campagne. À équiper si les tiennes en ont moins.",
+  fr: { topTrade: "~{p} – à vendre sur le site d’échange", topWorse: "Jette-le – le tien est meilleur", topBetter: "À équiper – meilleur que l’actuel", more: "Détails", mainHand: "Main principale", offHand: "Main secondaire", quiverHand: "Main secondaire (carquois)", bothHands: "occupe les deux mains", cmpMoveLost: "🔴 Moins de vitesse de déplacement ({n} % au lieu de {o} %) → garde tes bottes", tier: "Pierre de passage palier {n} (fin de jeu)", gear: "🎒 Mon équipement", kept: "retenu : {n}", keptOne: "Retenu : {n}", moveWins: "Plus de vitesse de déplacement – en campagne, c’est ce qui compte le plus, même sans les autres stats.", cmpMove: "🟢 Plus de vitesse de déplacement ({n} % au lieu de {o} %) → à équiper !", moveKeep: "Vitesse de déplacement sur des bottes – de l’or en campagne. À équiper si les tiennes en ont moins.",
     craftTitle: "🔧 Que peux-tu en faire ?", toMagic: "le rend magique (1 modificateur)", toRare4: "le rend rare avec 4 modificateurs", addOne: "ajoute un modificateur aléatoire", toRare: "le rend rare (+1 modificateur)", swapOne: "remplace un modificateur aléatoire par un nouveau", reroll: "relance les valeurs", craftFull: "Plein : 6 modificateurs.", craftCorrupt: "Corrompu – les orbes ne peuvent presque plus le modifier.",
     way: { danger: "⚠️ Dangereux pour toi", careful: "🟡 Faisable – mais attention", safe: "✅ Sans danger pour ton build", safeAll: "✅ Rien de dangereux", dangerWhy: "Mieux vaut la laisser – ou y aller bien préparé.", carefulWhy: "Ça passe si tu te sens fort en ce moment.", safeWhy: "Amuse-toi bien sur la carte !", tablet: "🧩 Tablette", tabletWhy: "Rend les cartes proches plus rentables – rien de dangereux.", noBuild: "Sans build : estimation générale.", gain: "Rapporte : {list}", quantity: "+{n} % quantité", rarity: "+{n} % rareté", pack: "+{n} % taille des groupes", waystones: "+{n} % pierres de passage",
     k: { recovery: "Tu récupères bien plus lentement – vie et protections reviennent mal.", pen: "Les monstres percent tes résistances élémentaires – feu, froid, foudre font bien plus mal.", penOne: "Les monstres percent une de tes résistances.", marked: "Après un monstre rare ou unique, tu es « marqué pour la mort » un moment.", curseEW: "Malédiction : tes résistances élémentaires baissent.", curseTC: "Malédiction : tu deviens plus lent.", curseEnf: "Malédiction : tu infliges moins de dégâts.", extraEle: "Les monstres infligent des dégâts élémentaires en plus.", extraChaos: "Les monstres infligent des dégâts de chaos en plus – dur sans résistance au chaos.", speed: "Les monstres sont plus rapides (attaques, sorts, déplacement).", crit: "Les monstres font plus de coups critiques, ou plus forts.", projectiles: "Les monstres tirent plus de projectiles.", ailments: "Les monstres te font saigner ou t’empoisonnent.", armoured: "Les monstres ont beaucoup d’armure – tes attaques font moins de dégâts.", evasive: "Les monstres esquivent souvent – tes attaques ratent plus.", monsterDef: "Les monstres encaissent plus.", breakArmour: "Les monstres brisent ton armure.", accuracy: "Les monstres sont plus précis – l’évasion t’aide moins.", flask: "Moins de charges de flacon.", critRes: "Tes coups critiques font moins de dégâts.", ground: "Sol dangereux – ne reste pas immobile." } },
@@ -341,7 +354,7 @@ function render(s) {
   drawCraft(it, t);
   drawCut(it, t);
   drawGrants(it, t);
-  if (it.waystone) { drawWaystone(s, t); $("hint").textContent = t.close; return; }
+  if (it.waystone) { drawWaystone(s, t); drawTop(s, t); $("hint").textContent = t.close; return; }
   $("gain").hidden = true;
   // The properties; a line without an explanation shows no explanation (TEST-17).
   const ul = $("mods"); ul.innerHTML = "";
@@ -356,8 +369,44 @@ function render(s) {
   // 2.1.39 (TEST-37): not identified – no "nichts zu erklären" beside "Erst identifizieren".
   if (!it.mods.length && ["rare", "magic", "normal"].includes(it.rarity) && it.verdict !== "identify") ul.append(el("li", "x", t.none));
   drawVerdict(s, t);
+  drawTop(s, t);
   $("hint").textContent = t.close;
 }
+/** 2.1.50 "Weniger ist mehr": the one line on top – what to do, and in a few words why;
+ *  "Details ▾" holds the rest (open or folded as last time, kept in the app's settings). */
+let detOpen = null;
+function topLine(s, t) {
+  const it = s.item, L = s.lang || "de", r = s.rec || { v: it.verdict, head: it.verdict, why: it.why };
+  const plain = (x) => String(x || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, "");
+  if (it.waystone) {
+    const w = it.waystone, tw = t.way;
+    const v = w.tablet ? "safe" : w.verdict;
+    const head = w.tablet ? tw.tablet : v === "danger" ? tw.danger : v === "careful" ? tw.careful : w.build ? tw.safe : tw.safeAll;
+    return [v === "danger" ? "warn" : v === "careful" ? "gold" : "good", (v === "danger" ? "⚠️ " : v === "careful" ? "🟡 " : "✓ ") + plain(head)];
+  }
+  const val = priceWord(s.price, L), w = it.worn, c = w && !w.empty ? w.compare : null;
+  const head = plain(t[r.head] || t[r.v] || "");
+  if (r.v === "trade") return ["gold", "💰 " + (val ? t.topTrade.replace("{p}", val) : head)];
+  if (r.v === "sell") return ["gold", "🪙 " + head];
+  if (r.v === "identify") return ["gold", "🔍 " + head];
+  if (r.v === "trash") return ["bad", "✗ " + (c && c.verdict === "worse" ? t.topWorse : head)];
+  if (r.v === "wear" && c && c.verdict === "better" && !/–/.test(head)) return ["good", "✓ " + t.topBetter];
+  return ["good", "✓ " + head];
+}
+function drawTop(s, t) {
+  const [cls, text] = topLine(s, t);
+  $("top1").className = `top1 ${cls}`; $("top1").textContent = text;
+  // An uncut gem: what to cut is the answer (its box stays on top) – no second line.
+  $("top1").hidden = !!s.item.cut;
+  if (detOpen === null) detOpen = !!s.details;
+  $("det").hidden = !detOpen;
+  $("dtog").textContent = `${t.more} ${detOpen ? "▴" : "▾"}`;
+}
+$("dtog").addEventListener("click", () => {
+  detOpen = !detOpen;
+  call(`/poe2/cardset?k=loyd.poe2.itemDetails&v=${detOpen}`);
+  if (last) drawTop(last, T[last.lang] || T.de);
+});
 /** 2.1.39: "Gibt dir: Skelettkrieger Stufe 5" on top (a fitting skill: a big plus), and spirit. */
 function drawGrants(it, t) {
   const g = it.grants, sp = it.spirit, box = $("grants");

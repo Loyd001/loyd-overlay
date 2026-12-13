@@ -748,6 +748,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         // 2.1.40: the Drops note closed for this day ("2026-12-12").
                         super::DROPS_KEY => v.len() == 10 && v.chars().all(|c| c.is_ascii_digit() || c == '-'),
                         super::GUIDE_BTN_KEY => v == "true" || v == "false",
+                        super::ITEM_DETAILS_KEY => v == "true" || v == "false",
                         k => k.strip_prefix("loyd.poe2.card.").is_some_and(|p| super::CARD_PARTS.contains(&p)) && (v == "true" || v == "false"),
                     };
                     if ok {

@@ -1154,7 +1154,8 @@ impl Poe2 {
             .filter(|l| !l.is_empty())
             .map(|l| if lang == "de" { l.replace("Ctrl+", "Strg+") } else { l });
         let filters: Vec<serde_json::Value> = self.x.price_filters.iter().map(price::Filter::json).collect();
-        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters })
+        let details = setting(&self.dir, ITEM_DETAILS_KEY).as_deref() == Some("true");
+        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters, "details": details })
     }
 
     /// The note showing now, for the callout window.
@@ -2346,6 +2347,8 @@ pub fn fullscreen_text(lang: &str) -> (String, String) {
 
 /// 2.1.34: the card's "❓ Anleitung" button (on unless "false"; × on the card, Settings).
 pub const GUIDE_BTN_KEY: &str = "loyd.poe2.guideBtn";
+/// 2.1.50: the item window's "Details ▾" open ("true") or folded (none: folded).
+pub const ITEM_DETAILS_KEY: &str = "loyd.poe2.itemDetails";
 
 /// 2.1.34 (TEST-24): the Client.txt read right now – the very file the route
 /// follows (found by itself or picked); None while no file is read.

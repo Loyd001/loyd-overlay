@@ -801,7 +801,7 @@ function drawNow(t) {
   $("now").hidden = !routeOn || eg || map || (a && a.hideout && !a.known);
   $("now").classList.toggle("folded", qFold);
   const c = s.count;
-  const cnt = c && c.total && !(a && (a.map || a.hideout)) ? `<span class="rt" id="count" data-tip="count">${esc(t.countOf.replace("{done}", c.done).replace("{total}", c.total))}</span>` : "";
+  const cnt = c && c.total && !(a && (a.map || a.hideout)) && !(overlay && s.lean && simple) ? `<span class="rt" id="count" data-tip="count">${esc(t.countOf.replace("{done}", c.done).replace("{total}", c.total))}</span>` : "";
   setHtml($("areaRow"), boxHead("quest", t.secQuest, cnt, simple ? null : qFold));
   // Ticked by the app on going on (2.1.36): "✓ automatisch erkannt" for a moment.
   const autoN = s.autoTick;
@@ -872,7 +872,7 @@ function drawNow(t) {
   // 2.1.37 "↻ Neu starten": this character's quest progress from zero, after a yes.
   const who2 = run.character || "";
   $("restartRow").hidden = !(c && c.done > 0) || qFold || one;
-  $("leanF").hidden = !one;
+  $("leanF").hidden = !one || !!s.moreHint;
   if (one) setBtn($("leanFeat"), "features", t.featBtn);
   $("moreL").hidden = !(one && s.moreHint);
   if (one && s.moreHint) $("moreGo").textContent = t.moreHint;
