@@ -1022,6 +1022,36 @@ mod tests {
     use super::*;
     use std::io::Read;
 
+    /// 2.1.50 (NACHTEST 1): + in "Suche anpassen" did nothing – the window sent "op=min+" and a "+" in a
+    /// query is a space. Now the ops the window sends go through the server's own decoding, − and +.
+    #[test]
+    fn search_plus_and_minus_reach_the_filter() {
+        let line = || super::super::price::Filter { id: "x".into(), text: String::new(), value: 20.0, min: Some(20.0), max: None, cap: 22.0, on: true, weight: 1 };
+        for (op, want) in [("down", 19.0), ("up", 21.0)] {
+            assert!(ITEM.contains(&format!("go(\"{op}\")")), "{op}: the button");
+            let query = format!("i=0&op={op}");
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            let mut f = line();
+            f.change(param("op").as_deref().unwrap_or(""));
+            assert_eq!(f.min, Some(want), "{op}");
+            f.change(param("op").as_deref().unwrap_or(""));
+            assert_eq!(f.min, Some(want + (want - 20.0)), "{op} twice");
+        }
+        assert!(ITEM.contains("op=${encodeURIComponent(op)}"), "the op is escaped");
+        assert!(!ITEM.contains("go(\"min+\")"), "no + in a query");
+        // An old window still sending "min+" (decoded: "min ") – understood.
+        let mut f = line();
+        f.change(&decode("min+"));
+        assert_eq!(f.min, Some(21.0));
+        // + stops at the upper limit once it is on; off at first.
+        let mut f = line();
+        assert_eq!(f.max, None);
+        f.change("max");
+        assert_eq!(f.max, Some(22.0));
+        for _ in 0..5 { f.change("up"); }
+        assert_eq!(f.min, Some(22.0));
+    }
+
     fn get(port: u16, path: &str) -> String {
         let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
         write!(s, "GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").unwrap();

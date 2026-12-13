@@ -43,6 +43,8 @@
     meter.prepend(box);
     return box;
   };
+  // 2.1.50 (NACHTEST 3b): drawn again when the language arrives or changes – never left in English.
+  window.i18n?.onChange?.(() => { if (box && !box.hidden && box.querySelector("ol")) render(); });
   window.loydNpcap = {
     missing() {
       if (!ensure()) return;
@@ -70,7 +72,9 @@
     b.className = "headerBtn loydFeatBtn";
     b.setAttribute("role", "button");
     b.tabIndex = 0;
+    b.dataset.i18n = "loyd.featuresBtn";
     b.textContent = t("loyd.featuresBtn", "✨ Features");
+    b.dataset.i18nTitle = "loyd.features";
     b.style.cssText = "width:auto;padding:0 7px;font-size:11.5px;font-weight:600;line-height:1;display:grid;place-items:center;white-space:nowrap;border-radius:6px;border:1px solid rgba(94,231,255,.55);";
     b.title = t("loyd.features", "What can the app do?");
     b.addEventListener("click", (e) => { e.stopPropagation(); window.javaBridge?.setSetting?.("loyd.openFeatures", String(Date.now())); });

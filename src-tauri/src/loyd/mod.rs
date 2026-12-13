@@ -24,6 +24,8 @@ pub mod heartbeat;
 mod i18n_check;
 #[cfg(test)]
 mod tips_check;
+#[cfg(test)]
+mod icons_check;
 pub mod identity;
 pub mod mouse;
 pub mod npcap;

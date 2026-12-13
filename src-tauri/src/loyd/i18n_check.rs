@@ -162,6 +162,42 @@ fn the_pages_say_everything_in_three_languages() {
     }
 }
 
+/// 2.1.50 (NACHTEST 3b: "No key (button in the overlay)" in the German keys): a text set from a script
+/// before the language is loaded stays English unless it follows the language – a `data-i18n` on the
+/// element, or the script draws again on `i18n.onChange`. Every `x.textContent = …t(…)` is checked.
+fn untranslated_sets(src: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let follows = src.contains("i18n?.onChange?.(");
+    let mut rest = src;
+    while let Some(i) = rest.find(".textContent = ") {
+        let before = &rest[..i];
+        let var: String = before.chars().rev().take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '$').collect::<Vec<_>>().into_iter().rev().collect();
+        let tail = &rest[i + ".textContent = ".len()..];
+        let rhs = &tail[..tail.find(';').unwrap_or(tail.len())];
+        let uses_t = rhs.starts_with("t(") || rhs.contains(" t(") || rhs.contains("(t(");
+        if uses_t && !follows && !var.is_empty() && !src.contains(&format!("{var}.dataset.i18n")) {
+            out.push(format!("{var} = {}", &rhs[..rhs.len().min(60)]));
+        }
+        rest = tail;
+    }
+    out
+}
+
+#[test]
+fn every_text_follows_the_language() {
+    for (file, src) in SOURCES.iter().filter(|(f, _)| f.ends_with(".js")) {
+        let left = untranslated_sets(src);
+        assert!(left.is_empty(), "{file}: set once, stays in the language it was drawn in: {left:?}");
+    }
+    // The checker sees it: the keys' file as it was in 2.1.50 before the fix.
+    let old = "const show = (value) => {\n  text.textContent = value || t(\"loyd.poe2Keys.none\", \"No key\");\n};";
+    assert_eq!(untranslated_sets(old).len(), 1);
+    assert!(untranslated_sets(&format!("{old}\nwindow.i18n?.onChange?.(() => show());")).is_empty());
+    assert!(untranslated_sets("b.dataset.i18n = \"loyd.x\";\nb.textContent = t(\"loyd.x\", \"X\");").is_empty());
+    // The keys' notes are shown (A2Tools hides .settingsHint outside its own sections).
+    assert!(include_str!("../../../src/loyd/theme.css").contains(".loydPoe2Keybinds .settingsHint { display: block; max-width: none; }"));
+}
+
 #[test]
 fn the_checker_sees_a_missing_text() {
     let src = r#"t("loyd.update.checkNow", "x"); t("loyd.nowhere.atAll", "y"); set("loyd.autoUpdate");"#;

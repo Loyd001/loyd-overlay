@@ -301,9 +301,13 @@ html.settingsWindow .settingsPanel {
    shows them; "Über" and our game settings never did – the line "PoE2-Log: …",
    the credits and the data stand were there but invisible. */
 #settingsSection-about .settingsHint,
-.loydGames .settingsHint { display: block; max-width: none; }
+.loydGames .settingsHint,
+.loydPoe2Keybinds .settingsHint { display: block; max-width: none; }
 #settingsSection-about .settingsHint:empty,
-.loydGames .settingsHint:empty { display: none; }
+.loydGames .settingsHint:empty,
+.loydPoe2Keybinds .settingsHint:empty { display: none; }
+/* 2.1.50 (NACHTEST 3a): the keys' notes ("Nutzt du auch Exiled Exchange 2? …") were there but hidden
+   by the same rule – now shown under the key, as in the other loyd sections. */
 
 /* 2.1.50: the settings' scroll bar thin and in our colours, as in every other window. */
 ::-webkit-scrollbar { width: 6px !important; height: 6px !important; }

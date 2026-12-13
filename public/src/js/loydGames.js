@@ -448,6 +448,8 @@
     btn.addEventListener("click", () => { window.javaBridge?.setSetting?.("loyd.poe2.dataCheck", String(Date.now())); line.textContent = t("loyd.games.dataChecking", "Checking …"); setTimeout(show, 6000); });
     about.append(h, line, btn);
     show();
+    // 2.1.50 (NACHTEST 3b): the lines follow the language at once.
+    window.i18n?.onChange?.(() => show());
     setInterval(() => { if (!about.hidden) show(); }, 1500);
   };
   // 2.1.32: a Mini-Info on each of our settings (loyd.tips.<part>.<name>).

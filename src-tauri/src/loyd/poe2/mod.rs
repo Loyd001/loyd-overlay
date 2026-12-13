@@ -219,6 +219,8 @@ pub struct Extra {
     pub report_done: Option<(String, String)>,
     /// 2.1.50: that answer's report is marked done in the admin ("Behoben ✅"), not only answered.
     pub report_fixed: bool,
+    /// 2.1.50 (NACHTEST 9): the answers seen (×), per number (reports.rs `pick`).
+    pub report_seen: std::collections::BTreeMap<String, String>,
     /// 2.1.50: the notes over the game cannot be seen now (PoE2 not the game shown or not in front):
     /// the one-time notes (live, answer, update) wait – never spent unseen.
     pub unseen: bool,
@@ -364,6 +366,7 @@ impl Extra {
             endgame: endgame::Plan::load(dir),
             endgame_done: endgame::load_done(dir),
             reports: reports::load(dir),
+            report_seen: reports::load_seen(dir),
             others: read_json(&dir.join(OTHERS)),
             layout: parts::Layout::load(dir, dir.join("poe2-run.json").exists()),
             sketches: sketches::Sketches::load(dir),
@@ -1160,7 +1163,10 @@ impl Poe2 {
             .filter(|l| !l.is_empty())
             .map(|l| if lang == "de" { l.replace("Ctrl+", "Strg+") } else { l });
         let filters: Vec<serde_json::Value> = self.x.price_filters.iter().map(price::Filter::json).collect();
-        let details = setting(&self.dir, ITEM_DETAILS_KEY).as_deref() == Some("true");
+        // 2.1.50 (NACHTEST 4): the player's own choice first; else folded only in a new install's
+        // "Einfach" – open in Profi and in every install from before.
+        let mode = self.x.layout.mode().unwrap_or_else(|| card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false));
+        let details = details_open(setting(&self.dir, ITEM_DETAILS_KEY).as_deref(), mode, setting(&self.dir, lean::FIRST_KEY).is_some());
         // 2.1.50 (text diet): "Esc oder Klick ins Spiel schließt." for the first three items of a start.
         let close_hint = self.x.item_no <= 3;
         json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters, "details": details, "closeHint": close_hint })
@@ -1257,11 +1263,15 @@ impl Poe2 {
         let mode = setting(&self.dir, attention::LIVE_NOTE_KEY).filter(|m| attention::LIVE_MODES.contains(&m.as_str())).unwrap_or_else(|| "gross".into());
         let st = crate::loyd::live::status(&self.dir, now);
         let (live, test) = (st["live"].as_bool() == Some(true), st["test"].as_bool() == Some(true));
-        if self.x.attn.live_due(live, test, &mode, in_town, now) {
+        // 2.1.50 (NACHTEST 10): not known (no net) is not "offline" – the waiting note stays.
+        let known = if live { Some(true) } else if crate::loyd::live::known() { Some(false) } else { None };
+        if self.x.attn.live_due_known(known, test, &mode, in_town, now) {
             self.push_note(attention::live_text(&lang).to_string(), "live", attention::LIVE_SHOWN_MS, now);
         }
         let reply = self.x.report_done.clone();
-        if self.x.attn.reply_due(reply.as_ref().map(|(n, _)| n.as_str()), in_town, now) {
+        // 2.1.50: once per answer (its words and state) – "Erledigt" after an answer shows again.
+        let reply_key = reply.as_ref().map(|(n, a)| format!("{n}|{}", reports::seen_key(a, self.x.report_fixed)));
+        if self.x.attn.reply_due(reply_key.as_deref(), in_town, now) {
             let answer = reply.map(|(_, a)| a).unwrap_or_default();
             self.push_note(attention::reply_text(&answer, self.x.report_fixed, &lang), "reply", attention::REPLY_SHOWN_MS, now);
         }
@@ -1517,11 +1527,18 @@ impl Poe2 {
     }
 
     /// 2.1.35: "✅ Deine Meldung wurde behoben" seen (× or "Neue Meldung"): that number goes.
+    /// 2.1.50 (NACHTEST 9): an answer on an open report keeps its number – "Erledigt" later comes too.
     pub fn report_seen(&mut self) {
-        self.x.report_fixed = false;
-        if let Some((nr, _)) = self.x.report_done.take() {
-            self.x.reports.retain(|n| *n != nr);
+        let fixed = std::mem::take(&mut self.x.report_fixed);
+        if let Some((nr, answer)) = self.x.report_done.take() {
+            if fixed {
+                self.x.reports.retain(|n| *n != nr);
+            }
+            self.x.report_seen.insert(nr, reports::seen_key(&answer, fixed));
+            let kept = self.x.reports.clone();
+            self.x.report_seen.retain(|n, _| kept.contains(n));
             reports::save(&self.dir, &self.x.reports);
+            reports::save_seen(&self.dir, &self.x.report_seen);
         }
     }
 
@@ -2364,6 +2381,16 @@ pub const GUIDE_BTN_KEY: &str = "loyd.poe2.guideBtn";
 /// 2.1.50: the item window's "Details ▾" open ("true") or folded (none: folded).
 pub const ITEM_DETAILS_KEY: &str = "loyd.poe2.itemDetails";
 
+/// 2.1.50 (NACHTEST 4): "Mehr" in the item window open or folded – the kept choice; else folded only
+/// in "Einfach" of a new install (`fresh`: it has the first start's time), open in Profi and before.
+pub fn details_open(kept: Option<&str>, mode: &str, fresh: bool) -> bool {
+    match kept {
+        Some("true") => true,
+        Some("false") => false,
+        _ => !(mode == "simple" && fresh),
+    }
+}
+
 /// 2.1.34 (TEST-24): the Client.txt read right now – the very file the route
 /// follows (found by itself or picked); None while no file is read.
 pub fn log_in_use(s: &Poe2) -> Option<String> {
@@ -3202,7 +3229,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     busy.store(false, std::sync::atomic::Ordering::Release);
                 }).ok();
             }
-            if crate::clock::now_ms() - reports_at >= reports::EVERY_MS && std::env::var_os("LOYD_NO_DOWNLOAD").is_none() && !crate::loyd::remote::off(reports::OFF) {
+            if reports::due(reports_at, crate::clock::now_ms(), game_running()) && !state.lock().x.reports.is_empty() && std::env::var_os("LOYD_NO_DOWNLOAD").is_none() && !crate::loyd::remote::off(reports::OFF) {
                 reports_at = crate::clock::now_ms();
                 let (state, dir) = (state.clone(), dir.clone());
                 std::thread::Builder::new().name("loyd-poe2-reports".into()).spawn(move || check_reports(&state, &dir)).ok();
@@ -3217,7 +3244,9 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     state.lock().push_note(text, "info", 15_000, crate::clock::now_ms());
                 }
             }
-            if game_running() && !filter_auto && !crate::loyd::remote::off("filter") {
+            // 2.1.50 (NACHTEST 7): on a new install with PoE2 already running, this dialog came in the same
+            // window right after the first start's three questions and took their place – it waits for them.
+            if game_running() && !filter_auto && !crate::loyd::remote::off("filter") && !setup_open() {
                 filter_auto = true;
                 let fresh = !filter::installed();
                 let old = filter::outdated();
@@ -3467,24 +3496,25 @@ pub const REPORT_URL: &str = "https://loyd.gg/fehler-melden";
 /// gone quietly; no answer: again next time.
 fn check_reports(state: &Arc<Mutex<Poe2>>, dir: &Path) {
     let Some(url) = reports::query_url(&state.lock().x.reports) else { return };
-    let Ok(text) = route::fetch_first(&[url.as_str()], |t| reports::parse(t).is_some()) else { return };
-    let Some(list) = reports::parse(&text) else { return };
-    crate::loyd::diag::line(&format!("reports: asked loyd.gg, {} answer(s)", list.len()));
-    let mut s = state.lock();
-    for (nr, st) in list {
-        match st {
-            reports::Status::Ignored => s.x.reports.retain(|n| *n != nr),
-            // 2.1.50: an answer shows (also on an open report); "Behoben ✅" once it is marked done.
-            reports::Status::Done(answer) if s.x.reports.contains(&nr) && s.x.report_done.as_ref().is_none_or(|(n, _)| *n == nr) => {
-                s.x.report_done = Some((nr, answer));
-                s.x.report_fixed = true;
-            }
-            reports::Status::Answered(answer) if s.x.report_done.is_none() && s.x.reports.contains(&nr) => {
-                s.x.report_done = Some((nr, answer));
-                s.x.report_fixed = false;
-            }
-            _ => {}
+    // 2.1.50 (NACHTEST 9): a failed ask is written down too (no number, no name) – Meldung 21 left no trace.
+    let text = match route::fetch_first(&[url.as_str()], |t| reports::parse(t).is_some()) {
+        Ok(t) => t,
+        Err(e) => {
+            let why = if e.contains("not the expected format") { "not the expected answer" } else if e.contains("HTTP") { "HTTP error" } else { "not reached" };
+            crate::loyd::diag::line(&format!("reports: loyd.gg {why} – again later"));
+            return;
         }
+    };
+    let Some(list) = reports::parse(&text) else { return };
+    let mut s = state.lock();
+    let answered = list.iter().filter(|(_, st)| matches!(st, reports::Status::Done(_) | reports::Status::Answered(_))).count();
+    crate::loyd::diag::line(&format!("reports: asked loyd.gg for {} report(s), {} known, {answered} with an answer", s.x.reports.len(), list.len()));
+    let mut kept = std::mem::take(&mut s.x.reports);
+    let shown = reports::pick(&list, &mut kept, &s.x.report_seen);
+    s.x.reports = kept;
+    if let Some((nr, answer, fixed)) = shown {
+        s.x.report_done = Some((nr, answer));
+        s.x.report_fixed = fixed;
     }
     reports::save(dir, &s.x.reports);
     s.changed();
@@ -3569,6 +3599,12 @@ pub fn game_running() -> bool {
 #[cfg(not(windows))]
 pub fn game_running() -> bool {
     false
+}
+
+/// 2.1.50 (NACHTEST 7): the first start's three questions are still to be answered – a dialog
+/// that opens by itself (the loot filter's) waits, as they share the one panel window.
+fn setup_open() -> bool {
+    crate::loyd::guide::with(|g| g.setup_due()).unwrap_or(false)
 }
 
 /// The overlay window: the page, see-through, on top, clicks pass through to
@@ -4754,6 +4790,28 @@ mod launch_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.1.50 NACHTEST 4, 5, 7: "Mehr" open or folded by default; an empty place asked honestly; the
+    /// first start's questions never taken over by the loot filter's dialog.
+    #[test]
+    fn nachtest_details_verdict_and_first_start() {
+        // 4: the player's choice first; folded only in a new install's Einfach.
+        assert!(!details_open(None, "simple", true), "new install, Einfach: folded");
+        assert!(details_open(None, "pro", true), "Profi: open");
+        assert!(details_open(None, "simple", false), "an install from before: open");
+        assert!(details_open(Some("true"), "simple", true) && !details_open(Some("false"), "pro", false), "kept choice wins");
+        let page = include_str!("item.html");
+        assert!(page.contains(".dtog { display: block; margin-top: 7px; border: 1px solid var(--accent); background: var(--btn); color: var(--ink); border-radius: 6px; font: 600 11.5px"), "as large and bold as the price button");
+        assert!(page.contains(".price button { margin-top: 5px; border: 1px solid var(--line); background: var(--btn); color: var(--ink); border-radius: 6px; font: 600 11.5px"));
+        assert!(page.contains("moreOpen: \"▾ Mehr: {l}\"") && page.contains("moreCraft: \"Crafting\""));
+        // 5: nothing saved for the place – a question, not "Anlegen – der Platz ist frei"; not twice.
+        assert!(page.contains("if (r.head === \"wearEmpty\") return [\"ask\", \"? \" + t.topAsk, fitWord(s, t)];"));
+        assert!(page.contains("topAsk: \"Trägst du hier schon etwas? Prüf es mit Strg+C und drück 📌\""));
+        assert!(page.contains("if (it.cut) box.append(el(\"b\", \"\", head));"), "the details: the reason only");
+        // 7: the loot filter's dialog waits for the three questions (they share the panel window).
+        let src = include_str!("mod.rs");
+        assert!(src.contains("if game_running() && !filter_auto && !crate::loyd::remote::off(\"filter\") && !setup_open() {"));
+    }
 
     /// 2.1.37: progress per character. A new character starts at zero at once,
     /// the old one comes back with its own when it plays again; a party member

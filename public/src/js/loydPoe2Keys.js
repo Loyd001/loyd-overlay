@@ -61,6 +61,10 @@
     if (!box || box.dataset.built) return;
     box.dataset.built = "1";
     let recording = null;
+    // 2.1.50 (NACHTEST 3b): the rows are built before the language is loaded – "No key (button in the
+    // overlay)" stayed English. Each row is shown again when the language arrives or changes.
+    const again = [];
+    window.i18n?.onChange?.(() => again.forEach((f) => f()));
     for (const [action, fallback, labelKey, labelFallback] of ACTIONS) {
       const row = document.createElement("div");
       row.className = "settingsRow settingsRowKeybind";
@@ -92,6 +96,7 @@
         clear.hidden = !value;
       };
       show(get(action, fallback));
+      again.push(() => { if (!btn.classList.contains("isRecording")) show(get(action, fallback)); });
       const done = (value) => {
         document.removeEventListener("keydown", onKey, true);
         document.removeEventListener("mousedown", onMouse, true);

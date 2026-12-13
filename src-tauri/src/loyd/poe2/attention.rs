@@ -70,6 +70,16 @@ impl Attention {
         false
     }
 
+    /// 2.1.50 (NACHTEST 10): `live` as known – None: not known now (no net, loyd.gg not reached). The big
+    /// note waits for the next safe moment however long that takes (40 minutes, an hour); only a known
+    /// "not live any more" drops it. Not knowing for a moment never drops it, nor tells it twice.
+    pub fn live_due_known(&mut self, live: Option<bool>, test: bool, mode: &str, in_town: bool, now: i64) -> bool {
+        match live {
+            None => false,
+            Some(l) => self.live_due(l, test, mode, in_town, now),
+        }
+    }
+
     /// 2.1.48: the update note now? Once per version (`told`: the one told about), in a safe moment.
     pub fn update_due(&self, found: Option<&str>, told: Option<&str>, in_town: bool, now: i64) -> bool {
         found.is_some_and(|v| told != Some(v)) && self.safe(in_town, now)
@@ -176,6 +186,35 @@ mod tests {
         c.area(0);
         assert!(!c.live_due(true, true, "gross", false, 60_000));
         assert!(c.live_due(true, true, "gross", true, 60_000));
+    }
+
+    /// 2.1.50 (NACHTEST 10): the live note waits without end for a safe moment; offline: dropped.
+    #[test]
+    fn the_live_note_waits_for_a_safe_moment() {
+        let min = 60_000;
+        let mut a = Attention::default();
+        a.area(0);
+        // He goes live; you are in a fight area for 45 minutes – asked every second, nothing yet.
+        for t in (LIVE_WAIT_MS..45 * min).step_by(1_000) {
+            assert!(!a.live_due_known(Some(true), false, "gross", false, t), "{t}: not in a fight");
+            // loyd.gg not reached for a moment: still waiting, not dropped.
+            if t % (7 * min) == 0 {
+                assert!(!a.live_due_known(None, false, "gross", true, t));
+            }
+        }
+        assert!(!a.live_told, "still waiting after 45 minutes");
+        // The next town: now – and only once.
+        assert!(a.live_due_known(Some(true), false, "gross", true, 45 * min));
+        assert!(!a.live_due_known(Some(true), false, "gross", true, 46 * min));
+        assert!(!a.live_due_known(None, false, "gross", true, 47 * min) && !a.live_due_known(Some(true), false, "gross", true, 48 * min), "not twice after not knowing");
+        // Live while you fight, but offline before the next safe moment: dropped, never shown.
+        let mut b = Attention::default();
+        b.area(0);
+        assert!(!b.live_due_known(Some(true), false, "gross", false, 40 * min));
+        assert!(!b.live_due_known(Some(false), false, "gross", false, 50 * min));
+        assert!(!b.live_due_known(Some(false), false, "gross", true, 55 * min), "in town, but he is offline");
+        b.area(60 * min);
+        assert!(!b.live_due_known(Some(false), false, "gross", false, 60 * min + 1_000));
     }
 
     #[test]

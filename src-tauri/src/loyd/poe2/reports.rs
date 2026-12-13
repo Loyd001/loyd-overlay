@@ -16,8 +16,57 @@ use serde_json::Value;
 pub const FILE: &str = "poe2-meldungen.json";
 pub const URL: &str = "https://loyd.gg/api/v1/meldung";
 pub const MAX: usize = 10;
-/// How often to ask (and once at the start).
-pub const EVERY_MS: i64 = 30 * 60_000;
+/// How often to ask (and once at the start). 2.1.50 (NACHTEST 9, from the 2.1.51 plan): every 10 minutes,
+/// every 4 while PoE2 runs; never twice within 2 minutes (one request for all numbers).
+pub const EVERY_MS: i64 = 10 * 60_000;
+pub const EVERY_GAME_MS: i64 = 4 * 60_000;
+pub const MIN_MS: i64 = 2 * 60_000;
+/// 2.1.50: the answers already seen (× pressed), per number – shown again only when it changed.
+pub const SEEN_FILE: &str = "poe2-meldungen-gesehen.json";
+
+/// Time to ask again? `last`: the last ask (0: not yet – at once).
+pub fn due(last: i64, now: i64, game: bool) -> bool {
+    let gap = now - last;
+    last == 0 || gap >= MIN_MS && gap >= if game { EVERY_GAME_MS } else { EVERY_MS }
+}
+
+/// What one answer is (its words and whether it is marked done): seen once, not again.
+pub fn seen_key(answer: &str, fixed: bool) -> String {
+    format!("{}|{answer}", if fixed { "erledigt" } else { "offen" })
+}
+
+pub fn load_seen(dir: &Path) -> std::collections::BTreeMap<String, String> {
+    super::read_json(&dir.join(SEEN_FILE))
+}
+
+pub fn save_seen(dir: &Path, seen: &std::collections::BTreeMap<String, String>) {
+    let _ = crate::atomic_file::write(&dir.join(SEEN_FILE), serde_json::to_string(seen).unwrap_or_default().as_bytes());
+}
+
+/// 2.1.50 (NACHTEST 9): from loyd.gg's answer, the one to show – (number, words, marked done). Every
+/// answer counts, done or not; one seen already (same words, same state) does not come again, a changed
+/// one does (answered first, "Erledigt" later). Ignored numbers go from `kept`.
+pub fn pick(list: &[(String, Status)], kept: &mut Vec<String>, seen: &std::collections::BTreeMap<String, String>) -> Option<(String, String, bool)> {
+    let mut out = None;
+    for (nr, st) in list {
+        if !kept.contains(nr) {
+            continue;
+        }
+        let (answer, fixed) = match st {
+            Status::Ignored => {
+                kept.retain(|n| n != nr);
+                continue;
+            }
+            Status::Open => continue,
+            Status::Done(a) => (a.clone(), true),
+            Status::Answered(a) => (a.clone(), false),
+        };
+        if out.is_none() && seen.get(nr) != Some(&seen_key(&answer, fixed)) {
+            out = Some((nr.clone(), answer, fixed));
+        }
+    }
+    out
+}
 /// loyd.gg's emergency switch name.
 pub const OFF: &str = "meldung";
 
@@ -133,4 +182,41 @@ mod tests {
         assert_eq!(parse(r#"{"meldungen":[]}"#), Some(vec![]));
         assert_eq!(parse("<html>"), None, "not JSON: try again later");
     }
+
+    /// 2.1.50 (NACHTEST 9, Meldung 21): every answer comes into the app – answered, then "Erledigt";
+    /// × on the first does not lose the second; the same answer never twice.
+    #[test]
+    fn every_answer_reaches_the_app() {
+        let nr = "hcmmxx1q11m0n6kgol4y0bft".to_string();
+        let mut kept = vec!["aaaaaaaaaaaaaaaa".to_string(), nr.clone()];
+        let mut seen = std::collections::BTreeMap::new();
+        // What loyd.gg says for Meldung 21 now (13.12.2026, checked live).
+        let done = parse(r#"{"meldungen":[{"nr":"hcmmxx1q11m0n6kgol4y0bft","status":"erledigt","antwort":"Test-Antwort","sprache":"de","at":"2026-12-13T17:46:11.432Z"}]}"#).unwrap();
+        assert_eq!(pick(&done, &mut kept, &seen), Some((nr.clone(), "Test-Antwort".into(), true)));
+        // Answered first (status still "offen"): shown; × – then "Erledigt": shown again, with "Behoben".
+        let open = parse(r#"{"meldungen":[{"nr":"hcmmxx1q11m0n6kgol4y0bft","status":"offen","antwort":"Schau ich mir an"}]}"#).unwrap();
+        let first = pick(&open, &mut kept, &seen).unwrap();
+        assert_eq!((first.1.as_str(), first.2), ("Schau ich mir an", false));
+        seen.insert(nr.clone(), seen_key(&first.1, first.2));
+        assert_eq!(pick(&open, &mut kept, &seen), None, "seen: not again");
+        assert!(kept.contains(&nr), "an open answer keeps the number");
+        assert_eq!(pick(&done, &mut kept, &seen).map(|x| x.2), Some(true), "marked done later: shown");
+        // Done with no words: still shown ("Deine Meldung wurde behoben").
+        let bare = parse(r#"{"meldungen":[{"nr":"hcmmxx1q11m0n6kgol4y0bft","status":"erledigt","antwort":null}]}"#).unwrap();
+        assert_eq!(pick(&bare, &mut kept, &seen), Some((nr.clone(), String::new(), true)));
+        // A number not kept here, or ignored: nothing; ignored goes.
+        let other = parse(r#"{"meldungen":[{"nr":"zzzzzzzzzzzzzzzz","status":"erledigt","antwort":"x"},{"nr":"aaaaaaaaaaaaaaaa","status":"ignoriert"}]}"#).unwrap();
+        assert_eq!(pick(&other, &mut kept, &seen), None);
+        assert_eq!(kept, vec![nr.clone()]);
+    }
+
+    #[test]
+    fn asked_often_but_never_too_often() {
+        assert!(due(0, 5, false), "at the start: at once");
+        let t = 1_000_000_000;
+        assert!(!due(t, t + 60_000, true), "never within 2 minutes");
+        assert!(!due(t, t + 3 * 60_000, true) && due(t, t + 4 * 60_000, true), "PoE2 runs: every 4 minutes");
+        assert!(!due(t, t + 9 * 60_000, false) && due(t, t + 10 * 60_000, false), "else every 10");
+    }
 }
+

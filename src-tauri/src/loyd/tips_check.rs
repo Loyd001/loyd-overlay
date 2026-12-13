@@ -136,7 +136,9 @@ fn hints_in_about_and_our_settings_are_visible() {
     let upstream = include_str!("../../../src/styles.css");
     assert!(upstream.contains(".settingsHint {\n  display: none;") || upstream.contains(".settingsHint {\r\n  display: none;"), "A2Tools still hides them by default");
     let theme = include_str!("../../../src/loyd/theme.css");
-    assert!(theme.contains("#settingsSection-about .settingsHint,\n.loydGames .settingsHint { display: block;") || theme.contains("#settingsSection-about .settingsHint,\r\n.loydGames .settingsHint { display: block;"));
+    // 2.1.50: the keys' notes too ("Nutzt du auch Exiled Exchange 2? …").
+    let theme = theme.replace("\r\n", "\n");
+    assert!(theme.contains("#settingsSection-about .settingsHint,\n.loydGames .settingsHint,\n.loydPoe2Keybinds .settingsHint { display: block;"));
     // The line itself is made there, from the module's own answer.
     let js = include_str!("../../../public/src/js/loydGames.js");
     assert!(js.contains("invoke(\"loyd_poe2_log\")") && js.contains("logLine.className = \"settingsHint\""));

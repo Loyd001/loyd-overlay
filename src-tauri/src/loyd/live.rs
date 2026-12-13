@@ -128,6 +128,11 @@ fn setting(dir: &Path, key: &str) -> Option<String> {
 /// (or switched off).
 /// 2.1.50: `"asleyia": {"live": true, "url": …}` inside it while she is (then `live` may be false:
 /// only Loyd's stream is `live: true` – the big note and "Rennen läuft" read that alone).
+/// 2.1.50 (NACHTEST 10): loyd.gg said whether he is live (not: no net, not asked yet).
+pub fn known() -> bool {
+    NOW.lock().live.is_some()
+}
+
 pub fn status(dir: &Path, now: i64) -> Value {
     if crate::loyd::remote::off("live") {
         return Value::Null;

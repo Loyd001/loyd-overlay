@@ -265,6 +265,8 @@ pub struct Filter {
     pub value: f64,
     pub min: Option<f64>,
     pub max: Option<f64>,
+    /// 2.1.50 (Loyd, NACHTEST): the upper limit is off at first ("– ∞"); one click switches this one on.
+    pub cap: f64,
     pub on: bool,
     pub weight: u8,
 }
@@ -279,14 +281,16 @@ impl Filter {
         json!({ "id": self.id, "text": self.text, "value": self.value, "min": self.min, "max": self.max, "on": self.on, "pct": self.text.contains('%') })
     }
 
-    /// A press in the item window: "on" (on/off), "min-", "min+", "max" (the upper limit on/off).
+    /// A press in the item window: "on" (on/off), "down" / "up" (the minimum − / +), "max" (the upper
+    /// limit on/off). 2.1.50 (NACHTEST, + did nothing): the window sent "min+", and a "+" in a query is
+    /// a space – "up" / "down" need no escaping; the old names (and "min ") still work.
     pub fn change(&mut self, op: &str) {
         let r = |x: f64| (x * 10.0).round() / 10.0;
         match op {
             "on" => self.on = !self.on,
-            "min-" => self.min = Some(r((self.min.unwrap_or(self.value) - self.step()).max(0.0))),
-            "min+" => self.min = Some(r(self.min.unwrap_or(self.value) + self.step()).min(self.max.unwrap_or(f64::MAX))),
-            "max" => self.max = if self.max.is_some() { None } else { Some(max_of(self.value).max(self.min.unwrap_or(0.0))) },
+            "down" | "min-" => self.min = Some(r((self.min.unwrap_or(self.value) - self.step()).max(0.0))),
+            "up" | "min+" | "min " => self.min = Some(r(self.min.unwrap_or(self.value) + self.step()).min(self.max.unwrap_or(f64::MAX))),
+            "max" => self.max = if self.max.is_some() { None } else { Some(self.cap.max(self.min.unwrap_or(0.0))) },
             _ => {}
         }
     }
@@ -372,12 +376,12 @@ pub fn filters_for(item: &Item, weight: &dyn Fn(&str) -> u8) -> Vec<Filter> {
             min = min.max(lo.min(v));
             max = max.min(hi.max(v));
         }
-        out.push(Filter { id, text: super::items::strip_ranges(line).trim().to_string(), value: v, min: Some(min), max: Some(max), on: false, weight: w });
+        out.push(Filter { id, text: super::items::strip_ranges(line).trim().to_string(), value: v, min: Some(min), max: None, cap: max, on: false, weight: w });
     }
     for (sum, key, id, pct) in [(life, "life", "pseudo.pseudo_total_life", ""), (ele, "ele", "pseudo.pseudo_total_elemental_resistance", "%"), (chaos, "chaos", "pseudo.pseudo_total_chaos_resistance", "%")] {
         if sum.2 {
             let v = sum.0;
-            out.push(Filter { id: id.into(), text: format!("{}: +{}{pct}", words(lang, key), v), value: v, min: Some(min_of(v)), max: Some(max_of(v)), on: false, weight: sum.1.saturating_add(1) });
+            out.push(Filter { id: id.into(), text: format!("{}: +{}{pct}", words(lang, key), v), value: v, min: Some(min_of(v)), max: None, cap: max_of(v), on: false, weight: sum.1.saturating_add(1) });
         }
     }
     out.sort_by(|a, b| b.weight.cmp(&a.weight));
@@ -385,10 +389,10 @@ pub fn filters_for(item: &Item, weight: &dyn Fn(&str) -> u8) -> Vec<Filter> {
         f.on = true;
     }
     if let Some(l) = item.level.map(f64::from).or_else(|| text_number(item, &["Item Level", "Gegenstandsstufe", "Niveau de l'objet", "Niveau de l’objet"])) {
-        out.push(Filter { id: "ilvl".into(), text: format!("{}: {l}", words(lang, "ilvl")), value: l, min: Some(l), max: None, on: false, weight: 0 });
+        out.push(Filter { id: "ilvl".into(), text: format!("{}: {l}", words(lang, "ilvl")), value: l, min: Some(l), max: None, cap: l, on: false, weight: 0 });
     }
     if let Some(q) = text_number(item, &["Quality", "Qualität", "Qualité"]).filter(|q| *q > 0.0) {
-        out.push(Filter { id: "quality".into(), text: format!("{}: +{q}%", words(lang, "quality")), value: q, min: Some(q), max: None, on: false, weight: 0 });
+        out.push(Filter { id: "quality".into(), text: format!("{}: +{q}%", words(lang, "quality")), value: q, min: Some(q), max: None, cap: q, on: false, weight: 0 });
     }
     out
 }
@@ -1150,8 +1154,9 @@ mod tests {
         let f = b2["query"]["stats"][0]["filters"].as_array().unwrap();
         assert_eq!(f.len(), 4);
         // 2.1.49: life as the total, ±10 % (Loyd); the cold resistance as the elemental total.
-        assert_eq!(f[0], json!({ "id": "pseudo.pseudo_total_life", "value": { "min": 25.0, "max": 31.0 } }), "life first, 90–110 %");
-        assert!(f.iter().any(|x| x["id"] == "explicit.stat_2250533757" && x["value"] == json!({ "min": 18.0, "max": 22.0 })), "movement speed");
+        // 2.1.50 (Loyd, NACHTEST 2): the upper limit off at first – from 90 %, no maximum.
+        assert_eq!(f[0], json!({ "id": "pseudo.pseudo_total_life", "value": { "min": 25.0 } }), "life first, from 90 %");
+        assert!(f.iter().any(|x| x["id"] == "explicit.stat_2250533757" && x["value"] == json!({ "min": 18.0 })), "movement speed");
         assert!(f.iter().any(|x| x["id"] == "pseudo.pseudo_total_elemental_resistance" && x["value"]["min"] == 21.0));
     }
 
@@ -1324,12 +1329,13 @@ Item Level: 64
         let f = filters_for(&item, &w);
         let by = |id: &str| f.iter().find(|x| x.id == id).cloned().unwrap_or_else(|| panic!("{id}: {f:?}"));
         let life = by("pseudo.pseudo_total_life");
-        assert_eq!((life.value, life.min, life.max, life.on), (38.0, Some(34.0), Some(42.0), true), "implicit and explicit life summed");
+        assert_eq!((life.value, life.min, life.max, life.on), (38.0, Some(34.0), None, true), "implicit and explicit life summed");
+        assert_eq!(life.cap, 42.0, "the upper limit: off at first, one click turns on +10 %");
         assert_eq!(by("pseudo.pseudo_total_elemental_resistance").value, 50.0, "20 % fire + 3 × 10 % all");
         assert_eq!(by("pseudo.pseudo_total_chaos_resistance").value, 13.0);
         assert!(!f.iter().any(|x| x.id == "explicit.stat_3299347043"), "no single life line next to the total");
         let st = by("explicit.stat_4080418644");
-        assert_eq!((st.min, st.max), (Some(13.0), Some(17.0)));
+        assert_eq!((st.min, st.max, st.cap), (Some(13.0), None, 17.0));
         assert!(st.text.contains("Strength") && !st.text.contains('('));
         let (ilvl, q) = (by("ilvl"), by("quality"));
         assert_eq!((ilvl.min, ilvl.on, q.value, q.on), (Some(64.0), false, 12.0, false), "item level and quality: shown, off");
@@ -1344,19 +1350,22 @@ Item Level: 20
 +28(25-30) to Strength
 ").unwrap();
         let r = filters_for(&ranged, &w);
-        assert_eq!((r[0].value, r[0].min, r[0].max), (28.0, Some(25.0), Some(30.0)));
+        assert_eq!((r[0].value, r[0].min, r[0].max, r[0].cap), (28.0, Some(25.0), None, 30.0));
         assert_eq!(range_of("+28(25-30) to Strength"), Some((25.0, 30.0)));
         assert_eq!(range_of("+28 to Strength (implicit)"), None);
         // On / off, − / +, the upper limit off: the search follows.
         let mut f2 = f.clone();
         let i = f2.iter().position(|x| x.id == "pseudo.pseudo_total_life").unwrap();
-        f2[i].change("min-");
+        f2[i].change("down");
         assert_eq!(f2[i].min, Some(32.0), "a step of 5 % (2)");
-        f2[i].change("min+");
-        f2[i].change("min+");
+        f2[i].change("up");
+        f2[i].change("up");
         assert_eq!(f2[i].min, Some(36.0));
+        assert_eq!(f2[i].max, None, "no upper limit at first");
         f2[i].change("max");
-        assert_eq!(f2[i].max, None, "no upper limit");
+        assert_eq!(f2[i].max, Some(42.0), "one click: up to +10 %");
+        f2[i].change("max");
+        assert_eq!(f2[i].max, None, "and off again");
         let c = f2.iter().position(|x| x.id == "pseudo.pseudo_total_chaos_resistance").unwrap();
         let was = f2[c].on;
         f2[c].change("on");
@@ -1370,7 +1379,7 @@ Item Level: 20
         assert_eq!(body["query"]["filters"]["misc_filters"]["filters"]["quality"], json!({ "min": 12.0 }));
         assert!(body["query"]["filters"]["misc_filters"]["filters"].get("ilvl").is_none(), "item level stays off");
         // Small values in tenths.
-        let tiny = Filter { id: "x.y".into(), text: String::new(), value: 1.5, min: Some(1.3), max: Some(1.7), on: true, weight: 1 };
+        let tiny = Filter { id: "x.y".into(), text: String::new(), value: 1.5, min: Some(1.3), max: Some(1.7), cap: 1.7, on: true, weight: 1 };
         assert_eq!(tiny.step(), 0.1);
         assert_eq!((min_of(1.5), max_of(1.5)), (1.3, 1.7));
     }
