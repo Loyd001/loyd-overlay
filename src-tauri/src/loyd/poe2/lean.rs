@@ -1,0 +1,109 @@
+//! 2.1.50 "Weniger ist mehr": a new install starts lean – "Einfach" with only two things,
+//! "Was jetzt?" (the quest window, one line) and the item check on a key press. Every other
+//! note is switched off in the settings (each one can be switched on again, "Funktionen" →
+//! "✨ Alles einschalten" does all at once). Who played before keeps everything as it was:
+//! nothing here runs for an existing install.
+//!
+//! In the first hour of play (from the first start of a new install) the notes over the game
+//! come one after another: at most one new one every few minutes. Danger (the dodge notes)
+//! and our own notes (live, update, the answer to a report) never wait.
+//!
+//! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+
+use std::path::Path;
+
+/// What a new install has off (each "true" unless "false"; Einstellungen → Spiele).
+pub const OFF_KEYS: [&str; 12] = [
+    "loyd.poe2.bestTimes",
+    "loyd.poe2.callouts",
+    "loyd.poe2.build",
+    "loyd.poe2.missWarn",
+    "loyd.poe2.levelWarn",
+    "loyd.poe2.hintTrial",
+    "loyd.poe2.hintBoots",
+    "loyd.poe2.hintLeague",
+    "loyd.poe2.hintGold",
+    "loyd.poe2.loydRace",
+    "loyd.poe2.tips",
+    "loyd.poe2.trade",
+];
+/// The parts of a lean "Einfach": "Was jetzt?" and the item window.
+pub const PARTS: [&str; 2] = ["quest", super::parts::ITEM];
+/// When the new install was first started (unix ms): the first hour counts from there.
+pub const FIRST_KEY: &str = "loyd.poe2.firstStartAt";
+/// "Mehr Funktionen? → Funktionen" shown and closed (once).
+pub const MORE_KEY: &str = "loyd.poe2.moreHint";
+/// The first hour, and the gap between two notes in it.
+pub const FIRST_HOUR_MS: i64 = 60 * 60_000;
+pub const GAP_MS: i64 = 4 * 60_000;
+/// "Mehr Funktionen?": after this much time from the first start, or the third item check.
+pub const MORE_AFTER_MS: i64 = 15 * 60_000;
+pub const MORE_AFTER_CHECKS: u32 = 3;
+
+/// The first start of a new install: its notes off (only those not set yet), the hour's start.
+pub fn apply(dir: &Path, now: i64) {
+    for k in OFF_KEYS {
+        if super::setting(dir, k).is_none() {
+            super::set_setting(k, "false");
+        }
+    }
+    if super::setting(dir, FIRST_KEY).is_none() {
+        super::set_setting(FIRST_KEY, &now.to_string());
+    }
+}
+
+/// "✨ Alles einschalten": every note on, the windows of a normal "Einfach".
+pub fn all_on(layout: &mut super::parts::Layout) {
+    for k in OFF_KEYS {
+        super::set_setting(k, "true");
+    }
+    super::set_setting(MORE_KEY, "true");
+    layout.lean = false;
+    layout.on.clear();
+}
+
+/// In the first hour of a new install (from its first start).
+pub fn first_hour(first: Option<i64>, now: i64) -> bool {
+    first.is_some_and(|f| now >= f && now - f < FIRST_HOUR_MS)
+}
+
+/// Which notes wait their turn in the first hour: tips and milestones, not danger, not ours.
+pub fn waits(kind: &str) -> bool {
+    !matches!(kind, "live" | "reply" | "update" | "warn")
+}
+
+/// When a waiting note may show: not before `GAP_MS` after the last one of its kind began.
+pub fn start_at(last_from: Option<i64>, queue_end: i64, now: i64) -> i64 {
+    queue_end.max(now).max(last_from.map_or(i64::MIN, |l| l + GAP_MS))
+}
+
+/// "Mehr Funktionen? → Funktionen": lean, not closed yet, and 15 minutes or 3 item checks on.
+pub fn more_due(lean: bool, closed: bool, first: Option<i64>, checks: u32, now: i64) -> bool {
+    lean && !closed && (checks >= MORE_AFTER_CHECKS || first.is_some_and(|f| now - f >= MORE_AFTER_MS))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_install_starts_lean_and_notes_wait_in_the_first_hour() {
+        // The settings switched off exist in the settings page (each can be switched on again).
+        let js = include_str!("../../../../public/src/js/loydGames.js");
+        for k in OFF_KEYS {
+            assert!(js.contains(&format!("[\"{k}\", true,")), "{k} is not in the settings page");
+        }
+        assert!(!OFF_KEYS.contains(&"loyd.poe2.itemCheck") && !OFF_KEYS.contains(&"loyd.poe2.price") && !OFF_KEYS.contains(&"loyd.live"), "the item check and Loyd's live note stay on");
+        // The first hour; the gap between two notes.
+        assert!(first_hour(Some(1_000), 1_000 + FIRST_HOUR_MS - 1) && !first_hour(Some(1_000), 1_000 + FIRST_HOUR_MS) && !first_hour(None, 5));
+        assert_eq!(start_at(None, 0, 100), 100);
+        assert_eq!(start_at(Some(100), 0, 200), 100 + GAP_MS);
+        assert_eq!(start_at(Some(0), GAP_MS + 9, 50), GAP_MS + 9, "after the one waiting before it");
+        assert!(waits("info") && waits("milestone") && waits("miss") && !waits("live") && !waits("update") && !waits("reply") && !waits("warn"));
+        // "Mehr Funktionen?": 15 minutes or the third item check; once; only lean.
+        assert!(!more_due(true, false, Some(0), 2, MORE_AFTER_MS - 1));
+        assert!(more_due(true, false, Some(0), 3, 10) && more_due(true, false, Some(0), 0, MORE_AFTER_MS));
+        assert!(!more_due(false, false, Some(0), 9, MORE_AFTER_MS) && !more_due(true, true, Some(0), 9, MORE_AFTER_MS));
+    }
+}

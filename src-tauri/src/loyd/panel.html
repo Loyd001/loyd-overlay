@@ -154,6 +154,9 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .features .tile.done { border-color: #6ff0a0; }
 /* 2.1.39: the first page – eight large tiles, a symbol and a word or three. */
 .home { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 8px 2px 4px; }
+/* 2.1.50: lean "Einfach" – everything back with one click. */
+.allon { grid-column: 1 / -1; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--accent, #ffc85a); background: rgba(255, 200, 90, .14); color: inherit; font: inherit; font-weight: 800; cursor: pointer; text-align: left; }
+.allon small { display: block; font-weight: 500; opacity: .8; }
 .home > button { cursor: pointer; min-height: 150px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font: 800 18px/1.15 Inter, "Segoe UI", sans-serif; text-align: center; padding: 12px 8px; transition: transform .12s, box-shadow .12s; }
 .home > button .ic2 { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; color: var(--accent); background: rgba(var(--accent-rgb), .14); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .35); }
 .home > button .ic2 .ico { width: 40px; height: 40px; }
@@ -540,11 +543,11 @@ async function load() {
     // one to three words; a tap does it. Everything else under "Mehr", names only, no help texts:
     // a short sentence as the Mini-Info at most.
     const HT = {
-      de: { map: "Gebiets-Guide", tree: "Passivbaum", item: "Item-Check", prog: "Fortschritt", win: "Fenster", set: "Einstellungen", filter: "Loot-Filter", more: "Mehr", back: "← Zurück", tour: "▶ Tour nochmal ansehen", itemHow: "Maus auf ein Item, dann", mouse: "🖱️ Maus", gear: "Meine Ausrüstung", ok: "✓",
+      de: { map: "Gebiets-Guide", tree: "Passivbaum", item: "Item-Check", prog: "Fortschritt", win: "Fenster", set: "Einstellungen", filter: "Loot-Filter", more: "Mehr", back: "← Zurück", tour: "▶ Tour nochmal ansehen", itemHow: "Maus auf ein Item, dann", allOn: "✨ Alles einschalten", allOnT: "Alle Fenster und Hinweise wie im normalen „Einfach“ – einzeln abschaltbar.", mouse: "🖱️ Maus", gear: "Meine Ausrüstung", ok: "✓",
         tip: { map: "Zeigt dir, wo’s im Gebiet langgeht.", tree: "Dein nächster Passivpunkt.", item: "Lohnt sich das Item? Strg+C im Spiel.", prog: "Deine Zeiten und Akte auf einen Blick.", win: "Fenster an, aus und anordnen.", set: "Sprache, Tasten, Updates.", filter: "Wichtiges leuchtet im Spiel auf.", more: "Alle anderen Funktionen." } },
-      en: { map: "Area guide", tree: "Passive tree", item: "Item check", prog: "Progress", win: "Windows", set: "Settings", filter: "Loot filter", more: "More", back: "← Back", tour: "▶ Watch the tour again", itemHow: "Mouse over an item, then", mouse: "🖱️ Mouse", gear: "My gear", ok: "✓",
+      en: { map: "Area guide", tree: "Passive tree", item: "Item check", prog: "Progress", win: "Windows", set: "Settings", filter: "Loot filter", more: "More", back: "← Back", tour: "▶ Watch the tour again", itemHow: "Mouse over an item, then", allOn: "✨ Switch everything on", allOnT: "All windows and notes as in the normal “Simple” – each can be switched off.", mouse: "🖱️ Mouse", gear: "My gear", ok: "✓",
         tip: { map: "Shows you the way through the area.", tree: "Your next passive point.", item: "Is the item worth it? Ctrl+C in the game.", prog: "Your times and acts at a glance.", win: "Windows on, off and in place.", set: "Language, keys, updates.", filter: "What matters lights up in the game.", more: "Everything else." } },
-      fr: { map: "Guide de zone", tree: "Arbre passif", item: "Vérif d’objet", prog: "Progression", win: "Fenêtres", set: "Paramètres", filter: "Filtre de butin", more: "Plus", back: "← Retour", tour: "▶ Revoir la visite", itemHow: "Souris sur un objet, puis", mouse: "🖱️ Souris", gear: "Mon équipement", ok: "✓",
+      fr: { map: "Guide de zone", tree: "Arbre passif", item: "Vérif d’objet", prog: "Progression", win: "Fenêtres", set: "Paramètres", filter: "Filtre de butin", more: "Plus", back: "← Retour", tour: "▶ Revoir la visite", itemHow: "Souris sur un objet, puis", allOn: "✨ Tout activer", allOnT: "Toutes les fenêtres et alertes comme le « Simple » normal – chacune désactivable.", mouse: "🖱️ Souris", gear: "Mon équipement", ok: "✓",
         tip: { map: "Te montre le chemin dans la zone.", tree: "Ton prochain point passif.", item: "L’objet vaut le coup ? Ctrl+C en jeu.", prog: "Tes temps et actes d’un coup d’œil.", win: "Fenêtres : afficher, masquer, placer.", set: "Langue, touches, mises à jour.", filter: "L’important brille en jeu.", more: "Tout le reste." } },
     };
     const H = HT[s.lang] || HT.de;
@@ -565,9 +568,10 @@ async function load() {
     const home = () => {
       document.documentElement.dataset.game = "poe2";
       $("again").style.display = "none";
-      $("main").innerHTML = `<div class="home">${HOME.map(([k, i]) => `<button type="button" data-home="${k}" data-tipx="${esc(H.tip[k])}" class="${k === "more" ? "more" : ""}${k === "item" && itemHint ? " on" : ""}"><span class="ic2">${ico(i)}</span><span>${esc(H[k])}</span></button>`).join("")}` +
+      $("main").innerHTML = `<div class="home">${s.lean ? `<button type="button" class="allon" id="allOn" data-tip="pnAll">${esc(H.allOn)}<small>${esc(H.allOnT)}</small></button>` : ""}${HOME.map(([k, i]) => `<button type="button" data-home="${k}" data-tipx="${esc(H.tip[k])}" class="${k === "more" ? "more" : ""}${k === "item" && itemHint ? " on" : ""}"><span class="ic2">${ico(i)}</span><span>${esc(H[k])}</span></button>`).join("")}` +
         (itemHint ? `<div class="ihint"><span>${esc(H.itemHow)}</span><span class="keys"><kbd>${esc(H.mouse)}</kbd>+<kbd>${ctrl}</kbd>+<kbd>C</kbd></span><button class="b" type="button" data-tip="pnGear" id="hgear">${ico("gear")} ${esc(H.gear)}</button></div>` : "") + `</div>`;
       if ($("hgear")) $("hgear").onclick = () => call("/poe2/gear");
+      if ($("allOn")) $("allOn").onclick = async () => { await call("/poe2/layout?do=allOn"); call("/panel/fclose"); };
       for (const b of document.querySelectorAll("[data-home]")) b.onclick = async () => {
         const k = b.dataset.home;
         if (k === "more") { more(); return; }

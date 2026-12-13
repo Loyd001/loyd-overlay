@@ -62,6 +62,8 @@ pub mod fits;
 // loyd-overlay: 2.1.47 – the loyd.gg page of an item, "?von=app" on every loyd.gg page opened.
 pub mod lexikon;
 pub mod starthilfe;
+// 2.1.50: "Weniger ist mehr" – a new install starts lean, notes one after another.
+pub mod lean;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -154,6 +156,8 @@ pub struct Poe2 {
 pub struct Extra {
     /// 2.1.47: the live note and the report answer over the game (attention.rs).
     pub attn: attention::Attention,
+    /// 2.1.50: when the last waiting note of a new install's first hour begins (lean.rs).
+    pub lean_last: Option<i64>,
     /// The game's language, by the log's lines ("de", "en", "fr").
     pub game_lang: Option<String>,
     /// Rewards told about at an act's end, per character (poe2-told.json).
@@ -632,6 +636,9 @@ impl Poe2 {
         v["buildNote"] = json!(crate::loyd::remote::build_note(now));
         // 2.1.48: "Rennen läuft!" only in a real race (Loyd live, his act time of the last 3 hours).
         v["raceLive"] = json!(v["raceOn"] == true && hints::race_live(v["live"]["live"] == true && v["live"]["test"] != true, self.x.loyd_stand, now));
+        // 2.1.50: lean "Einfach" (one line in "Was jetzt?"); "Mehr Funktionen? → Funktionen" once.
+        v["lean"] = json!(self.x.layout.is_lean());
+        v["moreHint"] = json!(lean::more_due(self.x.layout.is_lean(), setting(&self.dir, lean::MORE_KEY).as_deref() == Some("true"), setting(&self.dir, lean::FIRST_KEY).and_then(|v| v.parse().ok()), self.x.item_no.min(99) as u32, now));
         v["drops"] = json!(crate::loyd::remote::drops_on(now) && setting(&self.dir, DROPS_KEY).as_deref() != Some(local_day(now).as_str()));
         // 2.1.32 (apart: json! has a limit): in the endgame (a first map
         // done) no campaign parts; "Erster Start in 20 Sekunden" and
@@ -1220,7 +1227,12 @@ impl Poe2 {
             self.notes.insert(at, (text, kind, from, from + ms));
             return;
         }
-        let from = self.notes.last().map_or(now, |(_, _, _, u)| (*u).max(now));
+        let mut from = self.notes.last().map_or(now, |(_, _, _, u)| (*u).max(now));
+        // 2.1.50: in a new install's first hour one note after another, a few minutes apart.
+        if lean::waits(kind) && lean::first_hour(setting(&self.dir, lean::FIRST_KEY).and_then(|v| v.parse().ok()), now) {
+            from = lean::start_at(self.x.lean_last, from, now);
+            self.x.lean_last = Some(from);
+        }
         self.notes.push((text, kind, from, from + ms));
     }
 
@@ -2475,6 +2487,10 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     let _ = DIR.set(dir.clone());
     let _ = APP.set(app.clone());
     migrate_card_look(&dir);
+    // 2.1.50: a new install's first start – only "Was jetzt?" and the item check.
+    if crate::loyd::new_install() {
+        lean::apply(&dir, crate::clock::now_ms());
+    }
     let _ = OPEN_URL.set(Box::new(|url: &str| {
         if let Err(e) = tauri_plugin_opener::open_url(url, None::<&str>) {
             crate::loyd::diag::line(&format!("guide not opened: {e}"));

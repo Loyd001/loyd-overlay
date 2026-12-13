@@ -33,6 +33,13 @@ pub mod poe2;
 // 2.1.39: words never shown ("Bann").
 pub mod words;
 
+/// 2.1.50: this start is a new install's first (nothing of ours in the folder before it).
+static NEW_INSTALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn new_install() -> bool {
+    NEW_INSTALL.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -46,6 +53,7 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
     note_app_dir(&app_data_dir);
     // 2.1.47: an install from before, known before the guide writes its file.
     let existing = heartbeat::existing_install(&app_data_dir);
+    NEW_INSTALL.store(!existing, std::sync::atomic::Ordering::Relaxed);
     backup::start(app_data_dir.clone());
     guide::init(&app_data_dir, &app.package_info().version.to_string());
     let dir = app_data_dir.clone();

@@ -71,6 +71,8 @@ pub struct Layout {
     pub size: BTreeMap<String, String>,
     /// 2.1.41: a height pulled at the window's corner (logical px at zoom 1).
     pub tall: BTreeMap<String, f64>,
+    /// 2.1.50: a new install's "Einfach" – only "Was jetzt?" and the item check (lean.rs).
+    pub lean: bool,
 }
 
 /// 2.1.41: a part's size in the knob's menu.
@@ -98,6 +100,11 @@ impl Layout {
         let mut l: Layout = read_json(&dir.join(FILE));
         if !PRESETS.contains(&l.preset.as_str()) {
             l.preset = if played_before { "card" } else { "simple" }.into();
+            // 2.1.50: a new install's first start – lean, kept from now on.
+            if !played_before && crate::loyd::new_install() {
+                l.lean = true;
+                l.save(dir);
+            }
         }
         l
     }
@@ -112,7 +119,12 @@ impl Layout {
     }
 
     pub fn is_on(&self, part: &str) -> bool {
-        self.on.get(part).copied().unwrap_or_else(|| preset_parts(&self.preset).contains(&part))
+        self.on.get(part).copied().unwrap_or_else(|| if self.is_lean() { super::lean::PARTS.contains(&part) } else { preset_parts(&self.preset).contains(&part) })
+    }
+
+    /// 2.1.50: the lean "Einfach" of a new install (Profi or the card: as always).
+    pub fn is_lean(&self) -> bool {
+        self.lean && self.preset == "simple"
     }
 
     pub fn windows(&self) -> bool {
@@ -241,6 +253,7 @@ impl Layout {
             "locked": self.locked,
             "collapsed": self.collapsed,
             "notesIn": self.notes_in(),
+            "lean": self.is_lean(),
             // 2.1.41: Kompakt / Normal / Groß and a pulled height per part.
             "size": PARTS.iter().map(|p| (*p, self.size_of(p))).collect::<BTreeMap<_, _>>(),
             "tall": self.tall,
@@ -960,6 +973,19 @@ mod tests {
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::fs::remove_file(dir.join(FILE));
         assert_eq!(Layout::load(&dir, false).preset, "simple");
+        assert!(!Layout::load(&dir, false).lean, "an install from before is never lean");
+        // 2.1.50: lean – "Was jetzt?" and the item check; Profi as always; back to Einfach: lean again.
+        let mut l = Layout { preset: "simple".into(), lean: true, ..Default::default() };
+        assert!(l.is_on("quest") && l.is_on(ITEM) && !l.is_on("info") && !l.is_on("boss") && !l.is_on("build"));
+        assert_eq!(l.notes_in(), Some("quest"), "notes and live lines go into \"Was jetzt?\"");
+        l.set_on("boss", true);
+        assert!(l.is_on("boss"), "a window switched on by hand");
+        l.set_preset("pro");
+        assert!(l.is_on("build") && l.is_on("info") && l.json()["lean"] == false);
+        l.set_preset("simple");
+        assert!(!l.is_on("info") && l.json()["lean"] == true);
+        let plain = Layout { preset: "simple".into(), ..Default::default() };
+        assert!(plain.is_on("info") && plain.is_on("boss"), "Einfach from before: unchanged");
         assert_eq!(Layout::load(&dir, true).preset, "card");
     }
 
