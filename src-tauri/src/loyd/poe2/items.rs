@@ -1265,7 +1265,11 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     let move_gain = mv.is_object() && !mv["lost"].as_bool().unwrap_or(false);
     let move_boots = b("boots") && b("campaign") && card["valuable"].as_array().is_some_and(|v| v.iter().any(|x| x == "moveSpeed"));
     let price_ok = price["state"] == "ok";
-    let worth = price_ok && price["worth"].as_bool().unwrap_or(false);
+    // 2.1.48b (Loyd's test: "Median ~5 Erhabene (unsicher, 1 Angebot)" over "beim Händler verkaufen"): a
+    // trade price of 1 Exalted or more is never "to a vendor" – also with few offers or similar items only.
+    let some = price_ok && super::price::worth(&price["typical"], super::price::FEW_OFFERS);
+    let weak = some && !price["worth"].as_bool().unwrap_or(false);
+    let worth = price_ok && price["worth"].as_bool().unwrap_or(false) || some;
     let unique = s("rarity") == Some("unique");
     let not_worse = cmp != Some("worse");
     let bad_fit = matches!(fit, "bad" | "part");
@@ -1281,7 +1285,7 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     let weapon_kind_ok = b("weapon") && !weapon_no;
     let may_wear = !weapon_no && !off_no && !lost_needed && (weapon_kind_ok || (eff != "bad" && !(empty && against)));
     // (recommendation, head, reason, the build's words after it, the price in the head)
-    let (v, head, why, fits, with_price): (&str, &str, &str, bool, bool) = if base == "identify" || !b("wearable") {
+    let (v, head, mut why, fits, with_price): (&str, &str, &str, bool, bool) = if base == "identify" || !b("wearable") {
         (base, base, s("why").unwrap_or(""), false, false)
     } else if same {
         // Worn now: kept until something better comes – never sold or thrown away.
@@ -1370,6 +1374,10 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     } else {
         (base, base, s("why").unwrap_or(""), top.is_some(), false)
     };
+    // 2.1.48b: an unsure price (few offers, similar items): "Für deinen Build nichts – im Handel ~X wert (unsicher)".
+    if weak && v == "trade" && matches!(why, "tradeWhyNo" | "tradeWhy" | "fitSell" | "classSell") {
+        why = if b("hasBuild") { "tradeSome" } else { "tradeSomeNoBuild" };
+    }
     json!({ "v": v, "head": head, "why": why, "fits": fits, "price": with_price, "top": top })
 }
 
@@ -1610,6 +1618,26 @@ mod tests {
 
     /// TEST-29: the answer on top and the one recommendation always agree – every
     /// combination of fit, worn piece, comparison, movement speed and price.
+    #[test]
+    fn a_trade_price_is_never_to_a_vendor() {
+        // 2.1.48b (Loyd: Klage-Ansporn, "Median ~5 Erhabene (unsicher, 1 Angebot)" and "beim Händler verkaufen").
+        let card = json!({ "verdict": "trash", "why": "littleGood", "wearable": true, "hasBuild": true, "rarity": "rare", "fit": { "verdict": "bad" }, "worn": {} });
+        let one = json!({ "state": "ok", "worth": false, "unsure": true, "total": 1, "typical": { "amount": 5, "currency": "exalted" } });
+        let r = recommend(&card, &one);
+        assert_eq!((r["v"].as_str(), r["why"].as_str(), r["price"].as_bool()), (Some("trade"), Some("tradeSome"), Some(true)), "{r}");
+        let no_build = json!({ "verdict": "trash", "why": "littleGood", "wearable": true, "hasBuild": false, "rarity": "rare", "fit": {}, "classFit": { "verdict": "bad" }, "worn": {} });
+        assert_eq!(recommend(&no_build, &one)["why"], "tradeSomeNoBuild");
+        let sure = json!({ "state": "ok", "worth": true, "total": 30, "typical": { "amount": 5, "currency": "exalted" } });
+        assert_eq!(recommend(&card, &sure)["why"], "tradeWhyNo", "a sure price: the known words");
+        // Under 1 Exalted, or no price: to a vendor (or away) – never "im Handel".
+        for p in [json!({ "state": "ok", "worth": false, "total": 1, "typical": { "amount": 0.5, "currency": "exalted" } }), json!({ "state": "ask" }), json!(null)] {
+            assert_ne!(recommend(&card, &p)["v"], "trade", "{p}");
+        }
+        for k in ["tradeSome:", "tradeSomeNoBuild:", "uOne:", "uN:", "pEmpty:", "pLoosen:", "pRelaxed:"] {
+            assert_eq!(include_str!("item.html").matches(k).count(), 3, "{k} in de, en, fr");
+        }
+    }
+
     #[test]
     fn the_recommendation_never_contradicts_the_answer_on_top() {
         let fits = [None, Some("good"), Some("part"), Some("bad")];
