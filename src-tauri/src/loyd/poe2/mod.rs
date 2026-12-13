@@ -1724,7 +1724,9 @@ impl Poe2 {
             // (`Progress::catch_up`); optional ones and rewards stay yours.
             "auto": !s.optional,
             "actBoss": s.act_boss,
-            "reward": s.reward.as_ref().map(|r| json!({ "kind": r.kind, "permanent": r.permanent, "text": r.text.get(&lang) })),
+            // 2.1.51: „wird geprüft“ (loyd.gg `pruefen`).
+            "checking": s.checking,
+            "reward": s.reward.as_ref().map(|r| json!({ "kind": r.kind, "permanent": r.permanent, "text": r.text.get(&lang), "checking": r.checking })),
         })).collect();
         json!({
             "id": id,
@@ -1747,7 +1749,7 @@ impl Poe2 {
             "actBoss": a.act_boss,
             "bossTips": a.boss_tips.iter().filter_map(|t| t.get(&lang)).collect::<Vec<_>>(),
             "rewards": a.rewards.iter().map(|r| json!({
-                "id": r.id, "kind": r.kind, "permanent": r.permanent,
+                "id": r.id, "kind": r.kind, "permanent": r.permanent, "checking": r.checking,
                 "text": r.text.get(&lang), "done": self.progress.done(who, &r.id),
             })).collect::<Vec<_>>(),
             "routeId": a.id,
@@ -2090,7 +2092,9 @@ impl Poe2 {
         if let Some(a) = here {
             names.extend(a.name.0.get("en").map(String::as_str));
         }
-        let found = self.x.sketches.find(here.map(|a| a.id.as_str()), &names);
+        // 2.1.51: the drawings know the old ids – the route area's id first, then those it had before.
+        let ids: Vec<&str> = here.map(|a| std::iter::once(a.id.as_str()).chain(a.earlier.iter().map(String::as_str)).collect()).unwrap_or_default();
+        let found = self.x.sketches.find_ids(&ids, &names);
         // 2.1.37b Gebiets-Guide: the route's steps and permanent rewards, in the player's language.
         let reward_text = |r: &route::Reward| r.permanent.then(|| r.text.get(&lang).map(str::to_string)).flatten();
         let facts_of = |a: &route::Area| sketches::Facts {
@@ -5802,9 +5806,9 @@ Item Level: 25
         p.run.splits.push(run::Split { act: 5, at: 5 * 3_600_000 });
         p.run.splits.push(run::Split { act: 6, at: 6 * 3_600_000 });
         assert!(!p.endgame_json().is_null(), "after act 6: the campaign is done");
-        // An area of act 5 the route does not have yet.
+        // An area of act 5 the route does not have yet (2.1.51: the route knows acts 5–6 now – a made-up id).
         p.run.act = 5;
-        p.run.area_id = Some("G5_2".into());
+        p.run.area_id = Some("G5_99".into());
         let a = p.area_json();
         assert_eq!((a["known"].as_bool(), a["act"].as_u64()), (Some(false), Some(5)), "{a}");
         let page = include_str!("page.html");
@@ -5934,7 +5938,7 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         }
         let r: serde_json::Value = serde_json::from_str(route::BUILT_IN_ROUTE).unwrap();
         let towns: Vec<&str> = r["acts"].as_array().unwrap().iter().flat_map(|a| a["areas"].as_array().unwrap()).filter(|a| a["town"] == true).filter_map(|a| a["id"].as_str()).collect();
-        assert!(towns.len() >= 4 && towns.contains(&"x2_ardura_caravan"), "acts 1–4 have their towns (the caravan by the route): {towns:?}");
+        assert!(towns.len() >= 4 && towns.contains(&"G2_town"), "acts 1–4 have their towns (the caravan by the route, 2.1.51 with the game's id): {towns:?}");
         let page = include_str!("page.html");
         assert!(page.contains("!a.town && !a.hideout ? xpNote(") && page.contains("a.level && !a.town && !a.hideout ?"));
     }

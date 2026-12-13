@@ -71,6 +71,9 @@ pub struct Fields {
     /// A step with the act's (story) boss: highlighted.
     #[serde(default = "d_act_boss")]
     pub act_boss: String,
+    /// 2.1.51: a step or reward loyd.gg still checks (`pruefen`) – a small label „wird geprüft“, never a text.
+    #[serde(default = "d_checking")]
+    pub checking: String,
     /// The names the game's log gives the area, per language (lists).
     #[serde(default = "d_client_names")]
     pub client_names: String,
@@ -134,6 +137,7 @@ pub fn short_way(text: &str) -> String {
 }
 fn d_earlier() -> String { "frueher".into() }
 fn d_act_boss() -> String { "aktBoss".into() }
+fn d_checking() -> String { "pruefen".into() }
 fn d_client_names() -> String { "clientNames".into() }
 fn d_next_area() -> String { "area".into() }
 fn d_next_act() -> String { "act".into() }
@@ -199,6 +203,8 @@ pub struct Reward {
     pub kind: String,
     pub permanent: bool,
     pub text: Text,
+    /// 2.1.51: loyd.gg still checks it (`pruefen`).
+    pub checking: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -215,6 +221,8 @@ pub struct Step {
     pub earlier: Vec<String>,
     /// 2.1.46: a boss the Ascendancy needs (its drop opens a trial) – never "optional".
     pub asc: bool,
+    /// 2.1.51: loyd.gg still checks it (`pruefen`): „wird geprüft“.
+    pub checking: bool,
 }
 
 /// 2.1.46 (Loyd live: "Balbala, die Verräterin (optional)" – only she drops Balbala's Barya for the first
@@ -247,7 +255,8 @@ pub fn add_extra(areas: &mut [Area], text: &str) {
     }
     for s in v["schritte"].as_array().into_iter().flatten() {
         let (Some(at), Some(id)) = (s["gebiet"].as_str(), s["id"].as_str()) else { continue };
-        if let Some(a) = areas.iter_mut().find(|a| a.id == at) {
+        // 2.1.51: loyd.gg gave the areas the game's ids (the old ones in `frueher`) – found by either.
+        if let Some(a) = areas.iter_mut().find(|a| a.id == at || a.earlier.iter().any(|e| e == at)) {
             if !a.steps.iter().any(|x| x.id == id) {
                 a.steps.push(Step { id: id.to_string(), text: Text::from(s.get("text")), optional: true, ..Default::default() });
             }
@@ -337,12 +346,14 @@ impl Route {
                                 kind: pick(r, &f.reward_kind).and_then(Value::as_str).unwrap_or("none").to_string(),
                                 permanent: pick(r, &f.permanent).and_then(Value::as_bool).unwrap_or(false),
                                 text: Text::from(pick(r, &f.reward_text)),
+                                checking: pick(r, &f.checking).and_then(Value::as_bool).unwrap_or(false),
                             }),
                             optional,
                             boss: pick(s, &f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str()),
                             act_boss: pick(s, &f.act_boss).and_then(Value::as_bool).unwrap_or(false),
                             earlier: ids(pick(s, &f.earlier)),
                             asc,
+                            checking: pick(s, &f.checking).and_then(Value::as_bool).unwrap_or(false),
                         })
                     })
                     .collect();
@@ -357,6 +368,7 @@ impl Route {
                             kind: pick(r, &f.reward_kind).and_then(Value::as_str).unwrap_or("none").to_string(),
                             permanent: pick(r, &f.permanent).and_then(Value::as_bool).unwrap_or(false),
                             text: Text::from(pick(r, &f.reward_text)),
+                            checking: pick(r, &f.checking).and_then(Value::as_bool).unwrap_or(false),
                         })
                     })
                     .collect();
@@ -414,8 +426,9 @@ impl Route {
         })
     }
 
+    /// An area by its id – 2.1.51: or by an id it had before (`frueher`; loyd.gg moved to the game's ids).
     pub fn area(&self, id: &str) -> Option<&Area> {
-        self.areas.iter().find(|a| a.id == id)
+        self.areas.iter().find(|a| a.id == id).or_else(|| self.areas.iter().find(|a| a.earlier.iter().any(|e| e == id)))
     }
 
     /// The area the game is in: by its id where the route's id is sure,
@@ -606,6 +619,67 @@ impl Progress {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Sentences in a text: ends at . ! ? before a space or the end (not after a one- or two-letter
+    /// abbreviation like „z. B.“, as `short_way`).
+    fn sentences(text: &str) -> usize {
+        let t = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let (mut n, mut last) = (0, 0);
+        let b = t.as_bytes();
+        for (i, c) in t.char_indices() {
+            if matches!(c, '.' | '!' | '?') && (b.get(i + 1) == Some(&b' ') || i + 1 == t.len()) {
+                let word = t[..i].rsplit(' ').next().unwrap_or("");
+                if c != '.' || word.chars().count() > 2 {
+                    n += 1;
+                    last = i + 1;
+                }
+            }
+        }
+        n + usize::from(!t[last..].trim().is_empty())
+    }
+
+    /// 2.1.51 (route.json from loyd.gg, texts cut short): no step, reward, way or tip over two sentences, in
+    /// every language; „wird geprüft“ only as a label – from `pruefen`, shown on the card.
+    #[test]
+    fn route_texts_are_short_and_checking_is_a_label() {
+        assert_eq!(sentences("Eins. Zwei."), 2);
+        assert_eq!(sentences("Z. B. im Akt eins. Dann weiter"), 2);
+        assert_eq!(sentences("Eins. Zwei. Drei"), 3, "the checker sees a third");
+        let v: Value = serde_json::from_str(BUILT_IN_ROUTE).unwrap();
+        let mut long = Vec::new();
+        let mut check = |at: String, t: &Value| {
+            for (l, x) in t.as_object().into_iter().flatten() {
+                if let Some(s) = x.as_str().filter(|s| sentences(s) > 2) {
+                    long.push(format!("{at} {l}: {s}"));
+                }
+            }
+        };
+        for act in v["acts"].as_array().unwrap() {
+            for a in act["areas"].as_array().unwrap() {
+                let id = a["id"].as_str().unwrap_or("");
+                for s in a["steps"].as_array().into_iter().flatten() {
+                    check(format!("{id} {}", s["id"]), &s["text"]);
+                }
+                for r in a["rewards"].as_array().into_iter().flatten() {
+                    check(format!("{id} {}", r["id"]), &r["text"]);
+                }
+                check(format!("{id} weg"), &a["weg"]);
+                check(format!("{id} tipp"), &a["tipp"]);
+            }
+        }
+        assert!(long.is_empty(), "over two sentences:\n{}", long.join("\n"));
+        // `pruefen`: read for steps and rewards (Mawdun mine's second step, the books of specialisation).
+        let f: Fields = serde_json::from_str(BUILT_IN_FIELDS).unwrap();
+        let r = Route::from_json(BUILT_IN_ROUTE, &f).unwrap();
+        let step = r.areas.iter().flat_map(|a| a.steps.iter()).find(|s| s.id == "x2_mawdun_mine-s2").expect("Mawdun mine step 2");
+        assert!(step.checking);
+        assert!(r.areas.iter().flat_map(|a| a.rewards.iter()).any(|w| w.checking), "rewards too");
+        assert!(!r.areas.iter().flat_map(|a| a.steps.iter()).find(|s| s.id == "G1_town-s1").unwrap().checking);
+        // On the card: a small label, never the text "wird geprüft" in the step.
+        let page = include_str!("page.html");
+        assert!(page.contains("<small class=\"chkTag\" data-tip=\"checking\">${esc(t.checking)}</small>") && page.contains("checking: \"wird geprüft\""));
+        assert!(!BUILT_IN_ROUTE.contains("wird geprüft") || !BUILT_IN_ROUTE.contains("Genauer Startpunkt wird geprüft"), "no long checking texts");
+    }
 
     const SAMPLE: &str = r#"{ "version": 3, "acts": [ { "nr": 1, "areas": [
       { "id": "G1_1", "name": { "de": "Lichtung", "en": "Clearfell" }, "level": 1,

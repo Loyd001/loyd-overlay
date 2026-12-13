@@ -276,6 +276,11 @@ impl Sketches {
     }
 
     /// The area by the route's id, else by a name the log wrote.
+    /// 2.1.51: by the route area's id or one it had before (`frueher` – the drawings know the old ids).
+    pub fn find_ids(&self, ids: &[&str], names: &[&str]) -> Option<&Area> {
+        ids.iter().find_map(|id| self.areas.iter().find(|a| a.id.as_deref() == Some(*id))).or_else(|| self.find(None, names))
+    }
+
     pub fn find(&self, route_id: Option<&str>, names: &[&str]) -> Option<&Area> {
         route_id
             .and_then(|id| self.areas.iter().find(|a| a.id.as_deref() == Some(id)))
@@ -440,8 +445,10 @@ mod tests {
         s.show = true; // the drawing logic, kept for 2.1.39
         assert!(s.areas.len() >= 80, "acts 1–4 and the interludes");
         let route = super::super::route::Route::from_json(super::super::route::BUILT_IN_ROUTE, &serde_json::from_str(super::super::route::BUILT_IN_FIELDS).unwrap()).unwrap();
-        for a in &route.areas {
-            assert!(s.find(Some(&a.id), &[]).is_some(), "every route area has an entry: {}", a.id);
+        // 2.1.51: acts 1–4 (and their interludes) by the game's id or the old one in `frueher`.
+        for a in route.areas.iter().filter(|a| a.act <= 4) {
+            let ids: Vec<&str> = std::iter::once(a.id.as_str()).chain(a.earlier.iter().map(String::as_str)).collect();
+            assert!(s.find_ids(&ids, &[]).is_some(), "every route area of acts 1–4 has an entry: {} {:?}", a.id, a.earlier);
         }
         for a in &s.areas {
             for l in ["de", "en", "fr"] {
