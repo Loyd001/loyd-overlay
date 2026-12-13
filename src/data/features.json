@@ -561,9 +561,9 @@
         "fr": "💰 Prix"
       },
       "text": {
-        "de": "Im Item-Check „💰 Was ist das wert?“ – oder Strg+D über einem Item: Median, Spanne und die günstigsten Angebote der offiziellen Handelsseite. Ein Klick, eine Abfrage – Schätzung, keine Garantie.",
-        "en": "In the item check “💰 What is it worth?” – or Ctrl+D over an item: median, span and the cheapest offers on the official trade site. One click, one lookup – an estimate, no guarantee.",
-        "fr": "Dans la vérification « 💰 Ça vaut combien ? » – ou Ctrl+D sur un objet : médiane, fourchette et les offres les moins chères du site d’échange officiel. Un clic, une recherche – estimation, sans garantie."
+        "de": "Im Item-Check „💰 Was ist das wert?“ – oder Strg+D über einem Item: Median, Spanne und die günstigsten Angebote der offiziellen Handelsseite. Ein Klick, eine Abfrage – Schätzung, keine Garantie. Nutzt du auch Exiled Exchange 2? Dann eine der beiden Tasten umlegen.",
+        "en": "In the item check “💰 What is it worth?” – or Ctrl+D over an item: median, span and the cheapest offers on the official trade site. One click, one lookup – an estimate, no guarantee. Also using Exiled Exchange 2? Then change one of the two keys.",
+        "fr": "Dans la vérification « 💰 Ça vaut combien ? » – ou Ctrl+D sur un objet : médiane, fourchette et les offres les moins chères du site d’échange officiel. Un clic, une recherche – estimation, sans garantie. Tu utilises aussi Exiled Exchange 2 ? Alors change l’une des deux touches."
       },
       "introOrder": 4,
       "introTitle": {
@@ -572,9 +572,9 @@
         "fr": "🔍 Vérification d’objet avec prix"
       },
       "introText": {
-        "de": "Seitentaste oder Strg+C über einem Item: was es kann und ob es zu deinem Build passt. Strg+D (oder ein Klick) sagt, was es wert ist. Dazu unser Loot-Filter. Tipp: Taste Z zeigt alle Namen dauerhaft.",
-        "en": "Side button or Ctrl+C over an item: what it does and whether it fits your build. Ctrl+D (or a click) tells what it's worth. Plus our loot filter. Tip: key Z shows all names all the time.",
-        "fr": "Bouton latéral ou Ctrl+C sur un objet : ce qu’il fait et s’il va avec ton build. Ctrl+D (ou un clic) dit ce qu’il vaut. Plus notre filtre. Astuce : la touche Z affiche tous les noms en permanence."
+        "de": "Seitentaste oder Strg+C über einem Item: was es kann und ob es zu deinem Build passt. Strg+D (oder ein Klick) sagt, was es wert ist. Dazu unser Loot-Filter. Tipp: Taste Z zeigt alle Namen dauerhaft. Nutzt du auch Exiled Exchange 2? Dann eine der beiden Tasten umlegen.",
+        "en": "Side button or Ctrl+C over an item: what it does and whether it fits your build. Ctrl+D (or a click) tells what it's worth. Plus our loot filter. Tip: key Z shows all names all the time. Also using Exiled Exchange 2? Then change one of the two keys.",
+        "fr": "Bouton latéral ou Ctrl+C sur un objet : ce qu’il fait et s’il va avec ton build. Ctrl+D (ou un clic) dit ce qu’il vaut. Plus notre filtre. Astuce : la touche Z affiche tous les noms en permanence. Tu utilises aussi Exiled Exchange 2 ? Alors change l’une des deux touches."
       },
       "choice": "filter"
     },

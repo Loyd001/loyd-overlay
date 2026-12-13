@@ -212,8 +212,9 @@ fn line_kind(line: &str) -> char {
 }
 
 /// The numbers of a line; the value the trade site compares (two numbers:
-/// their average, "Adds 3 to 7").
+/// their average, "Adds 3 to 7"). 2.1.49: a roll's range the game copies ("28(25-30)") is no value.
 fn value_of(line: &str) -> Option<f64> {
+    let line = super::items::strip_ranges(line);
     let mut nums = Vec::new();
     let mut cur = String::new();
     for c in line.chars().chain(std::iter::once(' ')) {
@@ -236,6 +237,192 @@ fn value_of(line: &str) -> Option<f64> {
 /// From 90 % of the value (whole numbers from 5 up, else one decimal).
 fn min_of(v: f64) -> f64 {
     if v >= 5.0 { (v * 0.9).floor() } else { (v * 9.0).floor() / 10.0 }
+}
+
+/// 2.1.49: up to 110 % of the value (Loyd: "±10 % Spielraum").
+fn max_of(v: f64) -> f64 {
+    if v >= 5.0 { (v * 1.1).ceil() } else { (v * 11.0).ceil() / 10.0 }
+}
+
+/// 2.1.49: the roll's range the game copies after the first value ("+28(25-30) to maximum Life").
+pub fn range_of(line: &str) -> Option<(f64, f64)> {
+    let i = line.find('(')?;
+    if !line[..i].chars().last().is_some_and(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let inner = &line[i + 1..i + line[i..].find(')')?];
+    let (a, b) = inner.split_once('-')?;
+    Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
+}
+
+/// 2.1.49: one line of the search, as the item window shows it – on or off, from a minimum (and up
+/// to a maximum), changed by the player with − / + before asking.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Filter {
+    /// The trade site's id ("explicit.stat_…", "pseudo.pseudo_total_life") or "ilvl" / "quality".
+    pub id: String,
+    pub text: String,
+    pub value: f64,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub on: bool,
+    pub weight: u8,
+}
+
+impl Filter {
+    /// How much one − / + changes the minimum.
+    pub fn step(&self) -> f64 {
+        if self.value < 5.0 { 0.1 } else { (self.value * 0.05).round().max(1.0) }
+    }
+
+    pub fn json(&self) -> Value {
+        json!({ "id": self.id, "text": self.text, "value": self.value, "min": self.min, "max": self.max, "on": self.on, "pct": self.text.contains('%') })
+    }
+
+    /// A press in the item window: "on" (on/off), "min-", "min+", "max" (the upper limit on/off).
+    pub fn change(&mut self, op: &str) {
+        let r = |x: f64| (x * 10.0).round() / 10.0;
+        match op {
+            "on" => self.on = !self.on,
+            "min-" => self.min = Some(r((self.min.unwrap_or(self.value) - self.step()).max(0.0))),
+            "min+" => self.min = Some(r(self.min.unwrap_or(self.value) + self.step()).min(self.max.unwrap_or(f64::MAX))),
+            "max" => self.max = if self.max.is_some() { None } else { Some(max_of(self.value).max(self.min.unwrap_or(0.0))) },
+            _ => {}
+        }
+    }
+}
+
+/// 2.1.49: stats summed as the trade site's pseudo totals (any of their lines on the item: one
+/// search line for the sum, like the known price checkers).
+const LIFE: &str = "3299347043";
+const ELE: [(&str, f64); 4] = [("3372524247", 1.0), ("4220027924", 1.0), ("1671376347", 1.0), ("2901986750", 3.0)];
+const CHAOS: &str = "2923486259";
+
+fn words(lang: &str, key: &str) -> &'static str {
+    match (key, lang) {
+        ("life", "de") => "Leben gesamt",
+        ("life", "fr") => "Vie maximale totale",
+        ("life", _) => "Total maximum Life",
+        ("ele", "de") => "Elementar-Widerstände gesamt",
+        ("ele", "fr") => "Résistance élémentaire totale",
+        ("ele", _) => "Total Elemental Resistance",
+        ("chaos", "de") => "Chaos-Widerstand gesamt",
+        ("chaos", "fr") => "Résistance au chaos totale",
+        ("chaos", _) => "Total Chaos Resistance",
+        ("ilvl", "de") => "Gegenstandsstufe",
+        ("ilvl", "fr") => "Niveau de l’objet",
+        ("ilvl", _) => "Item Level",
+        ("quality", "de") => "Qualität",
+        ("quality", "fr") => "Qualité",
+        (_, _) => "Quality",
+    }
+}
+
+/// A "Label: 20" line of the item's text (item level, quality), any of the game's languages.
+fn text_number(item: &Item, labels: &[&str]) -> Option<f64> {
+    item.text.lines().find_map(|l| {
+        let l = l.trim();
+        let rest = labels.iter().find_map(|p| l.strip_prefix(p))?;
+        let digits: String = rest.trim_start_matches([' ', ':', '+', ' ']).chars().take_while(|c| c.is_ascii_digit()).collect();
+        digits.parse().ok()
+    })
+}
+
+/// 2.1.49: the search's lines for an identified rare: its explicit properties (±10 %, within the
+/// roll's range when the game copied it), life and resistances as totals, item level and quality
+/// (off at first). The weightiest `MAX_FILTERS` are on.
+pub fn filters_for(item: &Item, weight: &dyn Fn(&str) -> u8) -> Vec<Filter> {
+    let lang = item.lang.as_str();
+    let local = !global_class(&item.class);
+    let mut out: Vec<Filter> = Vec::new();
+    let (mut life, mut ele, mut chaos) = ((0.0, 0u8, false), (0.0, 0u8, false), (0.0, 0u8, false));
+    for line in &item.mods {
+        let kind = line_kind(line);
+        if kind == 'n' {
+            continue;
+        }
+        let n = norm(line);
+        let key = |k: char| index().stats.get(&(lang.to_string(), k, n.clone())).cloned();
+        let up = kind.to_ascii_uppercase();
+        let Some(stat) = (if local { key(up).or_else(|| key(kind)) } else { key(kind).or_else(|| key(up)) }) else { continue };
+        let Some(v) = value_of(line) else { continue };
+        let w = weight(line);
+        // Totals: every source counts (implicit, rune), as on the trade site.
+        if stat == LIFE {
+            life = (life.0 + v, life.1.max(w), true);
+            continue;
+        }
+        if let Some((_, times)) = ELE.iter().find(|(s, _)| *s == stat) {
+            ele = (ele.0 + v * times, ele.1.max(w), true);
+            continue;
+        }
+        if stat == CHAOS {
+            chaos = (chaos.0 + v, chaos.1.max(w), true);
+            continue;
+        }
+        if kind != 'e' {
+            continue;
+        }
+        let id = format!("explicit.stat_{stat}");
+        if out.iter().any(|f| f.id == id) {
+            continue;
+        }
+        let (mut min, mut max) = (min_of(v), max_of(v));
+        if let Some((lo, hi)) = range_of(line) {
+            min = min.max(lo.min(v));
+            max = max.min(hi.max(v));
+        }
+        out.push(Filter { id, text: super::items::strip_ranges(line).trim().to_string(), value: v, min: Some(min), max: Some(max), on: false, weight: w });
+    }
+    for (sum, key, id, pct) in [(life, "life", "pseudo.pseudo_total_life", ""), (ele, "ele", "pseudo.pseudo_total_elemental_resistance", "%"), (chaos, "chaos", "pseudo.pseudo_total_chaos_resistance", "%")] {
+        if sum.2 {
+            let v = sum.0;
+            out.push(Filter { id: id.into(), text: format!("{}: +{}{pct}", words(lang, key), v), value: v, min: Some(min_of(v)), max: Some(max_of(v)), on: false, weight: sum.1.saturating_add(1) });
+        }
+    }
+    out.sort_by(|a, b| b.weight.cmp(&a.weight));
+    for f in out.iter_mut().take(MAX_FILTERS) {
+        f.on = true;
+    }
+    if let Some(l) = item.level.map(f64::from).or_else(|| text_number(item, &["Item Level", "Gegenstandsstufe", "Niveau de l'objet", "Niveau de l’objet"])) {
+        out.push(Filter { id: "ilvl".into(), text: format!("{}: {l}", words(lang, "ilvl")), value: l, min: Some(l), max: None, on: false, weight: 0 });
+    }
+    if let Some(q) = text_number(item, &["Quality", "Qualität", "Qualité"]).filter(|q| *q > 0.0) {
+        out.push(Filter { id: "quality".into(), text: format!("{}: +{q}%", words(lang, "quality")), value: q, min: Some(q), max: None, on: false, weight: 0 });
+    }
+    out
+}
+
+/// 2.1.49: the search from the lines as set (an identified rare); other items as `query_for`.
+pub fn query_with(item: &Item, filters: &[Filter]) -> Result<Query, &'static str> {
+    match item.rarity {
+        Rarity::Rare if !item.unidentified => search_with(item, filters),
+        _ => query_for(item, &|_| 1),
+    }
+}
+
+fn search_with(item: &Item, filters: &[Filter]) -> Result<Query, &'static str> {
+    let base = item.base.clone().ok_or("unknown")?;
+    let value = |f: &Filter| {
+        let mut v = json!({});
+        if let Some(m) = f.min {
+            v["min"] = json!(m);
+        }
+        if let Some(m) = f.max {
+            v["max"] = json!(m);
+        }
+        v
+    };
+    let stats: Vec<Value> = filters.iter().filter(|f| f.on && f.id.contains('.')).map(|f| json!({ "id": f.id, "value": value(f) })).collect();
+    let mut q = json!({ "status": { "option": "online" }, "type": base });
+    if !stats.is_empty() {
+        q["stats"] = json!([{ "type": "and", "filters": stats }]);
+    }
+    let misc: serde_json::Map<String, Value> = filters.iter().filter(|f| f.on && !f.id.contains('.')).map(|f| (f.id.clone(), value(f))).collect();
+    if !misc.is_empty() {
+        q["filters"] = json!({ "misc_filters": { "filters": misc } });
+    }
+    Ok(Query::Search { lang: item.lang.clone(), body: json!({ "query": q, "sort": { "price": "asc" } }) })
 }
 
 /// Jewellery and the like: their properties are the global ones.
@@ -268,33 +455,7 @@ pub fn query_for(item: &Item, weight: &dyn Fn(&str) -> u8) -> Result<Query, &'st
             }
             Ok(Query::Search { lang, body: json!({ "query": q, "sort": { "price": "asc" } }) })
         }
-        Rarity::Rare if !item.unidentified => {
-            let base = item.base.clone().ok_or("unknown")?;
-            let local = !global_class(&item.class);
-            let mut found: Vec<(u8, String, f64)> = Vec::new();
-            for line in &item.mods {
-                let kind = line_kind(line);
-                if kind != 'e' {
-                    continue;
-                }
-                let n = norm(line);
-                let key = |k: char| index().stats.get(&(lang.clone(), k, n.clone())).cloned();
-                let Some(stat) = (if local { key('E').or_else(|| key('e')) } else { key('e').or_else(|| key('E')) }) else { continue };
-                let Some(v) = value_of(line) else { continue };
-                if found.iter().any(|(_, s, _)| *s == stat) {
-                    continue;
-                }
-                found.push((weight(line), stat, min_of(v)));
-            }
-            found.sort_by(|a, b| b.0.cmp(&a.0));
-            found.truncate(MAX_FILTERS);
-            let filters: Vec<Value> = found.iter().map(|(_, s, min)| json!({ "id": format!("explicit.stat_{s}"), "value": { "min": min } })).collect();
-            let mut q = json!({ "status": online, "type": base });
-            if !filters.is_empty() {
-                q["stats"] = json!([{ "type": "and", "filters": filters }]);
-            }
-            Ok(Query::Search { lang, body: json!({ "query": q, "sort": { "price": "asc" } }) })
-        }
+        Rarity::Rare if !item.unidentified => search_with(item, &filters_for(item, weight)),
         Rarity::Rare => Err("unidentified"),
         Rarity::Gem => Err("gem"),
         // 2.1.48: fragments, keys, splinters and the like (normal items the trade site's exchange
@@ -494,6 +655,42 @@ pub fn current_league(list: &Value) -> Option<String> {
 /// range ("3–5 Exalted"), each in the currency it was asked in, and what it
 /// mostly goes for ("meist ~2 Erhabene"): the middle of the cheaper half.
 pub fn summarize_fetch(fetch: &Value) -> Option<(Value, Value, Value)> {
+    let (main, mut prices) = main_prices(fetch)?;
+    // 2.1.49: bait prices (far below the rest) left out.
+    if let Some(floor) = bait_floor(&prices) {
+        prices.retain(|p| *p >= floor);
+    }
+    let (lo, hi) = (*prices.first()?, *prices.last()?);
+    // 2.1.48 (Loyd): the span of the cheapest offers asked, and their median.
+    let n = prices.len();
+    let median = if n % 2 == 1 { prices[n / 2] } else { (prices[n / 2 - 1] + prices[n / 2]) / 2.0 };
+    Some((json!({ "amount": lo, "currency": main }), json!({ "amount": hi, "currency": main }), json!({ "amount": median, "currency": main })))
+}
+
+/// 2.1.49: a bait price ("Lockpreis") is one far below what the others ask – under a fifth of
+/// their median. Only the cheapest can be one, and at least three offers stay; the floor, or none.
+pub fn bait_floor(sorted: &[f64]) -> Option<f64> {
+    let n = sorted.len();
+    if n < 4 {
+        return None;
+    }
+    let median = if n % 2 == 1 { sorted[n / 2] } else { (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0 };
+    let floor = median / 5.0;
+    let baits = sorted.iter().take_while(|p| **p < floor).count();
+    (baits > 0 && n - baits >= 3).then_some(floor)
+}
+
+/// 2.1.49: how many bait prices were left out, and the floor (in the main currency).
+pub fn baits(fetch: &Value) -> (usize, Option<(String, f64)>) {
+    let Some((main, prices)) = main_prices(fetch) else { return (0, None) };
+    match bait_floor(&prices) {
+        Some(f) => (prices.iter().filter(|p| **p < f).count(), Some((main, f))),
+        None => (0, None),
+    }
+}
+
+/// The currency most of the first offers ask for, and their prices in it, cheapest first.
+fn main_prices(fetch: &Value) -> Option<(String, Vec<f64>)> {
     let prices: Vec<(f64, String)> = fetch
         .get("result")?
         .as_array()?
@@ -515,19 +712,28 @@ pub fn summarize_fetch(fetch: &Value) -> Option<(Value, Value, Value)> {
     }
     let top = count.iter().map(|(_, n)| *n).max()?;
     let main = count.iter().find(|(_, n)| *n == top)?.0.clone();
-    let mut prices: Vec<(f64, String)> = prices.into_iter().filter(|(_, c)| *c == main).collect();
-    prices.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let lo = prices.first()?;
-    // 2.1.48 (Loyd): the span of the cheapest offers asked, and their median.
-    let hi = prices.last()?;
-    let n = prices.len();
-    let median = if n % 2 == 1 { prices[n / 2].0 } else { (prices[n / 2 - 1].0 + prices[n / 2].0) / 2.0 };
-    Some((json!({ "amount": lo.0, "currency": lo.1 }), json!({ "amount": hi.0, "currency": hi.1 }), json!({ "amount": median, "currency": main })))
+    let mut prices: Vec<f64> = prices.into_iter().filter(|(_, c)| *c == main).map(|(p, _)| p).collect();
+    prices.sort_by(|a, b| a.total_cmp(b));
+    (!prices.is_empty()).then_some((main, prices))
 }
 
 /// 2.1.48: the cheapest offers as the trade site lists them (at most `max`): price, currency and
 /// since when listed (ISO time, the page says "vor 3 Std.") – no seller names.
-pub fn offers_of(fetch: &Value, max: usize) -> Vec<Value> {
+/// 2.1.49: bait prices (`cut`: the main currency and its floor; with the Divine rate also a Divine
+/// or Exalted offer far below) are not listed.
+pub fn offers_of(fetch: &Value, max: usize, cut: Option<&(String, f64)>, rate: Option<f64>) -> Vec<Value> {
+    let in_main = |amount: f64, cur: &str, main: &str| -> Option<f64> {
+        if cur == main {
+            return Some(amount);
+        }
+        let r = rate?;
+        match (cur, main) {
+            ("divine", "exalted") => Some(amount * r),
+            ("exalted", "divine") => Some(amount / r),
+            _ => None,
+        }
+    };
+    let bait = |o: &Value| cut.is_some_and(|(main, floor)| in_main(o["amount"].as_f64().unwrap_or(0.0), o["currency"].as_str().unwrap_or(""), main).is_some_and(|v| v < *floor));
     fetch
         .get("result")
         .and_then(Value::as_array)
@@ -538,6 +744,7 @@ pub fn offers_of(fetch: &Value, max: usize) -> Vec<Value> {
             let p = l.get("price")?;
             Some(json!({ "amount": p.get("amount")?.as_f64()?, "currency": p.get("currency")?.as_str()?, "at": l.get("indexed").and_then(Value::as_str) }))
         })
+        .filter(|o| !bait(o))
         .take(max)
         .collect()
 }
@@ -780,7 +987,9 @@ fn run(q: &Query, league: &str, ua: &str) -> Result<Value, String> {
             // the exchange may be asked right now; else no conversion, never a wait for it).
             let rate = divine_rate_now(lang, league, ua, typical["currency"].as_str());
             let other = other_unit(&typical, rate);
-            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "other": other, "rate": rate, "offers": offers_of(&fv, 5), "worth": worth, "total": total, "fetched": ids.len(), "unsure": total < FEW_OFFERS, "url": url }))
+            // 2.1.49: bait prices left out – said how many.
+            let (baits, cut) = baits(&fv);
+            Ok(json!({ "state": "ok", "lo": lo, "hi": hi, "typical": typical, "other": other, "rate": rate, "offers": offers_of(&fv, 5, cut.as_ref(), rate), "baits": baits, "worth": worth, "total": total, "fetched": ids.len(), "unsure": total < FEW_OFFERS, "url": url }))
         }
         Query::Exchange { lang, want, have } => {
             let site = host(lang);
@@ -857,8 +1066,10 @@ mod tests {
         assert_eq!(b1["query"]["stats"], b2["query"]["stats"], "the same stats in both languages");
         let f = b2["query"]["stats"][0]["filters"].as_array().unwrap();
         assert_eq!(f.len(), 4);
-        assert_eq!(f[0], json!({ "id": "explicit.stat_3299347043", "value": { "min": 25.0 } }), "life first, from 90 %");
-        assert!(f.iter().any(|x| x["id"] == "explicit.stat_2250533757" && x["value"]["min"] == 18.0), "movement speed");
+        // 2.1.49: life as the total, ±10 % (Loyd); the cold resistance as the elemental total.
+        assert_eq!(f[0], json!({ "id": "pseudo.pseudo_total_life", "value": { "min": 25.0, "max": 31.0 } }), "life first, 90–110 %");
+        assert!(f.iter().any(|x| x["id"] == "explicit.stat_2250533757" && x["value"] == json!({ "min": 18.0, "max": 22.0 })), "movement speed");
+        assert!(f.iter().any(|x| x["id"] == "pseudo.pseudo_total_elemental_resistance" && x["value"]["min"] == 21.0));
     }
 
     #[test]
@@ -979,11 +1190,11 @@ x
             { "listing": { "indexed": "2026-12-13T10:00:00Z", "price": { "amount": 2, "currency": "exalted" }, "account": { "name": "someone" } } },
             { "listing": { "indexed": "2026-12-12T10:00:00Z", "price": { "amount": 6, "currency": "exalted" } } },
             { "listing": { "price": { "amount": 9, "currency": "exalted" } } } ] });
-        let o = offers_of(&fetch, 5);
+        let o = offers_of(&fetch, 5, None, None);
         assert_eq!(o.len(), 3);
         assert_eq!(o[0], json!({ "amount": 2.0, "currency": "exalted", "at": "2026-12-13T10:00:00Z" }), "price and age, never a seller's name");
         assert_eq!(o[2]["at"], Value::Null);
-        assert_eq!(offers_of(&fetch, 2).len(), 2);
+        assert_eq!(offers_of(&fetch, 2, None, None).len(), 2);
         let (lo, hi, med) = summarize_fetch(&fetch).unwrap();
         assert_eq!((lo["amount"].as_f64(), hi["amount"].as_f64(), med["amount"].as_f64()), (Some(2.0), Some(9.0), Some(6.0)));
         let even = json!({ "result": [ { "listing": { "price": { "amount": 2, "currency": "divine" } } }, { "listing": { "price": { "amount": 3, "currency": "divine" } } } ] });
@@ -996,6 +1207,106 @@ x
         assert_eq!((named["other"]["name"].as_str(), named["offers"][0]["name"].as_str()), (Some("Göttliche"), Some("Erhabene")));
         // The rate state keeps its number of offers.
         assert_eq!(with_names(json!({ "state": "rate", "offers": 17 }), "de")["offers"], 17);
+    }
+
+    /// 2.1.49 (Loyd): the search – ±10 % within the roll's range, life and resistances as totals,
+    /// item level and quality, lines on/off with − / +.
+    #[test]
+    fn a_better_search_with_lines_to_change() {
+        let w = |l: &str| if l.contains("Life") { 3 } else { 1 };
+        let text = "Item Class: Helmets
+Rarity: Rare
+Doom Crown
+Iron Hat
+--------
+Quality: +12% (augmented)
+Armour: 80
+--------
+Item Level: 64
+--------
++10 to maximum Life (implicit)
+--------
++28(25-30) to maximum Life
++20(15-25)% to Fire Resistance
++10% to all Elemental Resistances
++13% to Chaos Resistance
++15 to Strength
+";
+        let item = parse(text).unwrap();
+        let f = filters_for(&item, &w);
+        let by = |id: &str| f.iter().find(|x| x.id == id).cloned().unwrap_or_else(|| panic!("{id}: {f:?}"));
+        let life = by("pseudo.pseudo_total_life");
+        assert_eq!((life.value, life.min, life.max, life.on), (38.0, Some(34.0), Some(42.0), true), "implicit and explicit life summed");
+        assert_eq!(by("pseudo.pseudo_total_elemental_resistance").value, 50.0, "20 % fire + 3 × 10 % all");
+        assert_eq!(by("pseudo.pseudo_total_chaos_resistance").value, 13.0);
+        assert!(!f.iter().any(|x| x.id == "explicit.stat_3299347043"), "no single life line next to the total");
+        let st = by("explicit.stat_4080418644");
+        assert_eq!((st.min, st.max), (Some(13.0), Some(17.0)));
+        assert!(st.text.contains("Strength") && !st.text.contains('('));
+        let (ilvl, q) = (by("ilvl"), by("quality"));
+        assert_eq!((ilvl.min, ilvl.on, q.value, q.on), (Some(64.0), false, 12.0, false), "item level and quality: shown, off");
+        // The roll's range: never asked outside it (a 28 of 25–30: 25–30, not 25–31).
+        let ranged = parse("Item Class: Rings
+Rarity: Rare
+A
+Ruby Ring
+--------
+Item Level: 20
+--------
++28(25-30) to Strength
+").unwrap();
+        let r = filters_for(&ranged, &w);
+        assert_eq!((r[0].value, r[0].min, r[0].max), (28.0, Some(25.0), Some(30.0)));
+        assert_eq!(range_of("+28(25-30) to Strength"), Some((25.0, 30.0)));
+        assert_eq!(range_of("+28 to Strength (implicit)"), None);
+        // On / off, − / +, the upper limit off: the search follows.
+        let mut f2 = f.clone();
+        let i = f2.iter().position(|x| x.id == "pseudo.pseudo_total_life").unwrap();
+        f2[i].change("min-");
+        assert_eq!(f2[i].min, Some(32.0), "a step of 5 % (2)");
+        f2[i].change("min+");
+        f2[i].change("min+");
+        assert_eq!(f2[i].min, Some(36.0));
+        f2[i].change("max");
+        assert_eq!(f2[i].max, None, "no upper limit");
+        let c = f2.iter().position(|x| x.id == "pseudo.pseudo_total_chaos_resistance").unwrap();
+        let was = f2[c].on;
+        f2[c].change("on");
+        assert_ne!(f2[c].on, was);
+        let q = f2.iter().position(|x| x.id == "quality").unwrap();
+        f2[q].change("on");
+        let Ok(Query::Search { body, .. }) = query_with(&item, &f2) else { panic!() };
+        let stats = body["query"]["stats"][0]["filters"].as_array().unwrap();
+        assert!(stats.contains(&json!({ "id": "pseudo.pseudo_total_life", "value": { "min": 36.0 } })));
+        assert_eq!(stats.iter().any(|x| x["id"] == "pseudo.pseudo_total_chaos_resistance"), !was);
+        assert_eq!(body["query"]["filters"]["misc_filters"]["filters"]["quality"], json!({ "min": 12.0 }));
+        assert!(body["query"]["filters"]["misc_filters"]["filters"].get("ilvl").is_none(), "item level stays off");
+        // Small values in tenths.
+        let tiny = Filter { id: "x.y".into(), text: String::new(), value: 1.5, min: Some(1.3), max: Some(1.7), on: true, weight: 1 };
+        assert_eq!(tiny.step(), 0.1);
+        assert_eq!((min_of(1.5), max_of(1.5)), (1.3, 1.7));
+    }
+
+    /// 2.1.49: bait prices (far below the others) are left out of the span, the median and the list.
+    #[test]
+    fn bait_prices_left_out() {
+        let offer = |a: f64, c: &str| json!({ "listing": { "price": { "amount": a, "currency": c } } });
+        let fetch = json!({ "result": [offer(1.0, "exalted"), offer(2.0, "exalted"), offer(10.0, "exalted"), offer(11.0, "exalted"), offer(12.0, "exalted"), offer(14.0, "exalted")] });
+        let (lo, hi, med) = summarize_fetch(&fetch).unwrap();
+        assert_eq!((lo["amount"].as_f64(), hi["amount"].as_f64(), med["amount"].as_f64()), (Some(10.0), Some(14.0), Some(11.5)));
+        let (n, cut) = baits(&fetch);
+        assert_eq!(n, 2);
+        let list = offers_of(&fetch, 5, cut.as_ref(), None);
+        assert_eq!(list.iter().map(|o| o["amount"].as_f64().unwrap()).collect::<Vec<_>>(), vec![10.0, 11.0, 12.0, 14.0]);
+        // A Divine offer far below (with the rate): a bait too; a fair one stays.
+        let mixed = json!({ "result": [offer(0.01, "divine"), offer(100.0, "exalted"), offer(110.0, "exalted"), offer(120.0, "exalted"), offer(130.0, "exalted"), offer(1.0, "divine")] });
+        let (_, cut) = baits(&json!({ "result": [offer(1.0, "exalted"), offer(100.0, "exalted"), offer(110.0, "exalted"), offer(120.0, "exalted"), offer(130.0, "exalted")] }));
+        let shown = offers_of(&mixed, 6, cut.as_ref(), Some(165.0));
+        assert_eq!(shown.len(), 5, "the 0.01 Divine one (1.65 Exalted) left out, the 1 Divine (165) kept");
+        // Prices close together, or too few: nothing left out.
+        assert_eq!(bait_floor(&[5.0, 6.0, 7.0, 8.0]), None);
+        assert_eq!(bait_floor(&[1.0, 10.0, 11.0]), None, "fewer than four offers");
+        assert_eq!(bait_floor(&[1.0, 1.0, 1.0, 10.0, 11.0]), None, "never fewer than three left");
     }
 
     /// 2.1.48: fragments, keys and splinters (normal items) go to the exchange; a plain base does not.

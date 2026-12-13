@@ -171,6 +171,8 @@ pub struct Extra {
     pub loyd_stand: i64,
     /// 2.1.48: the update note shown last: (through the Store, the example).
     pub update_note: Option<(bool, bool)>,
+    /// 2.1.49: the price search's lines for the item shown (on/off, minimum – set by the player).
+    pub price_filters: Vec<price::Filter>,
     /// The price of the item shown (price.rs) and its trade page.
     pub item_price: Option<serde_json::Value>,
     pub item_item: Option<items::Item>,
@@ -730,6 +732,17 @@ impl Poe2 {
         })
     }
 
+    /// 2.1.49: a press on a search line in the item window (`i`: its number; "on", "min-", "min+",
+    /// "max"). Nothing is asked; a price shown for the old lines gives way to the button.
+    pub fn price_filter(&mut self, i: usize, op: &str) {
+        let Some(f) = self.x.price_filters.get_mut(i) else { return };
+        f.change(op);
+        if !self.x.item_price.as_ref().is_some_and(|p| p["state"] == "loading" || p["state"] == "wait" || p["state"] == "none") {
+            self.x.item_price = Some(json!({ "state": "ask" }));
+        }
+        self.item_seq += 1;
+    }
+
     /// A text copied while PoE2 is in front: an item? Then it is shown.
     /// Anything else is not looked at further, nothing is kept.
     pub fn note_clipboard(&mut self, text: &str) -> bool {
@@ -1133,7 +1146,8 @@ impl Poe2 {
             .flatten()
             .filter(|l| !l.is_empty())
             .map(|l| if lang == "de" { l.replace("Ctrl+", "Strg+") } else { l });
-        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key })
+        let filters: Vec<serde_json::Value> = self.x.price_filters.iter().map(price::Filter::json).collect();
+        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters })
     }
 
     /// The note showing now, for the callout window.
@@ -4309,7 +4323,9 @@ pub fn start_price(state: &Arc<Mutex<Poe2>>) {
             return;
         }
         let stats = s.item_stats.clone();
-        match price::query_for(&item, &|l| stats.weight(l)) {
+        // 2.1.49: the lines as the player set them.
+        let asked = if s.x.price_filters.is_empty() { price::query_for(&item, &|l| stats.weight(l)) } else { price::query_with(&item, &s.x.price_filters) };
+        match asked {
             Ok(q) => {
                 s.x.item_price = Some(json!({ "state": "loading" }));
                 (q, s.item_seq, s.dir.clone(), setting(&s.dir, price::LEAGUE_KEY))
@@ -4367,6 +4383,12 @@ pub fn price_key_pressed(now: i64) -> bool {
 /// 2.1.48 (Loyd): after an item was copied. The price key: its price is asked. Ctrl+C (the item
 /// check): no request – the window offers "💰 Was ist das wert?" (or says why there is no price).
 pub fn after_copy(state: &Arc<Mutex<Poe2>>, priced: bool) {
+    // 2.1.49: the search's lines, ready to be changed before asking (nothing asked).
+    {
+        let mut s = state.lock();
+        let stats = s.item_stats.clone();
+        s.x.price_filters = s.x.item_item.as_ref().filter(|i| i.rarity == items::Rarity::Rare && !i.unidentified).map(|i| price::filters_for(i, &|l| stats.weight(l))).unwrap_or_default();
+    }
     if priced {
         start_price(state);
         return;
@@ -5777,6 +5799,20 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         assert!(include_str!("server.rs").contains("if path == \"/poe2/item/price\" {"));
         // A wait is said, never asked again by itself.
         assert!(!body.contains("price_tries < 2"));
+        // 2.1.49: the search's lines are ready with the item; changing them asks nothing.
+        assert!(p.lock().note_clipboard(rare));
+        after_copy(&p, false);
+        let n = p.lock().x.price_filters.len();
+        assert!(n >= 2, "life total, movement speed, item level");
+        let life_on = p.lock().x.price_filters[0].on;
+        p.lock().price_filter(0, "on");
+        assert_ne!(p.lock().x.price_filters[0].on, life_on);
+        p.lock().price_filter(0, "min+");
+        p.lock().price_filter(99, "on");
+        assert_eq!(p.lock().x.item_price, Some(json!({ "state": "ask" })));
+        assert_eq!(p.lock().item_json()["priceFilters"].as_array().map(Vec::len), Some(n));
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(sent(), before, "still no request");
         let page = include_str!("item.html");
         assert!(page.contains("else p.state = \"ask\""), "after the wait: the button again");
     }

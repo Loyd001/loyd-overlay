@@ -39,7 +39,8 @@
       "glossary": "Term search",
       "itemCheck": "Item check (explain the item under the mouse)",
       "tree": "Passive tree window on / off",
-      "priceCheck": "Check the price (item under the mouse)"
+      "priceCheck": "Check the price (item under the mouse)",
+      "ee2": "Also using Exiled Exchange 2? Then change one of the two keys."
     },
     "meter": {
       "groupDps": "Group DPS",

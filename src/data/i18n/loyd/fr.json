@@ -40,7 +40,8 @@
       "glossary": "Recherche de termes",
       "itemCheck": "Vérification d’objet (expliquer l’objet sous la souris)",
       "tree": "Fenêtre de l’arbre passif on / off",
-      "priceCheck": "Vérifier le prix (objet sous la souris)"
+      "priceCheck": "Vérifier le prix (objet sous la souris)",
+      "ee2": "Tu utilises aussi Exiled Exchange 2 ? Alors change l’une des deux touches."
     },
     "meter": {
       "groupDps": "DPS groupe",

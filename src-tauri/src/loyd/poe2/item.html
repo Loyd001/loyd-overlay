@@ -94,6 +94,14 @@ li.s3 .l { color: #ffb3bf; }
 .cutbox .ch { font-size: 12.5px; margin-top: 5px; color: #6ff0a0; }
 .cutbox .ch.w { color: #e9a86f; }
 .gain { margin-top: 6px; color: #e9dcae; font-size: 12px; }
+.price .srch { margin-top: 6px; }
+.price .srch .sh { margin-top: 0; }
+.price .fl { display: flex; align-items: center; gap: 5px; font-size: 11.5px; margin-top: 3px; }
+.price .fl.off .ft, .price .fl.off .lim { opacity: .45; }
+.price .fl .ft { flex: 1; min-width: 0; }
+.price .fl .lim { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.price .fl button { margin-top: 0; padding: 0 6px; }
+.price .fl .ck { border: 0; background: none; font-size: 14px; padding: 0; }
 .price .offers { margin-top: 4px; font-size: 11.5px; color: #e9dcae; }
 .price .offer { padding-left: 8px; }
 .price button:disabled { opacity: .5; cursor: default; }
@@ -144,7 +152,7 @@ const T = {
     kinds: { wand: "Zauberstab", staff: "Stab", quarterstaff: "Kampfstab", sceptre: "Zepter", bow: "Bogen", crossbow: "Armbrust", spear: "Speer", mace: "Streitkolben", flail: "Flegel", dagger: "Dolch", claw: "Klaue", sword: "Schwert", axe: "Axt", talisman: "Talisman" },
     wearEmpty: "👍 Anlegen – der Platz ist frei", wearEmptyWhy: "Du hast hier nichts gemerkt – also besser als nichts. Trägst du schon was? Prüf es mit Strg+C und drück 📌.", wearBetterWeapon: "👍 Besser als deine jetzige Waffe – anlegen", wearBetterFlask: "👍 Besser als dein jetziges – nimm das", wearNotIdeal: "Langfristig nicht ideal für deinen Build – achte später auf: {w}.", flaskBetter: "Mehr Wirkung pro Benutzung als deins.", flaskSame: "Etwa gleich gut wie deins", flaskSameWhy: "Kein Wechsel nötig – behalte, was du hast.", flaskWorse: "Schlechter als deins – verkaufen.", sameSell: "Etwa gleich gut wie dein Teil – Wechsel lohnt nicht, beim Händler verkaufen.", dps: "Schaden pro Sekunde", charmAt: "Platz {n}",
     wearWhy: "Besser als dein gemerktes Teil ({slot}) – tauschen lohnt sich.", tradeWhy: "Andere Spieler zahlen dafür – über die Handelsseite verkaufen statt beim Händler.", fitKeep: "Passt zu deinem Build – behalten.", fitSell: "Für deinen Build eher nichts – beim Händler verkaufen.", cheap: "Wenig wert – beim Händler verkaufen.",
-    pLoading: "💰 Preis wird gesucht …", pAsk: "💰 Was ist das wert?", pKey: "oder {k} über dem Item", pIn: "⏳ Preis in {s} s", pCheap: "Günstigste:", pAgo: { m: "vor {n} Min.", h: "vor {n} Std.", d: "vor {n} Tg." }, pMost: "Median ~{p}", pSpan: "{r} · {n} Angebote", pRate: "1 {w} ≈ {r} {h}", pFloor: "günstig (≈ 1 {h})", pUnsure: "Unsicher – nur {n} Angebote", pWait: "Kurz warten – Preis kommt in {s} s von selbst", pWaitAgain: "Kurz warten – in {s} s nochmal drücken", pEmpty: "💰 Gerade bietet niemand so eins an", pNoRate: "Kein Kurs auf der Handelsseite – Währung tauscht man im Spiel am Währungstausch.", pError: "Den Preis krieg ich gerade nicht – versuch’s gleich nochmal.", pOpen: "Auf der Handelsseite öffnen ↗", pGuess: "Schätzung – keine Garantie · Liga {l}", pPaused: "Preis-Check gerade kurz pausiert (loyd.gg) – gleich wieder da.", pLeague: "Liga noch nicht verfügbar – Preise gibt es, sobald sie auf der Handelsseite läuft.", pMagic: "Kein Preis für magische und normale Items – lohnt sich selten.", pGem: "Für Gemmen zeig ich keinen Preis – nutz sie einfach selbst.", pUnid: "Erst identifizieren, dann gibt’s einen Preis.", pUnknown: "Für dieses Item kenne ich noch keinen Preis.", cur: "Handelswährung zwischen Spielern – kein Gold.",
+    pLoading: "💰 Preis wird gesucht …", pAsk: "💰 Was ist das wert?", pSearch: "🔧 Suche anpassen", pBait1: "🎣 1 Lockpreis ausgeblendet", pBaitN: "🎣 {n} Lockpreise ausgeblendet", pKey: "oder {k} über dem Item", pIn: "⏳ Preis in {s} s", pCheap: "Günstigste:", pAgo: { m: "vor {n} Min.", h: "vor {n} Std.", d: "vor {n} Tg." }, pMost: "Median ~{p}", pSpan: "{r} · {n} Angebote", pRate: "1 {w} ≈ {r} {h}", pFloor: "günstig (≈ 1 {h})", pUnsure: "Unsicher – nur {n} Angebote", pWait: "Kurz warten – Preis kommt in {s} s von selbst", pWaitAgain: "Kurz warten – in {s} s nochmal drücken", pEmpty: "💰 Gerade bietet niemand so eins an", pNoRate: "Kein Kurs auf der Handelsseite – Währung tauscht man im Spiel am Währungstausch.", pError: "Den Preis krieg ich gerade nicht – versuch’s gleich nochmal.", pOpen: "Auf der Handelsseite öffnen ↗", pGuess: "Schätzung – keine Garantie · Liga {l}", pPaused: "Preis-Check gerade kurz pausiert (loyd.gg) – gleich wieder da.", pLeague: "Liga noch nicht verfügbar – Preise gibt es, sobald sie auf der Handelsseite läuft.", pMagic: "Kein Preis für magische und normale Items – lohnt sich selten.", pGem: "Für Gemmen zeig ich keinen Preis – nutz sie einfach selbst.", pUnid: "Erst identifizieren, dann gibt’s einen Preis.", pUnknown: "Für dieses Item kenne ich noch keinen Preis.", cur: "Handelswährung zwischen Spielern – kein Gold.",
     fitGood: "👍 Passt zu dir: {g} – genau richtig für deinen Build ({b}).", fitGoodAll: "👍 Passt: {g} – das braucht jeder Build.", fitBad: "👎 Nicht für dich: {x}.", fitPart: "😐 Teilweise: {g} ja, {x} eher nicht.", fitPartAll: "😐 Teilweise: Hilfreich ist nur, was jeder braucht – {g}. Sonst wenig für deinen Build.", fitNone: "👎 Kaum etwas für deinen Build.", noBuild: "Einschätzung ohne deinen Build.", pickBuild: "Build wählen", yourBuild: "deine Klasse",
     better: "Insgesamt besser für dich", worse: "Eher schlechter als dein Teil", same: "Etwa gleich gut", vs: "Im Vergleich zu deinem gemerkten Teil ({slot}):", onlyNew: "neu", onlyWorn: "fällt weg", ringL: "linker Ring", ringR: "rechter Ring", setAt: "Waffen-Set {n}", free: "frei", wearWhich: "Das trage ich als:", replaceWhich: "Merken als:", replaces: "→ ersetzt am besten {p}", wearIt: "📌 Das trage ich", replace: "📌 Gemerktes Teil ersetzen", worn: "✓ Das trägst du gerade.", askWear: "Trägst du so ein Teil? Merk es dir – dann vergleiche ich jedes neue.", saved: "Gemerkt!",
     def: { armour: "Rüstung", evasion: "Ausweichwert", es: "Energieschild" },
@@ -160,7 +168,7 @@ const T = {
     kinds: { wand: "wand", staff: "staff", quarterstaff: "quarterstaff", sceptre: "sceptre", bow: "bow", crossbow: "crossbow", spear: "spear", mace: "mace", flail: "flail", dagger: "dagger", claw: "claw", sword: "sword", axe: "axe", talisman: "talisman" },
     wearEmpty: "👍 Wear it – the place is free", wearEmptyWhy: "Nothing saved here – so it beats nothing. Already wearing something? Check it with Ctrl+C and press 📌.", wearBetterWeapon: "👍 Better than your current weapon – wear it", wearBetterFlask: "👍 Better than yours – take this one", wearNotIdeal: "Not ideal for your build in the long run – later look for: {w}.", flaskBetter: "Does more per use than yours.", flaskSame: "About as good as yours", flaskSameWhy: "No need to swap – keep what you have.", flaskWorse: "Worse than yours – sell it.", sameSell: "About as good as yours – no need to swap, sell it to a vendor.", dps: "damage per second", charmAt: "Slot {n}",
     wearWhy: "Better than your saved piece ({slot}) – worth swapping.", tradeWhy: "Players pay for this – sell it on the trade site, not to a vendor.", fitKeep: "Fits your build – keep it.", fitSell: "Not much for your build – sell it to a vendor.", cheap: "Not worth much – sell it to a vendor.",
-    pLoading: "💰 Looking up the price …", pAsk: "💰 What is it worth?", pKey: "or {k} over the item", pIn: "⏳ Price in {s} s", pCheap: "Cheapest:", pAgo: { m: "{n} min ago", h: "{n} h ago", d: "{n} d ago" }, pMost: "median ~{p}", pSpan: "{r} · {n} offers", pRate: "1 {w} ≈ {r} {h}", pFloor: "cheap (≈ 1 {h})", pUnsure: "Unsure – only {n} offers", pWait: "Wait a moment – the price comes by itself in {s} s", pWaitAgain: "Wait a moment – press again in {s} s", pEmpty: "💰 Nobody is selling one right now", pNoRate: "No rate on the trade site – currency is traded in the game's currency exchange.", pError: "I can’t get the price right now – try again in a moment.", pOpen: "Open on the trade site ↗", pGuess: "Estimate – no guarantee · league {l}", pPaused: "Price check paused for a moment (loyd.gg) – back soon.", pLeague: "League not available yet – prices come once it runs on the trade site.", pMagic: "No price for magic and normal items – rarely worth it.", pGem: "I show no price for gems – just use them yourself.", pUnid: "Identify it first, then there's a price.", pUnknown: "I don’t know a price for this item yet.", cur: "Currency players trade with – not gold.",
+    pLoading: "💰 Looking up the price …", pAsk: "💰 What is it worth?", pSearch: "🔧 Adjust the search", pBait1: "🎣 1 bait price left out", pBaitN: "🎣 {n} bait prices left out", pKey: "or {k} over the item", pIn: "⏳ Price in {s} s", pCheap: "Cheapest:", pAgo: { m: "{n} min ago", h: "{n} h ago", d: "{n} d ago" }, pMost: "median ~{p}", pSpan: "{r} · {n} offers", pRate: "1 {w} ≈ {r} {h}", pFloor: "cheap (≈ 1 {h})", pUnsure: "Unsure – only {n} offers", pWait: "Wait a moment – the price comes by itself in {s} s", pWaitAgain: "Wait a moment – press again in {s} s", pEmpty: "💰 Nobody is selling one right now", pNoRate: "No rate on the trade site – currency is traded in the game's currency exchange.", pError: "I can’t get the price right now – try again in a moment.", pOpen: "Open on the trade site ↗", pGuess: "Estimate – no guarantee · league {l}", pPaused: "Price check paused for a moment (loyd.gg) – back soon.", pLeague: "League not available yet – prices come once it runs on the trade site.", pMagic: "No price for magic and normal items – rarely worth it.", pGem: "I show no price for gems – just use them yourself.", pUnid: "Identify it first, then there's a price.", pUnknown: "I don’t know a price for this item yet.", cur: "Currency players trade with – not gold.",
     fitGood: "👍 Fits you: {g} – just right for your build ({b}).", fitGoodAll: "👍 Fits: {g} – every build needs that.", fitBad: "👎 Not for you: {x}.", fitPart: "😐 Partly: {g} yes, {x} not really.", fitPartAll: "😐 Partly: only what everyone needs helps – {g}. Little else for your build.", fitNone: "👎 Hardly anything for your build.", noBuild: "Rating without your build.", pickBuild: "Pick a build", yourBuild: "your class",
     better: "Better for you overall", worse: "Rather worse than yours", same: "About the same", vs: "Compared to your saved piece ({slot}):", onlyNew: "new", onlyWorn: "lost", ringL: "left ring", ringR: "right ring", setAt: "Weapon set {n}", free: "free", wearWhich: "I wear this as:", replaceWhich: "Save as:", replaces: "→ best replaces {p}", wearIt: "📌 I wear this", replace: "📌 Replace the one saved", worn: "✓ You're wearing this.", askWear: "Wearing one like this? Save it – then I compare every new one.", saved: "Saved!",
     def: { armour: "Armour", evasion: "Evasion", es: "Energy shield" },
@@ -176,7 +184,7 @@ const T = {
     kinds: { wand: "baguette", staff: "bâton", quarterstaff: "bâton de combat", sceptre: "sceptre", bow: "arc", crossbow: "arbalète", spear: "lance", mace: "masse", flail: "fléau", dagger: "dague", claw: "griffe", sword: "épée", axe: "hache", talisman: "talisman" },
     wearEmpty: "👍 À équiper – l’emplacement est libre", wearEmptyWhy: "Rien de retenu ici – donc mieux que rien. Tu portes déjà quelque chose ? Vérifie-le avec Ctrl+C et appuie sur 📌.", wearBetterWeapon: "👍 Mieux que ton arme actuelle – à équiper", wearBetterFlask: "👍 Mieux que le tien – prends celui-ci", wearNotIdeal: "Pas idéal pour ton build à long terme – plus tard, cherche : {w}.", flaskBetter: "Fait plus par utilisation que le tien.", flaskSame: "À peu près aussi bon que le tien", flaskSameWhy: "Pas besoin de changer – garde le tien.", flaskWorse: "Moins bon que le tien – à vendre.", sameSell: "À peu près aussi bon que le tien – pas besoin de changer, à vendre au marchand.", dps: "dégâts par seconde", charmAt: "Emplacement {n}",
     wearWhy: "Meilleur que ta pièce retenue ({slot}) – à échanger.", tradeWhy: "Des joueurs paient pour ça – vends-le sur le site d’échange, pas au marchand.", fitKeep: "Va avec ton build – à garder.", fitSell: "Pas grand-chose pour ton build – à vendre au marchand.", cheap: "Ne vaut pas grand-chose – à vendre au marchand.",
-    pLoading: "💰 Recherche du prix …", pAsk: "💰 Ça vaut combien ?", pKey: "ou {k} sur l’objet", pIn: "⏳ Prix dans {s} s", pCheap: "Les moins chers :", pAgo: { m: "il y a {n} min", h: "il y a {n} h", d: "il y a {n} j" }, pMost: "médiane ~{p}", pSpan: "{r} · {n} offres", pRate: "1 {w} ≈ {r} {h}", pFloor: "bon marché (≈ 1 {h})", pUnsure: "Incertain – seulement {n} offres", pWait: "Patiente – le prix arrive tout seul dans {s} s", pWaitAgain: "Patiente – réessaie dans {s} s", pEmpty: "💰 Personne n’en vend en ce moment", pNoRate: "Pas de cours sur le site d’échange – la monnaie s’échange en jeu (bureau de change).", pError: "Je n’ai pas le prix pour l’instant – réessaie dans un instant.", pOpen: "Ouvrir sur le site d’échange ↗", pGuess: "Estimation – sans garantie · ligue {l}", pPaused: "Vérification de prix en pause (loyd.gg) – de retour bientôt.", pLeague: "Ligue pas encore disponible – les prix viendront dès qu’elle tourne sur le site d’échange.", pMagic: "Pas de prix pour les objets magiques et normaux – rarement rentable.", pGem: "Pas de prix pour les gemmes – utilise-les toi-même.", pUnid: "Identifie-le d’abord, puis il y a un prix.", pUnknown: "Je ne connais pas encore de prix pour cet objet.", cur: "Monnaie d’échange entre joueurs – pas de l’or.",
+    pLoading: "💰 Recherche du prix …", pAsk: "💰 Ça vaut combien ?", pSearch: "🔧 Ajuster la recherche", pBait1: "🎣 1 prix d’appât écarté", pBaitN: "🎣 {n} prix d’appât écartés", pKey: "ou {k} sur l’objet", pIn: "⏳ Prix dans {s} s", pCheap: "Les moins chers :", pAgo: { m: "il y a {n} min", h: "il y a {n} h", d: "il y a {n} j" }, pMost: "médiane ~{p}", pSpan: "{r} · {n} offres", pRate: "1 {w} ≈ {r} {h}", pFloor: "bon marché (≈ 1 {h})", pUnsure: "Incertain – seulement {n} offres", pWait: "Patiente – le prix arrive tout seul dans {s} s", pWaitAgain: "Patiente – réessaie dans {s} s", pEmpty: "💰 Personne n’en vend en ce moment", pNoRate: "Pas de cours sur le site d’échange – la monnaie s’échange en jeu (bureau de change).", pError: "Je n’ai pas le prix pour l’instant – réessaie dans un instant.", pOpen: "Ouvrir sur le site d’échange ↗", pGuess: "Estimation – sans garantie · ligue {l}", pPaused: "Vérification de prix en pause (loyd.gg) – de retour bientôt.", pLeague: "Ligue pas encore disponible – les prix viendront dès qu’elle tourne sur le site d’échange.", pMagic: "Pas de prix pour les objets magiques et normaux – rarement rentable.", pGem: "Pas de prix pour les gemmes – utilise-les toi-même.", pUnid: "Identifie-le d’abord, puis il y a un prix.", pUnknown: "Je ne connais pas encore de prix pour cet objet.", cur: "Monnaie d’échange entre joueurs – pas de l’or.",
     fitGood: "👍 Pour toi : {g} – pile ce qu’il faut pour ton build ({b}).", fitGoodAll: "👍 Bien : {g} – tout build en a besoin.", fitBad: "👎 Pas pour toi : {x}.", fitPart: "😐 En partie : {g} oui, {x} plutôt non.", fitPartAll: "😐 En partie : seul ce dont tout le monde a besoin aide – {g}. Peu d’autre pour ton build.", fitNone: "👎 Presque rien pour ton build.", noBuild: "Estimation sans ton build.", pickBuild: "Choisir un build", yourBuild: "ta classe",
     better: "Globalement mieux pour toi", worse: "Plutôt moins bien que le tien", same: "À peu près pareil", vs: "Par rapport à ta pièce retenue ({slot}) :", onlyNew: "nouveau", onlyWorn: "perdu", ringL: "anneau gauche", ringR: "anneau droit", setAt: "Set d’armes {n}", free: "libre", wearWhich: "Je porte ça en :", replaceWhich: "Retenir en :", replaces: "→ remplace plutôt {p}", wearIt: "📌 Je porte ça", replace: "📌 Remplacer l’objet retenu", worn: "✓ Tu portes cet objet.", askWear: "Tu portes un objet comme ça ? Retiens-le – je comparerai chaque nouveau.", saved: "Retenu !",
     def: { armour: "Armure", evasion: "Évasion", es: "Bouclier d’énergie" },
@@ -218,7 +226,7 @@ function reasonText(c, t, L, build) {
   return out.join(" ").replace(/^./, (ch) => ch.toUpperCase());
 }
 const num = (x, lang) => { const d = Math.abs(x) >= 10 ? 0 : 1, v = Number(x), r = Math.round(v * 10 ** d) / 10 ** d; return (r === 0 ? 0 : v).toLocaleString(lang, { maximumFractionDigits: d }); };
-let seq = -1, lastH = 0, curOpen = false, detailsOpen = false;
+let seq = -1, lastH = 0, curOpen = false, detailsOpen = false, searchOpen = false;
 function render(s) {
   const t = T[s.lang] || T.de, it = s.item, L = s.lang || "de";
   if (window.LoydTips) LoydTips.setLang(L);
@@ -483,7 +491,25 @@ function drawPrice(s, t) {
   const ask = (wait) => { const b = btn("pask", t.pAsk, "itPriceAsk", wait ? null : () => { p.state = "loading"; drawPrice(s, t); call("/poe2/item/price"); }); b.disabled = !!wait; return b; };
   const ago = (at) => { const m = Math.max(1, Math.round((Date.now() - Date.parse(at)) / 60000)); return !at || !isFinite(m) ? "" : m < 60 ? t.pAgo.m.replace("{n}", m) : m < 2880 ? t.pAgo.h.replace("{n}", Math.round(m / 60)) : t.pAgo.d.replace("{n}", Math.round(m / 1440)); };
   const other = (o) => { if (o && o.name) box.append(el("span", "curx", `≈ ${num(o.amount, L)} ${o.name}`)); };
-  if (p.state === "ask") { box.append(ask(false)); if (s.priceKey) box.append(el("small", "", t.pKey.replace("{k}", s.priceKey))); return; }
+  // 2.1.49: the search's lines – on/off, the minimum with − / +, the upper limit on/off (nothing asked).
+  const search = () => {
+    const f = s.priceFilters;
+    if (!Array.isArray(f) || !f.length) return;
+    const d = el("div", "srch");
+    d.append(btn("sh", `${t.pSearch} ${searchOpen ? "▾" : "▸"}`, "itSearch", () => { searchOpen = !searchOpen; drawPrice(s, t); }));
+    if (searchOpen) f.forEach((x, i) => {
+      const go = (op) => call(`/poe2/item/filter?i=${i}&op=${op}`).then(() => poll());
+      const row = el("div", x.on ? "fl" : "fl off");
+      row.append(btn("ck", x.on ? "☑" : "☐", "itLine", () => go("on")), el("span", "ft", x.text));
+      const lim = el("span", "lim");
+      if (x.min != null) lim.append(btn("pm", "−", "itMinus", () => go("min-")), el("b", "", num(x.min, L)), btn("pm", "+", "itPlus", () => go("min+")));
+      lim.append(btn("mx", x.max != null ? `– ${num(x.max, L)}` : "– ∞", "itMax", () => go("max")));
+      row.append(lim);
+      d.append(row);
+    });
+    box.append(d);
+  };
+  if (p.state === "ask") { box.append(ask(false)); if (s.priceKey) box.append(el("small", "", t.pKey.replace("{k}", s.priceKey))); search(); return; }
   if (p.state === "loading") box.append(el("b", "", t.pLoading));
   else if (p.state === "ok") {
     // One currency (TEST-18): big what it mostly goes for, small the span and the offers.
@@ -494,6 +520,8 @@ function drawPrice(s, t) {
     big.append(el("span", "rng", t.pRange.replace("{r}", range).replace("{n}", p.total)));
     box.append(big);
     other(p.other);
+    // 2.1.49: bait prices left out – said.
+    if (p.baits > 0) box.append(el("span", "curx", p.baits === 1 ? t.pBait1 : t.pBaitN.replace("{n}", p.baits)));
     // 2.1.39: few offers – said, not a sure number.
     if (p.unsure) box.append(el("span", "curx", t.pUnsure.replace("{n}", p.total)));
     // 2.1.48: the cheapest offers, each with how long it has been listed.
@@ -520,6 +548,8 @@ function drawPrice(s, t) {
   else if (p.state === "none") box.append(el("span", "m", { magic: t.pMagic, gem: t.pGem, unidentified: t.pUnid, paused: t.pPaused, league: t.pLeague }[p.why] || t.pUnknown));
   else box.append(el("span", "m", t.pError));
   if (open && p.url) { const d = el("div"); d.append(btn("", t.pOpen, "itTrade", () => call("/poe2/item/trade"))); box.append(d); }
+  // 2.1.49: after a price (or none found, or a wait): change the search and ask again.
+  if (["ok", "empty", "wait"].includes(p.state)) search();
   if (p.league) box.append(el("small", "", t.pGuess.replace("{l}", p.league)));
 }
 // The seconds of "Kurz warten" count down by themselves.
@@ -530,7 +560,7 @@ async function poll(now) {
   let s = null;
   try { s = await (await fetch("/poe2/item/state", { cache: "no-store" })).json(); } catch {}
   if (!s) return;
-  if (s.seq !== seq || now === true) { const item = !last || !s.item || !last.item || last.item.name !== s.item.name; seq = s.seq; curOpen = false; if (item) detailsOpen = false; last = s; render(s); }
+  if (s.seq !== seq || now === true) { const item = !last || !s.item || !last.item || last.item.name !== s.item.name; seq = s.seq; curOpen = false; if (item) { detailsOpen = false; searchOpen = false; } last = s; render(s); }
   // The whole box and its shadow (the last line was cut off, TEST-9 check).
   const h = Math.ceil($("box").getBoundingClientRect().bottom) + 14;
   if (s.item && h !== lastH) { lastH = h; call(`/poe2/item/size?h=${h}`); }

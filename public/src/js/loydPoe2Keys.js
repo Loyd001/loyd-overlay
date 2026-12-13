@@ -87,7 +87,8 @@
       const show = (value) => {
         text.textContent = value || t("loyd.poe2Keys.none", "No key (button in the overlay)");
         btn.classList.toggle("isUnset", !value);
-        hint.textContent = note(value);
+        // 2.1.48b: Exiled Exchange 2 uses Ctrl+D too – said, so there is no silent clash.
+        hint.textContent = note(value) || (action === "priceCheck" && value ? t("loyd.poe2Keys.ee2", "Also using Exiled Exchange 2? Then change one of the two keys.") : "");
         clear.hidden = !value;
       };
       show(get(action, fallback));
