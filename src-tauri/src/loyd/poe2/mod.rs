@@ -119,6 +119,8 @@ pub struct Poe2 {
     /// This play session (since PoE2 started), for the recap.
     pub session: Option<Session>,
     pub build_picker: bool,
+    /// 2.1.51: the build picker shows every class („Alle Klassen anzeigen“).
+    pub picker_all: bool,
     /// "loyd.gg" or "built-in".
     pub route_source: &'static str,
     pub fields: route::Fields,
@@ -295,6 +297,18 @@ fn set_json(mine: Option<&std::collections::BTreeMap<String, String>>, n: u8) ->
         "both": hands == Some(items::Hands::Two),
         "bow": hands == Some(items::Hands::Bow),
     })
+}
+
+/// 2.1.51: who logged in, by the first area after the character selection. None: the one playing (its
+/// last area or town); Some(Some(name)): another known character there (only one); Some(None): nobody known.
+pub fn who_logged_in(now: &run::Run, others: &std::collections::BTreeMap<String, run::Run>, area: &str) -> Option<Option<String>> {
+    let fits = |r: &run::Run| r.area_id.as_deref() == Some(area) || r.town.as_deref() == Some(area);
+    // Where the one playing was is not known yet (a fresh start of the app): it stays.
+    if fits(now) || (now.area_id.is_none() && now.town.is_none()) {
+        return None;
+    }
+    let there: Vec<&String> = others.iter().filter(|(_, r)| fits(r)).map(|(n, _)| n).collect();
+    Some(if there.len() == 1 { Some(there[0].clone()) } else { None })
 }
 
 /// 2.1.39: a town or hideout by the game's area id ("G1_town" … "G6_town", interludes, hideouts) –
@@ -546,6 +560,7 @@ impl Poe2 {
             build_flash: 0,
             session: None,
             build_picker: false,
+            picker_all: false,
             callout: None,
             item_stats: items::Stats::default(),
             item: None,
@@ -1422,7 +1437,7 @@ impl Poe2 {
             // A new Ascendancy name (1.0) of a class with a build chosen: that class.
             let known = builds::class_id(class).is_some() || class.is_empty();
             let class = if known { class.to_string() } else { chosen.map(|b| b.cls.clone()).unwrap_or_else(|| class.to_string()) };
-            let mut v = self.builds.picker_json(&class, lang);
+            let mut v = self.builds.picker_json_with(&class, lang, self.picker_all);
             v["picking"] = json!(true);
             v["chosen"] = json!(chosen.map(|b| b.slug.clone()));
             return v;
@@ -1537,7 +1552,12 @@ impl Poe2 {
                     }
                 }
             }
-            "picker" => self.build_picker = !self.build_picker,
+            "picker" => {
+                self.build_picker = !self.build_picker;
+                self.picker_all = false;
+            }
+            // 2.1.51: „Alle Klassen anzeigen“ / back to the recognised class.
+            "pickall" => self.picker_all = !self.picker_all,
             "tick" => {
                 if let (Some(b), Some(p)) = (current, self.picks.get_mut(&who).and_then(builds::Pick::progress)) {
                     builds::toggle(&b, p, arg, level);
@@ -1945,6 +1965,7 @@ impl Poe2 {
                 }
                 let first_after_select = std::mem::take(&mut self.x.after_select);
                 let fresh_start = *id == self.patterns.start.area && *level == self.patterns.start.area_level;
+                let was_named = self.run.character.is_some();
                 if self.run.character.is_none() && !fresh_start {
                     match self.x.before_fresh.clone() {
                         // Logged in somewhere the new character never was: the one played before.
@@ -1956,6 +1977,17 @@ impl Poe2 {
                         _ => {
                             self.x.fresh_seen.insert(id.clone());
                         }
+                    }
+                }
+                // 2.1.51 (TikTok: „erst Shadow, dann Duelist – nur das alte vom Shadow“): the log names nobody
+                // at the login. The first area after the character selection says who plays: the one whose last
+                // area or town it is; none of them – a character not known yet (named by its first level up),
+                // never silently the one before.
+                if first_after_select && was_named && !fresh_start {
+                    if let Some(to) = who_logged_in(&self.run, &self.x.others, id) {
+                        crate::loyd::diag::line(if to.is_some() { "poe2: another of your characters logged in" } else { "poe2: a character not known yet logged in" });
+                        self.switch_to(to.as_deref());
+                        changed = true;
                     }
                 }
             }
@@ -2617,6 +2649,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         build_flash: 0,
         session: None,
         build_picker: false,
+        picker_all: false,
         callout: None,
         item_stats: items::Stats::load(&dir),
         item: None,
@@ -4907,6 +4940,66 @@ mod launch_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.1.51 (TikTok: „Erst Shadow gespielt, dann auf Duelist umgestiegen – oben nur das alte vom Shadow“): the
+    /// character switch is known at the login (its first area), not at the next level up; each keeps its build.
+    #[test]
+    fn a_character_switch_is_known_at_the_login() {
+        let mut p = Poe2::for_test();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        let area = |p: &mut Poe2, id: &str, level: u32, at: i64| { p.apply_event(&parser::Event::Area { id: id.into(), level }, at, true); };
+        let select = |p: &mut Poe2, at: i64| { p.apply_event(&parser::Event::CharSelect, at, true); };
+        // Shadow played (level 30, last in the act 2 town).
+        p.switch_to(Some("Schatti"));
+        p.run.class = Some("Shadow".into());
+        p.run.level = 30;
+        area(&mut p, "G2_town", 32, 1_000);
+        area(&mut p, "G2_6", 33, 2_000);
+        p.picks.insert("Schatti".into(), builds::Pick { slug: Some("trap-infiltrator".into()), ..Default::default() });
+        // The Duelist, known from before (last in the act 1 town).
+        p.x.others.insert("Duelli".into(), run::Run { character: Some("Duelli".into()), class: Some("Duelist".into()), level: 14, area_id: Some("G1_town".into()), town: Some("G1_town".into()), area_level: 15, ..Default::default() });
+        // Back to the selection, the Duelist logs in – no level up: known at once.
+        select(&mut p, 3_000);
+        area(&mut p, "G1_town", 15, 4_000);
+        assert_eq!((p.run.character.as_deref(), p.run.class.as_deref()), (Some("Duelli"), Some("Duelist")));
+        assert!(p.x.others.contains_key("Schatti"), "the Shadow kept with its build");
+        // His build is not the Shadow's: the picker, by his class.
+        p.build_picker = true;
+        let b = p.build_json("de");
+        let slugs: Vec<&str> = b["builds"].as_array().unwrap().iter().filter_map(|x| x["slug"].as_str()).collect();
+        assert!(slugs.contains(&"cyclone-master-at-arms") && !slugs.contains(&"trap-infiltrator"), "{slugs:?}");
+        assert_eq!(b["canAll"], true, "„Alle Klassen anzeigen“ always there");
+        p.build_do("pickall", "");
+        let all: Vec<String> = p.build_json("de")["builds"].as_array().unwrap().iter().filter_map(|x| x["slug"].as_str().map(str::to_string)).collect();
+        assert!(all.len() > slugs.len() && all.iter().any(|s| s == "volcano-oracle") && all[0] == slugs[0], "every class, his first");
+        p.build_do("picker", "");
+        // And back to the Shadow (its town): its own build again – two characters in turn.
+        select(&mut p, 5_000);
+        area(&mut p, "G2_town", 32, 6_000);
+        assert_eq!(p.run.character.as_deref(), Some("Schatti"));
+        assert_eq!(p.picks.get("Schatti").and_then(|x| x.slug.as_deref()), Some("trap-infiltrator"));
+        select(&mut p, 7_000);
+        area(&mut p, "G1_town", 15, 8_000);
+        assert_eq!(p.run.character.as_deref(), Some("Duelli"));
+        // The same character again (its own town): stays.
+        select(&mut p, 9_000);
+        area(&mut p, "G1_town", 15, 10_000);
+        assert_eq!(p.run.character.as_deref(), Some("Duelli"));
+        // Somewhere none of them was: not known yet – never silently the one before; all builds to pick.
+        select(&mut p, 11_000);
+        area(&mut p, "G3_town", 45, 12_000);
+        assert_eq!((p.run.character.as_deref(), p.run.class.as_deref()), (None, None));
+        // Its first level up names it (an existing one: back to it).
+        p.apply_event(&parser::Event::LevelUp { name: "Duelli".into(), class: "Duelist".into(), level: 15 }, 13_000, true);
+        assert_eq!(p.run.character.as_deref(), Some("Duelli"));
+        // who_logged_in, plainly.
+        let r = |area: &str, town: &str| run::Run { area_id: Some(area.into()), town: Some(town.into()), ..Default::default() };
+        let others = std::collections::BTreeMap::from([("B".to_string(), r("G1_5", "G1_town"))]);
+        assert_eq!(who_logged_in(&r("G2_6", "G2_town"), &others, "G2_town"), None);
+        assert_eq!(who_logged_in(&r("G2_6", "G2_town"), &others, "G1_town"), Some(Some("B".into())));
+        assert_eq!(who_logged_in(&r("G2_6", "G2_town"), &others, "G4_town"), Some(None));
+        assert_eq!(who_logged_in(&run::Run::default(), &others, "G4_town"), None, "nothing known of the one playing: it stays");
+    }
 
     /// 2.1.51: „Ausrüstung in 1 Minute einrichten“ – place by place, a wrong copy said, „Trage nichts“
     /// frees the place, afterwards the item check compares with the real piece.

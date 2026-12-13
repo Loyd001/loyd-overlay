@@ -533,8 +533,21 @@ impl Builds {
     /// The picker: builds for `class`, recommended first, with rank,
     /// difficulty, budget and for whom, in `lang`.
     pub fn picker_json(&self, class: &str, lang: &str) -> Value {
-        let list: Vec<Value> = self
-            .for_class(class)
+        self.picker_json_with(class, lang, false)
+    }
+
+    /// 2.1.51 (TikTok: „nur das alte vom Shadow“): `all` – every class, the recognised one first; also by
+    /// itself when the class has no full build (only previews or none) – never stuck.
+    pub fn picker_json_with(&self, class: &str, lang: &str, all: bool) -> Value {
+        let mine = self.for_class(class);
+        let full = mine.iter().any(|b| b.v10 != "vorschau");
+        let all = all || (!class.trim().is_empty() && !full);
+        let mut chosen: Vec<&Build> = if all { mine.clone() } else { mine };
+        if all {
+            let have: Vec<String> = chosen.iter().map(|b| b.slug.clone()).collect();
+            chosen.extend(self.builds.iter().filter(|b| !have.contains(&b.slug)));
+        }
+        let list: Vec<Value> = chosen
             .iter()
             .map(|b| {
                 json!({
@@ -551,7 +564,7 @@ impl Builds {
             })
             .collect();
         let new_class = list.is_empty() && !class.trim().is_empty();
-        json!({ "builds": list, "note": self.note.get(lang), "newClass": new_class, "class": class })
+        json!({ "builds": list, "note": self.note.get(lang), "newClass": new_class, "class": class, "all": all, "canAll": !class.trim().is_empty() })
     }
 }
 

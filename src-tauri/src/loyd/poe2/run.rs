@@ -55,6 +55,8 @@ pub struct Run {
     pub area_id: Option<String>,
     pub area_name: Option<String>,
     pub area_level: u32,
+    /// 2.1.51: the last town or hideout – the game logs you in there (who plays, after a character switch).
+    pub town: Option<String>,
     pub deaths: u32,
     /// Wall clock (unix ms) the run started; None before the start.
     pub started_at: Option<i64>,
@@ -226,6 +228,9 @@ impl Run {
         }
         match event {
             Event::Area { id, level } => {
+                if super::is_town_id(id) {
+                    self.town = Some(id.clone());
+                }
                 self.area_id = Some(id.clone());
                 self.area_level = *level;
                 self.area_name = None;
