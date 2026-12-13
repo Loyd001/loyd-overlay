@@ -7,6 +7,9 @@
 //! own date) carries `"ersterHeute": true` – the day of the last one that arrived is kept in our own
 //! settings (`DAY_KEY`, never sent). Still no id, no IP kept; loyd.gg counts "today at least once".
 //! Format note for loyd.gg: LEBENSZEICHEN-ERSTER-HEUTE.md (planning folder).
+//! 2.1.50 ("Weniger ist mehr" – how many use which view): with PoE2 running, the sign of life
+//! carries `"modus": "einfach" | "profi" | "karte"` – the overlay's view as set (poe2-layout.json).
+//! Still no id; loyd.gg only counts the sum per view. Note: LEBENSZEICHEN-MODUS.md (planning folder).
 //!
 //! Never blocks, never retries, never shows an error; a missed beat (the PC asleep) is not made up.
 //! Off with Settings → "Anonymes Lebenszeichen an loyd.gg" (`KEY` = "false"), or from loyd.gg
@@ -50,6 +53,30 @@ pub fn body(version: &str, source: &str, game: &str, event: &str, first_today: b
     let mut b = json!({ "format": "loyd-app-lebenszeichen", "version": 1, "app": version, "quelle": source, "spiel": game, "ereignis": event });
     if first_today && event == "lebenszeichen" {
         b["ersterHeute"] = json!(true);
+    }
+    b
+}
+
+/// 2.1.50: the PoE2 overlay's view – "einfach" (Einfach, also the lean one of a new install),
+/// "profi" or "karte" (all in one card); None without a layout yet.
+pub fn mode_of(dir: &Path) -> Option<&'static str> {
+    let text = std::fs::read_to_string(dir.join(crate::loyd::poe2::parts::FILE)).ok()?;
+    mode_name(serde_json::from_str::<Value>(&text).ok()?.get("preset")?.as_str()?)
+}
+
+pub fn mode_name(preset: &str) -> Option<&'static str> {
+    match preset {
+        "simple" => Some("einfach"),
+        "pro" => Some("profi"),
+        "card" => Some("karte"),
+        _ => None,
+    }
+}
+
+/// 2.1.50: the view only on the sign of life while PoE2 runs (never on install/update).
+pub fn with_mode(mut b: Value, mode: Option<&str>) -> Value {
+    if let Some(m) = mode.filter(|_| b["spiel"] == "poe2" && b["ereignis"] == "lebenszeichen") {
+        b["modus"] = json!(m);
     }
     b
 }
@@ -120,7 +147,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, existing: bool) {
                         // 2.1.48: the first of the day says so; the day is kept only once it arrived.
                         let day = today();
                         let first = first_today(setting(&dir, DAY_KEY).as_deref(), &day);
-                        if send(&body(&me, source(), game_now(), "lebenszeichen", first), &me) && first {
+                        let b = with_mode(body(&me, source(), game_now(), "lebenszeichen", first), mode_of(&dir));
+                        if send(&b, &me) && first {
                             set_setting(&app, DAY_KEY, &day);
                         }
                     }
@@ -189,6 +217,15 @@ mod tests {
         assert_eq!(keys, ["app", "ereignis", "ersterHeute", "format", "quelle", "spiel", "version"]);
         assert_eq!(f["ersterHeute"], json!(true));
         assert!(body("2.1.48", "store", "keins", "install", true).get("ersterHeute").is_none(), "only on the sign of life, never on install/update");
+        // 2.1.50: the view, only with PoE2 and only on the sign of life; still no id.
+        let m = with_mode(body("2.1.50", "github", "poe2", "lebenszeichen", false), mode_name("simple"));
+        let mut keys: Vec<&str> = m.as_object().unwrap().keys().map(String::as_str).collect();
+        keys.sort();
+        assert_eq!(keys, ["app", "ereignis", "format", "modus", "quelle", "spiel", "version"]);
+        assert_eq!((mode_name("simple"), mode_name("pro"), mode_name("card"), mode_name("x")), (Some("einfach"), Some("profi"), Some("karte"), None));
+        assert!(with_mode(body("2.1.50", "github", "aion2", "lebenszeichen", false), Some("profi")).get("modus").is_none(), "not with AION 2");
+        assert!(with_mode(body("2.1.50", "github", "poe2", "update", false), Some("profi")).get("modus").is_none(), "not on an update");
+        assert!(with_mode(body("2.1.50", "github", "poe2", "lebenszeichen", false), None).get("modus").is_none());
     }
 
     #[test]
@@ -199,7 +236,7 @@ mod tests {
         assert_eq!(today().len(), 10);
         // The day is kept only after loyd.gg took it (a missed one is carried by the next).
         let src = include_str!("heartbeat.rs");
-        assert!(src.contains("if send(&body(&me, source(), game_now(), \"lebenszeichen\", first), &me) && first {"));
+        assert!(src.contains("let b = with_mode(body(&me, source(), game_now(), \"lebenszeichen\", first), mode_of(&dir));") && src.contains("if send(&b, &me) && first {"));
     }
 
     #[test]

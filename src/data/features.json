@@ -611,9 +611,9 @@
         "fr": "🔴 Loyd est en live"
       },
       "text": {
-        "de": "Streamt Loyd auf Twitch, zeigt die Karte eine kleine Zeile – ein Klick zum Zuschauen. Beim Rennen: „Rennen läuft!“",
-        "en": "When Loyd streams on Twitch, the card shows a small line – one click to watch. During the race: “The race is on!”",
-        "fr": "Quand Loyd est en live sur Twitch, la carte affiche une petite ligne – un clic pour regarder. Pendant la course : « La course est lancée ! »"
+        "de": "Streamt Loyd auf Twitch, zeigt die Karte eine kleine Zeile – ein Klick zum Zuschauen. Beim Rennen: „Rennen läuft!“ Ist Asleyia live, steht ihre Zeile im Build-Kasten.",
+        "en": "When Loyd streams on Twitch, the card shows a small line – one click to watch. During the race: “The race is on!” When Asleyia is live, her line is in the build box.",
+        "fr": "Quand Loyd est en live sur Twitch, la carte affiche une petite ligne – un clic pour regarder. Pendant la course : « La course est lancée ! » Quand Asleyia est en live, sa ligne est dans le cadre du build."
       }
     },
     {
