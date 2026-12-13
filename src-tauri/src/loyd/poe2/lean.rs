@@ -129,6 +129,23 @@ mod tests {
         assert_eq!(super::super::ITEM_DETAILS_KEY, "loyd.poe2.itemDetails");
     }
 
+    /// 2.1.50 (Loyd's photo: grey scroll bar, heading cut, "Ungeschnittene Fer…"): every window as
+    /// big as its content; names never cut; only a screen really too small scrolls – thin, our colours.
+    #[test]
+    fn windows_fit_their_content() {
+        let ui = include_str!("../ui.css");
+        assert!(ui.contains("::-webkit-scrollbar { width: 6px; height: 6px; }") && ui.contains("::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), .42)"));
+        assert!(include_str!("../../../../src/loyd/theme.css").contains("::-webkit-scrollbar { width: 6px !important;"), "the settings too");
+        let panel = include_str!("../panel.html");
+        assert!(panel.contains("white-space: normal; text-align: center; line-height: 1.25; overflow-wrap: anywhere;") && !panel.contains(".ftiles .lb { font-size: 11px !important; padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }"));
+        assert!(panel.contains("const FILTER_W = 660;") && panel.matches("&w=${FILTER_W}").count() == 2, "the loot filter window wide enough");
+        assert!(panel.contains("refitT = [200, 700, 1500].map((ms) => setTimeout(refit, ms));") && panel.contains("document.fonts.ready.then"), "measured again once fonts are there");
+        assert!(panel.contains("if (!sized || !m || getComputedStyle(m).overflowY !== \"auto\") return;"));
+        assert!(panel.contains("body.wide3 .lparts { grid-template-columns: 1fr 1fr 1fr;"), "the windows' menu: three columns on a low screen");
+        let item = include_str!("item.html");
+        assert!(item.contains("body { height: 100vh; overflow-x: hidden; overflow-y: auto; }") && item.contains("getBoundingClientRect().bottom + document.body.scrollTop"));
+    }
+
     /// 2.1.50 text diet: short lines by default, no technical word without its Mini-Info,
     /// the help lines only while they help.
     #[test]

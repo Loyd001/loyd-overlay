@@ -19,6 +19,8 @@
 :root { }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: transparent; color: var(--ink); font: 13px/1.35 Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+/* 2.1.50: taller than the screen (Details open on 1080p at 150 %): it scrolls with the thin bar (ui.css), never cut off. */
+body { height: 100vh; overflow-x: hidden; overflow-y: auto; }
 .box { margin: 4px; padding: 9px 12px 10px; border-radius: 12px; border: 1px solid var(--line);
   background: var(--card-bg), rgba(var(--bg), .95);
   box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
@@ -617,7 +619,7 @@ async function poll(now) {
   if (!s) return;
   if (s.seq !== seq || now === true) { const item = !last || !s.item || !last.item || last.item.name !== s.item.name; seq = s.seq; curOpen = false; if (item) { detailsOpen = false; searchOpen = false; } last = s; render(s); }
   // The whole box and its shadow (the last line was cut off, TEST-9 check).
-  const h = Math.ceil($("box").getBoundingClientRect().bottom) + 14;
+  const h = Math.ceil($("box").getBoundingClientRect().bottom + document.body.scrollTop) + 14;
   if (s.item && h !== lastH) { lastH = h; call(`/poe2/item/size?h=${h}`); }
 }
 $("close").addEventListener("click", () => call("/poe2/item/close"));

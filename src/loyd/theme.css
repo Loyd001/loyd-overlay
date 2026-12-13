@@ -304,3 +304,8 @@ html.settingsWindow .settingsPanel {
 .loydGames .settingsHint { display: block; max-width: none; }
 #settingsSection-about .settingsHint:empty,
 .loydGames .settingsHint:empty { display: none; }
+
+/* 2.1.50: the settings' scroll bar thin and in our colours, as in every other window. */
+::-webkit-scrollbar { width: 6px !important; height: 6px !important; }
+::-webkit-scrollbar-track { background: transparent !important; box-shadow: none !important; }
+::-webkit-scrollbar-thumb { background: rgba(242, 183, 91, .42) !important; border-radius: 6px !important; border: 0 !important; }

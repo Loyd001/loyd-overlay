@@ -209,13 +209,19 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .ftiles button small { font: 500 11.5px/1.3 Inter, sans-serif; color: var(--mute); }
 .ftiles .recb { position: absolute; top: -9px; right: 10px; padding: 0 7px; border-radius: 999px; font: 800 11px/1.7 Inter, sans-serif; background: var(--prim); color: var(--prim-ink); }
 .ftiles .ground { min-height: 0; padding: 8px 6px; gap: 5px; }
-.ftiles .lb { font-size: 11px !important; padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* 2.1.50 (Loyd: "Ungeschnittene Fer…"): whole names, on two lines when needed – never cut. */
+.ftiles .lb { font-size: 11px !important; padding: 1px 6px; max-width: 100%; white-space: normal; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
 .ftiles .lb.off { opacity: .35; text-decoration: line-through; }
 .fsteps { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
 .fsteps span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
 .fsteps b { color: var(--accent); margin-right: 4px; }
 /* 2.1.37: the knob's menu. */
 .lparts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+/* 2.1.50: a low screen (1080p at 125/150 %): the windows' menu in three columns – no scroll bar. */
+body.wide3 .lparts { grid-template-columns: 1fr 1fr 1fr; gap: 3px 10px; }
+body.wide3 main { padding-top: 0; padding-bottom: 6px; }
+body.wide3 .lp label small, body.wide3 .modes button small { display: none; }
+body.wide3 .khint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
 .lp { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line-soft); min-height: 40px; }
 .lp label { flex: 1; min-width: 0; }
 .lp input[type=range] { width: 74px !important; flex: none; }
@@ -349,7 +355,33 @@ const mode = q.get("mode") || "note", game = q.get("g") || "poe2";
 document.documentElement.dataset.game = game === "aion2" ? "aion2" : "poe2";
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+const callRaw = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+// 2.1.50 (Loyd: scroll bar, heading cut off): the window as tall as its content – measured again once
+// the fonts and pictures are there; only a screen really too small scrolls (thin bar, ui.css).
+const FILTER_W = 660;
+let sizeW = 560, asked = 0, refitT = [], sized = false;
+const needH = () => Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 4);
+function refit() {
+  const m = $("main");
+  // Only once the page set its own size (its width is known then).
+  if (!sized || !m || getComputedStyle(m).overflowY !== "auto") return;
+  const h = needH();
+  if (m.scrollHeight > m.clientHeight + 1 && h !== asked) { asked = h; callRaw(`/panel/size?h=${h}&w=${sizeW}`); }
+  if (m.scrollHeight <= m.clientHeight + 1) m.scrollTop = 0;
+}
+const call = (p) => {
+  if (p.startsWith("/panel/size")) {
+    const w = /[?&]w=(\d+)/.exec(p);
+    sizeW = w ? +w[1] : 560;
+    sized = true;
+    asked = +((/[?&]h=(\d+)/.exec(p) || [])[1] || 0);
+    refitT.forEach(clearTimeout);
+    refitT = [200, 700, 1500].map((ms) => setTimeout(refit, ms));
+  }
+  return callRaw(p);
+};
+if (document.fonts) document.fonts.ready.then(() => setTimeout(refit, 50));
+addEventListener("load", () => setTimeout(refit, 50));
 const done = () => call(mode === "features" ? "/panel/fclose" : mode === "intro" ? `/panel/done?g=${game}` : "/panel/close");
 $("x").addEventListener("click", done);
 $("head").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button")) { e.preventDefault(); call(mode === "features" ? "/panel/fdrag" : "/panel/drag"); } });
@@ -459,13 +491,13 @@ async function load() {
       for (const b of document.querySelectorAll("[data-tier]")) b.onclick = async () => { tier = b.dataset.tier; saved = true; await call(`/poe2/filter?do=tier&v=${tier}`); draw(); };
       if ($("fsnd")) $("fsnd").onchange = async () => { sounds = $("fsnd").checked; saved = true; await call(`/poe2/filter?do=sounds&v=${sounds}`); draw(); };
       const det = document.querySelector("details.more");
-      if (det) det.ontoggle = () => { moreOpen = det.open; requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + contentHeightAll() + $("foot").offsetHeight)}`)); };
+      if (det) det.ontoggle = () => { moreOpen = det.open; requestAnimationFrame(() => call(`/panel/size?h=${needH()}&w=${FILTER_W}`)); };
     };
     draw();
     $("foot").innerHTML = `<span class="dots"></span><button class="b" id="later" data-tip="pnLater">${esc(x.laterB)}</button><button class="b p" id="ok" data-tip="pnDone">${esc(x.doneB)}</button>`;
     $("ok").onclick = () => call("/poe2/filter?do=done");
     $("later").onclick = () => call("/poe2/filter?do=later");
-    requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + contentHeightAll() + $("foot").offsetHeight)}`));
+    requestAnimationFrame(() => call(`/panel/size?h=${needH()}&w=${FILTER_W}`));
   } else if (mode === "card") {
     const c = CT[s.lang] || CT.de;
     const show = (st) => {
@@ -655,7 +687,7 @@ async function load() {
         // 2.1.37b: the app's big settings (Alt-Tab, updates, Discord, games) from here too.
         `<button class="b p" data-go="settings" data-tip="pnAll">${ico("settings")} ${esc(L.allSettings)}</button>` +
         `<button class="b" data-go="features" data-tip="feat">${ico("features")} ${esc(L.feat)}</button><button class="b" data-go="guide" data-tip="guide">${ico("help")} ${esc(L.guide)}</button><button class="b" data-go="bug" data-tip="bug">${ico("bug")} ${esc(L.bug)}</button></div>` +
-        `<div class="hint">${esc(L.knobHint)}</div>`;
+        `<div class="hint khint" data-tipx="${esc(L.knobHint)}">${esc(L.knobHint)}</div>`;
       $("main").innerHTML = h;
       for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => act(`/poe2/layout?do=preset&v=${b.dataset.preset}`);
       for (const b of document.querySelectorAll("[data-lpart]")) b.onchange = () => act(`/poe2/layout?do=part&v=${b.dataset.lpart}&on=${b.checked ? 1 : 0}`);
@@ -667,7 +699,12 @@ async function load() {
       if ($("cardLook")) $("cardLook").onclick = () => call("/poe2/cardpanel");
       for (const b of document.querySelectorAll("[data-lsize]")) b.onclick = () => act(`/poe2/scale?d=${b.dataset.lsize}`);
       for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => call({ features: "/poe2/features", guide: "/poe2/coach?do=again", bug: "/poe2/report", settings: "/poe2/settings" }[b.dataset.go]);
-      requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 6)}&w=600`));
+      // 2.1.50: too tall for this screen at 600 px → 860 px wide, three columns (still one window, no scrolling).
+      const lw = document.body.classList.contains("wide3") ? 860 : 600;
+      requestAnimationFrame(() => {
+        if (lw === 600 && needH() > screen.availHeight * 0.88) { document.body.classList.add("wide3"); call(`/panel/size?h=${needH()}&w=860`); setTimeout(() => call(`/panel/size?h=${needH()}&w=860`), 400); return; }
+        call(`/panel/size?h=${Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 6)}&w=${lw}`);
+      });
     };
     const act = async (p) => { await call(p); show(await (await fetch("/panel/state?mode=layout", { cache: "no-store" })).json()); };
     show(s);

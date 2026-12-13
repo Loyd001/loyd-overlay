@@ -82,3 +82,9 @@ html[data-game="aion2"] {
 .tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 999px; font: 700 var(--t-xs)/1.6 Inter, sans-serif; background: rgba(var(--accent-rgb), .14); color: var(--accent); white-space: nowrap; }
 .tag.mute { background: rgba(255, 255, 255, .07); color: var(--mute); }
 .tag .ico { width: 11px; height: 11px; }
+
+/* 2.1.50 (Loyd: grey scroll bar, cut heading): only when a screen is really too small – thin, in our colours. */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), .42); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), .7); }
