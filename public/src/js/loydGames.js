@@ -61,6 +61,8 @@
     ["loyd.poe2.filterSounds", true, "loyd.games.filterSounds", "Path of Exile 2: loot filter sounds (own loyd.gg sounds)"],
     ["loyd.poe2.streamerMode", false, "loyd.games.streamerMode", "Streamer mode (only for Loyd: race times to loyd.gg)"],
     ["loyd.live", true, "loyd.games.live", "Note when Loyd is live on Twitch (card and start page)"],
+    // 2.1.50: Asleyia live – a small line in the build box (never the big note).
+    ["loyd.liveAsleyia", true, "loyd.games.liveAsleyia", "Line when Asleyia is live on Twitch (build box)"],
     // 2.1.47: the anonymous sign of life for loyd.gg (heartbeat.rs).
     ["loyd.heartbeat", true, "loyd.games.heartbeat", "Anonymous sign of life to loyd.gg (version and game only, every 5 minutes – for the “X are playing” count)"],
 
@@ -84,6 +86,8 @@
       input.type = "checkbox";
       const v = window.javaBridge?.getSetting?.(key);
       input.checked = v == null || v === "" ? on : v === "true";
+      // 2.1.50: Asleyia's line follows Loyd's live note until set by hand (live.rs asleyia_on).
+      if (key === "loyd.liveAsleyia" && (v == null || v === "")) input.checked = window.javaBridge?.getSetting?.("loyd.live") !== "false" && window.javaBridge?.getSetting?.("loyd.poe2.liveNote") !== "aus";
       input.addEventListener("change", () => window.javaBridge?.setSetting?.(key, input.checked ? "true" : "false"));
       const track = document.createElement("span");
       track.className = "settingsToggleTrack";
@@ -276,6 +280,13 @@
     live.dataset.i18n = "loyd.games.liveTest";
     live.textContent = t("loyd.games.liveTest", "Show the live note (example)");
     live.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.liveTest", String(Date.now())));
+    // 2.1.50: an example of Asleyia's line (a minute, in the build box).
+    const liveA = document.createElement("button");
+    liveA.type = "button";
+    liveA.className = "settingsAction";
+    liveA.dataset.i18n = "loyd.games.liveAsleyiaTest";
+    liveA.textContent = t("loyd.games.liveAsleyiaTest", "Show Asleyia's live line (example)");
+    liveA.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.liveAsleyiaTest", String(Date.now())));
     // 2.1.48: an example of the update note over the game (attention.rs).
     const upd = document.createElement("button");
     upd.type = "button";
@@ -283,7 +294,7 @@
     upd.dataset.i18n = "loyd.games.updateTest";
     upd.textContent = t("loyd.games.updateTest", "Show the update note (example)");
     upd.addEventListener("click", () => window.javaBridge?.setSetting?.("loyd.updateTest", String(Date.now())));
-    row.append(card, example, filter, live, upd);
+    row.append(card, example, filter, live, liveA, upd);
     row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
     box.append(row);
     // The loot filter's step: Sanft / Normal / Streng (filter.rs; the app writes it anew).

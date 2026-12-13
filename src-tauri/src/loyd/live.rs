@@ -21,6 +21,12 @@ use serde_json::{Value, json};
 
 pub const URL: &str = "https://loyd.gg/api/v1/live";
 pub const TWITCH: &str = "https://www.twitch.tv/loyd";
+/// 2.1.50 (Loyd: "Asleyia überall mit dabei"): a small line in the build box while she is live –
+/// never the big note over the game (that one is Loyd's only). Her own switch and example.
+pub const ASLEYIA: &str = "asleyia";
+pub const TWITCH_ASLEYIA: &str = "https://www.twitch.tv/asleyia";
+pub const ASLEYIA_KEY: &str = "loyd.liveAsleyia";
+pub const ASLEYIA_TEST_KEY: &str = "loyd.liveAsleyiaTest";
 /// Settings: the hint (on unless "false"); "Beispiel zeigen" (its value
 /// changes with each press: a made-up "live" for a minute).
 pub const KEY: &str = "loyd.live";
@@ -78,19 +84,37 @@ pub fn read_next(text: &str) -> Option<i64> {
 struct Now {
     live: Option<(bool, String, String)>,
     test_until: i64,
+    /// 2.1.50: Asleyia live (her own field in loyd.gg's answer) and her example.
+    asleyia: bool,
+    asleyia_test_until: i64,
     /// 2.1.43: loyd.gg's next stream; whether he was live since the app started.
     next: Option<i64>,
     seen_live: bool,
 }
 
-static NOW: Mutex<Now> = Mutex::new(Now { live: None, test_until: 0, next: None, seen_live: false });
+static NOW: Mutex<Now> = Mutex::new(Now { live: None, test_until: 0, asleyia: false, asleyia_test_until: 0, next: None, seen_live: false });
 
 /// loyd.gg's answer: `{"loyd": {"live": true, "titel": "…", "spiel": "…"}}`.
+/// 2.1.50 (loyd.gg showed "Loyd ist live" while Asleyia was): only Loyd's own field counts –
+/// never a field for "anyone live" (`live`/`anyLive` at the top, `liveLogins`).
 pub fn read(text: &str) -> Option<(bool, String, String)> {
+    read_of(text, "loyd")
+}
+
+/// 2.1.50: one streamer's own field – `{"<login>": {"live": …}}` (LIVE-JE-STREAMER.md), or her
+/// entry in a `streamers` list (`[{"login": "…", "live": …}]`). A field naming another login
+/// does not count; "unbekannt" (Twitch trouble) is never live.
+pub fn read_of(text: &str, login: &str) -> Option<(bool, String, String)> {
     let v: Value = serde_json::from_str(text).ok()?;
-    let l = v.get("loyd")?;
-    let s = |k: &str| l.get(k).and_then(Value::as_str).unwrap_or("").chars().take(140).collect::<String>();
-    Some((l.get("live")?.as_bool()?, s("titel"), s("spiel")))
+    let own = v.get(login).filter(|l| l.is_object()).or_else(|| {
+        v.get("streamers")?.as_array()?.iter().find(|s| s.get("login").and_then(Value::as_str).is_some_and(|x| x.eq_ignore_ascii_case(login)))
+    })?;
+    if own.get("login").and_then(Value::as_str).is_some_and(|x| !x.eq_ignore_ascii_case(login)) {
+        return None;
+    }
+    let s = |k: &str| own.get(k).and_then(Value::as_str).unwrap_or("").chars().take(140).collect::<String>();
+    let live = own.get("live")?.as_bool()? && own.get("unbekannt").and_then(Value::as_bool) != Some(true);
+    Some((live, s("titel"), s("spiel")))
 }
 
 fn setting(dir: &Path, key: &str) -> Option<String> {
@@ -102,18 +126,45 @@ fn setting(dir: &Path, key: &str) -> Option<String> {
 
 /// Live now (or the example): for the card and the start page; null when not
 /// (or switched off).
+/// 2.1.50: `"asleyia": {"live": true, "url": …}` inside it while she is (then `live` may be false:
+/// only Loyd's stream is `live: true` – the big note and "Rennen läuft" read that alone).
 pub fn status(dir: &Path, now: i64) -> Value {
-    if setting(dir, KEY).as_deref() == Some("false") || crate::loyd::remote::off("live") {
+    if crate::loyd::remote::off("live") {
         return Value::Null;
     }
-    let n = NOW.lock();
-    if now < n.test_until {
-        return json!({ "live": true, "titel": "Beispiel", "spiel": "Path of Exile 2", "url": TWITCH, "test": true });
+    let loyd_on = setting(dir, KEY).as_deref() != Some("false");
+    status_of(loyd_on, asleyia_on(dir, loyd_on), &NOW.lock(), now)
+}
+
+/// 2.1.50: Asleyia's line – on unless switched off; who switched Loyd's live note off (or set it
+/// to "aus") before 2.1.50 does not get hers either, until switched on by hand.
+fn asleyia_on(dir: &Path, loyd_on: bool) -> bool {
+    match setting(dir, ASLEYIA_KEY).as_deref() {
+        Some("false") => false,
+        Some("true") => true,
+        _ => loyd_on && setting(dir, "loyd.poe2.liveNote").as_deref() != Some("aus"),
     }
-    match &n.live {
-        Some((true, titel, spiel)) => json!({ "live": true, "titel": titel, "spiel": spiel, "url": TWITCH }),
-        _ => Value::Null,
+}
+
+fn status_of(loyd_on: bool, asleyia_on: bool, n: &Now, now: i64) -> Value {
+    let mut v = if !loyd_on {
+        Value::Null
+    } else if now < n.test_until {
+        json!({ "live": true, "titel": "Beispiel", "spiel": "Path of Exile 2", "url": TWITCH, "test": true })
+    } else {
+        match &n.live {
+            Some((true, titel, spiel)) => json!({ "live": true, "titel": titel, "spiel": spiel, "url": TWITCH }),
+            _ => Value::Null,
+        }
+    };
+    let asl_test = now < n.asleyia_test_until;
+    if asleyia_on && (n.asleyia || asl_test) {
+        if v.is_null() {
+            v = json!({ "live": false });
+        }
+        v["asleyia"] = json!({ "live": true, "url": TWITCH_ASLEYIA, "test": asl_test });
     }
+    v
 }
 
 /// Asks loyd.gg now and then; watches the example button.
@@ -123,6 +174,7 @@ pub fn start(dir: PathBuf) {
         .spawn(move || {
             let mut next = std::time::Instant::now() + Duration::from_secs(20);
             let mut test_seen: Option<Option<String>> = None;
+            let mut asl_seen: Option<Option<String>> = None;
             loop {
                 std::thread::sleep(Duration::from_secs(2));
                 let t = setting(&dir, TEST_KEY);
@@ -130,11 +182,18 @@ pub fn start(dir: PathBuf) {
                     NOW.lock().test_until = crate::clock::now_ms() + TEST_MS;
                 }
                 test_seen = Some(t);
+                let a = setting(&dir, ASLEYIA_TEST_KEY);
+                if asl_seen.as_ref().is_some_and(|o| *o != a) {
+                    NOW.lock().asleyia_test_until = crate::clock::now_ms() + TEST_MS;
+                }
+                asl_seen = Some(a);
                 if std::time::Instant::now() < next {
                     continue;
                 }
-                if setting(&dir, KEY).as_deref() == Some("false") {
-                    NOW.lock().live = None;
+                let loyd_on = setting(&dir, KEY).as_deref() != Some("false");
+                if !loyd_on && !asleyia_on(&dir, loyd_on) {
+                    let mut n = NOW.lock();
+                    (n.live, n.asleyia) = (None, false);
                     next = std::time::Instant::now() + EVERY;
                     continue;
                 }
@@ -142,13 +201,15 @@ pub fn start(dir: PathBuf) {
                     Ok(text) => {
                         let mut n = NOW.lock();
                         n.live = read(&text);
+                        n.asleyia = read_of(&text, ASLEYIA).is_some_and(|l| l.0);
                         n.next = read_next(&text);
                         n.seen_live |= n.live.as_ref().is_some_and(|l| l.0);
                         next = std::time::Instant::now() + EVERY;
                     }
                     Err(_) => {
                         // Not there yet (404) or no net: quietly off, later again.
-                        NOW.lock().live = None;
+                        let mut n = NOW.lock();
+                        (n.live, n.asleyia) = (None, false);
                         next = std::time::Instant::now() + AGAIN;
                     }
                 }
@@ -225,5 +286,44 @@ mod tests {
         assert!(page.contains("sb.classList.toggle(\"now\", on)") && page.contains("@keyframes livePulse") && page.contains("liveNow: \"🔴 Loyd ist JETZT live – schau rein! ↗\""));
         assert!(page.contains("document.getElementById(\"stream\").addEventListener(\"click\", () => fetch(`/start/live?t=${TOKEN}`"));
         assert!(!drops_time(LAUNCH_AT.unwrap() - 1) && drops_time(LAUNCH_AT.unwrap()) && !drops_time(DROPS_END));
+    }
+
+    /// 2.1.50 (loyd.gg showed "Loyd ist live" while Asleyia streamed): "Loyd ist live" only from
+    /// Loyd's own field; Asleyia from hers; never from "anyone live".
+    #[test]
+    fn loyd_live_only_from_his_own_field() {
+        // loyd.gg's /api/twitch before the fix: "live" true for anyone – the app never reads it.
+        let bug = r#"{"live":true,"anyLive":true,"liveLogins":["asleyia"],"loyd":{"live":false,"titel":"","spiel":""},"asleyia":{"live":true,"titel":"Hi","spiel":"Path of Exile 2"}}"#;
+        assert_eq!(read(bug).map(|l| l.0), Some(false), "Asleyia live is not Loyd live");
+        assert_eq!(read_of(bug, ASLEYIA).map(|l| l.0), Some(true));
+        assert!(read(r#"{"live":true,"anyLive":true}"#).is_none(), "no field of his own: not live");
+        // The list form (/api/twitch "streamers"): by login, never by place.
+        let list = r#"{"live":true,"streamers":[{"login":"asleyia","live":true},{"login":"loyd","live":false}]}"#;
+        assert_eq!((read(list).map(|l| l.0), read_of(list, ASLEYIA).map(|l| l.0)), (Some(false), Some(true)));
+        assert!(read(r#"{"loyd":{"login":"asleyia","live":true}}"#).is_none(), "a field naming another login");
+        assert_eq!(read(r#"{"loyd":{"live":true,"unbekannt":true}}"#).map(|l| l.0), Some(false));
+        // Today's /api/v1/live without her field: she is not live, Loyd as before.
+        let today = r#"{"loyd":{"live":true,"titel":"Akt 1","spiel":"Path of Exile 2"},"naechster":null}"#;
+        assert_eq!((read(today).map(|l| l.0), read_of(today, ASLEYIA)), (Some(true), None));
+
+        // What the card gets: only Loyd is "live" (the big note, "Rennen läuft"); Asleyia apart.
+        let n = |loyd: bool, asl: bool| Now { live: Some((loyd, String::new(), String::new())), asleyia: asl, ..Default::default() };
+        let only_her = status_of(true, true, &n(false, true), 1);
+        assert_eq!((only_her["live"].as_bool(), only_her["asleyia"]["live"].as_bool()), (Some(false), Some(true)));
+        assert_eq!(only_her["asleyia"]["url"], TWITCH_ASLEYIA);
+        let both = status_of(true, true, &n(true, true), 1);
+        assert_eq!((both["live"].as_bool(), both["url"].as_str(), both["asleyia"]["live"].as_bool()), (Some(true), Some(TWITCH), Some(true)));
+        assert!(status_of(true, true, &n(false, false), 1).is_null());
+        assert!(status_of(true, false, &n(false, true), 1).is_null(), "her line switched off");
+        assert!(status_of(false, true, &n(true, true), 1)["live"] == false, "Loyd's note off, hers on");
+        // Her example: a minute, marked as an example; Loyd's stays off.
+        let ex = status_of(true, true, &Now { asleyia_test_until: 60_000, ..Default::default() }, 1);
+        assert_eq!((ex["live"].as_bool(), ex["asleyia"]["test"].as_bool()), (Some(false), Some(true)));
+        // The card: her line in the build box (and on top without it); the big note reads Loyd's alone.
+        let page = include_str!("poe2/page.html");
+        assert!(page.contains("s.live.asleyia && s.live.asleyia.live") && page.contains("/start/live?who=asleyia"));
+        assert!(page.contains("liveAsleyia: \"🔴 Asleyia ist live – Zuschauen ↗\""));
+        let card = include_str!("poe2/mod.rs");
+        assert!(card.contains("let (live, test) = (st[\"live\"].as_bool() == Some(true)"), "the big note: Loyd only");
     }
 }

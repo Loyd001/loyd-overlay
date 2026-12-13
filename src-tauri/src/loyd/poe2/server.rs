@@ -893,7 +893,9 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             if !query.split('&').any(|kv| kv == format!("t={}", token())) {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
-            super::open_in_browser(crate::loyd::live::TWITCH);
+            // 2.1.50: "🔴 Asleyia ist live – Zuschauen ↗" opens her channel.
+            let asleyia = query.split('&').any(|kv| kv == "who=asleyia");
+            super::open_in_browser(if asleyia { crate::loyd::live::TWITCH_ASLEYIA } else { crate::loyd::live::TWITCH });
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/start/updatecheck" => {
