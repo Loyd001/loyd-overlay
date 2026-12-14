@@ -234,9 +234,9 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 }
                 Some("features") => {
                     // 2.1.39: the large tiles – the area guide as a window or in the card, a build to show.
-                    let (windows, build, lean) = {
+                    let (windows, build, lean, vendor) = {
                         let s = state.lock();
-                        (s.x.layout.windows(), s.tree_url_at(None).is_some(), s.x.layout.is_lean())
+                        (s.x.layout.windows(), s.tree_url_at(None).is_some(), s.x.layout.is_lean(), s.vendor_line())
                     };
                     crate::loyd::guide::with(|x| {
                         x.used("features");
@@ -247,6 +247,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         v["hasBuild"] = serde_json::json!(build);
                         // 2.1.50: lean "Einfach" – "✨ Alles einschalten" on top.
                         v["lean"] = serde_json::json!(lean);
+                        // 2.1.51c (TEST-51b): the tile „Händler-Suche“ shows the text to copy.
+                        v["vendor"] = serde_json::json!(vendor);
                         // 2.1.51: „🟢 X nutzen gerade die loyd.gg-App“ (loyd.gg's number and threshold).
                         crate::loyd::players::ask(crate::clock::now_ms());
                         v["playing"] = serde_json::json!(crate::loyd::players::shown());

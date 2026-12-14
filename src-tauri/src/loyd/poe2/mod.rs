@@ -230,7 +230,7 @@ pub struct Extra {
     /// 2.1.51: the guided gear setup running now (gearsetup.rs).
     pub gear_setup: Option<gearsetup::Run>,
     /// 2.1.51b: the context line closed with × – its kind, in the visit (area entered at) it was closed.
-    pub ctx_closed: Option<(String, Option<i64>)>,
+    pub ctx_closed: Option<(Vec<String>, Option<i64>)>,
     /// 2.1.50: the notes over the game cannot be seen now (PoE2 not the game shown or not in front):
     /// the one-time notes (live, answer, update) wait – never spent unseen.
     pub unseen: bool,
@@ -740,11 +740,9 @@ impl Poe2 {
     /// 2.1.51b: what the context line looks at (context.rs `Facts`).
     fn context_facts(&self, v: &serde_json::Value, now: i64) -> context::Facts {
         let lang = language(&self.dir);
-        let game = self.x.game_lang.clone().unwrap_or_else(|| lang.clone());
         let who = self.run.character.clone().unwrap_or_default();
         let area = self.run.area_id.as_deref();
         let calm = self.game_running && area.is_some_and(is_town_id);
-        let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).is_some_and(|s| self.builds.get(s).is_some());
         // The first reward left behind before this area, with the tally of its kind.
         let at = self.route.find(area, self.run.area_name.as_deref()).and_then(|h| self.route.areas.iter().position(|a| a.id == h.id));
         let reward = at.and_then(|at| {
@@ -763,10 +761,10 @@ impl Poe2 {
             gear_empty: self.gear_kept() == 0,
             reward,
             gem,
-            vendor: Some(if chosen { self.vendor_text() } else { context::beginner_search(&game) }),
+            vendor: Some(self.vendor_line()),
             boss,
             off: context::KINDS.iter().filter(|k| setting(&self.dir, &format!("{}{k}", context::OFF_PREFIX)).as_deref() == Some("true")).map(|k| k.to_string()).collect(),
-            closed: self.x.ctx_closed.as_ref().filter(|(_, at)| *at == self.run.area_at).map(|(k, _)| k.clone()),
+            closed: self.x.ctx_closed.as_ref().filter(|(_, at)| *at == self.run.area_at).map(|(k, _)| k.clone()).unwrap_or_default(),
         }
     }
 
@@ -777,7 +775,13 @@ impl Poe2 {
             return;
         }
         match op {
-            "close" => self.x.ctx_closed = Some((kind.to_string(), self.run.area_at)),
+            // 2.1.51c (TEST-51b): every kind closed in this visit stays closed until the next area.
+            "close" => {
+                let at = self.run.area_at;
+                let mut kinds = self.x.ctx_closed.take().filter(|(_, a)| *a == at).map(|(k, _)| k).unwrap_or_default();
+                kinds.push(kind.to_string());
+                self.x.ctx_closed = Some((kinds, at));
+            }
             "never" => set_setting(&format!("{}{kind}", context::OFF_PREFIX), "true"),
             "got" if !id.is_empty() => {
                 let who = self.run.character.clone().unwrap_or_default();
@@ -2165,7 +2169,7 @@ impl Poe2 {
     /// run played so far is kept for when that character plays again; the
     /// place you are in stays.
     pub fn switch_to(&mut self, to: Option<&str>) {
-        let here = (self.run.area_id.clone(), self.run.area_name.clone(), self.run.area_level);
+        let here = (self.run.area_id.clone(), self.run.area_name.clone(), self.run.area_level, self.run.area_at);
         let mut next = match to {
             Some(name) => self.x.others.remove(name).unwrap_or_else(|| Run { character: Some(name.to_string()), ..Default::default() }),
             None => Run::default(),
@@ -2193,7 +2197,8 @@ impl Poe2 {
         next.idle();
         // 2.1.37b: the place does not depend on the character (TEST-29: a switch by
         // hand left the area, the quest, the boss and the map empty).
-        (next.area_id, next.area_name, next.area_level) = here;
+        // 2.1.51c (TEST-51b): when it was entered stays too – the town's three minutes are the place's.
+        (next.area_id, next.area_name, next.area_level, next.area_at) = here;
         self.run = next;
         self.splits_seen = self.run.splits.len();
         self.act_done = None;
@@ -4614,11 +4619,26 @@ impl Poe2 {
 
     /// The vendor search for the build now, in the game's language (else
     /// the app's).
+    /// 2.1.51c: the vendor search text shown everywhere (context line, the tile „Händler-Suche“): the build's,
+    /// or the beginner's without one.
+    pub fn vendor_line(&self) -> String {
+        let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).is_some_and(|s| self.builds.get(s).is_some());
+        if chosen {
+            self.vendor_text()
+        } else {
+            context::beginner_search(&self.x.game_lang.clone().unwrap_or_else(|| language(&self.dir)))
+        }
+    }
+
     pub fn vendor_text(&self) -> String {
         let lang = self.x.game_lang.clone().unwrap_or_else(|| language(&self.dir));
         let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
         let extra: serde_json::Value = serde_json::from_str(builds::EXTRA).unwrap_or_default();
         let cls = chosen.map(|b| b.cls.clone()).or_else(|| self.run.class.as_deref().and_then(builds::class_id).map(str::to_string)).unwrap_or_default();
+        // 2.1.51c: loyd.gg's text for the build first – the page and the app say the same.
+        if let Some(t) = chosen.and_then(|b| hints::site_search(&b.suchtext, &lang)) {
+            return t;
+        }
         let tags = hints::vendor_tags(&extra, chosen.map_or("", |b| b.slug.as_str()), &cls);
         hints::vendor_search(&tags, &lang)
     }
@@ -5349,6 +5369,111 @@ mod tests {
         // A second monitor on the right: its own left third.
         assert_eq!(item_spot((2300, 100), (340, 600), (1920, 0, 2560, 1440)), (2300, 100));
         assert_eq!(item_spot((4300, 100), (340, 600), (1920, 0, 2560, 1440)).0, 1920 + 2560 / 3 - 340);
+    }
+
+    /// TEST-51b (Loyd, 14.12. 04:14–04:42, the whole time in the caravan, Alt+Tab for six minutes): the
+    /// clock ran from 3:59 to 31:30. The run saved by the test before had no `areaAt`, the log read back at
+    /// the start set none (only a live area did) and every character switch of that read-back dropped it –
+    /// without it the town's three minutes never applied. Played again here as it happened: the saved
+    /// file, the log's own lines read back at the start, then half an hour of live lines in town.
+    #[test]
+    fn half_an_hour_in_the_caravan_after_a_start_counts_three_minutes() {
+        let line = |m: u32, s: u32, rest: &str| format!("2026/12/14 04:{m:02}:{s:02} 123456 abcd1234 [INFO Client 4242] {rest}");
+        let area = |m: u32, s: u32, lv: u32, id: &str| format!("2026/12/14 04:{m:02}:{s:02} 123456 abcd1234 [DEBUG Client 4242] Generating level {lv} area \"{id}\" with seed 2914417341");
+        let saved = r#"{"character":"Hexenkind","class":"Infernalistin","level":28,"act":2,"cruel":false,
+            "areaId":"G2_town","areaName":"Die Ardura-Karawane","areaLevel":32,"town":"G2_town","deaths":0,
+            "startedAt":1797209901000,"pausedAt":null,"pausedTotal":0,"splits":[],"activeMs":239000,"lastAt":null,
+            "actAreas":{"2":{"G2_2":0,"G2_town":29000}},"measuredFrom":3,"measuredSince":1797209901000}"#;
+        let pats = Patterns::default_set();
+        for read_back in [true, false] {
+            let mut p = Poe2::for_test();
+            p.run = serde_json::from_str(saved).unwrap();
+            assert_eq!(p.run.area_at, None, "a file from before 2.1.51b");
+            let start = parser::line_time(&line(14, 0, "")).unwrap();
+            if read_back {
+                // The start (Erster Start nochmal: the app stays, the log is read back as at every start):
+                // another character in between, back in the caravan – lines with switches as in the diagnosis.
+                let history = [
+                    "2026/12/14 01:20:00 ***** LOG FILE OPENING *****".to_string(),
+                    line(0, 1, "Async connecting to mil.login.pathofexile2.com:21270"),
+                    area(0, 5, 15, "G1_town"),
+                    line(0, 9, ": Zweitfigur (Hexe) hat jetzt Stufe 2 erreicht!"),
+                    line(1, 0, "Async connecting to mil.login.pathofexile2.com:21270"),
+                    area(1, 4, 32, "G2_town"),
+                    line(1, 30, ": Hexenkind (Infernalistin) hat jetzt Stufe 28 erreicht!"),
+                    line(2, 0, "#Jemand: wts Kugel der Umwandlung"),
+                ];
+                p.x.in_menu = true;
+                for e in history.iter().filter_map(|l| parser::parse_line(&pats, l)) {
+                    p.apply_event(&e, start, false);
+                }
+                assert_eq!(p.run.area_id.as_deref(), Some("G2_town"));
+            }
+            assert!(p.run.running(), "the clock from before runs");
+            let before = p.run.elapsed(start);
+            // 04:14–04:42 in town: chat, people coming and going – every 40 s a line, none for six minutes
+            // (Alt+Tab to the Windows settings, the window without focus), no area change at all.
+            for sec in (40..28 * 60).step_by(40).filter(|s| !(14 * 60..20 * 60).contains(s)) {
+                let (m, s) = (14 + sec / 60, sec % 60);
+                let text = if sec % 120 == 0 { ": Fremder hat das Gebiet betreten.".to_string() } else { format!("#Jemand{sec}: wtb Karte") };
+                p.take_line(&pats, &line(m, s, &text), start + sec as i64 * 1_000);
+            }
+            let end = start + 28 * 60_000;
+            let got = p.run.elapsed(end) - before;
+            if read_back {
+                assert!(got > 0 && got <= run::TOWN_MS, "read back: at most three minutes in the caravan, then the clock stands ({got} ms)");
+            } else {
+                assert_eq!(got, 0, "the moment it was entered unknown: nothing, never everything");
+            }
+            // Stadt → Stadt (live): a new visit, at most three minutes again.
+            p.apply_event(&parser::Event::Area { id: "G2_town".into(), level: 32 }, end, true);
+            for sec in (30..20 * 60).step_by(30) {
+                p.take_line(&pats, &line(42 + sec / 60 % 18, sec % 60, "#Jemand: hi"), end + sec as i64 * 1_000);
+            }
+            assert_eq!(p.run.elapsed(end + 20 * 60_000) - before - got, run::TOWN_MS);
+            // A character switch keeps the moment the town was entered.
+            let at = p.run.area_at;
+            p.switch_to(Some("Zweitfigur"));
+            assert_eq!(p.run.area_at, at);
+        }
+    }
+
+    /// TEST-51b: „Händler-Suche“ looked like a button and did nothing. Every PoE2 tile in ✨ Funktionen opens
+    /// or starts its function (FACT) or shows „So geht’s“ with a button (HOW).
+    #[test]
+    fn every_feature_tile_does_something() {
+        let page = include_str!("../panel.html");
+        let block = |name: &str| {
+            let at = page.find(&format!("const {name} = {{")).unwrap_or_else(|| panic!("{name} missing"));
+            let end = page[at..].find("};").unwrap();
+            page[at..at + end].to_string()
+        };
+        let (fact, how) = (block("FACT"), block("HOW"));
+        let v: serde_json::Value = serde_json::from_str(include_str!("../../../../src/data/features.json")).unwrap();
+        for f in v["features"].as_array().unwrap() {
+            let id = f["id"].as_str().unwrap();
+            if f["game"] == "aion2" || id == "vendor" {
+                continue;
+            }
+            let key = |b: &str| b.contains(&format!(" {id}:")) || b.contains(&format!("{{ {id}:")) || b.contains(&format!("\n      {id}:"));
+            assert!(key(&fact) || key(&how), "the tile „{id}“ does nothing on a click");
+        }
+        assert!(page.contains("data-howgo=\"copy\""), "the vendor tile copies its text");
+    }
+
+    /// TEST-51b: × on the passive points, then on the gem, then the passive points again – without end.
+    /// Every kind closed stays closed until the next area.
+    #[test]
+    fn closed_context_lines_stay_closed_until_the_next_area() {
+        let mut p = Poe2::for_test();
+        p.apply_event(&parser::Event::Area { id: "G2_town".into(), level: 32 }, 1_000, true);
+        p.context_do("close", "reward", "");
+        p.context_do("close", "gem", "");
+        let v = p.state_json(2_000);
+        assert_eq!(p.context_facts(&v, 2_000).closed, vec!["reward".to_string(), "gem".to_string()]);
+        p.apply_event(&parser::Event::Area { id: "G2_town".into(), level: 32 }, 60_000, true);
+        let v = p.state_json(61_000);
+        assert!(p.context_facts(&v, 61_000).closed.is_empty(), "the next area: all of them again");
     }
 
     /// TEST-29: a switch by hand kept nothing of where you are, and the clock of the

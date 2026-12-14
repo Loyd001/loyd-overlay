@@ -152,6 +152,9 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .features .tile.open { grid-column: 1 / -1; border-color: var(--accent); }
 .features .tile { cursor: default; } .features .tile.act { cursor: pointer; } .features .tile.act:hover { border-color: var(--accent); }
 .features .tile.done { border-color: #6ff0a0; }
+.features .tile .how { grid-column: 1 / -1; margin-top: 8px; display: grid; gap: 6px; justify-items: start; }
+.features .tile .how p { margin: 0; color: var(--ink); font-size: 13px; }
+.features .tile .how .vcode { display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,.06); font-size: 12px; word-break: break-all; user-select: all; }
 /* 2.1.39: the first page – eight large tiles, a symbol and a word or three. */
 .home { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 8px 2px 4px; }
 /* 2.1.50: lean "Einfach" – everything back with one click. */
@@ -619,7 +622,8 @@ async function load() {
     const againText = () => (tab === "poe2" ? gx.coachAgain : t.again);
     $("again").textContent = againText();
     $("again").onclick = async () => {
-      if (tab === "poe2") { await call("/panel/setup?do=again"); $("again").textContent = gx.coachDone; setTimeout(() => ($("again").textContent = againText()), 4000); }
+      // 2.1.51c (TEST-51b): the questions open – this window goes (it stayed open behind them).
+      if (tab === "poe2") { await call("/panel/setup?do=again"); call("/panel/fclose"); }
       else call(`/panel/intro?g=${tab}`);
     };
     // 2.1.36: our own icon per function (the emoji stays in features.json for the other places).
@@ -654,9 +658,35 @@ async function load() {
       set: () => call("/poe2/settings"), filter: () => call("/poe2/filter?show=1"),
     };
     // "Mehr": a tap on a name does the same where there is something to do.
-    const FACT = { areaMap: "map", passiveTree: "tree", buildGuide: "tree", recap: "prog", charProgress: "prog", bestTimes: "prog", baukasten: "win", cardLook: "win", cardViews: "win", lootFilter: "filter", itemCheck: "item",
-      myGear: () => call("/poe2/gear"), searchTexts: () => call("/poe2/searches"), glossary: () => call("/poe2/glossaryToggle"), firstStart: () => call("/poe2/coach?do=again"),
+    // 2.1.51c (TEST-51b: „sieht aus wie Knöpfe, tut nichts“): every tile does something – it opens or starts
+    // its function, or shows „So geht’s“ with the fitting button (HOW).
+    const picker = async () => { await call("/poe2/layout?do=part&v=build&on=1"); await call("/poe2/build?do=picker"); };
+    const partOn = (v) => () => (s.windows ? call(`/poe2/layout?do=part&v=${v}&on=1`) : call("/poe2/layout?do=menu"));
+    const FACT = { areaMap: "map", passiveTree: "tree", buildGuide: async () => { await picker(); call("/panel/fclose"); }, recap: "prog", charProgress: "prog", bestTimes: "prog", baukasten: "win", cardLook: "win", cardViews: "win", lootFilter: "filter", itemCheck: "item",
+      bestFind: "item", priceCheck: "item", buildFit: "item", wornItem: "item",
+      myGear: () => call("/poe2/gear"), searchTexts: () => call("/poe2/searches"), glossary: () => call("/poe2/glossaryToggle"), firstStart: async () => { await call("/poe2/coach?do=again"); call("/panel/fclose"); },
       waystoneCheck: () => call("/poe2/example?what=waystone"), craftCoach: () => call("/poe2/example?what=craft"), mapTracker: () => call("/poe2/example?what=maps"), endgamePlan: () => call("/poe2/example?what=maps") };
+    const HW = {
+      de: { how: "So geht’s", show: "Zeigen", set: "⚙️ Einstellungen", ok: "✓ Verstanden", recap: "Rückblick öffnen", report: "Meldungen öffnen", copy: "📋 Kopieren", copied: "✓ Kopiert – beim Händler Strg+F, dann Strg+V", vendor: "Beim Händler Strg+F drücken und einfügen – passende Teile leuchten auf." },
+      en: { how: "How it works", show: "Show", set: "⚙️ Settings", ok: "✓ Got it", recap: "Open the recap", report: "Open reports", copy: "📋 Copy", copied: "✓ Copied – at the vendor Ctrl+F, then Ctrl+V", vendor: "At the vendor press Ctrl+F and paste – fitting pieces light up." },
+      fr: { how: "Comment ça marche", show: "Afficher", set: "⚙️ Paramètres", ok: "✓ Compris", recap: "Ouvrir le bilan", report: "Ouvrir les signalements", copy: "📋 Copier", copied: "✓ Copié – chez le marchand Ctrl+F, puis Ctrl+V", vendor: "Chez le marchand, appuie sur Ctrl+F et colle – les pièces qui conviennent s’allument." },
+    };
+    const W = HW[s.lang] || HW.de;
+    const settings = ["set", () => call("/poe2/settings")];
+    const HOW = { whatNow: ["show", partOn("quest")], warnings: ["show", partOn("quest")], bosses: ["show", partOn("boss")], keyBar: ["show", partOn("keys")], miniInfos: ["ok"], features: ["ok"], milestones: ["recap", () => call("/poe2/recap")], share: ["recap", () => call("/poe2/recap")],
+      reportAnswer: ["report", () => call("/poe2/report")], loydLive: ["ok"], phone: settings, sounds: settings, tips: settings, backup: settings, updates: settings, tradeNotify: settings, discord: settings, loydRace: settings, altTab: settings, antivirus: ["ok"], questMarks: ["ok"] };
+    const howBox = (ti) => {
+      const id = ti.dataset.fid;
+      const f = s.features.find((x) => x.id === id) || {};
+      const was = ti.classList.contains("open");
+      for (const o of document.querySelectorAll(".tile.open")) { o.classList.remove("open"); const h = o.querySelector(".how"); if (h) h.remove(); }
+      if (was) return;
+      const [b] = HOW[id] || ["ok"];
+      const code = id === "vendor" && s.vendor ? `<code class="vcode">${esc(s.vendor)}</code>` : "";
+      const btn = id === "vendor" ? `<button class="b p" type="button" data-howgo="copy" data-tip="pnHowCopy">${esc(W.copy)}</button>` : `<button class="b${b === "ok" ? "" : " p"}" type="button" data-howgo="${esc(id)}" data-tip="pnHowGo">${esc(W[b])}</button>`;
+      ti.classList.add("open");
+      ti.insertAdjacentHTML("beforeend", `<div class="how"><b>${esc(W.how)}</b><p>${esc(id === "vendor" ? W.vendor : f.text || "")}</p>${code}${btn}</div>`);
+    };
     const HOME = [["map", "map"], ["tree", "tree"], ["item", "item"], ["prog", "recap"], ["win", "box"], ["set", "settings"], ["filter", "filter"], ["more", "plus"]];
     let itemHint = false;
     const home = () => {
@@ -679,11 +709,23 @@ async function load() {
     const more = () => { $("again").style.display = ""; show(); };
     // A tooltip: the first sentence of its text (no help texts on the page).
     const first = (x) => { const m = String(x || "").match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(x || "")).trim().slice(0, 80); };
-    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""}${FACT[f.id] ? " act" : ""}" data-fid="${esc(f.id)}" data-tipx="${esc(first(f.text))}"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? ` <span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4></div>`;
+    const tile = (f) => `<div class="tile${f.badge === "neu" ? " isnew" : ""} act" data-fid="${esc(f.id)}" data-tipx="${esc(first(f.text))}"><div class="ic2">${ico(FICO[f.id] || CICO[f.cat] || "features")}</div><h4>${esc(String(f.title || "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, ""))}${f.badge ? ` <span class="badge ${f.badge}">${esc(t[f.badge])}</span>` : ""}</h4></div>`;
     document.addEventListener("click", async (e) => {
+      const go = e.target.closest("[data-howgo]");
+      if (go) {
+        const id = go.dataset.howgo;
+        if (id === "copy") { try { await navigator.clipboard.writeText(s.vendor || ""); go.textContent = W.copied; } catch {} return; }
+        const h = HOW[id];
+        if (!h || !h[1]) { howBox(go.closest(".tile")); return; }
+        await h[1]();
+        call("/panel/fclose");
+        return;
+      }
+      if (e.target.closest(".how")) return;
       const ti = e.target.closest(".tile[data-fid]");
-      const a = ti && FACT[ti.dataset.fid];
-      if (!a) return;
+      if (!ti) return;
+      const a = FACT[ti.dataset.fid];
+      if (!a) { howBox(ti); return; }
       if (a === "item") { itemHint = true; home(); return; }
       ti.classList.add("done");
       if (typeof a === "function") await a(); else { await ACT[a](); call("/panel/fclose"); }

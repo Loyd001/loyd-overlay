@@ -109,7 +109,12 @@ impl Run {
     /// once; None elsewhere.
     pub fn cap(&self) -> Option<i64> {
         let id = self.area_id.as_deref()?.to_ascii_lowercase();
-        let at = self.area_at?;
+        if !super::is_town_id(&id) {
+            return None;
+        }
+        // 2.1.51c (TEST-51b: the clock ran on for 30 minutes in the caravan): in a town with the moment
+        // it was entered unknown (a run saved before 2.1.51b), nothing counts – never everything.
+        let at = self.area_at.unwrap_or(i64::MIN / 2);
         if id.contains("hideout") {
             Some(at)
         } else if super::is_town_id(&id) {
@@ -253,9 +258,9 @@ impl Run {
                 if super::is_town_id(id) {
                     self.town = Some(id.clone());
                 }
-                if live {
-                    self.area_at = Some(now);
-                }
+                // 2.1.51c (TEST-51b): read back at the start too (`now` is the start then) – only live left
+                // it empty after every start of the app, and a town counted without end.
+                self.area_at = Some(now);
                 self.area_id = Some(id.clone());
                 self.area_level = *level;
                 self.area_name = None;

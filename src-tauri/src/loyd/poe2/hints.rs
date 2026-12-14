@@ -137,18 +137,37 @@ pub fn vendor_tags(extra: &Value, slug: &str, cls: &str) -> Vec<String> {
     vec![t.to_string()]
 }
 
-/// The search box's longest text we use: the game took 50 characters for a
-/// long time (later 250, not sure for every version), so 50.
-pub const VENDOR_MAX: usize = 50;
+/// The search box's longest text the app makes. 2.1.51c (TEST-51b: Loyd pasted 82 and 162 characters at
+/// Shambrin in the German game – both stood whole in the box and matched): 160.
+pub const VENDOR_MAX: usize = 160;
 
-/// The vendor search text in the game's language: movement speed and the
-/// build's skill levels, as a regex in quotes ("a|b"), at most VENDOR_MAX.
+/// The vendor search text in the game's language: movement speed, the build's skill levels, life and the
+/// resistances, as a regex in quotes ("a|b"), at most VENDOR_MAX (quotes included). 2.1.51c: the pieces
+/// Loyd checked in the game (TEST-51b), single resistances instead of „widerst“.
 pub fn vendor_search(tags: &[String], lang: &str) -> String {
     let frag = |k: &str| -> &str {
         match (k, lang) {
-            ("move", "de") => "bewegungsgesch",
-            ("move", "fr") => "de déplacement",
-            ("move", _) => "movement sp",
+            ("move", "de") => "erhöhte bewegungsg",
+            ("move", "fr") => "vitesse de déplacement",
+            ("move", _) => "increased movement s",
+            ("life", "de") => "maximalem leb",
+            ("life", "fr") => "de vie maximale",
+            ("life", _) => "to maximum life",
+            ("fire", "de") => "zu feuerw",
+            ("fire", "fr") => "la résistance au feu",
+            ("fire", _) => "to fire res",
+            ("cold", "de") => "zu kältew",
+            ("cold", "fr") => "la résistance au froid",
+            ("cold", _) => "to cold res",
+            ("lightning", "de") => "zu blitzw",
+            ("lightning", "fr") => "la résistance à la foudre",
+            ("lightning", _) => "to lightning res",
+            ("chaos", "de") => "zu chaosw",
+            ("chaos", "fr") => "la résistance au chaos",
+            ("chaos", _) => "to chaos res",
+            ("allres", "de") => "allen elem",
+            ("allres", "fr") => "toutes les résistances",
+            ("allres", _) => "to all elemental",
             ("spell", "de") => "aller zauber",
             ("spell", "fr") => "s de sort",
             ("spell", _) => "all spell",
@@ -164,26 +183,49 @@ pub fn vendor_search(tags: &[String], lang: &str) -> String {
             ("attack", "de") => "aller angriff",
             ("attack", "fr") => "s d'attaque",
             ("attack", _) => "all attack",
-            // 2.1.51b: resistances last, when there is room („widerst“: Feuerwiderstand and -widerständen).
-            ("res", "de") => "widerst",
-            ("res", "fr") => "résistance",
-            ("res", _) => "resistance",
             _ => "",
         }
     };
-    let mut parts: Vec<&str> = Vec::new();
-    for k in tags.iter().map(String::as_str).chain(["move", "res"]) {
-        let f = frag(k);
-        if f.is_empty() || parts.contains(&f) {
+    let keys = std::iter::once("move").chain(tags.iter().map(String::as_str)).chain(["life", "fire", "cold", "lightning", "chaos", "allres"]);
+    fit_search(keys.map(frag).filter(|f| !f.is_empty()).map(str::to_string).collect(), &[])
+}
+
+/// One search group in quotes ("a|b|c") of at most VENDOR_MAX characters: `keep` (a weapon type) always,
+/// of `parts` as many as fit, in their order; no piece twice.
+pub fn fit_search(parts: Vec<String>, keep: &[String]) -> String {
+    let len = |l: &[String]| l.iter().map(|p| p.chars().count() + 1).sum::<usize>() + 1;
+    let mut out: Vec<String> = Vec::new();
+    for p in parts {
+        if p.is_empty() || out.contains(&p) || keep.contains(&p) {
             continue;
         }
-        let len = parts.iter().map(|p| p.chars().count() + 1).sum::<usize>() + f.chars().count() + 1;
-        if len > VENDOR_MAX {
+        let mut next = out.clone();
+        next.push(p);
+        if len(&[next.as_slice(), keep].concat()) > VENDOR_MAX {
             break;
         }
-        parts.push(f);
+        out = next;
     }
-    format!("\"{}\"", parts.join("|"))
+    out.extend(keep.iter().cloned());
+    format!("\"{}\"", out.join("|"))
+}
+
+/// 2.1.51c: loyd.gg's ready search text of a build (builds.json `suchtext`, format in loyd.gg's
+/// LOYDGG-ANTWORT-FORMAT.md: `{ ausruestung: { de, en, fr }, waffe?: { de, en, fr } }`, each one group in
+/// quotes, in the game's language) – the same as the page says, cut to VENDOR_MAX (its weapon type kept).
+/// None when it is missing or not one plain group: then the app's own text.
+pub fn site_search(suchtext: &Value, lang: &str) -> Option<String> {
+    let group = |k: &str| -> Option<Vec<String>> {
+        let t = suchtext.get(k)?.get(lang)?.as_str()?.trim();
+        let inner = t.strip_prefix('"')?.strip_suffix('"')?;
+        if inner.is_empty() || inner.contains('"') {
+            return None;
+        }
+        Some(inner.split('|').map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect())
+    };
+    let gear = group("ausruestung")?;
+    let weapon = group("waffe").unwrap_or_default();
+    Some(fit_search(gear, &weapon))
 }
 
 // ---------------------------------------------------------- race vs. Loyd
@@ -314,12 +356,42 @@ mod tests {
     #[test]
     fn the_vendor_search_fits_the_box() {
         let s = vendor_search(&["spell".into()], "de");
-        assert_eq!(s, "\"aller zauber|bewegungsgesch|widerst\"", "2.1.51b: resistances too, when there is room");
+        assert_eq!(s, "\"erhöhte bewegungsg|aller zauber|maximalem leb|zu feuerw|zu kältew|zu blitzw|zu chaosw|allen elem\"", "2.1.51c: life and every resistance");
+        // TEST-51b: Loyd's 162 characters stood whole in the German box: 160 is safe.
+        assert_eq!("\"erhöhte bewegungsg|maximales leb|zu feuerw|zu kältew|zu blitzw|aller nahk|speere|zu chaosw|maximales man|energiesch|zu geschick|zu intell|zu stärke|aller zauber\"".chars().count(), 162);
+        let v: Value = serde_json::from_str(include_str!("../../../../src/data/poe2/trade-stats.json")).unwrap();
         for lang in ["de", "en", "fr"] {
             let s = vendor_search(&["minion".into(), "spell".into(), "projectile".into(), "melee".into()], lang);
-            assert!(s.chars().count() <= VENDOR_MAX + 2, "{lang}: {s}");
+            assert!(s.chars().count() <= VENDOR_MAX, "{lang}: {s}");
+            // Every piece is in a text of the game (its own words in this language).
+            let texts: Vec<String> = v[lang].as_array().unwrap().iter().filter_map(|r| r[2].as_str()).map(str::to_lowercase).collect();
+            for piece in s.trim_matches('"').split('|') {
+                assert!(texts.iter().any(|t| t.contains(piece)), "{lang}: „{piece}“ is in no text of the game");
+            }
         }
         assert_eq!(vendor_tags(&json!({}), "x", "witch"), vec!["spell".to_string()]);
+    }
+
+    /// 2.1.51c: loyd.gg's text per build (the page's), cut to 160 with the weapon type kept.
+    #[test]
+    fn the_sites_search_text_is_used_and_fits() {
+        let st = json!({ "ausruestung": { "de": "\"erhöhte bewegungsg|aller nahk|maximalem leb|zu feuerw|zu kältew|zu blitzw|allen elem|erhöhte angriffsg|zu chaosw|zu stärke|zu geschick|maximalem man|energiesch|zu intell\"" }, "waffe": { "de": "\"speere\"" } });
+        let s = site_search(&st, "de").unwrap();
+        assert!(s.chars().count() <= VENDOR_MAX, "{s}");
+        assert!(s.starts_with("\"erhöhte bewegungsg|aller nahk|maximalem leb") && s.ends_with("|speere\""), "{s}");
+        assert!(site_search(&st, "en").is_none(), "no text in this language: the app's own");
+        assert!(site_search(&json!({ "ausruestung": { "de": "\"a\" \"!b\"" } }), "de").is_none(), "two groups: the app's own");
+        // The real file from loyd.gg (as downloaded with the builds): every build's text fits.
+        let b: Value = serde_json::from_str(include_str!("../../../../src/data/poe2/builds.json")).unwrap();
+        for x in b["builds"].as_array().into_iter().flatten() {
+            if let Some(t) = x.get("suchtext") {
+                for lang in ["de", "en", "fr"] {
+                    if let Some(s) = site_search(t, lang) {
+                        assert!(s.chars().count() <= VENDOR_MAX, "{lang}: {s}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]

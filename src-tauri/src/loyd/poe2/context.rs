@@ -2,8 +2,10 @@
 //! helps right now comes by itself as ONE small line on the card – never in a fight, never two at once,
 //! × closes it for this visit, „Nicht mehr zeigen“ for good (per kind).
 //!
-//! - In town or the hideout: set up the gear (while nothing is kept), a reward left behind, a new gem
-//!   for the build, the vendor search text.
+//! - In town or the hideout: set up the gear (while nothing is kept), the vendor search text, a reward
+//!   not ticked yet (asked, the log never shows it), a new gem for the build.
+//! - 2.1.51c (TEST-51b): × closes that kind until the next area – the next kind comes, none returns in the
+//!   same visit (only the last one closed was kept: reward and gem took turns without end).
 //! - Entering the area before a boss (a moment only): the boss tips.
 //! - „Einfach“: only the gear and the vendor search text.
 //!
@@ -17,8 +19,9 @@ use serde_json::{Value, json};
 /// Settings: a kind never again („Nicht mehr zeigen“), e.g. `loyd.poe2.ctxOff.vendor` = "true".
 pub const OFF_PREFIX: &str = "loyd.poe2.ctxOff.";
 
-/// The kinds, in the order they win.
-pub const KINDS: [&str; 5] = ["gear", "reward", "gem", "vendor", "boss"];
+/// The kinds, in the order they win. 2.1.51c (TEST-51b): the vendor text right after the gear – a
+/// beginner never finds such a search text alone.
+pub const KINDS: [&str; 5] = ["gear", "vendor", "reward", "gem", "boss"];
 
 /// The boss line only this long after entering the area before the boss (then the fight starts).
 pub const BOSS_MS: i64 = 45_000;
@@ -42,13 +45,13 @@ pub struct Facts {
     pub boss: Option<String>,
     /// Kinds never again.
     pub off: Vec<String>,
-    /// The kind closed with × in this visit.
-    pub closed: Option<String>,
+    /// The kinds closed with × in this visit.
+    pub closed: Vec<String>,
 }
 
 /// The one line for now, or None.
 pub fn pick(f: &Facts) -> Option<Value> {
-    let free = |k: &str| !f.off.iter().any(|o| o == k) && f.closed.as_deref() != Some(k);
+    let free = |k: &str| !f.off.iter().any(|o| o == k) && !f.closed.iter().any(|c| c == k);
     let lean_ok = |k: &str| !f.lean || k == "gear" || k == "vendor";
     for k in KINDS {
         if !free(k) || !lean_ok(k) {
@@ -72,12 +75,8 @@ pub fn pick(f: &Facts) -> Option<Value> {
 /// 2.1.51b: the beginner's vendor search without a build – movement speed, life, resistances (the game's
 /// own words in its language, a regex in quotes; at most `hints::VENDOR_MAX`).
 pub fn beginner_search(lang: &str) -> String {
-    let p: [&str; 3] = match lang {
-        "de" => ["bewegungsgesch", "maximalem leben", "widerst"],
-        "fr" => ["de déplacement", "vie maximale", "résistance"],
-        _ => ["movement sp", "maximum life", "resistance"],
-    };
-    format!("\"{}\"", p.join("|"))
+    // 2.1.51c: up to 160 characters – movement, life and each resistance (hints.rs, checked in the game).
+    super::hints::vendor_search(&[], lang)
 }
 
 #[cfg(test)]
@@ -90,20 +89,26 @@ mod tests {
 
     #[test]
     fn one_line_at_a_time_and_never_in_a_fight() {
-        // Town, gear empty: the gear first; then a reward, a gem, the vendor text.
+        // Town, gear empty: the gear first; then the vendor text, a reward, a gem.
         let mut f = town();
         f.gear_empty = true;
         f.reward = Some(json!({ "text": "Buch der Spezialisierung", "area": "Ogham-Felder" }));
         f.gem = Some("Feuerball".into());
         assert_eq!(pick(&f).unwrap()["kind"], "gear");
         f.gear_empty = false;
-        assert_eq!(pick(&f).unwrap()["kind"], "reward");
-        // × closes it for this visit: the next one; „Nicht mehr zeigen“ for good.
-        f.closed = Some("reward".into());
-        assert_eq!(pick(&f).unwrap()["kind"], "gem");
-        f.off = vec!["gem".into()];
         assert_eq!(pick(&f).unwrap()["kind"], "vendor");
         assert_eq!(pick(&f).unwrap()["text"], "\"bewegungsgesch|aller zauber\"");
+        // × closes it for this visit: the next one, and none comes back (TEST-51b: reward, gem, reward …).
+        f.closed.push("vendor".into());
+        assert_eq!(pick(&f).unwrap()["kind"], "reward");
+        f.closed.push("reward".into());
+        assert_eq!(pick(&f).unwrap()["kind"], "gem");
+        f.closed.push("gem".into());
+        assert!(pick(&f).is_none(), "all closed: nothing until the next area");
+        // „Nicht mehr zeigen“ for good.
+        f.closed.clear();
+        f.off = vec!["vendor".into(), "reward".into()];
+        assert_eq!(pick(&f).unwrap()["kind"], "gem");
         // A fight area: none of these – only the boss, just after entering the area before it.
         f.calm = false;
         assert!(pick(&f).is_none());
@@ -131,7 +136,6 @@ mod tests {
                 assert!(texts.iter().any(|t| t.contains(piece)), "{lang}: „{piece}“ is in no text of the game");
             }
         }
-        // German: „widerst“ finds „Feuerwiderstand“ and „Elementarwiderständen“ alike.
-        assert!(beginner_search("de").contains("widerst"));
+        assert_eq!(beginner_search("de"), "\"erhöhte bewegungsg|maximalem leb|zu feuerw|zu kältew|zu blitzw|zu chaosw|allen elem\"");
     }
 }

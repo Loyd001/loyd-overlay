@@ -238,6 +238,18 @@ mod tests {
 
     /// 2.1.51: the first start's short tour – build, gear, item check; the arrow at ✨ Funktionen (its
     /// window as it shows: Einfach's "Was jetzt?", Profi's mini infos, the one card); never in a fight.
+    /// TEST-51b: the three hints named a way that no longer exists („Funktionen → Mehr → Meine Ausrüstung“):
+    /// they name the place on the card itself.
+    #[test]
+    fn the_three_hints_name_the_place_on_the_card() {
+        let page = include_str!("tour.html");
+        for old in ["Funktionen → Mehr", "Funktionen → Passivbaum", "Features → More", "Fonctions → Plus", "Features → Passive", "Fonctions → Arbre"] {
+            assert!(!page.contains(old), "{old}");
+        }
+        assert!(page.contains("Klick auf der Karte auf die Zeile 🎒 Ausrüstung – in 1 Minute eingerichtet."));
+        assert!(page.contains("Klick im Kasten „Dein Build“ auf „Build wählen“ bzw. „Wechseln“."));
+    }
+
     #[test]
     fn the_short_tour_after_the_first_start() {
         let lean = |p: &str| ["quest", parts::KNOB].contains(&p);

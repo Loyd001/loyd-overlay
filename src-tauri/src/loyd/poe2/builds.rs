@@ -204,6 +204,8 @@ pub struct Build {
     /// 2.1.43: strong and weak sides, short (builds.json `staerken`, `schwaechen`).
     pub strengths: Vec<Text>,
     pub weaknesses: Vec<Text>,
+    /// 2.1.51c: loyd.gg's ready vendor search text (`suchtext`, hints::site_search); Null when none.
+    pub suchtext: Value,
 }
 
 /// Item properties a build wants ("wichtig") and does not ("unwichtig"), as
@@ -473,6 +475,7 @@ impl Builds {
                     plan: gem_plan(&sections, &f),
                     strengths: b.get("staerken").and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
                     weaknesses: b.get("schwaechen").and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
+                    suchtext: b.get("suchtext").cloned().unwrap_or_default(),
                     slug,
                     nodes,
                     gems,
