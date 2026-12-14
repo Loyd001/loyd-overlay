@@ -231,6 +231,8 @@ pub struct Extra {
     pub gear_setup: Option<gearsetup::Run>,
     /// 2.1.51b: the context line closed with × – its kind, in the visit (area entered at) it was closed.
     pub ctx_closed: Option<(Vec<String>, Option<i64>)>,
+    /// 2.1.52: the question „Hattest du vorher …?“ answered in this run (the setting may still be on its way).
+    pub back_asked: bool,
     /// 2.1.50: the notes over the game cannot be seen now (PoE2 not the game shown or not in front):
     /// the one-time notes (live, answer, update) wait – never spent unseen.
     pub unseen: bool,
@@ -514,6 +516,16 @@ pub const FRONT_KEY: &str = "loyd.poe2.onlyInFront";
 /// 2.1.47: at most this many notes wait behind the one showing (push_note).
 pub const NOTES_WAITING: usize = 3;
 
+/// 2.1.52: „Dein Build „…“ ist wieder da“ – an old build back (NACHFOLGER-RUECKNAHME.md).
+fn back_note(b: &builds::Build, lang: &str) -> String {
+    let title = b.title.get(lang).unwrap_or(b.slug.as_str());
+    match lang {
+        "en" => format!("✨ Your build „{title}“ is back."),
+        "fr" => format!("✨ Ton build « {title} » est de retour."),
+        _ => format!("✨ Dein Build „{title}“ ist wieder da."),
+    }
+}
+
 /// 2.1.51c: an act whose lowest area level is more than this above the character's level is not its own (`fix_act`).
 pub const ACT_LEVEL_MARGIN: u32 = 12;
 
@@ -738,6 +750,8 @@ impl Poe2 {
         // 2.1.51b: the one context line (context.rs) – nothing while the first start or the gear setup runs.
         v["context"] = if setup_open() || v["gearSetup"].is_object() || v["gearOffer"] == true { serde_json::Value::Null } else { context::pick(&self.context_facts(&v, now)).unwrap_or_default() };
         v["gearKept"] = json!(self.gear_kept());
+        // 2.1.52: a build loyd.gg restored – asked once (NACHFOLGER-RUECKNAHME.md).
+        v["buildBack"] = if setup_open() { serde_json::Value::Null } else { self.build_back_question().unwrap_or_default() };
         v
     }
 
@@ -1415,17 +1429,35 @@ impl Poe2 {
         let mut moved = 0;
         let mut note = None;
         for (name, pick) in self.picks.iter_mut() {
-            let Some(old) = pick.slug.clone() else { continue };
-            if self.builds.get(&old).is_some() && !self.builds.successors.contains_key(&old) {
-                continue;
+            let Some(cur) = pick.slug.clone() else { continue };
+            let mine = who.as_deref() == Some(name.as_str());
+            // 2.1.52 (NACHFOLGER-RUECKNAHME.md): the build kept before is there again (and no successor's any
+            // more) while the pick still is the successor it was moved to: back, with its progress.
+            if let Some(old) = pick.before.clone() {
+                if let Some(b) = self.builds.get(&old).filter(|_| !self.builds.successors.contains_key(&old)) {
+                    pick.slug = Some(old.clone());
+                    if !pick.builds.contains_key(&old) {
+                        if let Some(p) = pick.builds.get(&cur).cloned() {
+                            pick.builds.insert(old.clone(), p);
+                        }
+                    }
+                    pick.before = None;
+                    moved += 1;
+                    if mine {
+                        note = Some(back_note(b, &lang));
+                    }
+                    continue;
+                }
             }
-            let Some(new) = self.builds.successors.get(&old).and_then(|s| self.builds.get(s)) else { continue };
+            let Some(new) = self.builds.successors.get(&cur).and_then(|s| self.builds.get(s)) else { continue };
             pick.slug = Some(new.slug.clone());
-            if let Some(p) = pick.builds.remove(&old) {
+            // 2.1.52: copied, never moved – the old build's progress stays for when it comes back.
+            if let Some(p) = pick.builds.get(&cur).cloned() {
                 pick.builds.entry(new.slug.clone()).or_insert(p);
             }
+            pick.before = Some(cur);
             moved += 1;
-            if who.as_deref() == Some(name.as_str()) {
+            if mine {
                 let title = new.title.get(&lang).unwrap_or(new.slug.as_str()).to_string();
                 note = Some(match lang.as_str() {
                     "en" => format!("✨ Your build is now called „{title}“ – loyd.gg merged it into the 1.0 build."),
@@ -1442,6 +1474,50 @@ impl Poe2 {
             self.push_note(text, "build", 10_000, now);
         }
         moved
+    }
+
+    /// 2.1.52 (NACHFOLGER-RUECKNAHME.md): a player 2.1.51 moved to a successor (no `vorher` kept) – asked once
+    /// „Hattest du vorher „…“?“ while the old build is there again: (old slug, its title, the successor's title).
+    pub fn build_back_question(&self) -> Option<serde_json::Value> {
+        if self.x.back_asked || setting(&self.dir, builds::ASKED_BACK_KEY).as_deref() == Some("true") {
+            return None;
+        }
+        let lang = language(&self.dir);
+        let who = self.run.character.as_deref()?;
+        let pick = self.picks.get(who).filter(|p| p.before.is_none())?;
+        let cur = pick.slug.as_deref()?;
+        let (old, _) = builds::RESTORED.iter().find(|(_, new)| *new == cur)?;
+        let ob = self.builds.get(old).filter(|_| !self.builds.successors.contains_key(*old))?;
+        let nb = self.builds.get(cur)?;
+        Some(json!({ "old": old, "oldTitle": ob.title.get(&lang).unwrap_or(old), "newTitle": nb.title.get(&lang).unwrap_or(cur) }))
+    }
+
+    /// 2.1.52: the answer – "restore" (back to the old build, its progress from the successor when it has
+    /// none) or "keepnew"; asked once either way.
+    pub fn build_back_answer(&mut self, op: &str) {
+        let Some(q) = self.build_back_question() else { return };
+        set_setting(builds::ASKED_BACK_KEY, "true");
+        self.x.back_asked = true;
+        if op != "restore" {
+            return;
+        }
+        let Some(who) = self.run.character.clone() else { return };
+        let old = q["old"].as_str().unwrap_or_default().to_string();
+        let Some(b) = self.builds.get(&old).cloned() else { return };
+        if let Some(pick) = self.picks.get_mut(&who) {
+            let cur = pick.slug.clone().unwrap_or_default();
+            if !pick.builds.contains_key(&old) {
+                if let Some(p) = pick.builds.get(&cur).cloned() {
+                    pick.builds.insert(old.clone(), p);
+                }
+            }
+            pick.slug = Some(old);
+            pick.before = None;
+        }
+        self.save_picks();
+        let lang = language(&self.dir);
+        self.push_note(back_note(&b, &lang), "build", 10_000, crate::clock::now_ms());
+        self.build_file_follows(crate::clock::now_ms());
     }
 
     /// 2.1.51c (Meldung 1: „Das Build im Build Planner ändert sich nicht“): the game's Build Planner only
@@ -1696,6 +1772,11 @@ impl Poe2 {
     /// The card's build buttons: "pick" (a slug or "" = none), "tick" a
     /// step, "ahead" (Ich bin weiter), "picker" (open/close the list).
     pub fn build_do(&mut self, what: &str, arg: &str) {
+        // 2.1.52: „Hattest du vorher …?“ – [Zurück zum alten Build] [Neuen behalten].
+        if what == "restore" || what == "keepnew" {
+            self.build_back_answer(what);
+            return;
+        }
         let Some(who) = self.run.character.clone() else { return };
         let level = self.run.level;
         let levels = self.build_fields.asc_levels.clone();
@@ -5598,57 +5679,108 @@ mod tests {
         assert_eq!(q.run.act, 4, "back for a reward: still act 4");
     }
 
-    /// Meldung 1 (14.12., 2.1.50, „shadow-assassin-1-0“): loyd.gg merged its previews into its 1.0 builds
-    /// (builds.json `nachfolger`). A kept old build moves to its successor with a note; the old preview is
-    /// not listed twice; a slug that is gone never blocks choosing; every build has its own name in the game.
+    /// Meldung 1 (14.12., 2.1.50) and NACHFOLGER-RUECKNAHME.md (loyd.gg 14.12. 13:40: four of the seven merged
+    /// previews are own builds again; „Mein Venom-Strike-Shadow-Build wird nicht mehr angezeigt“). With loyd.gg's
+    /// real builds.json: a successor only with the same main skill and Ascendancy; moving keeps the old slug as
+    /// `vorher` and copies the progress; the old build back – back by itself with a note; a player 2.1.51 moved
+    /// is asked once, never moved back silently; a slug that is gone never blocks; every build its own name.
     #[test]
-    fn an_old_preview_build_moves_to_its_successor_and_nothing_blocks() {
-        let mut p = Poe2::for_test();
-        // loyd.gg's builds.json with its `nachfolger` of 14.12. (live; two successors are not in the app's copy yet).
-        let mut live: serde_json::Value = serde_json::from_str(builds::BUILT_IN).unwrap();
-        live["nachfolger"] = json!({ "duelist-master-at-arms-1-0": "cyclone-master-at-arms", "duelist-knight-1-0": "charged-slash-knight", "shadow-infiltrator-1-0": "trap-infiltrator",
+    fn successors_only_for_the_same_build_and_old_builds_come_back() {
+        let shadow = |p: &mut Poe2, slug: &str, before: Option<&str>| {
+            p.run.character = Some("Schattenkind".into());
+            p.run.class = Some("Schatten".into());
+            p.run.level = 11;
+            let mut pick = builds::Pick { slug: Some(slug.into()), before: before.map(str::to_string), ..Default::default() };
+            pick.builds.insert(slug.into(), builds::Progress { trials_done: std::collections::BTreeSet::from([1]), ..Default::default() });
+            p.picks.insert("Schattenkind".into(), pick);
+        };
+        let notes = |p: &Poe2| p.notes.iter().map(|n| n.0.clone()).collect::<Vec<_>>();
+        // 1. The guard: the morning's seven `nachfolger` – only the three with the same skill and Ascendancy count.
+        let mut morning: serde_json::Value = serde_json::from_str(builds::BUILT_IN).unwrap();
+        morning["nachfolger"] = json!({ "duelist-master-at-arms-1-0": "cyclone-master-at-arms", "duelist-knight-1-0": "charged-slash-knight", "shadow-infiltrator-1-0": "trap-infiltrator",
             "shadow-assassin-1-0": "blade-of-night-assassin", "warrior-smith-shield-wall-1-0": "shield-wall-smith-of-kitava", "witch-lich-plants-1-0": "plants-lich", "huntress-ritualist-thorns-1-0": "thorns-ritualist" });
-        p.builds = builds::Builds::parse(&live.to_string(), &p.build_fields).unwrap();
-        assert_eq!(p.builds.successors.get("shadow-assassin-1-0").map(String::as_str), Some("blade-of-night-assassin"));
-        assert!(p.builds.successors.contains_key("witch-lich-plants-1-0") && p.builds.get("witch-lich-plants-1-0").is_none(), "2.1.52: all seven successors are in the list");
-        // A successor not in the list is none: the preview stays.
-        let mut part = live.clone();
-        part["nachfolger"] = json!({ "witch-lich-plants-1-0": "gibt-es-nicht" });
-        let bp = builds::Builds::parse(&part.to_string(), &p.build_fields).unwrap();
-        assert!(bp.successors.is_empty() && bp.get("witch-lich-plants-1-0").is_some());
-        assert!(p.builds.get("shadow-assassin-1-0").is_none(), "the merged preview is not listed beside its successor");
-        let shadow: Vec<&str> = p.builds.for_class("Schatten").iter().map(|b| b.slug.as_str()).collect();
-        assert!(shadow.contains(&"blade-of-night-assassin") && !shadow.iter().any(|s| s.ends_with("-1-0")), "{shadow:?}");
-        // A Shadow at level 11 with the old preview kept (as in the report), some progress on it.
-        p.run.character = Some("Schattenkind".into());
-        p.run.class = Some("Schatten".into());
-        p.run.level = 11;
-        let mut pick = builds::Pick { slug: Some("shadow-assassin-1-0".into()), ..Default::default() };
-        pick.builds.insert("shadow-assassin-1-0".into(), builds::Progress::default());
-        p.picks.insert("Schattenkind".into(), pick);
+        let mut p = Poe2::for_test();
+        p.builds = builds::Builds::parse(&morning.to_string(), &p.build_fields).unwrap();
+        assert_eq!(p.builds.successors.keys().map(String::as_str).collect::<Vec<_>>(), ["duelist-master-at-arms-1-0", "warrior-smith-shield-wall-1-0", "witch-lich-plants-1-0"]);
+        assert!(p.builds.get("shadow-assassin-1-0").is_some(), "Viper Strike is not Blade of Night: both shown");
+        // The live file (13:40) says the same.
+        let live = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        assert_eq!(live.successors, p.builds.successors);
+        // 2. A true successor: moved, the old slug kept as „vorher“, the progress copied (not moved), a note.
+        p.run.character = Some("Hexchen".into());
+        let mut pick = builds::Pick { slug: Some("witch-lich-plants-1-0".into()), ..Default::default() };
+        pick.builds.insert("witch-lich-plants-1-0".into(), builds::Progress { trials_done: std::collections::BTreeSet::from([1, 2]), ..Default::default() });
+        p.picks.insert("Hexchen".into(), pick);
         assert_eq!(p.migrate_picks(1_000), 1);
-        let now = &p.picks["Schattenkind"];
-        assert_eq!(now.slug.as_deref(), Some("blade-of-night-assassin"));
-        assert!(now.builds.contains_key("blade-of-night-assassin") && !now.builds.contains_key("shadow-assassin-1-0"), "its progress moves too");
-        assert!(p.notes.iter().any(|n| n.0.starts_with("✨ Dein Build heißt jetzt „")), "{:?}", p.notes);
+        let h = &p.picks["Hexchen"];
+        assert_eq!((h.slug.as_deref(), h.before.as_deref()), (Some("plants-lich"), Some("witch-lich-plants-1-0")));
+        assert!(h.builds["plants-lich"].trials_done.len() == 2 && h.builds.contains_key("witch-lich-plants-1-0"), "copied, the old one kept");
+        assert!(notes(&p).iter().any(|n| n.starts_with("✨ Dein Build heißt jetzt „")));
         assert_eq!(p.migrate_picks(2_000), 0, "once");
-        assert!(p.build_json("de")["slug"].is_string(), "the card shows the build");
-        // Another build can be picked at any time.
-        p.build_do("pick", "trap-infiltrator");
-        assert_eq!(p.picks["Schattenkind"].slug.as_deref(), Some("trap-infiltrator"));
-        // A slug that is gone and has no successor: „Build wählen“ – choosing never blocked.
-        p.picks.get_mut("Schattenkind").unwrap().slug = Some("gibt-es-nicht-mehr".into());
-        assert_eq!(p.migrate_picks(3_000), 0);
-        assert_eq!(p.build_json("de")["none"], true, "the card offers „Build wählen“");
-        p.build_do("picker", "");
-        assert_eq!(p.build_json("de")["picking"], true);
-        p.build_do("pick", "blade-of-night-assassin");
-        assert_eq!(p.picks["Schattenkind"].slug.as_deref(), Some("blade-of-night-assassin"));
-        // Every build its own name in the game's Build Planner (two „loyd Spion“ were possible).
-        let mut names = std::collections::BTreeMap::new();
-        for b in &p.builds.builds {
-            if let Some(other) = names.insert(buildfile::short_name(b, "de"), b.slug.clone()) {
-                panic!("„{}“ twice: {other} and {}", buildfile::short_name(b, "de"), b.slug);
+        // loyd.gg takes it back (no successor any more): back by itself, with its note.
+        let mut back: serde_json::Value = serde_json::from_str(builds::BUILT_IN).unwrap();
+        back["nachfolger"] = json!({});
+        p.builds = builds::Builds::parse(&back.to_string(), &p.build_fields).unwrap();
+        p.notes.clear();
+        assert_eq!(p.migrate_picks(3_000), 1);
+        let h = &p.picks["Hexchen"];
+        assert_eq!((h.slug.as_deref(), h.before.as_deref()), (Some("witch-lich-plants-1-0"), None));
+        assert!(notes(&p).iter().any(|n| n.starts_with("✨ Dein Build „") && n.ends_with("“ ist wieder da.")), "{:?}", notes(&p));
+        // Picked by hand meanwhile: never moved back.
+        let mut q = Poe2::for_test();
+        q.builds = builds::Builds::parse(&morning.to_string(), &q.build_fields).unwrap();
+        q.run.character = Some("Hexchen".into());
+        q.picks.insert("Hexchen".into(), builds::Pick { slug: Some("witch-lich-plants-1-0".into()), ..Default::default() });
+        q.migrate_picks(1_000);
+        q.build_do("pick", "essence-drain-lich");
+        assert_eq!(q.picks["Hexchen"].before, None);
+        q.builds = builds::Builds::parse(&back.to_string(), &q.build_fields).unwrap();
+        assert_eq!(q.migrate_picks(2_000), 0);
+        assert_eq!(q.picks["Hexchen"].slug.as_deref(), Some("essence-drain-lich"));
+        // 3. A player 2.1.51 moved (no „vorher“): asked once – „Zurück“ brings Vipernschlag back with a note.
+        let mut r = Poe2::for_test();
+        r.builds = live.clone();
+        shadow(&mut r, "blade-of-night-assassin", None);
+        assert_eq!(r.migrate_picks(1_000), 0, "never moved back silently");
+        let v = r.state_json(1_000);
+        assert_eq!(v["buildBack"]["old"], "shadow-assassin-1-0", "{}", v["buildBack"]);
+        assert!(v["buildBack"]["oldTitle"].as_str().is_some_and(|t| t.contains("Vipernschlag")), "{}", v["buildBack"]);
+        r.build_do("restore", "");
+        let s = &r.picks["Schattenkind"];
+        assert_eq!(s.slug.as_deref(), Some("shadow-assassin-1-0"));
+        assert_eq!(s.builds["shadow-assassin-1-0"].trials_done.len(), 1, "its progress (moved by 2.1.51) back");
+        assert!(notes(&r).iter().any(|n| n.contains("ist wieder da")));
+        assert!(r.state_json(2_000)["buildBack"].is_null(), "asked once");
+        // „Neuen behalten“: stays, never asked again.
+        let mut k = Poe2::for_test();
+        k.builds = live.clone();
+        shadow(&mut k, "trap-infiltrator", None);
+        assert_eq!(k.state_json(1_000)["buildBack"]["old"], "shadow-infiltrator-1-0");
+        k.build_do("keepnew", "");
+        assert_eq!(k.picks["Schattenkind"].slug.as_deref(), Some("trap-infiltrator"));
+        assert!(k.state_json(2_000)["buildBack"].is_null());
+        // Not one of the four: no question.
+        let mut n = Poe2::for_test();
+        n.builds = live.clone();
+        shadow(&mut n, "blade-vortex-infiltrator", None);
+        assert!(n.state_json(1_000)["buildBack"].is_null());
+        let page = include_str!("page.html");
+        assert!(page.contains("data-bdo=\"restore\"") && page.contains("data-bdo=\"keepnew\"") && page.matches("bBackQ: \"").count() == 3);
+        // 4. A slug that is gone and has no successor: „Build wählen“ – choosing never blocked.
+        n.picks.get_mut("Schattenkind").unwrap().slug = Some("gibt-es-nicht-mehr".into());
+        assert_eq!(n.migrate_picks(3_000), 0);
+        assert_eq!(n.build_json("de")["none"], true, "the card offers „Build wählen“");
+        n.build_do("picker", "");
+        assert_eq!(n.build_json("de")["picking"], true);
+        n.build_do("pick", "shadow-assassin-1-0");
+        assert_eq!(n.picks["Schattenkind"].slug.as_deref(), Some("shadow-assassin-1-0"));
+        // 5. Every build listed its own name in the game's Build Planner (no „loyd Spion“ twice).
+        for lang in ["de", "en", "fr"] {
+            let mut names = std::collections::BTreeMap::new();
+            for b in &live.builds {
+                if let Some(other) = names.insert(buildfile::short_name(b, lang), b.slug.clone()) {
+                    panic!("{lang}: „{}“ twice: {other} and {}", buildfile::short_name(b, lang), b.slug);
+                }
             }
         }
     }

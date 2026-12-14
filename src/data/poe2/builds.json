@@ -60069,18 +60069,6472 @@
  "stand10": {
   "baum": "1.0.0 preview",
   "datum": "2026-12-11T00:09:41Z",
-  "umgestellt": "2026-12-14T10:20:12.428Z",
+  "umgestellt": "2026-12-14T12:34:56.747Z",
   "regeln": "scripts/poe2-baum-1-0.mjs",
   "rueckfall": "data/poe2/builds-0.5.json"
  },
  "nachfolger": {
   "duelist-master-at-arms-1-0": "cyclone-master-at-arms",
-  "duelist-knight-1-0": "charged-slash-knight",
-  "shadow-infiltrator-1-0": "trap-infiltrator",
-  "shadow-assassin-1-0": "blade-of-night-assassin",
   "warrior-smith-shield-wall-1-0": "shield-wall-smith-of-kitava",
-  "witch-lich-plants-1-0": "plants-lich",
-  "huntress-ritualist-thorns-1-0": "thorns-ritualist"
+  "witch-lich-plants-1-0": "plants-lich"
  },
- "vorschau": []
+ "vorschau": [
+  {
+   "slug": "duelist-knight-1-0",
+   "title": {
+    "de": "Duellant · Ritter · Blut-Cyclone (Vorschau)",
+    "en": "Duelist · Knight · Blood Cyclone (preview)",
+    "fr": "Duelliste · Chevalier · Cyclone de sang (aperçu)"
+   },
+   "cls": "duelist",
+   "asc": {
+    "de": "Ritter",
+    "en": "Knight",
+    "fr": "Chevalier"
+   },
+   "skills": [
+    {
+     "de": "Wirbelsturm",
+     "en": "Cyclone",
+     "fr": "Cyclone",
+     "icon": "/img/poe2/gems/cyclone.webp"
+    }
+   ],
+   "diff": "mittel",
+   "budget": "niedrig",
+   "tier": "A",
+   "sum": 0,
+   "fuerWen": {
+    "de": "Zweihand-Schwert-Cyclone in der Bluthaltung: Dein Knappe kämpft mit, das Vaal-Banner legt Blutboden, auf dem Cyclone verstärkt wird."
+   },
+   "attribute": {
+    "braucht": [
+     "str",
+     "dex"
+    ]
+   },
+   "seoTitel": "PoE2 1.0 Ritter Build deutsch: Blut-Cyclone mit Knappe und Vaal-Banner",
+   "seoText": "Ritter Build für Path of Exile 2 1.0: Cyclone in der Bluthaltung, Knappe, Vaal-Banner, Gemmen Akt für Akt und kompletter Baum-Weg – gegen den 1.0-Baum geprüft.",
+   "ueberblick": "Zweihand-Schwert-Cyclone in der Bluthaltung: Dein Knappe kämpft mit, das Vaal-Banner legt Blutboden, auf dem Cyclone verstärkt wird.",
+   "schwierigkeit": "mittel: Glory (Ruhm) und Banner einplanen, sonst einfacher als der Waffenmeister.",
+   "wechsel": "Cyclone ab Charakterstufe 22 (Gemmen-Stufe 7, Akt 3).",
+   "warum": [
+    "Der Knappe ist ein eigener Mitkämpfer, den du ausrüstest – mehr Schaden und Ablenkung, ohne dass du selbst mehr Knöpfe drückst.",
+    "Bannerlord mit dem Vaal-Banner erzeugt Blutboden: Cyclone auf Blutboden wird verstärkt und lässt Gegner bluten, ohne dass du parieren musst.",
+    "Honourbound und der Streitwagen (Liberator's Chariot) geben dir einen starken Einstieg gegen Bosse."
+   ],
+   "wahlBegruendung": "Vor dem Start schätzen manche Listen den Ritter vorn ein (A), andere weiter hinten (C). Er bleibt meine einfachere Duellant-Alternative zum Waffenmeister.",
+   "aufstiegHinweis": "Lead the Crusade ist erst nach Bannerlord oder Glorious Entrance erreichbar (laut Community).",
+   "gemmenPlan": [
+    {
+     "akt": "Akt 1 (Stufe 1–12)",
+     "text": "Wie beim Waffenmeister: Bloodied Blade und Charged Slash, ab Stufe 7 Intimidate.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Bloodied Blade",
+        "tier": 1,
+        "de": "Blutige Klinge"
+       },
+       "supports": [
+        {
+         "en": "Rage I",
+         "de": "Rausch I"
+        },
+        {
+         "en": "Rapid Attacks I",
+         "de": "Schnelle Angriffe I"
+        }
+       ],
+       "text": "Bluthaltung starten"
+      },
+      {
+       "gemme": {
+        "en": "Charged Slash",
+        "tier": 1,
+        "de": "Geladener Schlag"
+       },
+       "supports": [],
+       "text": "Für Gruppen"
+      },
+      {
+       "gemme": {
+        "en": "Intimidate",
+        "tier": 3,
+        "de": "Einschüchtern"
+       },
+       "supports": [
+        {
+         "en": "Tireless",
+         "de": "Unermüdlich"
+        }
+       ],
+       "text": "Kriegsschrei"
+      }
+     ]
+    },
+    {
+     "akt": "Akt 2 (Stufe 12–22)",
+     "text": "Erstes Banner und Wille-Gemme.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "War Banner",
+        "de": "Kriegsbanner"
+       },
+       "supports": [],
+       "text": "Banner aus Ruhm (Gemmen-Stufe 4)"
+      },
+      {
+       "gemme": {
+        "en": "Herald of Blood",
+        "de": "Herold des Blutes"
+       },
+       "supports": [],
+       "text": "Wille-Gemme, passt zu Bluten"
+      },
+      {
+       "gemme": {
+        "en": "Blade Plunge",
+        "tier": 5,
+        "de": "Klingenstich"
+       },
+       "supports": [],
+       "text": "Boss-Finisher"
+      }
+     ]
+    },
+    {
+     "akt": "Akt 3 (ab Stufe 22)",
+     "text": "Wechsel zu Cyclone. Feste Cyclone-Supports nennt noch kein Guide – vorläufig.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Cyclone",
+        "tier": 7,
+        "de": "Wirbelsturm"
+       },
+       "supports": [
+        {
+         "en": "Rapid Attacks I",
+         "de": "Schnelle Angriffe I"
+        },
+        {
+         "en": "Magnified Area I",
+         "de": "Vergrößerter Bereich I"
+        },
+        {
+         "en": "Rage I",
+         "de": "Rausch I"
+        }
+       ],
+       "text": "Haupt-Fertigkeit (vorläufige Supports)"
+      }
+     ]
+    },
+    {
+     "akt": "Akt 4–6 (ab Stufe 31)",
+     "text": "Echoing Strikes für Bosse, Worldcutter auf dem zweiten Waffenset ist eine gute Ergänzung.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Echoing Strikes",
+        "tier": 9,
+        "de": "Widerhallende Schläge"
+       },
+       "supports": [],
+       "text": "Verstärkter nächster Schlag"
+      },
+      {
+       "gemme": {
+        "en": "Worldcutter",
+        "tier": 11,
+        "de": "Weltenschnitzer"
+       },
+       "supports": [
+        {
+         "en": "Ancestral Call II",
+         "de": "Ruf der Ahnen II"
+        },
+        {
+         "en": "Heavy Swing",
+         "de": "Großer Schwung"
+        }
+       ],
+       "text": "Erzeugt aus der Bluthaltung Blutboden"
+      }
+     ]
+    }
+   ],
+   "geist": [
+    {
+     "gemme": {
+      "en": "Herald of Blood",
+      "de": "Herold des Blutes",
+      "icon": "/img/poe2/gems/herald-of-blood.webp"
+     },
+     "text": "passt zum Bluten"
+    },
+    {
+     "gemme": {
+      "en": "Defiance Banner",
+      "de": "Trotzbanner",
+      "icon": "/img/poe2/gems/defiance-banner.webp"
+     },
+     "text": "Banner für Verteidigung (Gemmen-Stufe 8)"
+    }
+   ],
+   "rotation": {
+    "maps": [
+     "In die Bluthaltung, dann Cyclone – auf Blutboden wird Cyclone verstärkt.",
+     "Banner nicht bei jeder kleinen Gruppe setzen, sondern bei großen Gruppen und Rares."
+    ],
+    "bosse": [
+     "Ruhm aufbauen, mit Liberator's Chariot hinein – betäubt und setzt ein Banner.",
+     "Im Banner bleiben und Cyclone drehen, Echoing Strikes für Spitzen."
+    ]
+   },
+   "ausruestung": [
+    "Zweihand-Schwert mit hohem physischem Schaden – Cyclone geht nicht mit Schild.",
+    "Waffe und Rüstung für den Knappen nicht vergessen (z. B. Speer).",
+    "Leben, Widerstände, Lauftempo auf Stiefeln."
+   ],
+   "uniques": [
+    {
+     "name": "Oro's Sacrifice",
+     "text": "laut Community-Plan"
+    },
+    {
+     "name": "Kaom's Madness",
+     "text": "laut Community-Plan"
+    },
+    {
+     "name": "Xoph's Blood",
+     "text": "laut Community-Plan"
+    },
+    {
+     "name": "Birth of Fury",
+     "text": "Stiefel für den Knappen (Community-Plan)",
+     "bild": "/img/poe2/uniques/birth-of-fury.webp",
+     "de": "Geburt des Zorns",
+     "url": "/poe2/uniques/birth-of-fury"
+    }
+   ],
+   "varianten": [
+    "Knappe mit Speer (Blood Hunt), um die Blutungen von Cyclone auszulösen.",
+    "Statt Vaal-Banner ein anderes der fünf Banner (Maraketh, Karui, Ezomyte, Kalguur), wenn du nicht auf Bluten setzt."
+   ],
+   "staerken": [
+    "Knappe nimmt Druck von dir.",
+    "Blutboden ohne Parieren.",
+    "Starker Boss-Einstieg mit dem Streitwagen."
+   ],
+   "schwaechen": [
+    "Ruhm-Verwaltung für die Banner.",
+    "Knappe braucht eigene Ausrüstung.",
+    "Werte des Knappen können sich laut Community nach dem Start noch ändern."
+   ],
+   "haendler": [
+    {
+     "titel": "Waffe",
+     "text": "physischer Schaden|Angriffsgeschwindigkeit"
+    },
+    {
+     "titel": "Stiefel",
+     "text": "Bewegungsgeschwindigkeit"
+    },
+    {
+     "titel": "Leben + Widerstände",
+     "text": "maximalem Leben|widerstand"
+    }
+   ],
+   "quelleText": "Englische Community-Guides vor dem Start, Gemmen-Stufen aus den Spieldaten, Baum und Aszendenz aus dem offiziellen 1.0-Export – Stand 11.12.2026",
+   "gemmen": [
+    {
+     "abschnitt": {
+      "de": "Akt 1 (Stufe 1–12)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Bloodied Blade",
+        "de": "Blutige Klinge"
+       },
+       "warum": {
+        "de": "Bluthaltung starten"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Charged Slash",
+        "de": "Geladener Schlag"
+       },
+       "warum": {
+        "de": "Für Gruppen"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Intimidate",
+        "de": "Einschüchtern"
+       },
+       "warum": {
+        "de": "Kriegsschrei"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 2 (Stufe 12–22)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "War Banner",
+        "de": "Kriegsbanner"
+       },
+       "warum": {
+        "de": "Banner aus Ruhm (Gemmen-Stufe 4)"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Herald of Blood",
+        "de": "Herold des Blutes"
+       },
+       "warum": {
+        "de": "Wille-Gemme, passt zu Bluten"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Blade Plunge",
+        "de": "Klingenstich"
+       },
+       "warum": {
+        "de": "Boss-Finisher"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 3 (ab Stufe 22)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Cyclone",
+        "de": "Wirbelsturm"
+       },
+       "warum": {
+        "de": "Haupt-Fertigkeit (vorläufige Supports)"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 4–6 (ab Stufe 31)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Echoing Strikes",
+        "de": "Widerhallende Schläge"
+       },
+       "warum": {
+        "de": "Verstärkter nächster Schlag"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Worldcutter",
+        "de": "Weltenschnitzer"
+       },
+       "warum": {
+        "de": "Erzeugt aus der Bluthaltung Blutboden"
+       }
+      }
+     ]
+    }
+   ],
+   "ssf": true,
+   "ligastart": "gut",
+   "url": "/poe2/starter-builds/duelist-knight-1-0",
+   "passivPunkte": 98,
+   "baumWeg": [
+    {
+     "punkt": 1,
+     "id": 59915,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 64678
+     }
+    },
+    {
+     "punkt": 2,
+     "id": 97,
+     "en": "Attack Speed",
+     "de": "Angriffsgeschwindigkeit",
+     "fr": "Vitesse d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 15734
+     }
+    },
+    {
+     "punkt": 3,
+     "id": 14254,
+     "en": "Attack Speed",
+     "de": "Angriffsgeschwindigkeit",
+     "fr": "Vitesse d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 6751
+     }
+    },
+    {
+     "punkt": 4,
+     "id": 13081,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 39350
+     }
+    },
+    {
+     "punkt": 5,
+     "id": 44605,
+     "en": "Guts and Glory",
+     "de": "Mut und Ruhm",
+     "fr": "Guts and Glory",
+     "art": "notable",
+     "variante10": {
+      "id": 63630
+     },
+     "warum": "Angriffsschaden fürs Leveling",
+     "deInoff": true
+    },
+    {
+     "punkt": 6,
+     "id": 59881,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 7,
+     "id": 28556,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 8,
+     "id": 9941,
+     "en": "Melee Accuracy",
+     "de": "Melee Accuracy",
+     "fr": "Melee Accuracy",
+     "art": "small"
+    },
+    {
+     "punkt": 9,
+     "id": 53996,
+     "en": "Melee Damage",
+     "de": "Nahkampfschaden",
+     "fr": "Dégâts de mêlée",
+     "art": "small"
+    },
+    {
+     "punkt": 10,
+     "id": 17686,
+     "en": "Melee Damage ",
+     "de": "Nahkampfschaden",
+     "fr": "Dégâts de mêlée",
+     "art": "small"
+    },
+    {
+     "punkt": 11,
+     "id": 43575,
+     "en": "Melee Damage ",
+     "de": "Nahkampfschaden",
+     "fr": "Dégâts de mêlée",
+     "art": "small"
+    },
+    {
+     "punkt": 12,
+     "id": 41512,
+     "en": "Heavy Weaponry",
+     "de": "Schwere Waffen",
+     "fr": "Armes lourdes",
+     "art": "notable",
+     "warum": "Nahkampfschaden und Stärke"
+    },
+    {
+     "punkt": 13,
+     "id": 59779,
+     "en": "Armour and Evasion",
+     "de": "Rüstung und Ausweichen",
+     "fr": "Armure et Évasion",
+     "art": "small",
+     "variante10": {
+      "id": 57676
+     }
+    },
+    {
+     "punkt": 14,
+     "id": 42350,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 15,
+     "id": 61438,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 16,
+     "id": 28510,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 17,
+     "id": 45969,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 18,
+     "id": 25374,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 19,
+     "id": 16168,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 20,
+     "id": 55478,
+     "en": "Attack Area Damage and Area",
+     "de": "Angriffs-Flächenschaden und Wirkungsbereich",
+     "fr": "Dégâts de zone et Zone des Attaques",
+     "art": "small"
+    },
+    {
+     "punkt": 21,
+     "id": 48006,
+     "en": "Devastation",
+     "de": "Zerstörung",
+     "fr": "Dévastation",
+     "art": "notable",
+     "warum": "Mehr Fläche für Cyclone"
+    },
+    {
+     "punkt": 22,
+     "id": 54232,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 23,
+     "id": 7721,
+     "en": "Relentless",
+     "de": "Gnadenlos",
+     "fr": "Persévérance",
+     "art": "notable",
+     "warum": "Rüstung und Lebensregeneration"
+    },
+    {
+     "punkt": 24,
+     "id": 10247,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 25,
+     "id": 28370,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 26,
+     "id": 14997,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 27,
+     "id": 47856,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 28,
+     "id": 32561,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 29,
+     "id": 51825,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 30,
+     "id": 9164,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 31,
+     "id": 25513,
+     "en": "Overwhelm",
+     "de": "Überwältigen",
+     "fr": "Submersion",
+     "art": "notable",
+     "warum": "Zweihand-Schaden"
+    },
+    {
+     "punkt": 32,
+     "id": 47363,
+     "en": "Colossal Weapon",
+     "de": "Gigantische Waffe",
+     "fr": "Arme colossale",
+     "art": "notable",
+     "warum": "Größere Fläche"
+    },
+    {
+     "punkt": 33,
+     "id": 7628,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 34,
+     "id": 41646,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 35,
+     "id": 14091,
+     "en": "Armour Break and Physical Damage",
+     "de": "Rüstungsbruch und physischer Schaden",
+     "fr": "Bris d'armure et Dégâts physiques",
+     "art": "small"
+    },
+    {
+     "punkt": 36,
+     "id": 23993,
+     "en": "Physical Damage",
+     "de": "Physischer Schaden",
+     "fr": "Dégâts physiques",
+     "art": "small"
+    },
+    {
+     "punkt": 37,
+     "id": 42981,
+     "en": "Cruel Methods",
+     "de": "Grausame Methoden",
+     "fr": "Méthodes cruelles",
+     "art": "notable"
+    },
+    {
+     "punkt": 38,
+     "id": 11753,
+     "en": "Jewel Socket",
+     "de": "Jewel Socket",
+     "fr": "Jewel Socket",
+     "art": "jewel",
+     "warum": "Juwelen-Sockel"
+    },
+    {
+     "punkt": 39,
+     "id": 63526,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 40,
+     "id": 48635,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 41,
+     "id": 21755,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 42,
+     "id": 62051,
+     "en": "Movement Speed",
+     "de": "Bewegungsgeschwindigkeit",
+     "fr": "Vitesse de déplacement",
+     "art": "small"
+    },
+    {
+     "punkt": 43,
+     "id": 17340,
+     "en": "Adrenaline Rush",
+     "de": "Adrenalinrausch",
+     "fr": "Poussée d'adrénaline",
+     "art": "notable",
+     "warum": "Tempo nach Kills"
+    },
+    {
+     "punkt": 44,
+     "id": 48670,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 45,
+     "id": 51299,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 46,
+     "id": 35265,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 47,
+     "id": 31903,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 48,
+     "id": 37258,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 49,
+     "id": 18221,
+     "en": "Attack Damage while Moving",
+     "de": "Attack Damage while Moving",
+     "fr": "Attack Damage while Moving",
+     "art": "small"
+    },
+    {
+     "punkt": 50,
+     "id": 23643,
+     "en": "Attack Damage while Moving",
+     "de": "Attack Damage while Moving",
+     "fr": "Attack Damage while Moving",
+     "art": "small"
+    },
+    {
+     "punkt": 51,
+     "id": 15435,
+     "en": "Perpetual Motion",
+     "de": "Perpetual Motion",
+     "fr": "Perpetual Motion",
+     "art": "notable",
+     "warum": "Kanalisieren günstiger und sicherer"
+    },
+    {
+     "punkt": 52,
+     "id": 55231,
+     "en": "Bleeding Damage",
+     "de": "Blutungsschaden",
+     "fr": "Dégâts du Saignement",
+     "art": "small"
+    },
+    {
+     "punkt": 53,
+     "id": 9857,
+     "en": "Bleeding Duration",
+     "de": "Dauer von Bluten",
+     "fr": "Durée du Saignement",
+     "art": "small"
+    },
+    {
+     "punkt": 54,
+     "id": 54990,
+     "en": "Bloodletting",
+     "de": "Aderlass",
+     "fr": "Saignée",
+     "art": "notable",
+     "warum": "Mehr Schaden gegen blutende Gegner"
+    },
+    {
+     "punkt": 55,
+     "id": 56608,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribute",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 56,
+     "id": 15182,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 57,
+     "id": 65322,
+     "en": "Bleeding Damage",
+     "de": "Blutungsschaden",
+     "fr": "Dégâts du Saignement",
+     "art": "small"
+    },
+    {
+     "punkt": 58,
+     "id": 58718,
+     "en": "Bleeding Damage",
+     "de": "Blutungsschaden",
+     "fr": "Dégâts du Saignement",
+     "art": "small"
+    },
+    {
+     "punkt": 59,
+     "id": 35015,
+     "en": "Bleeding Damage",
+     "de": "Blutungsschaden",
+     "fr": "Dégâts du Saignement",
+     "art": "small"
+    },
+    {
+     "punkt": 60,
+     "id": 33216,
+     "en": "Slicing Stance",
+     "de": "Schnitthaltung",
+     "fr": "Posture de découpage",
+     "art": "notable",
+     "warum": "Stärkeres Bluten"
+    },
+    {
+     "punkt": 61,
+     "id": 18801,
+     "en": "Banner Duration",
+     "de": "Banner-Dauer",
+     "fr": "Durée des Étendards",
+     "art": "small"
+    },
+    {
+     "punkt": 62,
+     "id": 11752,
+     "en": "Banner Duration",
+     "de": "Banner-Dauer",
+     "fr": "Durée des Étendards",
+     "art": "small"
+    },
+    {
+     "punkt": 63,
+     "id": 57616,
+     "en": "Banner Duration",
+     "de": "Banner-Dauer",
+     "fr": "Durée des Étendards",
+     "art": "small"
+    },
+    {
+     "punkt": 64,
+     "id": 56388,
+     "en": "Reinforced Rallying",
+     "de": "Verstärktes Zusammenscharen",
+     "fr": "Ralliement renforcé",
+     "art": "notable",
+     "warum": "Stärkere Banner, entfernt Zustände beim Aufstellen"
+    },
+    {
+     "punkt": 65,
+     "id": 38876,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 66,
+     "id": 16385,
+     "en": "Banner Glory Gained",
+     "de": "Banner-Ruhmerhalt",
+     "fr": "Gain de Gloire des Étendards",
+     "art": "small"
+    },
+    {
+     "punkt": 67,
+     "id": 53320,
+     "en": "Banner Glory Gained",
+     "de": "Banner-Ruhmerhalt",
+     "fr": "Gain de Gloire des Étendards",
+     "art": "small"
+    },
+    {
+     "punkt": 68,
+     "id": 43791,
+     "en": "Rallying Icon",
+     "de": "Ikone der Versammlung",
+     "fr": "Icône de ralliement",
+     "art": "notable",
+     "warum": "Ruhm zurück, wenn ein Banner endet"
+    },
+    {
+     "punkt": 69,
+     "id": 37612,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 70,
+     "id": 13279,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 71,
+     "id": 61657,
+     "en": "Armour applies to Elemental Damage and Deflection",
+     "de": "Rüstung wird auch auf Elementarschaden angewendet und Abwenden",
+     "fr": "Armure s'applique aux Dégâts élémentaires subis et Déviation",
+     "art": "small"
+    },
+    {
+     "punkt": 72,
+     "id": 17750,
+     "en": "Armour applies to Elemental Damage and Deflection",
+     "de": "Rüstung wird auch auf Elementarschaden angewendet und Abwenden",
+     "fr": "Armure s'applique aux Dégâts élémentaires subis et Déviation",
+     "art": "small"
+    },
+    {
+     "punkt": 73,
+     "id": 658,
+     "en": "Armour applies to Elemental Damage and Deflection",
+     "de": "Rüstung wird auch auf Elementarschaden angewendet und Abwenden",
+     "fr": "Armure s'applique aux Dégâts élémentaires subis et Déviation",
+     "art": "small"
+    },
+    {
+     "punkt": 74,
+     "id": 1861,
+     "en": "Knight of Tarcus",
+     "de": "Ritter von Tarcus",
+     "fr": "Chevalier de Tarcus",
+     "art": "notable",
+     "warum": "Rüstung gegen Elementarschaden, größere Präsenz, mehr Ruhm"
+    },
+    {
+     "punkt": 75,
+     "id": 54923,
+     "en": "Glory Generation",
+     "de": "Ruhm-Generierung",
+     "fr": "Génération de Gloire",
+     "art": "small"
+    },
+    {
+     "punkt": 76,
+     "id": 27638,
+     "en": "Glory Generation and Attack Damage",
+     "de": "Glory Generation and Attack Damage",
+     "fr": "Glory Generation and Attack Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 77,
+     "id": 38010,
+     "en": "Glory Generation and Attack Damage",
+     "de": "Ruhm-Generierung und Angriffsschaden",
+     "fr": "Génération de Gloire et Dégâts d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 78,
+     "id": 13524,
+     "en": "Everlasting Glory",
+     "de": "Ewiger Ruhm",
+     "fr": "Gloire éternelle",
+     "art": "notable",
+     "warum": "Chance, keinen Ruhm zu verbrauchen"
+    },
+    {
+     "punkt": 79,
+     "id": 44659,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 80,
+     "id": 36629,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 81,
+     "id": 16725,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 82,
+     "id": 34210,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 83,
+     "id": 64939,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 84,
+     "id": 30123,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 85,
+     "id": 26092,
+     "en": "Two Handed Damage",
+     "de": "Schaden mit Zweihandwaffen",
+     "fr": "Dégâts avec les armes à deux mains",
+     "art": "small"
+    },
+    {
+     "punkt": 86,
+     "id": 52392,
+     "en": "Singular Purpose",
+     "de": "Einziger Zweck",
+     "fr": "Objectif singulier",
+     "art": "notable",
+     "warum": "40 % mehr Zweihand-Schaden"
+    },
+    {
+     "punkt": 87,
+     "id": 16489,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 88,
+     "id": 48568,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 89,
+     "id": 26786,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 90,
+     "id": 42250,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 91,
+     "id": 16484,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 92,
+     "id": 18923,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 93,
+     "id": 8789,
+     "en": "Companion Damage and Companion Life",
+     "de": "Gefährtenschaden und Gefährtenleben",
+     "fr": "Dégâts des Compagnons et Vie des Compagnons",
+     "art": "small"
+    },
+    {
+     "punkt": 94,
+     "id": 63182,
+     "en": "Defences and Companion Life",
+     "de": "Defensiven und Gefährtenleben",
+     "fr": "Défenses et Vie des Compagnons",
+     "art": "small"
+    },
+    {
+     "punkt": 95,
+     "id": 29930,
+     "en": "Companion Damage and Companion Life",
+     "de": "Gefährtenschaden und Gefährtenleben",
+     "fr": "Dégâts des Compagnons et Vie des Compagnons",
+     "art": "small"
+    },
+    {
+     "punkt": 96,
+     "id": 37266,
+     "en": "Nourishing Ally",
+     "de": "Nährender Verbündeter",
+     "fr": "Allié nourrissant",
+     "art": "notable",
+     "warum": "Mehr Leben und Erholung für den Knappen"
+    },
+    {
+     "punkt": 97,
+     "id": 11916,
+     "en": "Life Regeneration",
+     "de": "Lebensregeneration",
+     "fr": "Régénération de Vie",
+     "art": "small",
+     "variante10": {
+      "id": 9452
+     }
+    },
+    {
+     "punkt": 98,
+     "id": 50609,
+     "en": "Hard to Kill",
+     "de": "Hart im Nehmen",
+     "fr": "Difficile à tuer",
+     "art": "notable",
+     "variante10": {
+      "id": 17849
+     },
+     "warum": "Heilung und Regeneration"
+    }
+   ],
+   "passivWeg": [
+    {
+     "von": 1,
+     "bis": 20,
+     "titel": "etwa Akt 1–2",
+     "warum": {
+      "de": "Schaden und Leben fürs Leveling"
+     },
+     "knoten": [
+      {
+       "punkt": 5,
+       "id": 44605,
+       "en": "Guts and Glory",
+       "de": "Mut und Ruhm",
+       "fr": "Guts and Glory",
+       "art": "notable",
+       "variante10": {
+        "id": 63630
+       },
+       "warum": {
+        "de": "Angriffsschaden fürs Leveling"
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/recklessabandon.webp"
+      },
+      {
+       "punkt": 12,
+       "id": 41512,
+       "en": "Heavy Weaponry",
+       "de": "Schwere Waffen",
+       "fr": "Armes lourdes",
+       "art": "notable",
+       "warum": {
+        "de": "Nahkampfschaden und Stärke"
+       },
+       "icon": "/img/poe2/knoten/meleeaoenode.webp"
+      }
+     ]
+    },
+    {
+     "von": 21,
+     "bis": 42,
+     "titel": "etwa Akt 3–4",
+     "warum": {
+      "de": "Zweihand-Schaden und Fläche für Cyclone"
+     },
+     "knoten": [
+      {
+       "punkt": 21,
+       "id": 48006,
+       "en": "Devastation",
+       "de": "Zerstörung",
+       "fr": "Dévastation",
+       "art": "notable",
+       "warum": {
+        "de": "Mehr Fläche für Cyclone"
+       },
+       "icon": "/img/poe2/knoten/areadmgnode.webp"
+      },
+      {
+       "punkt": 23,
+       "id": 7721,
+       "en": "Relentless",
+       "de": "Gnadenlos",
+       "fr": "Persévérance",
+       "art": "notable",
+       "warum": {
+        "de": "Rüstung und Lebensregeneration"
+       },
+       "icon": "/img/poe2/knoten/warrior.webp"
+      },
+      {
+       "punkt": 31,
+       "id": 25513,
+       "en": "Overwhelm",
+       "de": "Überwältigen",
+       "fr": "Submersion",
+       "art": "notable",
+       "warum": {
+        "de": "Zweihand-Schaden"
+       },
+       "icon": "/img/poe2/knoten/2handeddamage.webp"
+      },
+      {
+       "punkt": 32,
+       "id": 47363,
+       "en": "Colossal Weapon",
+       "de": "Gigantische Waffe",
+       "fr": "Arme colossale",
+       "art": "notable",
+       "warum": {
+        "de": "Größere Fläche"
+       },
+       "icon": "/img/poe2/knoten/2handeddamage.webp"
+      },
+      {
+       "punkt": 37,
+       "id": 42981,
+       "en": "Cruel Methods",
+       "de": "Grausame Methoden",
+       "fr": "Méthodes cruelles",
+       "art": "notable",
+       "warum": {
+        "de": ""
+       },
+       "icon": "/img/poe2/knoten/armourbreak2bufficon.webp"
+      },
+      {
+       "punkt": 38,
+       "id": 11753,
+       "en": "Jewel Socket",
+       "de": "Jewel Socket",
+       "fr": "Jewel Socket",
+       "art": "jewel",
+       "warum": {
+        "de": "Juwelen-Sockel"
+       },
+       "icon": "/img/poe2/knoten/masteryblank.webp"
+      }
+     ]
+    },
+    {
+     "von": 43,
+     "bis": 66,
+     "titel": "etwa Akt 5–6",
+     "warum": {
+      "de": "Bluten und Banner"
+     },
+     "knoten": [
+      {
+       "punkt": 43,
+       "id": 17340,
+       "en": "Adrenaline Rush",
+       "de": "Adrenalinrausch",
+       "fr": "Poussée d'adrénaline",
+       "art": "notable",
+       "warum": {
+        "de": "Tempo nach Kills"
+       },
+       "icon": "/img/poe2/knoten/increasedrunspeeddex.webp"
+      },
+      {
+       "punkt": 51,
+       "id": 15435,
+       "en": "Perpetual Motion",
+       "de": "Perpetual Motion",
+       "fr": "Perpetual Motion",
+       "art": "notable",
+       "warum": {
+        "de": "Kanalisieren günstiger und sicherer"
+       },
+       "icon": "/img/poe2/knoten/legstrength.webp"
+      },
+      {
+       "punkt": 54,
+       "id": 54990,
+       "en": "Bloodletting",
+       "de": "Aderlass",
+       "fr": "Saignée",
+       "art": "notable",
+       "warum": {
+        "de": "Mehr Schaden gegen blutende Gegner"
+       },
+       "icon": "/img/poe2/knoten/blood2.webp"
+      },
+      {
+       "punkt": 60,
+       "id": 33216,
+       "en": "Slicing Stance",
+       "de": "Schnitthaltung",
+       "fr": "Posture de découpage",
+       "art": "notable",
+       "warum": {
+        "de": "Stärkeres Bluten"
+       },
+       "icon": "/img/poe2/knoten/blood2.webp"
+      },
+      {
+       "punkt": 64,
+       "id": 56388,
+       "en": "Reinforced Rallying",
+       "de": "Verstärktes Zusammenscharen",
+       "fr": "Ralliement renforcé",
+       "art": "notable",
+       "warum": {
+        "de": "Stärkere Banner, entfernt Zustände beim Aufstellen"
+       },
+       "icon": "/img/poe2/knoten/bannerareanotable.webp"
+      }
+     ]
+    },
+    {
+     "von": 67,
+     "bis": 98,
+     "titel": "Endgame",
+     "warum": {
+      "de": "Ruhm, Knappe und Verteidigung"
+     },
+     "knoten": [
+      {
+       "punkt": 68,
+       "id": 43791,
+       "en": "Rallying Icon",
+       "de": "Ikone der Versammlung",
+       "fr": "Icône de ralliement",
+       "art": "notable",
+       "warum": {
+        "de": "Ruhm zurück, wenn ein Banner endet"
+       },
+       "icon": "/img/poe2/knoten/bannerareanotable.webp"
+      },
+      {
+       "punkt": 74,
+       "id": 1861,
+       "en": "Knight of Tarcus",
+       "de": "Ritter von Tarcus",
+       "fr": "Chevalier de Tarcus",
+       "art": "notable",
+       "warum": {
+        "de": "Rüstung gegen Elementarschaden, größere Präsenz, mehr Ruhm"
+       },
+       "icon": "/img/poe2/knoten/elementalresistance2.webp"
+      },
+      {
+       "punkt": 78,
+       "id": 13524,
+       "en": "Everlasting Glory",
+       "de": "Ewiger Ruhm",
+       "fr": "Gloire éternelle",
+       "art": "notable",
+       "warum": {
+        "de": "Chance, keinen Ruhm zu verbrauchen"
+       },
+       "icon": "/img/poe2/knoten/increasedphysicaldamage.webp"
+      },
+      {
+       "punkt": 86,
+       "id": 52392,
+       "en": "Singular Purpose",
+       "de": "Einziger Zweck",
+       "fr": "Objectif singulier",
+       "art": "notable",
+       "warum": {
+        "de": "40 % mehr Zweihand-Schaden"
+       },
+       "icon": "/img/poe2/knoten/2handeddamage.webp"
+      },
+      {
+       "punkt": 96,
+       "id": 37266,
+       "en": "Nourishing Ally",
+       "de": "Nährender Verbündeter",
+       "fr": "Allié nourrissant",
+       "art": "notable",
+       "warum": {
+        "de": "Mehr Leben und Erholung für den Knappen"
+       },
+       "icon": "/img/poe2/knoten/companionsnotable1.webp"
+      },
+      {
+       "punkt": 98,
+       "id": 50609,
+       "en": "Hard to Kill",
+       "de": "Hart im Nehmen",
+       "fr": "Difficile à tuer",
+       "art": "notable",
+       "variante10": {
+        "id": 17849
+       },
+       "warum": {
+        "de": "Heilung und Regeneration"
+       },
+       "icon": "/img/poe2/knoten/increasedmaximumlifenotable.webp"
+      }
+     ]
+    }
+   ],
+   "aszendenzWeg": [
+    {
+     "pruefung": 1,
+     "knoten": {
+      "id": 52006,
+      "en": "Esteemed Mentor",
+      "de": "Geschätzter Mentor",
+      "fr": "Mentor respecté",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/knightsummonsquire.webp"
+     },
+     "warum": {
+      "de": "Summon Squire: dein Knappe – rüste ihn mit Waffe und Rüstung aus."
+     }
+    },
+    {
+     "pruefung": 2,
+     "knoten": {
+      "id": 36189,
+      "en": "Bannerlord",
+      "de": "Bannerfürst",
+      "fr": "Seigneur des étendards",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/knightbannerbase.webp"
+     },
+     "warum": {
+      "de": "Wähle das Vaal-Banner (Bannerlord of the Vaal): Blutboden für Cyclone."
+     },
+     "wahl": {
+      "effect": 44073,
+      "en": "Bannerlord of the Vaal",
+      "effekt": {
+       "en": [
+        "Grants Skill: Vaal Standard"
+       ],
+       "de": [
+        "~Grants Skill: Vaal Standard"
+       ]
+      }
+     }
+    },
+    {
+     "pruefung": 3,
+     "knoten": {
+      "id": 39210,
+      "en": "Honourbound",
+      "de": "Ehregebunden",
+      "fr": "Lié par l'honneur",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/knighthonourablecombatant.webp"
+     },
+     "warum": {
+      "de": "Valour aus Ruhm und gegen starke Gegner, dazu Honourbound Blade."
+     }
+    },
+    {
+     "pruefung": 4,
+     "knoten": {
+      "id": 7040,
+      "en": "Glorious Entrance",
+      "de": "Triumphaler Auftakt",
+      "fr": "Entrée triomphale",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/knightchariotcharge.webp"
+     },
+     "warum": {
+      "de": "Liberator's Chariot: Streitwagen-Angriff, der betäubt – starker Boss-Einstieg."
+     }
+    },
+    {
+     "pruefung": 4,
+     "knoten": {
+      "id": 52121,
+      "en": "Lead the Crusade",
+      "de": "Anführer des Kreuzzugs",
+      "fr": "Lead the Crusade",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/knightchariotchargemultichoice.webp"
+     },
+     "warum": {
+      "de": "Wähle Crusade of Justice: 15 % mehr Schaden, solange ein einzelner seltener oder einzigartiger Gegner in deiner Nähe ist, und 15 % weniger erlittener Schaden, wenn du umzingelt bist – passt zu Cyclone mitten in Gruppen und gegen Bosse (Crusade of Faith dreht das um). Erreichbar erst nach Bannerlord oder Glorious Entrance."
+     },
+     "wahl": {
+      "effect": 48839,
+      "en": "Crusade of Justice",
+      "effekt": {
+       "en": [
+        "Skills which require Glory generate 3 Glory every 2 seconds",
+        "15% more Damage while a single Rare or Unique enemy is in your Presence",
+        "15% less Damage taken while Surrounded"
+       ],
+       "de": [
+        "~Skills which require Glory generate 3 Glory every 2 seconds",
+        "~15% more Damage while a single Rare or Unique enemy is in your Presence",
+        "~15% less Damage taken while Surrounded"
+       ]
+      }
+     }
+    }
+   ],
+   "vorschau": true,
+   "stand10": {
+    "fehlt": []
+   },
+   "fehler10": [
+    "Zu früh oder zu spät auf Wirbelsturm setzen – der Plan sagt: Cyclone ab Charakterstufe 22 (Gemmen-Stufe 7, Akt 3).",
+    "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Geschätzter Mentor (Esteemed Mentor).",
+    "Das Wichtigste bei der Ausrüstung vernachlässigen: Zweihand-Schwert mit hohem physischem Schaden – Cyclone geht nicht mit Schild.",
+    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne.",
+    "Diese Schwäche unterschätzen: Ruhm-Verwaltung für die Banner."
+   ],
+   "faq10": [
+    [
+     "Ist Duellant · Ritter · Blut-Cyclone (Vorschau) gut für den Liga-Start?",
+     "Meine Einschätzung: gut geeignet."
+    ],
+    [
+     "Ist Duellant · Ritter · Blut-Cyclone (Vorschau) SSF-tauglich?",
+     "Ja – er kommt ohne Handel aus (meine Einschätzung)."
+    ],
+    [
+     "Wann nutze ich Wirbelsturm?",
+     "Cyclone ab Charakterstufe 22 (Gemmen-Stufe 7, Akt 3)."
+    ],
+    [
+     "Welchen Aufstiegspunkt nehme ich zuerst?",
+     "Geschätzter Mentor (Esteemed Mentor) – Summon Squire: dein Knappe – rüste ihn mit Waffe und Rüstung aus."
+    ],
+    [
+     "Wie teuer ist Duellant · Ritter · Blut-Cyclone (Vorschau)?",
+     "Budget: günstig."
+    ]
+   ]
+  },
+  {
+   "slug": "shadow-infiltrator-1-0",
+   "title": {
+    "de": "Schatten · Spion · Fallen (Vorschau)",
+    "en": "Shadow · Infiltrator · Traps (preview)",
+    "fr": "Ombre · Infiltrateur · Pièges (aperçu)"
+   },
+   "cls": "shadow",
+   "asc": {
+    "de": "Spion",
+    "en": "Infiltrator",
+    "fr": "Infiltrateur"
+   },
+   "skills": [
+    {
+     "de": "Eisfalle",
+     "en": "Freezing Trap",
+     "fr": "Freezing Trap",
+     "icon": "/img/poe2/gems/freezing-trap.webp"
+    },
+    {
+     "de": "Erschütternde Falle",
+     "en": "Concussive Trap",
+     "fr": "Concussive Trap",
+     "icon": "/img/poe2/gems/concussive-trap.webp"
+    }
+   ],
+   "diff": "mittel",
+   "budget": "niedrig",
+   "tier": "S",
+   "sum": 0,
+   "communityFavorit": true,
+   "fuerWen": {
+    "de": "Fallen-Spion: Freezing Trap friert ein, Concussive Trap macht den großen Schaden, Detonate zündet alles aus der Verstohlenheit."
+   },
+   "attribute": {
+    "braucht": [
+     "dex",
+     "int"
+    ]
+   },
+   "seoTitel": "PoE2 1.0 Infiltrator Build deutsch: Spion mit Fallen – Leveling, Baum-Weg, Gemmen",
+   "seoText": "Infiltrator (Spion) Build für Path of Exile 2 1.0 auf Deutsch: Freezing und Concussive Trap, Leveling Akt für Akt, Aufstieg mit Izaro's Prototype, kompletter Baum-Weg gegen den 1.0-Baum geprüft.",
+   "ueberblick": "Fallen-Spion: Freezing Trap friert ein, Concussive Trap macht den großen Schaden, Detonate zündet alles aus der Verstohlenheit. Expert Planning gibt allen Fallen eine Nutzung mehr.",
+   "schwierigkeit": "mittel: Reihenfolge der Fallen zählt, sonst wenig Risiko, weil du auf Abstand bleibst.",
+   "wechsel": "Akt 1 noch mit Viper Strike und Ethereal Knives; ab etwa Stufe 19 auf Fallen umsteigen, sobald Careful Planning und Engineering Enigma sitzen.",
+   "warum": [
+    "Alle Spion-Guides vor dem Start setzen auf Fallen – die Aszendenz hat laut Community „keine Pflicht-Punkte ohne Nutzen“.",
+    "Expert Planning: +1 Nutzung für Fertigkeiten mit Abklingzeit und 30 % schnellere Abklingzeit – genau das, was Fallen brauchen.",
+    "Freezing und Concussive Trap machen Kälteschaden: Du brauchst keine zwei teuren physischen Dolche.",
+    "Fallen gehen in der Reihenfolge los, in der du sie legst – mit Freezing zuerst und Concussive danach (GGG-Kombo) entsteht der große Schaden."
+   ],
+   "wahlBegruendung": "Fallen statt Gift-Dolchen: Alle Spion-Pläne vor dem Start wählen Fallen (ein Guide gibt 5/5 für Bosse und Budget); Gift gilt eher als Sache der Assassine. Gegenstimmen: Fallen-Fläche früh klein, Map-Clear noch unklar – darum Null Trap fürs Mappen.",
+   "aufstiegHinweis": "Alternative ab der 3. Prüfung: Target: Maligaro's Workshop für eine Aufspieß-Variante oder Cadigan's Forge (Runen-Schutz).",
+   "gemmenPlan": [
+    {
+     "akt": "Akt 1 (Stufe 1–12)",
+     "text": "Am Anfang fühlen sich Fallen wegen der Abklingzeiten zäh an – erst mit Dolch spielen.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Viper Strike",
+        "tier": 1,
+        "de": "Vipernschlag"
+       },
+       "supports": [
+        {
+         "en": "Rage I",
+         "de": "Rausch I"
+        },
+        {
+         "en": "Rapid Attacks I",
+         "de": "Schnelle Angriffe I"
+        }
+       ],
+       "text": "Gift-Stoß, Haupt-Angriff in Akt 1"
+      },
+      {
+       "gemme": {
+        "en": "Ethereal Knives",
+        "tier": 1,
+        "de": "Ätherische Klingen"
+       },
+       "supports": [
+        {
+         "en": "Brutality I",
+         "de": "Brutalität I"
+        },
+        {
+         "en": "Rapid Attacks I",
+         "de": "Schnelle Angriffe I"
+        }
+       ],
+       "text": "Messer auf Abstand"
+      },
+      {
+       "gemme": {
+        "en": "Shroud",
+        "tier": 1,
+        "de": "Schleier"
+       },
+       "supports": [],
+       "text": "Ausweichen in die Verstohlenheit, hinterlässt einen Schatten"
+      }
+     ]
+    },
+    {
+     "akt": "Akt 2 (ab etwa Stufe 19)",
+     "text": "Umstieg auf Fallen, sobald Careful Planning und Engineering Enigma gesetzt sind. Fallen-Waffe ins erste Set, Dolch ins zweite (für Shroud und Ethereal Knives).",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Freezing Trap",
+        "tier": 1,
+        "de": "Eisfalle"
+       },
+       "supports": [
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II"
+        },
+        {
+         "en": "Cold Attunement",
+         "de": "Kälte-Einstimmung"
+        }
+       ],
+       "text": "Friert ein – immer zuerst legen"
+      },
+      {
+       "gemme": {
+        "en": "Concussive Trap",
+        "tier": 3,
+        "de": "Erschütternde Falle"
+       },
+       "supports": [
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II"
+        },
+        {
+         "en": "Cold Attunement",
+         "de": "Kälte-Einstimmung"
+        }
+       ],
+       "text": "Großer Schaden auf eingefrorene Gegner"
+      },
+      {
+       "gemme": {
+        "en": "Shroud",
+        "tier": 1,
+        "de": "Schleier"
+       },
+       "supports": [
+        {
+         "en": "Conceal",
+         "de": "Verbergen"
+        }
+       ],
+       "text": "Mehr Darkness pro Shroud"
+      },
+      {
+       "gemme": {
+        "en": "Scrap Collector",
+        "de": "Schrottsammler"
+       },
+       "supports": [],
+       "text": "Wille-Gemme (Gemmen-Stufe 4)"
+      }
+     ]
+    },
+    {
+     "akt": "Akt 3–4 (ab Stufe 31)",
+     "text": "Elektrokution und Zünden dazu.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Electrocution Trap",
+        "tier": 9,
+        "de": "Elektrisierungsfalle"
+       },
+       "supports": [
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II"
+        },
+        {
+         "en": "Lightning Attunement",
+         "de": "Blitzeinstimmung"
+        }
+       ],
+       "text": "Elektrokution, vor Freezing legen"
+      },
+      {
+       "gemme": {
+        "en": "Detonate",
+        "tier": 9,
+        "de": "Detonieren"
+       },
+       "supports": [],
+       "text": "Zündet alle Fallen – aus der Verstohlenheit als Hinterhalt"
+      },
+      {
+       "gemme": {
+        "en": "Whispers of the Damned",
+        "tier": 5,
+        "de": "Flüstern der Verdammten"
+       },
+       "supports": [
+        {
+         "en": "Tireless",
+         "de": "Unermüdlich"
+        }
+       ],
+       "text": ""
+      }
+     ]
+    },
+    {
+     "akt": "Akt 5–6 (ab Stufe 41)",
+     "text": "Fürs Mappen Null Trap, für Bosse Contingency Plan; ab Stufe 52 Cluster Trap.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Null Trap",
+        "tier": 11,
+        "de": "Leerenfalle"
+       },
+       "supports": [],
+       "text": "Chaos-Fläche fürs Mappen"
+      },
+      {
+       "gemme": {
+        "en": "Contingency Plan",
+        "tier": 11
+       },
+       "supports": [],
+       "text": "Setzt die Abklingzeiten der Fallen zurück – zweiter Boss-Burst"
+      },
+      {
+       "gemme": {
+        "en": "Cluster Trap",
+        "tier": 13
+       },
+       "supports": [],
+       "text": "ab Stufe 52"
+      }
+     ]
+    }
+   ],
+   "geist": [
+    {
+     "gemme": {
+      "en": "Scrap Collector",
+      "de": "Schrottsammler",
+      "icon": "/img/poe2/gems/scrap-collector.webp"
+     },
+     "text": "erste Wille-Gemme"
+    },
+    {
+     "gemme": {
+      "en": "Herald of Ice",
+      "de": "Herold des Eises",
+      "icon": "/img/poe2/gems/herald-of-ice.webp"
+     },
+     "text": "Eis-Explosionen beim Töten eingefrorener Gegner"
+    },
+    {
+     "gemme": {
+      "en": "Ghost Dance",
+      "de": "Geistertanz",
+      "icon": "/img/poe2/gems/ghost-dance.webp"
+     },
+     "text": "später für Verteidigung"
+    }
+   ],
+   "rotation": {
+    "maps": [
+     "Freezing Trap oder Electrocution Trap in die Gruppe, Shroud setzt sich bei Kills zurück.",
+     "Null Trap für große Gruppen."
+    ],
+    "bosse": [
+     "Shroud in die Verstohlenheit (nicht direkt in den Boss).",
+     "Electrocution Trap → Freezing Trap, bis der Boss eingefroren ist.",
+     "Concussive Trap dreimal.",
+     "Detonate aus der Verstohlenheit.",
+     "Contingency Plan für den zweiten Burst."
+    ]
+   },
+   "ausruestung": [
+    "Fallen-Waffe ist Pflicht, um Fallen zu werfen – Dolch im zweiten Waffenset.",
+    "Waffe > Stiefel > Handschuhe, Ringe, Amulett.",
+    "Ausweichen oder Ausweichen/Energieschild, Leben, Widerstände."
+   ],
+   "uniques": [
+    {
+     "name": "Goldrim",
+     "text": "Widerstände im Leveling",
+     "bild": "/img/poe2/uniques/goldrim.webp",
+     "de": "Goldkranz",
+     "url": "/poe2/uniques/goldrim"
+    },
+    {
+     "name": "Belly of the Beast",
+     "text": "Leben ab Stufe 33",
+     "bild": "/img/poe2/uniques/belly-of-the-beast.webp",
+     "de": "Wanst der Bestie",
+     "url": "/poe2/uniques/belly-of-the-beast"
+    },
+    {
+     "name": "Midnight Braid",
+     "text": "Leveling-Gürtel",
+     "bild": "/img/poe2/uniques/midnight-braid.webp",
+     "de": "Mitternachtsband",
+     "url": "/poe2/uniques/midnight-braid"
+    },
+    {
+     "name": "Winter's Bite",
+     "text": "Endgame-Option laut Community-Plan"
+    }
+   ],
+   "varianten": [
+    "Chaos-Mappen mit Null Trap.",
+    "Aufspießen mit Maligaro's Workshop und Cluster Trap.",
+    "Runen-Schutz mit Cadigan's Forge.",
+    "Schatten-Armee."
+   ],
+   "staerken": [
+    "Sehr starker Boss-Burst.",
+    "Sicher auf Abstand.",
+    "Günstig: Kälteschaden kommt aus den Fallen."
+   ],
+   "schwaechen": [
+    "Reihenfolge der Fallen muss stimmen.",
+    "Gegner, die nicht einfrieren, sind zäher.",
+    "Map-Clear vor dem Start noch ungetestet."
+   ],
+   "haendler": [
+    {
+     "titel": "Stiefel",
+     "text": "Bewegungsgeschwindigkeit"
+    },
+    {
+     "titel": "Leben + Widerstände",
+     "text": "maximalem Leben|widerstand"
+    },
+    {
+     "titel": "Abklingzeit",
+     "text": "Abklingzeit-Rate"
+    },
+    {
+     "titel": "Ausweichen",
+     "text": "Ausweichwert"
+    }
+   ],
+   "quelleText": "Englische Community-Guides vor dem Start, Gemmen-Stufen aus den Spieldaten, Baum und Aszendenz aus dem offiziellen 1.0-Export – Stand 11.12.2026",
+   "gemmen": [
+    {
+     "abschnitt": {
+      "de": "Akt 1 (Stufe 1–12)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Viper Strike",
+        "de": "Vipernschlag"
+       },
+       "warum": {
+        "de": "Gift-Stoß, Haupt-Angriff in Akt 1"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Ethereal Knives",
+        "de": "Ätherische Klingen"
+       },
+       "warum": {
+        "de": "Messer auf Abstand"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Shroud",
+        "de": "Schleier"
+       },
+       "warum": {
+        "de": "Ausweichen in die Verstohlenheit, hinterlässt einen Schatten"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 2 (ab etwa Stufe 19)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Freezing Trap",
+        "de": "Eisfalle"
+       },
+       "warum": {
+        "de": "Friert ein – immer zuerst legen"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Concussive Trap",
+        "de": "Erschütternde Falle"
+       },
+       "warum": {
+        "de": "Großer Schaden auf eingefrorene Gegner"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Shroud",
+        "de": "Schleier"
+       },
+       "warum": {
+        "de": "Mehr Darkness pro Shroud"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Scrap Collector",
+        "de": "Schrottsammler"
+       },
+       "warum": {
+        "de": "Wille-Gemme (Gemmen-Stufe 4)"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 3–4 (ab Stufe 31)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Electrocution Trap",
+        "de": "Elektrisierungsfalle"
+       },
+       "warum": {
+        "de": "Elektrokution, vor Freezing legen"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Detonate",
+        "de": "Detonieren"
+       },
+       "warum": {
+        "de": "Zündet alle Fallen – aus der Verstohlenheit als Hinterhalt"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Whispers of the Damned",
+        "de": "Flüstern der Verdammten"
+       },
+       "warum": {
+        "de": ""
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 5–6 (ab Stufe 41)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Null Trap",
+        "de": "Leerenfalle"
+       },
+       "warum": {
+        "de": "Chaos-Fläche fürs Mappen"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Contingency Plan",
+        "de": "Contingency Plan"
+       },
+       "warum": {
+        "de": "Setzt die Abklingzeiten der Fallen zurück – zweiter Boss-Burst"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Cluster Trap",
+        "de": "Cluster Trap"
+       },
+       "warum": {
+        "de": "ab Stufe 52"
+       }
+      }
+     ]
+    }
+   ],
+   "ssf": true,
+   "ligastart": "gut",
+   "url": "/poe2/starter-builds/shadow-infiltrator-1-0",
+   "passivPunkte": 86,
+   "baumWeg": [
+    {
+     "punkt": 1,
+     "id": 10364,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 19902
+     }
+    },
+    {
+     "punkt": 2,
+     "id": 55342,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 3,
+     "id": 17248,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 4,
+     "id": 53960,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 5,
+     "id": 49220,
+     "en": "Nimble Hands",
+     "de": "Flinke Hände",
+     "fr": "Nimble Hands",
+     "art": "notable",
+     "variante10": {
+      "id": 30276
+     },
+     "warum": "Fertigkeitentempo, Geschick und Intelligenz",
+     "deInoff": true
+    },
+    {
+     "punkt": 6,
+     "id": 36778,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 39740
+     }
+    },
+    {
+     "punkt": 7,
+     "id": 36479,
+     "en": "Weak Points",
+     "de": "Schwachstellen",
+     "fr": "Weak Points",
+     "art": "notable",
+     "variante10": {
+      "id": 13829
+     },
+     "warum": "Mehr Schaden nach Aufspießen und Zuständen",
+     "deInoff": true
+    },
+    {
+     "punkt": 8,
+     "id": 14725,
+     "en": "Skill Speed",
+     "de": "Fertigkeitengeschwindigkeit",
+     "fr": "Vitesse des Aptitudes",
+     "art": "small",
+     "variante10": {
+      "id": 38083
+     }
+    },
+    {
+     "punkt": 9,
+     "id": 34233,
+     "en": "Careful Planning",
+     "de": "Sorgfältige Planung",
+     "fr": "Careful Planning",
+     "art": "notable",
+     "variante10": {
+      "id": 363
+     },
+     "warum": "Fertigkeitentempo und schnellere Abklingzeit – Kern für Fallen",
+     "deInoff": true
+    },
+    {
+     "punkt": 10,
+     "id": 21336,
+     "en": "Evasion and Energy Shield",
+     "de": "Ausweichen und Energieschild",
+     "fr": "Évasion et Bouclier d'énergie",
+     "art": "small",
+     "variante10": {
+      "id": 27741
+     }
+    },
+    {
+     "punkt": 11,
+     "id": 62984,
+     "en": "Mindful Awareness",
+     "de": "Achtsames Gewissen",
+     "fr": "Pleine conscience",
+     "art": "notable",
+     "variante10": {
+      "id": 45285
+     },
+     "warum": "Ausweichen und Energieschild"
+    },
+    {
+     "punkt": 12,
+     "id": 8975,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 13,
+     "id": 61196,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 14,
+     "id": 56045,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 15,
+     "id": 38676,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 16,
+     "id": 27910,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 17,
+     "id": 64056,
+     "en": "Stun Buildup",
+     "de": "Stun Buildup",
+     "fr": "Stun Buildup",
+     "art": "small"
+    },
+    {
+     "punkt": 18,
+     "id": 36931,
+     "en": "Concussive Attack",
+     "de": "Erschütternder Angriff",
+     "fr": "Attaque percutante",
+     "art": "notable",
+     "warum": "Angriffsschaden und Betäubung"
+    },
+    {
+     "punkt": 19,
+     "id": 11604,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 20,
+     "id": 17088,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 21,
+     "id": 16387,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribute",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 22,
+     "id": 24958,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 23,
+     "id": 49652,
+     "en": "Hazard Area of Effect",
+     "de": "Hazard Area of Effect",
+     "fr": "Hazard Area of Effect",
+     "art": "small"
+    },
+    {
+     "punkt": 24,
+     "id": 20380,
+     "en": "Trap Cooldown Recovery Rate",
+     "de": "Trap Cooldown Recovery Rate",
+     "fr": "Trap Cooldown Recovery Rate",
+     "art": "small"
+    },
+    {
+     "punkt": 25,
+     "id": 30643,
+     "en": "Trap Cooldown Recovery Rate",
+     "de": "Trap Cooldown Recovery Rate",
+     "fr": "Trap Cooldown Recovery Rate",
+     "art": "small"
+    },
+    {
+     "punkt": 26,
+     "id": 53287,
+     "en": "Engineering Enigma",
+     "de": "Engineering Enigma",
+     "fr": "Engineering Enigma",
+     "art": "notable",
+     "warum": "Fallen-Fertigkeiten +1 Nutzung"
+    },
+    {
+     "punkt": 27,
+     "id": 42750,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 28,
+     "id": 37691,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 29,
+     "id": 56453,
+     "en": "Killer Instinct",
+     "de": "Mörderischer Instinkt",
+     "fr": "Instinct de tueur",
+     "art": "notable",
+     "warum": "Viel Angriffsschaden bei vollem Leben"
+    },
+    {
+     "punkt": 30,
+     "id": 52464,
+     "en": "Life on Kill",
+     "de": "Leben bei Tötung",
+     "fr": "Vie en Tuant",
+     "art": "small"
+    },
+    {
+     "punkt": 31,
+     "id": 54351,
+     "en": "Life on Kill",
+     "de": "Leben bei Tötung",
+     "fr": "Vie en Tuant",
+     "art": "small"
+    },
+    {
+     "punkt": 32,
+     "id": 24062,
+     "en": "Immortal Infamy",
+     "de": "Unsterblicher Ruhm",
+     "fr": "Infamie immortelle",
+     "art": "notable",
+     "warum": "Leben bei Kills und Erholung"
+    },
+    {
+     "punkt": 33,
+     "id": 35304,
+     "en": "Surpassing Trap Rearm Chance",
+     "de": "Surpassing Trap Rearm Chance",
+     "fr": "Surpassing Trap Rearm Chance",
+     "art": "small"
+    },
+    {
+     "punkt": 34,
+     "id": 29726,
+     "en": "Catalytic Trigger",
+     "de": "Catalytic Trigger",
+     "fr": "Catalytic Trigger",
+     "art": "notable",
+     "warum": "Chance auf Fallen-Nutzung beim Töten von Gegnern mit Zuständen"
+    },
+    {
+     "punkt": 35,
+     "id": 29474,
+     "en": "Hazard Area of Effect and Trap Cooldown Recovery Rate",
+     "de": "Hazard Area of Effect and Trap Cooldown Recovery Rate",
+     "fr": "Hazard Area of Effect and Trap Cooldown Recovery Rate",
+     "art": "small"
+    },
+    {
+     "punkt": 36,
+     "id": 55114,
+     "en": "Specialty Sapper",
+     "de": "Specialty Sapper",
+     "fr": "Specialty Sapper",
+     "art": "notable",
+     "warum": "Einfrieren und Elektrokution aus Fallen öfter verbrauchen"
+    },
+    {
+     "punkt": 37,
+     "id": 29408,
+     "en": "Mana Cost Efficiency",
+     "de": "Manakosten-Effizienz",
+     "fr": "Efficacité des Coûts en Mana",
+     "art": "small"
+    },
+    {
+     "punkt": 38,
+     "id": 31888,
+     "en": "Mana Cost Efficiency",
+     "de": "Manakosten-Effizienz",
+     "fr": "Efficacité des Coûts en Mana",
+     "art": "small"
+    },
+    {
+     "punkt": 39,
+     "id": 34300,
+     "en": "Conservative Casting",
+     "de": "Bedächtiges Zaubern",
+     "fr": "Incantation conservatrice",
+     "art": "notable"
+    },
+    {
+     "punkt": 40,
+     "id": 32671,
+     "en": "Jewel Socket",
+     "de": "Jewel Socket",
+     "fr": "Jewel Socket",
+     "art": "jewel",
+     "warum": "Juwelen-Sockel"
+    },
+    {
+     "punkt": 41,
+     "id": 51741,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 42,
+     "id": 57821,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 43,
+     "id": 31765,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 44,
+     "id": 59538,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 45,
+     "id": 34912,
+     "en": "Trap Damage",
+     "de": "Fallenschaden",
+     "fr": "Dégâts avec les Pièges",
+     "art": "small"
+    },
+    {
+     "punkt": 46,
+     "id": 4664,
+     "en": "Surpassing Trap Rearm Chance",
+     "de": "Surpassing Trap Rearm Chance",
+     "fr": "Surpassing Trap Rearm Chance",
+     "art": "small"
+    },
+    {
+     "punkt": 47,
+     "id": 43938,
+     "en": "Surpassing Trap Rearm Chance",
+     "de": "Surpassing Trap Rearm Chance",
+     "fr": "Surpassing Trap Rearm Chance",
+     "art": "small"
+    },
+    {
+     "punkt": 48,
+     "id": 37688,
+     "en": "Devastating Devices",
+     "de": "Vernichtende Vorrichtungen",
+     "fr": "Dispositifs dévastateurs ",
+     "art": "notable"
+    },
+    {
+     "punkt": 49,
+     "id": 34449,
+     "en": "Trap Cooldown Recovery Rate",
+     "de": "Trap Cooldown Recovery Rate",
+     "fr": "Trap Cooldown Recovery Rate",
+     "art": "small"
+    },
+    {
+     "punkt": 50,
+     "id": 27834,
+     "en": "Trap Cooldown Recovery Rate",
+     "de": "Trap Cooldown Recovery Rate",
+     "fr": "Trap Cooldown Recovery Rate",
+     "art": "small"
+    },
+    {
+     "punkt": 51,
+     "id": 63659,
+     "en": "Clever Construction",
+     "de": "Clevere Konstruktion",
+     "fr": "Confection ingénieuse",
+     "art": "notable",
+     "warum": "+1 Fertigkeitsstufe und eine Fallen-Nutzung mehr"
+    },
+    {
+     "punkt": 52,
+     "id": 62496,
+     "en": "Trap Damage",
+     "de": "Fallenschaden",
+     "fr": "Dégâts avec les Pièges",
+     "art": "small"
+    },
+    {
+     "punkt": 53,
+     "id": 8644,
+     "en": "Trap Damage",
+     "de": "Fallenschaden",
+     "fr": "Dégâts avec les Pièges",
+     "art": "small"
+    },
+    {
+     "punkt": 54,
+     "id": 27417,
+     "en": "Prospero's Pact",
+     "de": "Prosperos Pakt",
+     "fr": "Pacte de Prospéro",
+     "art": "notable",
+     "warum": "Weitere Fallen-Boni beim Auslösen aus der Verstohlenheit"
+    },
+    {
+     "punkt": 55,
+     "id": 30555,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 56,
+     "id": 4203,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 57,
+     "id": 59603,
+     "en": "Life Recoup",
+     "de": "Lebenswiedergewinnung",
+     "fr": "Recouvrement de Vie",
+     "art": "small"
+    },
+    {
+     "punkt": 58,
+     "id": 62159,
+     "en": "Life Recoup",
+     "de": "Lebenswiedergewinnung",
+     "fr": "Recouvrement de Vie",
+     "art": "small"
+    },
+    {
+     "punkt": 59,
+     "id": 57110,
+     "en": "Infused Flesh",
+     "de": "Durchblutete Haut",
+     "fr": "Chair imprégnée",
+     "art": "notable",
+     "warum": "Leben und zurückgewonnenes Leben"
+    },
+    {
+     "punkt": 60,
+     "id": 15975,
+     "en": "Evasion and Energy Shield",
+     "de": "Ausweichen und Energieschild",
+     "fr": "Évasion et Bouclier d'énergie",
+     "art": "small",
+     "variante10": {
+      "id": 36513
+     }
+    },
+    {
+     "punkt": 61,
+     "id": 48198,
+     "en": "Shadewalk",
+     "de": "Schattengang",
+     "fr": "Shadewalk",
+     "art": "notable",
+     "variante10": {
+      "id": 3448
+     },
+     "deInoff": true
+    },
+    {
+     "punkt": 62,
+     "id": 13411,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 63,
+     "id": 34136,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 64,
+     "id": 24239,
+     "en": "Life on Kill",
+     "de": "Leben bei Tötung",
+     "fr": "Vie en Tuant",
+     "art": "small"
+    },
+    {
+     "punkt": 65,
+     "id": 55846,
+     "en": "Life on Kill",
+     "de": "Leben bei Tötung",
+     "fr": "Vie en Tuant",
+     "art": "small"
+    },
+    {
+     "punkt": 66,
+     "id": 40213,
+     "en": "Taste for Blood",
+     "de": "Blut geleckt",
+     "fr": "Le Goût du sang",
+     "art": "notable",
+     "warum": "Leben bei Kills"
+    },
+    {
+     "punkt": 67,
+     "id": 29479,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 68,
+     "id": 50469,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 69,
+     "id": 32701,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 70,
+     "id": 43877,
+     "en": "Attack Speed",
+     "de": "Angriffsgeschwindigkeit",
+     "fr": "Vitesse d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 71,
+     "id": 51522,
+     "en": "Attack Speed",
+     "de": "Angriffsgeschwindigkeit",
+     "fr": "Vitesse d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 72,
+     "id": 56493,
+     "en": "Agile Succession",
+     "de": "Agile Abfolge",
+     "fr": "Succession leste",
+     "art": "notable",
+     "warum": "Tempo und Ausweichen"
+    },
+    {
+     "punkt": 73,
+     "id": 26598,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 74,
+     "id": 144,
+     "en": "Elemental Damage and Freeze Buildup",
+     "de": "Elementarschaden und Einfrierungsaufbau",
+     "fr": "Dégâts élémentaires et Accumulation de Gel",
+     "art": "small"
+    },
+    {
+     "punkt": 75,
+     "id": 61246,
+     "en": "Elemental Damage and Freeze Buildup",
+     "de": "Elementarschaden und Einfrierungsaufbau",
+     "fr": "Dégâts élémentaires et Accumulation de Gel",
+     "art": "small"
+    },
+    {
+     "punkt": 76,
+     "id": 64213,
+     "en": "Elemental Damage and Freeze Buildup",
+     "de": "Elementarschaden und Einfrierungsaufbau",
+     "fr": "Dégâts élémentaires et Accumulation de Gel",
+     "art": "small"
+    },
+    {
+     "punkt": 77,
+     "id": 12611,
+     "en": "Harness the Elements",
+     "de": "Die Elemente nutzen",
+     "fr": "Maîtrise des éléments",
+     "art": "notable"
+    },
+    {
+     "punkt": 78,
+     "id": 31683,
+     "en": "Jewel Socket",
+     "de": "Jewel Socket",
+     "fr": "Jewel Socket",
+     "art": "jewel",
+     "warum": "Zweiter Juwelen-Sockel"
+    },
+    {
+     "punkt": 79,
+     "id": 32155,
+     "en": "Elemental Damage and Shock Chance",
+     "de": "Elementarschaden und Chance auf Schocken",
+     "fr": "Dégâts élémentaires et Chances d'Électrocution",
+     "art": "small"
+    },
+    {
+     "punkt": 80,
+     "id": 25700,
+     "en": "Elemental Damage and Shock Chance",
+     "de": "Elementarschaden und Chance auf Schocken",
+     "fr": "Dégâts élémentaires et Chances d'Électrocution",
+     "art": "small"
+    },
+    {
+     "punkt": 81,
+     "id": 41096,
+     "en": "Elemental Damage and Shock Chance",
+     "de": "Elementarschaden und Chance auf Schocken",
+     "fr": "Dégâts élémentaires et Chances d'Électrocution",
+     "art": "small"
+    },
+    {
+     "punkt": 82,
+     "id": 35901,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 83,
+     "id": 62464,
+     "en": "Evasion",
+     "de": "Ausweichen",
+     "fr": "Évasion",
+     "art": "small"
+    },
+    {
+     "punkt": 84,
+     "id": 17854,
+     "en": "Escape Velocity",
+     "de": "Fluchtgeschwindigkeit",
+     "fr": "Vitesse de fuite",
+     "art": "notable",
+     "warum": "Lauftempo und Ausweichen"
+    },
+    {
+     "punkt": 85,
+     "id": 62841,
+     "en": "Evasion and Energy Shield",
+     "de": "Ausweichen und Energieschild",
+     "fr": "Évasion et Bouclier d'énergie",
+     "art": "small"
+    },
+    {
+     "punkt": 86,
+     "id": 53941,
+     "en": "Shimmering",
+     "de": "Schimmernd",
+     "fr": "Scintillant",
+     "art": "notable",
+     "warum": "Ausweichen, schnelleres Aufladen des Energieschilds"
+    }
+   ],
+   "passivWeg": [
+    {
+     "von": 1,
+     "bis": 20,
+     "titel": "etwa Akt 1–2",
+     "warum": {
+      "de": "Tempo, Abklingzeit und Verteidigung – Fallen ab etwa Stufe 19"
+     },
+     "knoten": [
+      {
+       "punkt": 5,
+       "id": 49220,
+       "en": "Nimble Hands",
+       "de": "Flinke Hände",
+       "fr": "Nimble Hands",
+       "art": "notable",
+       "variante10": {
+        "id": 30276
+       },
+       "warum": {
+        "de": "Fertigkeitentempo, Geschick und Intelligenz"
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/harrier.webp"
+      },
+      {
+       "punkt": 7,
+       "id": 36479,
+       "en": "Weak Points",
+       "de": "Schwachstellen",
+       "fr": "Weak Points",
+       "art": "notable",
+       "variante10": {
+        "id": 13829
+       },
+       "warum": {
+        "de": "Mehr Schaden nach Aufspießen und Zuständen"
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/dexterityimpalenotable.webp"
+      },
+      {
+       "punkt": 9,
+       "id": 34233,
+       "en": "Careful Planning",
+       "de": "Sorgfältige Planung",
+       "fr": "Careful Planning",
+       "art": "notable",
+       "variante10": {
+        "id": 363
+       },
+       "warum": {
+        "de": "Fertigkeitentempo und schnellere Abklingzeit – Kern für Fallen"
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/harrier.webp"
+      },
+      {
+       "punkt": 11,
+       "id": 62984,
+       "en": "Mindful Awareness",
+       "de": "Achtsames Gewissen",
+       "fr": "Pleine conscience",
+       "art": "notable",
+       "variante10": {
+        "id": 45285
+       },
+       "warum": {
+        "de": "Ausweichen und Energieschild"
+       },
+       "icon": "/img/poe2/knoten/evasionandenergyshieldnode.webp"
+      },
+      {
+       "punkt": 18,
+       "id": 36931,
+       "en": "Concussive Attack",
+       "de": "Erschütternder Angriff",
+       "fr": "Attaque percutante",
+       "art": "notable",
+       "warum": {
+        "de": "Angriffsschaden und Betäubung"
+       },
+       "icon": "/img/poe2/knoten/dexterityattackdamagenotable.webp"
+      }
+     ]
+    },
+    {
+     "von": 21,
+     "bis": 42,
+     "titel": "etwa Akt 3–4",
+     "warum": {
+      "de": "Fallen-Nutzungen und Schaden"
+     },
+     "knoten": [
+      {
+       "punkt": 26,
+       "id": 53287,
+       "en": "Engineering Enigma",
+       "de": "Engineering Enigma",
+       "fr": "Engineering Enigma",
+       "art": "notable",
+       "warum": {
+        "de": "Fallen-Fertigkeiten +1 Nutzung"
+       },
+       "icon": "/img/poe2/knoten/dexterityspeedrecoverynode.webp"
+      },
+      {
+       "punkt": 29,
+       "id": 56453,
+       "en": "Killer Instinct",
+       "de": "Mörderischer Instinkt",
+       "fr": "Instinct de tueur",
+       "art": "notable",
+       "warum": {
+        "de": "Viel Angriffsschaden bei vollem Leben"
+       },
+       "icon": "/img/poe2/knoten/dexterityattackdamagenotable.webp"
+      },
+      {
+       "punkt": 32,
+       "id": 24062,
+       "en": "Immortal Infamy",
+       "de": "Unsterblicher Ruhm",
+       "fr": "Infamie immortelle",
+       "art": "notable",
+       "warum": {
+        "de": "Leben bei Kills und Erholung"
+       },
+       "icon": "/img/poe2/knoten/hiredkiller2.webp"
+      },
+      {
+       "punkt": 34,
+       "id": 29726,
+       "en": "Catalytic Trigger",
+       "de": "Catalytic Trigger",
+       "fr": "Catalytic Trigger",
+       "art": "notable",
+       "warum": {
+        "de": "Chance auf Fallen-Nutzung beim Töten von Gegnern mit Zuständen"
+       },
+       "icon": "/img/poe2/knoten/dexterityspeedrecoverynode.webp"
+      },
+      {
+       "punkt": 36,
+       "id": 55114,
+       "en": "Specialty Sapper",
+       "de": "Specialty Sapper",
+       "fr": "Specialty Sapper",
+       "art": "notable",
+       "warum": {
+        "de": "Einfrieren und Elektrokution aus Fallen öfter verbrauchen"
+       },
+       "icon": "/img/poe2/knoten/dexterityspeedrecoverynode.webp"
+      },
+      {
+       "punkt": 39,
+       "id": 34300,
+       "en": "Conservative Casting",
+       "de": "Bedächtiges Zaubern",
+       "fr": "Incantation conservatrice",
+       "art": "notable",
+       "warum": {
+        "de": ""
+       },
+       "icon": "/img/poe2/knoten/manaregeneration.webp"
+      },
+      {
+       "punkt": 40,
+       "id": 32671,
+       "en": "Jewel Socket",
+       "de": "Jewel Socket",
+       "fr": "Jewel Socket",
+       "art": "jewel",
+       "warum": {
+        "de": "Juwelen-Sockel"
+       },
+       "icon": "/img/poe2/knoten/masteryblank.webp"
+      }
+     ]
+    },
+    {
+     "von": 43,
+     "bis": 66,
+     "titel": "etwa Akt 5–6",
+     "warum": {
+      "de": "Einfrieren und Fallen-Kombos"
+     },
+     "knoten": [
+      {
+       "punkt": 48,
+       "id": 37688,
+       "en": "Devastating Devices",
+       "de": "Vernichtende Vorrichtungen",
+       "fr": "Dispositifs dévastateurs ",
+       "art": "notable",
+       "warum": {
+        "de": ""
+       },
+       "icon": "/img/poe2/knoten/trapdamage.webp"
+      },
+      {
+       "punkt": 51,
+       "id": 63659,
+       "en": "Clever Construction",
+       "de": "Clevere Konstruktion",
+       "fr": "Confection ingénieuse",
+       "art": "notable",
+       "warum": {
+        "de": "+1 Fertigkeitsstufe und eine Fallen-Nutzung mehr"
+       },
+       "icon": "/img/poe2/knoten/trapdamage.webp"
+      },
+      {
+       "punkt": 54,
+       "id": 27417,
+       "en": "Prospero's Pact",
+       "de": "Prosperos Pakt",
+       "fr": "Pacte de Prospéro",
+       "art": "notable",
+       "warum": {
+        "de": "Weitere Fallen-Boni beim Auslösen aus der Verstohlenheit"
+       },
+       "icon": "/img/poe2/knoten/trapdamage.webp"
+      },
+      {
+       "punkt": 59,
+       "id": 57110,
+       "en": "Infused Flesh",
+       "de": "Durchblutete Haut",
+       "fr": "Chair imprégnée",
+       "art": "notable",
+       "warum": {
+        "de": "Leben und zurückgewonnenes Leben"
+       },
+       "icon": "/img/poe2/knoten/liferecoupnotable.webp"
+      },
+      {
+       "punkt": 61,
+       "id": 48198,
+       "en": "Shadewalk",
+       "de": "Schattengang",
+       "fr": "Shadewalk",
+       "art": "notable",
+       "variante10": {
+        "id": 3448
+       },
+       "warum": {
+        "de": ""
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/minemanareservationnotable.webp"
+      },
+      {
+       "punkt": 66,
+       "id": 40213,
+       "en": "Taste for Blood",
+       "de": "Blut geleckt",
+       "fr": "Le Goût du sang",
+       "art": "notable",
+       "warum": {
+        "de": "Leben bei Kills"
+       },
+       "icon": "/img/poe2/knoten/hiredkiller2.webp"
+      }
+     ]
+    },
+    {
+     "von": 67,
+     "bis": 86,
+     "titel": "Endgame",
+     "warum": {
+      "de": "Fallen aus der Verstohlenheit und Leben"
+     },
+     "knoten": [
+      {
+       "punkt": 72,
+       "id": 56493,
+       "en": "Agile Succession",
+       "de": "Agile Abfolge",
+       "fr": "Succession leste",
+       "art": "notable",
+       "warum": {
+        "de": "Tempo und Ausweichen"
+       },
+       "icon": "/img/poe2/knoten/attackspeed.webp"
+      },
+      {
+       "punkt": 77,
+       "id": 12611,
+       "en": "Harness the Elements",
+       "de": "Die Elemente nutzen",
+       "fr": "Maîtrise des éléments",
+       "art": "notable",
+       "warum": {
+        "de": ""
+       },
+       "icon": "/img/poe2/knoten/elementaldamage.webp"
+      },
+      {
+       "punkt": 78,
+       "id": 31683,
+       "en": "Jewel Socket",
+       "de": "Jewel Socket",
+       "fr": "Jewel Socket",
+       "art": "jewel",
+       "warum": {
+        "de": "Zweiter Juwelen-Sockel"
+       },
+       "icon": "/img/poe2/knoten/masteryblank.webp"
+      },
+      {
+       "punkt": 84,
+       "id": 17854,
+       "en": "Escape Velocity",
+       "de": "Fluchtgeschwindigkeit",
+       "fr": "Vitesse de fuite",
+       "art": "notable",
+       "warum": {
+        "de": "Lauftempo und Ausweichen"
+       },
+       "icon": "/img/poe2/knoten/evade.webp"
+      },
+      {
+       "punkt": 86,
+       "id": 53941,
+       "en": "Shimmering",
+       "de": "Schimmernd",
+       "fr": "Scintillant",
+       "art": "notable",
+       "warum": {
+        "de": "Ausweichen, schnelleres Aufladen des Energieschilds"
+       },
+       "icon": "/img/poe2/knoten/evasionandenergyshieldnode.webp"
+      }
+     ]
+    }
+   ],
+   "aszendenzWeg": [
+    {
+     "pruefung": 1,
+     "knoten": {
+      "id": 58418,
+      "en": "Expert Planning",
+      "de": "Professionelle Planung",
+      "fr": "Préparation minutieuse",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/inflitratorexpertplanning.webp"
+     },
+     "warum": {
+      "de": "+1 Nutzung für Fertigkeiten mit Abklingzeit und 30 % schnellere Abklingzeit – der wichtigste Punkt für Fallen."
+     }
+    },
+    {
+     "pruefung": 2,
+     "knoten": {
+      "id": 38263,
+      "en": "Target: The Lord's Labyrinth",
+      "de": "Ziel: Das Labyrinth des Herrschers",
+      "fr": "Cible : Le Labyrinthe du Seigneur",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/inflitratortargetlabyrinth.webp"
+     },
+     "warum": {
+      "de": "Dart Traps lösen aus, wenn deine Fallen detonieren – zusätzlicher Schaden mit Gift."
+     }
+    },
+    {
+     "pruefung": 3,
+     "knoten": {
+      "id": 1226,
+      "en": "Perfect Crime",
+      "de": "Perfektes Verbrechen",
+      "fr": "Le Crime parfait",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/inflitratorperfectcrime.webp"
+     },
+     "warum": {
+      "de": "20 % des Schadens treffen zuerst deinen Schatten – mehr Sicherheit."
+     }
+    },
+    {
+     "pruefung": 4,
+     "knoten": {
+      "id": 42151,
+      "en": "The Grand Heist",
+      "de": "Der Große Coup",
+      "fr": "Le Grand casse",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/inflitratorultimateheist.webp"
+     },
+     "warum": {
+      "de": "Wähle Izaro's Prototype: ein Totem, das deine Fallen festhält und alle 2 Sekunden zündet und neu scharf macht."
+     },
+     "wahl": {
+      "effect": 42117,
+      "en": "Izaro's Prototype",
+      "effekt": {
+       "en": [
+        "Grants Skill: Izaro's Prototype"
+       ],
+       "de": [
+        "~Grants Skill: Izaro's Prototype"
+       ]
+      }
+     }
+    }
+   ],
+   "vorschau": true,
+   "stand10": {
+    "fehlt": []
+   },
+   "fehler10": [
+    "Zu früh oder zu spät auf Eisfalle setzen – der Plan sagt: Akt 1 noch mit Viper Strike und Ethereal Knives; ab etwa Stufe 19 auf Fallen umsteigen, sobald Careful Planning und Engineering Enigma sitzen.",
+    "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Professionelle Planung (Expert Planning).",
+    "Das Wichtigste bei der Ausrüstung vernachlässigen: Fallen-Waffe ist Pflicht, um Fallen zu werfen – Dolch im zweiten Waffenset.",
+    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne.",
+    "Diese Schwäche unterschätzen: Reihenfolge der Fallen muss stimmen."
+   ],
+   "faq10": [
+    [
+     "Ist Schatten · Spion · Fallen (Vorschau) gut für den Liga-Start?",
+     "Meine Einschätzung: gut geeignet."
+    ],
+    [
+     "Ist Schatten · Spion · Fallen (Vorschau) SSF-tauglich?",
+     "Ja – er kommt ohne Handel aus (meine Einschätzung)."
+    ],
+    [
+     "Wann nutze ich Eisfalle?",
+     "Akt 1 noch mit Viper Strike und Ethereal Knives; ab etwa Stufe 19 auf Fallen umsteigen, sobald Careful Planning und Engineering Enigma sitzen."
+    ],
+    [
+     "Welchen Aufstiegspunkt nehme ich zuerst?",
+     "Professionelle Planung (Expert Planning) – +1 Nutzung für Fertigkeiten mit Abklingzeit und 30 % schnellere Abklingzeit – der wichtigste Punkt für Fallen."
+    ],
+    [
+     "Wie teuer ist Schatten · Spion · Fallen (Vorschau)?",
+     "Budget: günstig."
+    ]
+   ]
+  },
+  {
+   "slug": "shadow-assassin-1-0",
+   "title": {
+    "de": "Schatten · Assassine · Vipernschlag (Vorschau)",
+    "en": "Shadow · Assassin · Viper Strike (preview)",
+    "fr": "Ombre · Assassin · Viper Strike (aperçu)"
+   },
+   "cls": "shadow",
+   "asc": {
+    "de": "Assassine",
+    "en": "Assassin",
+    "fr": "Assassin"
+   },
+   "skills": [
+    {
+     "de": "Vipernschlag",
+     "en": "Viper Strike",
+     "fr": "Viper Strike",
+     "icon": "/img/poe2/gems/viper-strike.webp"
+    }
+   ],
+   "diff": "mittel",
+   "budget": "niedrig",
+   "tier": "A",
+   "sum": 0,
+   "fuerWen": {
+    "de": "Gift-Dolche aus der Verstohlenheit: Shroud, dann Viper Strike als Hinterhalt – die nächsten Nahkampf-Angriffe lösen Giftexplosionen aus."
+   },
+   "attribute": {
+    "braucht": [
+     "dex",
+     "int"
+    ]
+   },
+   "seoTitel": "PoE2 1.0 Assassine Build deutsch: Viper Strike Gift-Dolche – Leveling, Baum-Weg, Gemmen",
+   "seoText": "Assassinen Build für Path of Exile 2 1.0: Viper Strike mit Gift, Hinterhalte aus der Verstohlenheit, Gemmen Akt für Akt und kompletter Baum-Weg – gegen den 1.0-Baum geprüft.",
+   "ueberblick": "Gift-Dolche aus der Verstohlenheit: Shroud, dann Viper Strike als Hinterhalt – die nächsten Nahkampf-Angriffe lösen Giftexplosionen aus.",
+   "schwierigkeit": "mittel bis schwer: schnell und beweglich, aber du musst die Verstohlenheit sauber nutzen.",
+   "wechsel": "Viper Strike ab Stufe 1; mit Shadow Extraction (Gemmen-Stufe 7, ab etwa Stufe 22) wird Dolch-Leveling deutlich stärker.",
+   "warum": [
+    "Viper Strike ist von Anfang an da (Gemmen-Stufe 1) und vergiftet; aus einem Hinterhalt lösen die nächsten 3 bis 5 Nahkampf-Angriffe Giftexplosionen aus.",
+    "Die Assassine verstärkt Gift (Lethal Venom) und Schaden gegen seltene und einzigartige Gegner (Reaper's Touch).",
+    "Gift hält in 1.0 4 statt 2 Sekunden."
+   ],
+   "wahlBegruendung": "Die Assassine liegt vor dem Start in den Listen weiter hinten (B, „schwankend“); sie bleibt meine bewegliche Alternative zum Spion.",
+   "aufstiegHinweis": "Variante: Prospero's Blade früh – Wirkung der Prospero's Coins aber noch unbekannt.",
+   "gemmenPlan": [
+    {
+     "akt": "Akt 1 (Stufe 1–12)",
+     "text": "Verstohlenheit ist dein Schaden: erst Shroud, dann zuschlagen.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Viper Strike",
+        "tier": 1,
+        "de": "Vipernschlag"
+       },
+       "supports": [
+        {
+         "en": "Escalating Poison",
+         "de": "Eskalierendes Gift"
+        },
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich"
+        }
+       ],
+       "text": "Haupt-Angriff, vergiftet"
+      },
+      {
+       "gemme": {
+        "en": "Shroud",
+        "tier": 1,
+        "de": "Schleier"
+       },
+       "supports": [
+        {
+         "en": "Conceal",
+         "de": "Verbergen"
+        }
+       ],
+       "text": "Verstohlenheit"
+      },
+      {
+       "gemme": {
+        "en": "Ethereal Knives",
+        "tier": 1,
+        "de": "Ätherische Klingen"
+       },
+       "supports": [
+        {
+         "en": "Brutality I",
+         "de": "Brutalität I"
+        },
+        {
+         "en": "Retreat I",
+         "de": "Rückzug I"
+        }
+       ],
+       "text": "Aufspießen auf Abstand"
+      },
+      {
+       "gemme": {
+        "en": "Blade of Night",
+        "tier": 3,
+        "de": "Klinge der Nacht"
+       },
+       "supports": [
+        {
+         "en": "Lightning Attunement",
+         "de": "Blitzeinstimmung"
+        },
+        {
+         "en": "Innervate",
+         "de": "Aufladen"
+        }
+       ],
+       "text": "ab Stufe 6"
+      },
+      {
+       "gemme": {
+        "en": "Herald of Thunder",
+        "de": "Herold des Donners"
+       },
+       "supports": [
+        {
+         "en": "Elemental Armament I",
+         "de": "Elementare Bewaffnung I"
+        },
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich"
+        }
+       ],
+       "text": "Wille-Gemme"
+      }
+     ]
+    },
+    {
+     "akt": "Akt 2–4",
+     "text": "Shroud mit Second Wind I, mehr Gift.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Viper Strike",
+        "tier": 1,
+        "de": "Vipernschlag"
+       },
+       "supports": [
+        {
+         "en": "Escalating Poison",
+         "de": "Eskalierendes Gift"
+        },
+        {
+         "en": "Deadly Poison I",
+         "de": "Tödliches Gift I"
+        },
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich"
+        }
+       ],
+       "text": ""
+      },
+      {
+       "gemme": {
+        "en": "Shroud",
+        "tier": 1,
+        "de": "Schleier"
+       },
+       "supports": [
+        {
+         "en": "Conceal",
+         "de": "Verbergen"
+        },
+        {
+         "en": "Second Wind I",
+         "de": "Zweite Luft I"
+        }
+       ],
+       "text": ""
+      },
+      {
+       "gemme": {
+        "en": "Ethereal Knives",
+        "tier": 1,
+        "de": "Ätherische Klingen"
+       },
+       "supports": [
+        {
+         "en": "Brutality II",
+         "de": "Brutalität II"
+        },
+        {
+         "en": "Deliberation",
+         "de": "Behutsamkeit"
+        }
+       ],
+       "text": ""
+      },
+      {
+       "gemme": {
+        "en": "Pestilent Volley",
+        "tier": 3,
+        "de": "Giftsalve"
+       },
+       "supports": [],
+       "text": "Abschluss gegen Bosse"
+      },
+      {
+       "gemme": {
+        "en": "Shadow Extraction",
+        "tier": 7,
+        "de": "Schattenextraktion"
+       },
+       "supports": [],
+       "text": "ab etwa Stufe 22 – deutlicher Schub"
+      }
+     ]
+    },
+    {
+     "akt": "Akt 5–6",
+     "text": "Wille ausbauen.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Grim Bargain",
+        "de": "Düstere Übereinkunft"
+       },
+       "supports": [],
+       "text": "Wille-Gemme (Gemmen-Stufe 8) – oder Herald of Plague"
+      },
+      {
+       "gemme": {
+        "en": "Whispers of the Damned",
+        "tier": 5,
+        "de": "Flüstern der Verdammten"
+       },
+       "supports": [],
+       "text": ""
+      }
+     ]
+    }
+   ],
+   "geist": [
+    {
+     "gemme": {
+      "en": "Herald of Thunder",
+      "de": "Herold des Donners",
+      "icon": "/img/poe2/gems/herald-of-thunder.webp"
+     },
+     "text": "früh"
+    },
+    {
+     "gemme": {
+      "en": "Grim Bargain",
+      "de": "Düstere Übereinkunft",
+      "icon": "/img/poe2/gems/grim-bargain.webp"
+     },
+     "text": "ab Akt 4/5"
+    },
+    {
+     "gemme": {
+      "en": "Herald of Plague",
+      "de": "Herold der Pest",
+      "icon": "/img/poe2/gems/herald-of-plague.webp"
+     },
+     "text": "Alternative für Gift"
+    },
+    {
+     "gemme": {
+      "en": "Ghost Dance",
+      "de": "Geistertanz",
+      "icon": "/img/poe2/gems/ghost-dance.webp"
+     },
+     "text": "Verteidigung"
+    }
+   ],
+   "rotation": {
+    "maps": [
+     "Shroud neben (nicht in) die Gruppe.",
+     "Viper Strike oder Blade of Night als Hinterhalt.",
+     "Töten → Shroud setzt sich zurück."
+    ],
+    "bosse": [
+     "Viper Strike (Gift).",
+     "Shroud.",
+     "Ethereal Knives zweimal aus der Verstohlenheit (spießt auf, bricht die Verstohlenheit nicht).",
+     "Viper Strike zieht die Aufspießungen heraus – vergiftete Ziele explodieren.",
+     "Pestilent Volley."
+    ]
+   },
+   "ausruestung": [
+    "Zwei Dolche mit physischem Schaden, dann Blitzschaden, +Nahkampf-Stufen.",
+    "Lauftempo auf Stiefeln.",
+    "Ausweichen/Energieschild-Rüstung."
+   ],
+   "uniques": [
+    {
+     "name": "Rawhide Belt",
+     "text": "Leveling"
+    },
+    {
+     "name": "Keelhaul",
+     "text": "Leveling"
+    }
+   ],
+   "varianten": [
+    "Eclipse und Schatten.",
+    "Whirling Blades und Blade Vortex.",
+    "Krit mit Assassin's Mark (Marked for Death)."
+   ],
+   "staerken": [
+    "Sehr beweglich.",
+    "Günstig.",
+    "Starke Hinterhalte."
+   ],
+   "schwaechen": [
+    "Einzelziel-Schaden.",
+    "Viele Knöpfe.",
+    "Zwei gute Dolche nötig.",
+    "Verzeiht Fehler schlecht."
+   ],
+   "haendler": [
+    {
+     "titel": "Dolche",
+     "text": "physischer Schaden|Angriffsgeschwindigkeit"
+    },
+    {
+     "titel": "Stiefel",
+     "text": "Bewegungsgeschwindigkeit"
+    },
+    {
+     "titel": "Gift",
+     "text": "Magnitude von Gift"
+    },
+    {
+     "titel": "Ausweichen",
+     "text": "Ausweichwert"
+    }
+   ],
+   "quelleText": "Englische Community-Guides vor dem Start, Gemmen-Stufen aus den Spieldaten, Baum und Aszendenz aus dem offiziellen 1.0-Export – Stand 11.12.2026",
+   "gemmen": [
+    {
+     "abschnitt": {
+      "de": "Akt 1 (Stufe 1–12)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Viper Strike",
+        "de": "Vipernschlag"
+       },
+       "warum": {
+        "de": "Haupt-Angriff, vergiftet"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Shroud",
+        "de": "Schleier"
+       },
+       "warum": {
+        "de": "Verstohlenheit"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Ethereal Knives",
+        "de": "Ätherische Klingen"
+       },
+       "warum": {
+        "de": "Aufspießen auf Abstand"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Blade of Night",
+        "de": "Klinge der Nacht"
+       },
+       "warum": {
+        "de": "ab Stufe 6"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Herald of Thunder",
+        "de": "Herold des Donners"
+       },
+       "warum": {
+        "de": "Wille-Gemme"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 2–4"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Viper Strike",
+        "de": "Vipernschlag"
+       },
+       "warum": {
+        "de": ""
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Shroud",
+        "de": "Schleier"
+       },
+       "warum": {
+        "de": ""
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Ethereal Knives",
+        "de": "Ätherische Klingen"
+       },
+       "warum": {
+        "de": ""
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Pestilent Volley",
+        "de": "Giftsalve"
+       },
+       "warum": {
+        "de": "Abschluss gegen Bosse"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Shadow Extraction",
+        "de": "Schattenextraktion"
+       },
+       "warum": {
+        "de": "ab etwa Stufe 22 – deutlicher Schub"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 5–6"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Grim Bargain",
+        "de": "Düstere Übereinkunft"
+       },
+       "warum": {
+        "de": "Wille-Gemme (Gemmen-Stufe 8) – oder Herald of Plague"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Whispers of the Damned",
+        "de": "Flüstern der Verdammten"
+       },
+       "warum": {
+        "de": ""
+       }
+      }
+     ]
+    }
+   ],
+   "ssf": false,
+   "ligastart": "mittel",
+   "url": "/poe2/starter-builds/shadow-assassin-1-0",
+   "passivPunkte": 90,
+   "baumWeg": [
+    {
+     "punkt": 1,
+     "id": 10364,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 19902
+     }
+    },
+    {
+     "punkt": 2,
+     "id": 55342,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 3,
+     "id": 17248,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 4,
+     "id": 53960,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 5,
+     "id": 49220,
+     "en": "Nimble Hands",
+     "de": "Flinke Hände",
+     "fr": "Nimble Hands",
+     "art": "notable",
+     "variante10": {
+      "id": 30276
+     },
+     "deInoff": true
+    },
+    {
+     "punkt": 6,
+     "id": 36778,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 39740
+     }
+    },
+    {
+     "punkt": 7,
+     "id": 36479,
+     "en": "Weak Points",
+     "de": "Schwachstellen",
+     "fr": "Weak Points",
+     "art": "notable",
+     "variante10": {
+      "id": 13829
+     },
+     "warum": "Mehr Schaden nach Aufspießen und Zuständen",
+     "deInoff": true
+    },
+    {
+     "punkt": 8,
+     "id": 21336,
+     "en": "Evasion and Energy Shield",
+     "de": "Ausweichen und Energieschild",
+     "fr": "Évasion et Bouclier d'énergie",
+     "art": "small",
+     "variante10": {
+      "id": 27741
+     }
+    },
+    {
+     "punkt": 9,
+     "id": 62984,
+     "en": "Mindful Awareness",
+     "de": "Achtsames Gewissen",
+     "fr": "Pleine conscience",
+     "art": "notable",
+     "variante10": {
+      "id": 45285
+     },
+     "warum": "Ausweichen und Energieschild"
+    },
+    {
+     "punkt": 10,
+     "id": 14725,
+     "en": "Skill Speed",
+     "de": "Fertigkeitengeschwindigkeit",
+     "fr": "Vitesse des Aptitudes",
+     "art": "small",
+     "variante10": {
+      "id": 38083
+     }
+    },
+    {
+     "punkt": 11,
+     "id": 34233,
+     "en": "Careful Planning",
+     "de": "Sorgfältige Planung",
+     "fr": "Careful Planning",
+     "art": "notable",
+     "variante10": {
+      "id": 363
+     },
+     "warum": "Shroud öfter einsetzen",
+     "deInoff": true
+    },
+    {
+     "punkt": 12,
+     "id": 15975,
+     "en": "Evasion and Energy Shield",
+     "de": "Ausweichen und Energieschild",
+     "fr": "Évasion et Bouclier d'énergie",
+     "art": "small",
+     "variante10": {
+      "id": 36513
+     }
+    },
+    {
+     "punkt": 13,
+     "id": 48198,
+     "en": "Shadewalk",
+     "de": "Schattengang",
+     "fr": "Shadewalk",
+     "art": "notable",
+     "variante10": {
+      "id": 3448
+     },
+     "deInoff": true
+    },
+    {
+     "punkt": 14,
+     "id": 65437,
+     "en": "Evasion",
+     "de": "Ausweichen",
+     "fr": "Evasion",
+     "art": "small",
+     "variante10": {
+      "id": 50744
+     }
+    },
+    {
+     "punkt": 15,
+     "id": 63064,
+     "en": "From the Shadows",
+     "de": "Aus den Schatten",
+     "fr": "From the Shadows",
+     "art": "notable",
+     "variante10": {
+      "id": 3680
+     },
+     "warum": "Mehr Schaden mit Hinterhalten, Lauftempo",
+     "deInoff": true
+    },
+    {
+     "punkt": 16,
+     "id": 30634,
+     "en": "Evasion",
+     "de": "Ausweichen",
+     "fr": "Evasion",
+     "art": "small",
+     "variante10": {
+      "id": 2853
+     }
+    },
+    {
+     "punkt": 17,
+     "id": 24647,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 18,
+     "id": 27955,
+     "en": "Ambush Damage",
+     "de": "Ambush Damage",
+     "fr": "Ambush Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 19,
+     "id": 32654,
+     "en": "Ambush Immobilisation Buildup",
+     "de": "Ambush Immobilisation Buildup",
+     "fr": "Ambush Immobilisation Buildup",
+     "art": "small"
+    },
+    {
+     "punkt": 20,
+     "id": 44914,
+     "en": "Eye for Trouble",
+     "de": "Eye for Trouble",
+     "fr": "Eye for Trouble",
+     "art": "notable",
+     "warum": "Mehr Schaden gegen wachsame Gegner"
+    },
+    {
+     "punkt": 21,
+     "id": 13411,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 22,
+     "id": 34136,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 23,
+     "id": 24239,
+     "en": "Life on Kill",
+     "de": "Leben bei Tötung",
+     "fr": "Vie en Tuant",
+     "art": "small"
+    },
+    {
+     "punkt": 24,
+     "id": 55846,
+     "en": "Life on Kill",
+     "de": "Leben bei Tötung",
+     "fr": "Vie en Tuant",
+     "art": "small"
+    },
+    {
+     "punkt": 25,
+     "id": 40213,
+     "en": "Taste for Blood",
+     "de": "Blut geleckt",
+     "fr": "Le Goût du sang",
+     "art": "notable",
+     "warum": "Leben bei Kills"
+    },
+    {
+     "punkt": 26,
+     "id": 56045,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 27,
+     "id": 38676,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 28,
+     "id": 27910,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 29,
+     "id": 64056,
+     "en": "Stun Buildup",
+     "de": "Stun Buildup",
+     "fr": "Stun Buildup",
+     "art": "small"
+    },
+    {
+     "punkt": 30,
+     "id": 36931,
+     "en": "Concussive Attack",
+     "de": "Erschütternder Angriff",
+     "fr": "Attaque percutante",
+     "art": "notable",
+     "warum": "Angriffsschaden"
+    },
+    {
+     "punkt": 31,
+     "id": 43691,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 32,
+     "id": 21746,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 33,
+     "id": 32701,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 34,
+     "id": 43877,
+     "en": "Attack Speed",
+     "de": "Angriffsgeschwindigkeit",
+     "fr": "Vitesse d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 35,
+     "id": 51522,
+     "en": "Attack Speed",
+     "de": "Angriffsgeschwindigkeit",
+     "fr": "Vitesse d'attaque",
+     "art": "small"
+    },
+    {
+     "punkt": 36,
+     "id": 56493,
+     "en": "Agile Succession",
+     "de": "Agile Abfolge",
+     "fr": "Succession leste",
+     "art": "notable",
+     "warum": "Angriffstempo und Ausweichen"
+    },
+    {
+     "punkt": 37,
+     "id": 26598,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 38,
+     "id": 14658,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 39,
+     "id": 22517,
+     "en": "Poison Damage",
+     "de": "Poison Damage",
+     "fr": "Poison Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 40,
+     "id": 59644,
+     "en": "Poison Damage",
+     "de": "Giftschaden",
+     "fr": "Dégâts du Poison",
+     "art": "small"
+    },
+    {
+     "punkt": 41,
+     "id": 42959,
+     "en": "Low Tolerance",
+     "de": "Geringe Toleranz",
+     "fr": "Faible tolérance",
+     "art": "notable",
+     "warum": "Stärkeres Gift auf nicht vergiftete Ziele"
+    },
+    {
+     "punkt": 42,
+     "id": 29517,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 43,
+     "id": 65009,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 44,
+     "id": 35644,
+     "en": "Poison Damage",
+     "de": "Giftschaden",
+     "fr": "Dégâts du Poison",
+     "art": "small"
+    },
+    {
+     "punkt": 45,
+     "id": 33815,
+     "en": "Poison Duration",
+     "de": "Giftdauer",
+     "fr": "Durée du Poison",
+     "art": "small"
+    },
+    {
+     "punkt": 46,
+     "id": 4083,
+     "en": "Poison Damage",
+     "de": "Giftschaden",
+     "fr": "Dégâts du Poison",
+     "art": "small"
+    },
+    {
+     "punkt": 47,
+     "id": 43677,
+     "en": "Crippling Toxins",
+     "de": "Lähmendes Gift",
+     "fr": "Toxines estropiantes",
+     "art": "notable",
+     "warum": "Stärkeres Gift und Verlangsamen"
+    },
+    {
+     "punkt": 48,
+     "id": 11604,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 49,
+     "id": 29408,
+     "en": "Mana Cost Efficiency",
+     "de": "Manakosten-Effizienz",
+     "fr": "Efficacité des Coûts en Mana",
+     "art": "small"
+    },
+    {
+     "punkt": 50,
+     "id": 31888,
+     "en": "Mana Cost Efficiency",
+     "de": "Manakosten-Effizienz",
+     "fr": "Efficacité des Coûts en Mana",
+     "art": "small"
+    },
+    {
+     "punkt": 51,
+     "id": 34300,
+     "en": "Conservative Casting",
+     "de": "Bedächtiges Zaubern",
+     "fr": "Incantation conservatrice",
+     "art": "notable"
+    },
+    {
+     "punkt": 52,
+     "id": 32671,
+     "en": "Jewel Socket",
+     "de": "Jewel Socket",
+     "fr": "Jewel Socket",
+     "art": "jewel",
+     "warum": "Juwelen-Sockel"
+    },
+    {
+     "punkt": 53,
+     "id": 17088,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 54,
+     "id": 11871,
+     "en": "Damage vs Blinded",
+     "de": "Damage vs Blinded",
+     "fr": "Damage vs Blinded",
+     "art": "small"
+    },
+    {
+     "punkt": 55,
+     "id": 53471,
+     "en": "Critical vs Blinded",
+     "de": "Kritische Treffer gegen geblendete Gegner",
+     "fr": "Critiques contre Aveuglés",
+     "art": "small"
+    },
+    {
+     "punkt": 56,
+     "id": 11836,
+     "en": "Critical vs Blinded",
+     "de": "Kritische Treffer gegen geblendete Gegner",
+     "fr": "Critiques contre Aveuglés",
+     "art": "small"
+    },
+    {
+     "punkt": 57,
+     "id": 32721,
+     "en": "Distracted Target",
+     "de": "Abgelenktes Ziel",
+     "fr": "Cible distraite",
+     "art": "notable",
+     "warum": "Mehr Schaden gegen geblendete Gegner und mit Hinterhalten"
+    },
+    {
+     "punkt": 58,
+     "id": 30555,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 59,
+     "id": 4203,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 60,
+     "id": 59603,
+     "en": "Life Recoup",
+     "de": "Lebenswiedergewinnung",
+     "fr": "Recouvrement de Vie",
+     "art": "small"
+    },
+    {
+     "punkt": 61,
+     "id": 62159,
+     "en": "Life Recoup",
+     "de": "Lebenswiedergewinnung",
+     "fr": "Recouvrement de Vie",
+     "art": "small"
+    },
+    {
+     "punkt": 62,
+     "id": 57110,
+     "en": "Infused Flesh",
+     "de": "Durchblutete Haut",
+     "fr": "Chair imprégnée",
+     "art": "notable",
+     "warum": "Leben"
+    },
+    {
+     "punkt": 63,
+     "id": 16387,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribute",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 64,
+     "id": 51741,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 65,
+     "id": 5655,
+     "en": "Impale Magnitude and Poison Damage",
+     "de": "Impale Magnitude and Poison Damage",
+     "fr": "Impale Magnitude and Poison Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 66,
+     "id": 12237,
+     "en": "Impale Magnitude and Poison Damage",
+     "de": "Impale Magnitude and Poison Damage",
+     "fr": "Impale Magnitude and Poison Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 67,
+     "id": 64667,
+     "en": "Impale Magnitude and Poison Damage",
+     "de": "Impale Magnitude and Poison Damage",
+     "fr": "Impale Magnitude and Poison Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 68,
+     "id": 44360,
+     "en": "Poison Damage",
+     "de": "Poison Damage",
+     "fr": "Poison Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 69,
+     "id": 41601,
+     "en": "Festering Wounds",
+     "de": "Eiternde Wunden",
+     "fr": "Plaies suppurantes",
+     "art": "notable",
+     "warum": "Längeres Gift"
+    },
+    {
+     "punkt": 70,
+     "id": 23915,
+     "en": "Critical Damage",
+     "de": "Kritischer Schaden",
+     "fr": "Dégâts critiques",
+     "art": "small"
+    },
+    {
+     "punkt": 71,
+     "id": 41529,
+     "en": "Critical Damage",
+     "de": "Kritischer Schaden",
+     "fr": "Dégâts critiques",
+     "art": "small"
+    },
+    {
+     "punkt": 72,
+     "id": 21380,
+     "en": "Preemptive Strike",
+     "de": "Präventivschlag",
+     "fr": "Frappe préventive",
+     "art": "notable",
+     "warum": "Eröffnungsschläge mit mehr kritischem Schaden"
+    },
+    {
+     "punkt": 73,
+     "id": 12253,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 74,
+     "id": 32183,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 75,
+     "id": 28371,
+     "en": "Opening Strike Damage",
+     "de": "Opening Strike Damage",
+     "fr": "Opening Strike Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 76,
+     "id": 60560,
+     "en": "Opening Strike Damage",
+     "de": "Opening Strike Damage",
+     "fr": "Opening Strike Damage",
+     "art": "small"
+    },
+    {
+     "punkt": 77,
+     "id": 29527,
+     "en": "First Approach",
+     "de": "Erste Annäherung",
+     "fr": "Première approche",
+     "art": "notable",
+     "warum": "Eröffnungsschläge mit mehr Schaden"
+    },
+    {
+     "punkt": 78,
+     "id": 144,
+     "en": "Elemental Damage and Freeze Buildup",
+     "de": "Elementarschaden und Einfrierungsaufbau",
+     "fr": "Dégâts élémentaires et Accumulation de Gel",
+     "art": "small"
+    },
+    {
+     "punkt": 79,
+     "id": 61246,
+     "en": "Elemental Damage and Freeze Buildup",
+     "de": "Elementarschaden und Einfrierungsaufbau",
+     "fr": "Dégâts élémentaires et Accumulation de Gel",
+     "art": "small"
+    },
+    {
+     "punkt": 80,
+     "id": 64213,
+     "en": "Elemental Damage and Freeze Buildup",
+     "de": "Elementarschaden und Einfrierungsaufbau",
+     "fr": "Dégâts élémentaires et Accumulation de Gel",
+     "art": "small"
+    },
+    {
+     "punkt": 81,
+     "id": 12611,
+     "en": "Harness the Elements",
+     "de": "Die Elemente nutzen",
+     "fr": "Maîtrise des éléments",
+     "art": "notable"
+    },
+    {
+     "punkt": 82,
+     "id": 31683,
+     "en": "Jewel Socket",
+     "de": "Jewel Socket",
+     "fr": "Jewel Socket",
+     "art": "jewel",
+     "warum": "Zweiter Juwelen-Sockel"
+    },
+    {
+     "punkt": 83,
+     "id": 60505,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 84,
+     "id": 28050,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 85,
+     "id": 63888,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 86,
+     "id": 35901,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 87,
+     "id": 62464,
+     "en": "Evasion",
+     "de": "Ausweichen",
+     "fr": "Évasion",
+     "art": "small"
+    },
+    {
+     "punkt": 88,
+     "id": 17854,
+     "en": "Escape Velocity",
+     "de": "Fluchtgeschwindigkeit",
+     "fr": "Vitesse de fuite",
+     "art": "notable",
+     "warum": "Lauftempo und Ausweichen"
+    },
+    {
+     "punkt": 89,
+     "id": 62841,
+     "en": "Evasion and Energy Shield",
+     "de": "Ausweichen und Energieschild",
+     "fr": "Évasion et Bouclier d'énergie",
+     "art": "small"
+    },
+    {
+     "punkt": 90,
+     "id": 53941,
+     "en": "Shimmering",
+     "de": "Schimmernd",
+     "fr": "Scintillant",
+     "art": "notable",
+     "warum": "Ausweichen und Energieschild"
+    }
+   ],
+   "passivWeg": [
+    {
+     "von": 1,
+     "bis": 20,
+     "titel": "etwa Akt 1–2",
+     "warum": {
+      "de": "Schaden, Ausweichen, Shroud"
+     },
+     "knoten": [
+      {
+       "punkt": 5,
+       "id": 49220,
+       "en": "Nimble Hands",
+       "de": "Flinke Hände",
+       "fr": "Nimble Hands",
+       "art": "notable",
+       "variante10": {
+        "id": 30276
+       },
+       "warum": {
+        "de": ""
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/harrier.webp"
+      },
+      {
+       "punkt": 7,
+       "id": 36479,
+       "en": "Weak Points",
+       "de": "Schwachstellen",
+       "fr": "Weak Points",
+       "art": "notable",
+       "variante10": {
+        "id": 13829
+       },
+       "warum": {
+        "de": "Mehr Schaden nach Aufspießen und Zuständen"
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/dexterityimpalenotable.webp"
+      },
+      {
+       "punkt": 9,
+       "id": 62984,
+       "en": "Mindful Awareness",
+       "de": "Achtsames Gewissen",
+       "fr": "Pleine conscience",
+       "art": "notable",
+       "variante10": {
+        "id": 45285
+       },
+       "warum": {
+        "de": "Ausweichen und Energieschild"
+       },
+       "icon": "/img/poe2/knoten/evasionandenergyshieldnode.webp"
+      },
+      {
+       "punkt": 11,
+       "id": 34233,
+       "en": "Careful Planning",
+       "de": "Sorgfältige Planung",
+       "fr": "Careful Planning",
+       "art": "notable",
+       "variante10": {
+        "id": 363
+       },
+       "warum": {
+        "de": "Shroud öfter einsetzen"
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/harrier.webp"
+      },
+      {
+       "punkt": 13,
+       "id": 48198,
+       "en": "Shadewalk",
+       "de": "Schattengang",
+       "fr": "Shadewalk",
+       "art": "notable",
+       "variante10": {
+        "id": 3448
+       },
+       "warum": {
+        "de": ""
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/minemanareservationnotable.webp"
+      },
+      {
+       "punkt": 15,
+       "id": 63064,
+       "en": "From the Shadows",
+       "de": "Aus den Schatten",
+       "fr": "From the Shadows",
+       "art": "notable",
+       "variante10": {
+        "id": 3680
+       },
+       "warum": {
+        "de": "Mehr Schaden mit Hinterhalten, Lauftempo"
+       },
+       "deInoff": true,
+       "icon": "/img/poe2/knoten/dexteritystealthnotable.webp"
+      },
+      {
+       "punkt": 20,
+       "id": 44914,
+       "en": "Eye for Trouble",
+       "de": "Eye for Trouble",
+       "fr": "Eye for Trouble",
+       "art": "notable",
+       "warum": {
+        "de": "Mehr Schaden gegen wachsame Gegner"
+       },
+       "icon": "/img/poe2/knoten/dexteritystealthnotable.webp"
+      }
+     ]
+    },
+    {
+     "von": 21,
+     "bis": 42,
+     "titel": "etwa Akt 3–4",
+     "warum": {
+      "de": "Hinterhalte und Leben"
+     },
+     "knoten": [
+      {
+       "punkt": 25,
+       "id": 40213,
+       "en": "Taste for Blood",
+       "de": "Blut geleckt",
+       "fr": "Le Goût du sang",
+       "art": "notable",
+       "warum": {
+        "de": "Leben bei Kills"
+       },
+       "icon": "/img/poe2/knoten/hiredkiller2.webp"
+      },
+      {
+       "punkt": 30,
+       "id": 36931,
+       "en": "Concussive Attack",
+       "de": "Erschütternder Angriff",
+       "fr": "Attaque percutante",
+       "art": "notable",
+       "warum": {
+        "de": "Angriffsschaden"
+       },
+       "icon": "/img/poe2/knoten/dexterityattackdamagenotable.webp"
+      },
+      {
+       "punkt": 36,
+       "id": 56493,
+       "en": "Agile Succession",
+       "de": "Agile Abfolge",
+       "fr": "Succession leste",
+       "art": "notable",
+       "warum": {
+        "de": "Angriffstempo und Ausweichen"
+       },
+       "icon": "/img/poe2/knoten/attackspeed.webp"
+      },
+      {
+       "punkt": 41,
+       "id": 42959,
+       "en": "Low Tolerance",
+       "de": "Geringe Toleranz",
+       "fr": "Faible tolérance",
+       "art": "notable",
+       "warum": {
+        "de": "Stärkeres Gift auf nicht vergiftete Ziele"
+       },
+       "icon": "/img/poe2/knoten/poison.webp"
+      }
+     ]
+    },
+    {
+     "von": 43,
+     "bis": 66,
+     "titel": "etwa Akt 5–6",
+     "warum": {
+      "de": "Gift"
+     },
+     "knoten": [
+      {
+       "punkt": 47,
+       "id": 43677,
+       "en": "Crippling Toxins",
+       "de": "Lähmendes Gift",
+       "fr": "Toxines estropiantes",
+       "art": "notable",
+       "warum": {
+        "de": "Stärkeres Gift und Verlangsamen"
+       },
+       "icon": "/img/poe2/knoten/poison.webp"
+      },
+      {
+       "punkt": 51,
+       "id": 34300,
+       "en": "Conservative Casting",
+       "de": "Bedächtiges Zaubern",
+       "fr": "Incantation conservatrice",
+       "art": "notable",
+       "warum": {
+        "de": ""
+       },
+       "icon": "/img/poe2/knoten/manaregeneration.webp"
+      },
+      {
+       "punkt": 52,
+       "id": 32671,
+       "en": "Jewel Socket",
+       "de": "Jewel Socket",
+       "fr": "Jewel Socket",
+       "art": "jewel",
+       "warum": {
+        "de": "Juwelen-Sockel"
+       },
+       "icon": "/img/poe2/knoten/masteryblank.webp"
+      },
+      {
+       "punkt": 57,
+       "id": 32721,
+       "en": "Distracted Target",
+       "de": "Abgelenktes Ziel",
+       "fr": "Cible distraite",
+       "art": "notable",
+       "warum": {
+        "de": "Mehr Schaden gegen geblendete Gegner und mit Hinterhalten"
+       },
+       "icon": "/img/poe2/knoten/evasionnode.webp"
+      },
+      {
+       "punkt": 62,
+       "id": 57110,
+       "en": "Infused Flesh",
+       "de": "Durchblutete Haut",
+       "fr": "Chair imprégnée",
+       "art": "notable",
+       "warum": {
+        "de": "Leben"
+       },
+       "icon": "/img/poe2/knoten/liferecoupnotable.webp"
+      }
+     ]
+    },
+    {
+     "von": 67,
+     "bis": 90,
+     "titel": "Endgame",
+     "warum": {
+      "de": "Juwelen und Gift-Dauer"
+     },
+     "knoten": [
+      {
+       "punkt": 69,
+       "id": 41601,
+       "en": "Festering Wounds",
+       "de": "Eiternde Wunden",
+       "fr": "Plaies suppurantes",
+       "art": "notable",
+       "warum": {
+        "de": "Längeres Gift"
+       },
+       "icon": "/img/poe2/knoten/poison.webp"
+      },
+      {
+       "punkt": 72,
+       "id": 21380,
+       "en": "Preemptive Strike",
+       "de": "Präventivschlag",
+       "fr": "Frappe préventive",
+       "art": "notable",
+       "warum": {
+        "de": "Eröffnungsschläge mit mehr kritischem Schaden"
+       },
+       "icon": "/img/poe2/knoten/criticalstrikechance.webp"
+      },
+      {
+       "punkt": 77,
+       "id": 29527,
+       "en": "First Approach",
+       "de": "Erste Annäherung",
+       "fr": "Première approche",
+       "art": "notable",
+       "warum": {
+        "de": "Eröffnungsschläge mit mehr Schaden"
+       },
+       "icon": "/img/poe2/knoten/dexterityattackdamagenotable.webp"
+      },
+      {
+       "punkt": 81,
+       "id": 12611,
+       "en": "Harness the Elements",
+       "de": "Die Elemente nutzen",
+       "fr": "Maîtrise des éléments",
+       "art": "notable",
+       "warum": {
+        "de": ""
+       },
+       "icon": "/img/poe2/knoten/elementaldamage.webp"
+      },
+      {
+       "punkt": 82,
+       "id": 31683,
+       "en": "Jewel Socket",
+       "de": "Jewel Socket",
+       "fr": "Jewel Socket",
+       "art": "jewel",
+       "warum": {
+        "de": "Zweiter Juwelen-Sockel"
+       },
+       "icon": "/img/poe2/knoten/masteryblank.webp"
+      },
+      {
+       "punkt": 88,
+       "id": 17854,
+       "en": "Escape Velocity",
+       "de": "Fluchtgeschwindigkeit",
+       "fr": "Vitesse de fuite",
+       "art": "notable",
+       "warum": {
+        "de": "Lauftempo und Ausweichen"
+       },
+       "icon": "/img/poe2/knoten/evade.webp"
+      },
+      {
+       "punkt": 90,
+       "id": 53941,
+       "en": "Shimmering",
+       "de": "Schimmernd",
+       "fr": "Scintillant",
+       "art": "notable",
+       "warum": {
+        "de": "Ausweichen und Energieschild"
+       },
+       "icon": "/img/poe2/knoten/evasionandenergyshieldnode.webp"
+      }
+     ]
+    }
+   ],
+   "aszendenzWeg": [
+    {
+     "pruefung": 1,
+     "knoten": {
+      "id": 12799,
+      "en": "Reaper's Touch",
+      "de": "Berührung des Todes",
+      "fr": "Toucher du faucheur",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/assassinthereaper.webp"
+     },
+     "warum": {
+      "de": "15 % mehr Schaden gegen seltene und einzigartige Gegner."
+     }
+    },
+    {
+     "pruefung": 2,
+     "knoten": {
+      "id": 22050,
+      "en": "Lethal Venom",
+      "de": "Tödliches Gift",
+      "fr": "Venin mortel",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/assassintheviper.webp"
+     },
+     "warum": {
+      "de": "Gift wirkt 30 % schneller und kommt nach Ablauf als nekrotisches Gift wieder (Werte laut Quellen unterschiedlich – vorläufig)."
+     }
+    },
+    {
+     "pruefung": 3,
+     "knoten": {
+      "id": 19530,
+      "en": "First Blood",
+      "de": "Erstes Blut",
+      "fr": "Premier sang",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/assassinbloodstalker.webp"
+     },
+     "warum": {
+      "de": "Bloodstalker: Verstohlenheit, Schatten und Beute-Ziel mit Heilung."
+     }
+    },
+    {
+     "pruefung": 4,
+     "knoten": {
+      "id": 63282,
+      "en": "Dark Fortune",
+      "de": "Dunkles Schicksal",
+      "fr": "Sombre fortune",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/assassindarkhunter.webp"
+     },
+     "warum": {
+      "de": "3 Darkness pro Sekunde – stärkere Hinterhalte."
+     }
+    }
+   ],
+   "vorschau": true,
+   "stand10": {
+    "fehlt": []
+   },
+   "fehler10": [
+    "Zu früh oder zu spät auf Vipernschlag setzen – der Plan sagt: Viper Strike ab Stufe 1; mit Shadow Extraction (Gemmen-Stufe 7, ab etwa Stufe 22) wird Dolch-Leveling deutlich stärker.",
+    "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Berührung des Todes (Reaper's Touch).",
+    "Das Wichtigste bei der Ausrüstung vernachlässigen: Zwei Dolche mit physischem Schaden, dann Blitzschaden, +Nahkampf-Stufen.",
+    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne.",
+    "Diese Schwäche unterschätzen: Einzelziel-Schaden."
+   ],
+   "faq10": [
+    [
+     "Ist Schatten · Assassine · Vipernschlag (Vorschau) gut für den Liga-Start?",
+     "Meine Einschätzung: geht."
+    ],
+    [
+     "Ist Schatten · Assassine · Vipernschlag (Vorschau) SSF-tauglich?",
+     "Eher nein – für das Endgame brauchst du Handel (meine Einschätzung)."
+    ],
+    [
+     "Wann nutze ich Vipernschlag?",
+     "Viper Strike ab Stufe 1; mit Shadow Extraction (Gemmen-Stufe 7, ab etwa Stufe 22) wird Dolch-Leveling deutlich stärker."
+    ],
+    [
+     "Welchen Aufstiegspunkt nehme ich zuerst?",
+     "Berührung des Todes (Reaper's Touch) – 15 % mehr Schaden gegen seltene und einzigartige Gegner."
+    ],
+    [
+     "Wie teuer ist Schatten · Assassine · Vipernschlag (Vorschau)?",
+     "Budget: günstig."
+    ]
+   ]
+  },
+  {
+   "slug": "huntress-ritualist-thorns-1-0",
+   "title": {
+    "de": "Jägerin · Ritualistin · Dornen (Vorschau)",
+    "en": "Huntress · Ritualist · Thorns (preview)",
+    "fr": "Chasseresse · Ritualiste · Épines (aperçu)"
+   },
+   "cls": "huntress",
+   "asc": {
+    "de": "Ritualistin",
+    "en": "Ritualist",
+    "fr": "Ritualiste"
+   },
+   "skills": [
+    {
+     "de": "Speerfeld",
+     "en": "Spearfield",
+     "fr": "Spearfield",
+     "icon": "/img/poe2/gems/spearfield.webp"
+    }
+   ],
+   "diff": "schwer",
+   "budget": "mittel",
+   "tier": "C",
+   "sum": 0,
+   "fuerWen": {
+    "de": "Dornen (Thorns): Gegner verletzen sich an dir."
+   },
+   "attribute": {
+    "braucht": [
+     "str",
+     "dex"
+    ]
+   },
+   "ssf": false,
+   "ligastart": "nein",
+   "seoTitel": "PoE2 1.0 Ritualistin Build deutsch: Dornen (Thorns) – Endgame-Ziel",
+   "seoText": "Ritualistin-Build für Path of Exile 2 1.0 auf Deutsch: Dornen-Schaden mit drei Ringen, Aufstieg, Gemmen und kompletter Baum-Weg – ehrlich eingeordnet als Endgame-Ziel, nicht als Liga-Start.",
+   "ueberblick": "Dornen (Thorns): Gegner verletzen sich an dir. Die Ritualistin bekommt einen dritten Ring und stärkere Ringe/Amulette – darum dreht sich alles um Ringe mit Dornen-Schaden.",
+   "schwierigkeit": "schwer: braucht bestimmte Ringe (Prized Pain), einen Umbau und gute Ausrüstung.",
+   "wechsel": "Die Kampagne mit Fernkampf (z. B. Lightning Arrow) spielen, auf Dornen umbauen, sobald du die Ringe hast.",
+   "warum": [
+    "Ehrlich: Die meisten Listen sehen die Ritualistin eher als Endgame-Aszendenz, nicht als Liga-Start.",
+    "Ein Guide stuft diesen Dornen-Plan dennoch hoch ein: ein Knopf, hoher Einzelziel-Schaden, starke Erholung.",
+    "Unfurled Finger gibt einen dritten Ring, Mystic Attunement verstärkt Ringe und Amulette um 25 %."
+   ],
+   "wahlBegruendung": "Einziger ausführlicher 1.0-Plan für die Ritualistin vor dem Start; die Unterstützungs-Gemmen sind dort nur teilweise bekannt – darum vorläufig.",
+   "aufstiegHinweis": "Corrupted Lifeforce (Blood Boil) wurde in 1.0 umgebaut; alternativ As the Whispers Demand.",
+   "gemmenPlan": [
+    {
+     "akt": "Akt 1 (Stufe 1–12)",
+     "text": "Kampagne mit Fernkampf.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Lightning Arrow",
+        "de": "Blitzpfeil"
+       },
+       "supports": [],
+       "text": "Leveling"
+      },
+      {
+       "gemme": {
+        "en": "Lightning Rod",
+        "de": "Blitzrute"
+       },
+       "supports": [],
+       "text": ""
+      },
+      {
+       "gemme": {
+        "en": "Herald of Thunder",
+        "de": "Herold des Donners"
+       },
+       "supports": [],
+       "text": "Wille-Gemme"
+      }
+     ]
+    },
+    {
+     "akt": "Akt 2 (Stufe 12–22)",
+     "text": "Weiter mit Fernkampf, Freezing Salvo oder Barrage dazu (Community-Plan).",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Freezing Salvo",
+        "de": "Gefriersalve"
+       },
+       "supports": [],
+       "text": ""
+      },
+      {
+       "gemme": {
+        "en": "Barrage",
+        "de": "Sperrfeuer"
+       },
+       "supports": [],
+       "text": ""
+      }
+     ]
+    },
+    {
+     "akt": "Akt 3–6",
+     "text": "Umbau auf Dornen, sobald du die Ringe hast. Unterstützungen laut Plan u. a. Thornskin I/II und Lifetap – genaue Zuordnung im Spiel prüfen.",
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Spearfield",
+        "de": "Speerfeld"
+       },
+       "supports": [],
+       "text": "Haupt-Fertigkeit"
+      },
+      {
+       "gemme": {
+        "en": "Blasphemy",
+        "de": "Blasphemie"
+       },
+       "supports": [
+        {
+         "en": "Vulnerability",
+         "de": "Verwundbarkeit"
+        }
+       ],
+       "text": ""
+      },
+      {
+       "gemme": {
+        "en": "Charge Regulation",
+        "de": "Ladungsregulierung"
+       },
+       "supports": [],
+       "text": ""
+      }
+     ]
+    }
+   ],
+   "geist": [
+    {
+     "gemme": {
+      "en": "Herald of Thunder",
+      "de": "Herold des Donners",
+      "icon": "/img/poe2/gems/herald-of-thunder.webp"
+     },
+     "text": "Leveling"
+    },
+    {
+     "gemme": {
+      "en": "Blasphemy",
+      "de": "Blasphemie",
+      "icon": "/img/poe2/gems/blasphemy.webp"
+     },
+     "text": "Fluch-Aura"
+    }
+   ],
+   "rotation": {
+    "maps": [
+     "Spearfield, Gegner verletzen sich an deinen Dornen."
+    ],
+    "bosse": [
+     "Vulnerability über Blasphemy, Spearfield, stehen bleiben und Dornen wirken lassen."
+    ]
+   },
+   "ausruestung": [
+    "Drei Prized-Pain-Ringe (häufiges Unique) – das ist der Kern.",
+    "Viel Rüstung auf der Körperrüstung.",
+    "Widerstände über Amulett und andere Teile."
+   ],
+   "uniques": [
+    {
+     "name": "Prized Pain",
+     "text": "dreimal – Kern des Builds",
+     "bild": "/img/poe2/uniques/prized-pain.webp",
+     "de": "Geschätzter Schmerz",
+     "url": "/poe2/uniques/prized-pain"
+    },
+    {
+     "name": "Briarpatch",
+     "text": "laut Community-Plan",
+     "bild": "/img/poe2/uniques/briarpatch.webp",
+     "de": "Dornenhecke",
+     "url": "/poe2/uniques/briarpatch"
+    },
+    {
+     "name": "The Brass Dome",
+     "text": "laut Community-Plan",
+     "bild": "/img/poe2/uniques/the-brass-dome.webp",
+     "de": "Messingkuppel",
+     "url": "/poe2/uniques/the-brass-dome"
+    }
+   ],
+   "varianten": [
+    "Wer lieber startet: Blitzspeer · Amazone oder Diener mit der Geistläuferin."
+   ],
+   "staerken": [
+    "Ein Knopf.",
+    "Hoher Einzelziel-Schaden.",
+    "Starke Erholung."
+   ],
+   "schwaechen": [
+    "Braucht bestimmte Uniques.",
+    "Großer Umbau, schwach in der Kampagne.",
+    "Nicht für den Liga-Start."
+   ],
+   "haendler": [
+    {
+     "titel": "Rüstung",
+     "text": "erhöhte Rüstung"
+    },
+    {
+     "titel": "Leben + Widerstände",
+     "text": "maximalem Leben|widerstand"
+    }
+   ],
+   "quelleText": "Englischer Community-Plan vor dem Start, Baum und Aszendenz aus dem offiziellen 1.0-Export – Stand 11.12.2026",
+   "gemmen": [
+    {
+     "abschnitt": {
+      "de": "Akt 1 (Stufe 1–12)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Lightning Arrow",
+        "de": "Blitzpfeil"
+       },
+       "warum": {
+        "de": "Leveling"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Lightning Rod",
+        "de": "Blitzrute"
+       },
+       "warum": {
+        "de": ""
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Herald of Thunder",
+        "de": "Herold des Donners"
+       },
+       "warum": {
+        "de": "Wille-Gemme"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 2 (Stufe 12–22)"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Freezing Salvo",
+        "de": "Gefriersalve"
+       },
+       "warum": {
+        "de": ""
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Barrage",
+        "de": "Sperrfeuer"
+       },
+       "warum": {
+        "de": ""
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 3–6"
+     },
+     "ab": null,
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Spearfield",
+        "de": "Speerfeld"
+       },
+       "warum": {
+        "de": "Haupt-Fertigkeit"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Blasphemy",
+        "de": "Blasphemie"
+       },
+       "warum": {
+        "de": ""
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Charge Regulation",
+        "de": "Ladungsregulierung"
+       },
+       "warum": {
+        "de": ""
+       }
+      }
+     ]
+    }
+   ],
+   "url": "/poe2/starter-builds/huntress-ritualist-thorns-1-0",
+   "passivPunkte": 85,
+   "baumWeg": [
+    {
+     "punkt": 1,
+     "id": 13828,
+     "en": "Evasion",
+     "de": "Ausweichen",
+     "fr": "Évasion",
+     "art": "small"
+    },
+    {
+     "punkt": 2,
+     "id": 1140,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 3,
+     "id": 15507,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 4,
+     "id": 48401,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 5,
+     "id": 10909,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 6,
+     "id": 16489,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 7,
+     "id": 28556,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 8,
+     "id": 59881,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 9,
+     "id": 54417,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 10,
+     "id": 49657,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 11,
+     "id": 63526,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 12,
+     "id": 28370,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 13,
+     "id": 11916,
+     "en": "Life Regeneration",
+     "de": "Lebensregeneration",
+     "fr": "Régénération de Vie",
+     "art": "small"
+    },
+    {
+     "punkt": 14,
+     "id": 50609,
+     "en": "Hard to Kill",
+     "de": "Hart im Nehmen",
+     "fr": "Difficile à tuer",
+     "art": "notable",
+     "warum": "Heilung"
+    },
+    {
+     "punkt": 15,
+     "id": 48568,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 16,
+     "id": 26786,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 17,
+     "id": 18882,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 18,
+     "id": 29941,
+     "en": "Bleeding Duration",
+     "de": "Dauer von Bluten",
+     "fr": "Durée du Saignement",
+     "art": "small"
+    },
+    {
+     "punkt": 19,
+     "id": 28268,
+     "en": "Bleeding Damage",
+     "de": "Blutungsschaden",
+     "fr": "Dégâts du Saignement",
+     "art": "small"
+    },
+    {
+     "punkt": 20,
+     "id": 61104,
+     "en": "Staggering Wounds",
+     "de": "Erschütternde Wunden",
+     "fr": "Plaies impressionnantes",
+     "art": "notable"
+    },
+    {
+     "punkt": 21,
+     "id": 60735,
+     "en": "Jewel Socket",
+     "de": "Juwelenfassung",
+     "fr": "Châsse de Joyau",
+     "art": "jewel",
+     "warum": "Juwelen-Sockel"
+    },
+    {
+     "punkt": 22,
+     "id": 56651,
+     "en": "Attack Damage",
+     "de": "Angriffsschaden",
+     "fr": "Dégâts d'attaque",
+     "art": "small",
+     "variante10": {
+      "id": 39263
+     }
+    },
+    {
+     "punkt": 23,
+     "id": 38143,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 24,
+     "id": 43746,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 25,
+     "id": 16460,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 26,
+     "id": 24825,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 27,
+     "id": 29479,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 28,
+     "id": 34136,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 29,
+     "id": 13411,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 30,
+     "id": 5702,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 31,
+     "id": 24647,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 32,
+     "id": 56045,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 33,
+     "id": 11604,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 34,
+     "id": 17088,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 35,
+     "id": 16387,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribute",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 36,
+     "id": 16705,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 37,
+     "id": 42379,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 38,
+     "id": 25520,
+     "en": "Resonance",
+     "de": "Resonanz",
+     "fr": "Résonance",
+     "art": "keystone",
+     "warum": "Schlüsselfertigkeit: Energie- statt Raserei-Ladungen (Community-Plan)"
+    },
+    {
+     "punkt": 39,
+     "id": 10247,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 40,
+     "id": 28510,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 41,
+     "id": 45969,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 42,
+     "id": 25374,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 43,
+     "id": 16168,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 44,
+     "id": 54232,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 45,
+     "id": 7721,
+     "en": "Relentless",
+     "de": "Gnadenlos",
+     "fr": "Persévérance",
+     "art": "notable"
+    },
+    {
+     "punkt": 46,
+     "id": 27726,
+     "en": "Armour",
+     "de": "Rüstung",
+     "fr": "Armure",
+     "art": "small"
+    },
+    {
+     "punkt": 47,
+     "id": 32416,
+     "en": "Sturdy Metal",
+     "de": "Robustes Metall",
+     "fr": "Métal robuste",
+     "art": "notable",
+     "warum": "Rüstung von der Körperrüstung – Dornen skalieren mit Rüstung"
+    },
+    {
+     "punkt": 48,
+     "id": 50469,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 49,
+     "id": 32701,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 50,
+     "id": 26598,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 51,
+     "id": 14658,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 52,
+     "id": 12253,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 53,
+     "id": 41017,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 54,
+     "id": 14262,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 55,
+     "id": 15671,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribute",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 56,
+     "id": 48773,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 57,
+     "id": 27705,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 58,
+     "id": 39495,
+     "en": "Companion Damage",
+     "de": "Gefährtenschaden",
+     "fr": "Dégâts des Compagnons",
+     "art": "small"
+    },
+    {
+     "punkt": 59,
+     "id": 46386,
+     "en": "Companion Damage",
+     "de": "Gefährtenschaden",
+     "fr": "Dégâts des Compagnons",
+     "art": "small"
+    },
+    {
+     "punkt": 60,
+     "id": 39986,
+     "en": "Companion Damage",
+     "de": "Gefährtenschaden",
+     "fr": "Dégâts des Compagnons",
+     "art": "small"
+    },
+    {
+     "punkt": 61,
+     "id": 57933,
+     "en": "Companion Damage",
+     "de": "Gefährtenschaden",
+     "fr": "Dégâts des Compagnons",
+     "art": "small"
+    },
+    {
+     "punkt": 62,
+     "id": 16150,
+     "en": "Inspiring Ally",
+     "de": "Inspirierender Verbündeter",
+     "fr": "Allié inspirant",
+     "art": "notable",
+     "warum": "Begleiter-Schaden gilt auch für dich"
+    },
+    {
+     "punkt": 63,
+     "id": 44659,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 64,
+     "id": 36629,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 65,
+     "id": 16725,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 66,
+     "id": 54811,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 67,
+     "id": 57703,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 68,
+     "id": 16845,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribute",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 69,
+     "id": 52298,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 70,
+     "id": 4527,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 71,
+     "id": 59945,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 72,
+     "id": 23307,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 73,
+     "id": 18374,
+     "en": "Thorns and Leech",
+     "de": "Dornen und Raub",
+     "fr": "Épines et Drain",
+     "art": "small"
+    },
+    {
+     "punkt": 74,
+     "id": 2964,
+     "en": "Thorns and Leech",
+     "de": "Dornen und Raub",
+     "fr": "Épines et Drain",
+     "art": "small"
+    },
+    {
+     "punkt": 75,
+     "id": 17762,
+     "en": "Vengeance",
+     "de": "Vergeltung",
+     "fr": "Vengeance",
+     "art": "notable",
+     "warum": "10 % des Dornen-Schadens als Lebensraub"
+    },
+    {
+     "punkt": 76,
+     "id": 10100,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 77,
+     "id": 47263,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 78,
+     "id": 18448,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 79,
+     "id": 30141,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 80,
+     "id": 20874,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribute",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 81,
+     "id": 1200,
+     "en": "Attribute",
+     "de": "Attribute",
+     "fr": "Attribut",
+     "art": "attribute",
+     "attribut": true
+    },
+    {
+     "punkt": 82,
+     "id": 30300,
+     "en": "Thorns",
+     "de": "Dornen",
+     "fr": "Épines",
+     "art": "small"
+    },
+    {
+     "punkt": 83,
+     "id": 28589,
+     "en": "Armour if Hit",
+     "de": "Rüstung bei Treffer",
+     "fr": "Armure si Touché",
+     "art": "small"
+    },
+    {
+     "punkt": 84,
+     "id": 38670,
+     "en": "Armour if Hit",
+     "de": "Rüstung bei Treffer",
+     "fr": "Armure si Touché",
+     "art": "small"
+    },
+    {
+     "punkt": 85,
+     "id": 3188,
+     "en": "Revenge",
+     "de": "Revanche",
+     "fr": "Revanche",
+     "art": "notable",
+     "warum": "Physischer Dornen-Schaden aus der Rüstung der Körperrüstung"
+    }
+   ],
+   "passivWeg": [
+    {
+     "von": 1,
+     "bis": 20,
+     "titel": "etwa Akt 1–2",
+     "warum": {
+      "de": "Leben und Verteidigung"
+     },
+     "knoten": [
+      {
+       "punkt": 14,
+       "id": 50609,
+       "en": "Hard to Kill",
+       "de": "Hart im Nehmen",
+       "fr": "Difficile à tuer",
+       "art": "notable",
+       "warum": {
+        "de": "Heilung"
+       },
+       "icon": "/img/poe2/knoten/increasedmaximumlifenotable.webp"
+      },
+      {
+       "punkt": 20,
+       "id": 61104,
+       "en": "Staggering Wounds",
+       "de": "Erschütternde Wunden",
+       "fr": "Plaies impressionnantes",
+       "art": "notable",
+       "warum": {
+        "de": ""
+       },
+       "icon": "/img/poe2/knoten/blood2.webp"
+      }
+     ]
+    },
+    {
+     "von": 21,
+     "bis": 42,
+     "titel": "etwa Akt 3–4",
+     "warum": {
+      "de": "Weg zu Rüstung und Dornen"
+     },
+     "knoten": [
+      {
+       "punkt": 21,
+       "id": 60735,
+       "en": "Jewel Socket",
+       "de": "Juwelenfassung",
+       "fr": "Châsse de Joyau",
+       "art": "jewel",
+       "warum": {
+        "de": "Juwelen-Sockel"
+       },
+       "icon": "/img/poe2/knoten/masteryblank.webp"
+      },
+      {
+       "punkt": 38,
+       "id": 25520,
+       "en": "Resonance",
+       "de": "Resonanz",
+       "fr": "Résonance",
+       "art": "keystone",
+       "warum": {
+        "de": "Schlüsselfertigkeit: Energie- statt Raserei-Ladungen (Community-Plan)"
+       },
+       "icon": "/img/poe2/knoten/resonancekeystone.webp"
+      }
+     ]
+    },
+    {
+     "von": 43,
+     "bis": 66,
+     "titel": "etwa Akt 5–6",
+     "warum": {
+      "de": "Dornen-Knoten"
+     },
+     "knoten": [
+      {
+       "punkt": 45,
+       "id": 7721,
+       "en": "Relentless",
+       "de": "Gnadenlos",
+       "fr": "Persévérance",
+       "art": "notable",
+       "warum": {
+        "de": ""
+       },
+       "icon": "/img/poe2/knoten/warrior.webp"
+      },
+      {
+       "punkt": 47,
+       "id": 32416,
+       "en": "Sturdy Metal",
+       "de": "Robustes Metall",
+       "fr": "Métal robuste",
+       "art": "notable",
+       "warum": {
+        "de": "Rüstung von der Körperrüstung – Dornen skalieren mit Rüstung"
+       },
+       "icon": "/img/poe2/knoten/dmgreduction.webp"
+      },
+      {
+       "punkt": 62,
+       "id": 16150,
+       "en": "Inspiring Ally",
+       "de": "Inspirierender Verbündeter",
+       "fr": "Allié inspirant",
+       "art": "notable",
+       "warum": {
+        "de": "Begleiter-Schaden gilt auch für dich"
+       },
+       "icon": "/img/poe2/knoten/companionsnotable1.webp"
+      }
+     ]
+    },
+    {
+     "von": 67,
+     "bis": 85,
+     "titel": "Endgame",
+     "warum": {
+      "de": "Endgame"
+     },
+     "knoten": [
+      {
+       "punkt": 75,
+       "id": 17762,
+       "en": "Vengeance",
+       "de": "Vergeltung",
+       "fr": "Vengeance",
+       "art": "notable",
+       "warum": {
+        "de": "10 % des Dornen-Schadens als Lebensraub"
+       },
+       "icon": "/img/poe2/knoten/thornsnotable1.webp"
+      },
+      {
+       "punkt": 85,
+       "id": 3188,
+       "en": "Revenge",
+       "de": "Revanche",
+       "fr": "Revanche",
+       "art": "notable",
+       "warum": {
+        "de": "Physischer Dornen-Schaden aus der Rüstung der Körperrüstung"
+       },
+       "icon": "/img/poe2/knoten/thornsnotable1.webp"
+      }
+     ]
+    }
+   ],
+   "aszendenzWeg": [
+    {
+     "pruefung": 1,
+     "knoten": {
+      "id": 34785,
+      "en": "Unfurled Finger",
+      "de": "Entfaltete Finger",
+      "fr": "Phalange dévoilée",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/primalistplusoneringslot.webp"
+     },
+     "warum": {
+      "de": "+1 Ring-Platz – Kern des Builds."
+     }
+    },
+    {
+     "pruefung": 2,
+     "knoten": {
+      "id": 7068,
+      "en": "Mystic Attunement",
+      "de": "Mystische Abstimmung",
+      "fr": "Harmonie mystique",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/primalistincreasedeffectofjewellery.webp"
+     },
+     "warum": {
+      "de": "25 % stärkere Ringe und Amulette."
+     }
+    },
+    {
+     "pruefung": 3,
+     "knoten": {
+      "id": 37046,
+      "en": "Corrupted Lifeforce",
+      "de": "Verderbte Lebenskraft",
+      "fr": "Force vitale corrompue",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/primalistbloodboils.webp"
+     },
+     "warum": {
+      "de": "15 % mehr Schaden gegen Gegner mit Blood Boil (in 1.0 umgebaut)."
+     }
+    },
+    {
+     "pruefung": 4,
+     "knoten": {
+      "id": 62804,
+      "en": "Wildwood Persistence",
+      "de": "Beharrlichkeit des Finsterwalds",
+      "fr": "Persévérance de la Sylve",
+      "art": "notable",
+      "icon": "/img/poe2/knoten/primalistlifeleechfromelementalorchaos.webp"
+     },
+     "warum": {
+      "de": "Immun gegen Verdorbenes Blut, Erholung bei wenig Leben."
+     }
+    }
+   ],
+   "vorschau": true,
+   "stand10": {
+    "fehlt": []
+   },
+   "fehler10": [
+    "Zu früh oder zu spät auf Speerfeld setzen – der Plan sagt: Die Kampagne mit Fernkampf (z. B. Lightning Arrow) spielen, auf Dornen umbauen, sobald du die Ringe hast.",
+    "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Entfaltete Finger (Unfurled Finger).",
+    "Das Wichtigste bei der Ausrüstung vernachlässigen: Drei Prized-Pain-Ringe (häufiges Unique) – das ist der Kern.",
+    "Den teuren Endgame-Aufbau sofort kopieren – erst mit dem Leveling-Plan durch die Kampagne.",
+    "Diese Schwäche unterschätzen: Braucht bestimmte Uniques."
+   ],
+   "faq10": [
+    [
+     "Ist Jägerin · Ritualistin · Dornen (Vorschau) gut für den Liga-Start?",
+     "Meine Einschätzung: eher nicht – ein Endgame-Ziel."
+    ],
+    [
+     "Ist Jägerin · Ritualistin · Dornen (Vorschau) SSF-tauglich?",
+     "Eher nein – für das Endgame brauchst du Handel (meine Einschätzung)."
+    ],
+    [
+     "Wann nutze ich Speerfeld?",
+     "Die Kampagne mit Fernkampf (z. B. Lightning Arrow) spielen, auf Dornen umbauen, sobald du die Ringe hast."
+    ],
+    [
+     "Welchen Aufstiegspunkt nehme ich zuerst?",
+     "Entfaltete Finger (Unfurled Finger) – +1 Ring-Platz – Kern des Builds."
+    ],
+    [
+     "Wie teuer ist Jägerin · Ritualistin · Dornen (Vorschau)?",
+     "Budget: mittel."
+    ]
+   ]
+  }
+ ]
 }

@@ -395,6 +395,34 @@ x
                 }
             }
         }
+        // 2.1.52 (14.12. 13:40): and every build the app shows – the four previews that are own builds again too.
+        let fields: builds::Fields = serde_json::from_str(builds::BUILT_IN_FIELDS).unwrap();
+        let shown = builds::Builds::parse(builds::BUILT_IN, &fields).unwrap();
+        for s in ["duelist-knight-1-0", "shadow-infiltrator-1-0", "shadow-assassin-1-0", "huntress-ritualist-thorns-1-0"] {
+            assert!(shown.get(s).is_some(), "{s} shown again");
+        }
+        for b in &shown.builds {
+            for st in &b.gems {
+                for (t, support) in [(Some(&st.gem), false), (st.support.as_ref(), true)] {
+                    let Some(t) = t else { continue };
+                    let en = off(t.get("en").unwrap_or(""));
+                    if en.is_empty() || en.eq_ignore_ascii_case("weapon basic attack") {
+                        continue;
+                    }
+                    if !super::super::buildfile::known_gem(&en) {
+                        unknown.push(format!("{}: {en} (no game id)", b.slug));
+                    }
+                    if tier_of(&en.to_lowercase(), support).is_none() && tier_of(&en.to_lowercase(), !support).is_none() {
+                        unknown.push(format!("{}: {en} (no tier)", b.slug));
+                    }
+                    if t.get("de").is_none_or(str::is_empty) {
+                        unknown.push(format!("{}: {en} (no German name)", b.slug));
+                    }
+                }
+            }
+        }
+        unknown.sort();
+        unknown.dedup();
         // Removed by 1.0 and still in loyd.gg's build (PRUEFLISTE-2.1.46.md): never in the game's data.
         unknown.retain(|u| !["Cold Penetration", "Fire Penetration I", "Projectile Acceleration III"].iter().any(|g| u.contains(&format!(": {g} ("))));
         assert!(unknown.is_empty(), "{unknown:#?}");

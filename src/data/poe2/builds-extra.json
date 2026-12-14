@@ -1053,14 +1053,14 @@
       "fr": "loyd Dagues"
     },
     "plants-lich": {
-      "de": "loyd Pflanzen",
-      "en": "loyd Plants",
-      "fr": "loyd Plantes"
+      "de": "loyd Ranken",
+      "en": "loyd Vines",
+      "fr": "loyd Lianes"
     },
     "thorns-ritualist": {
-      "de": "loyd Dornen",
-      "en": "loyd Thorns",
-      "fr": "loyd Épines"
+      "de": "loyd Spalte",
+      "en": "loyd Fissure",
+      "fr": "loyd Fissure"
     }
   },
   "_waffen10": "2.1.46: waffen der Vorschau-Builds aus loyd.gg builds-vorschau-1-0.json „ausruestung“ (Zweihand-Schwert, zwei Dolche, Turmschild, Stab, Speer); ohne Haupthand-Waffe ergänzt die App die Waffen der Klasse."

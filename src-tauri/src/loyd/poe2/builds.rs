@@ -311,24 +311,49 @@ impl Builds {
         let extra: Value = serde_json::from_str(EXTRA).unwrap_or_default();
         let mut list: Vec<Value> = pick(&v, &f.builds)?.as_array()?.clone();
         let own = list.len();
-        // 2.1.51c: old slug → new one; a successor not in the list is no successor.
+        // 2.1.41: a first build for a class loyd.gg has none for yet (Launch-Vorschau, build-1-0.json).
+        // 2.1.52 (loyd.gg 14.12., NACHFOLGER-RUECKNAHME.md): the app's own previews first (whole: gem plan with
+        // supports, three languages), then one only loyd.gg's `vorschau` has (14.12.: gems without supports).
+        let site: Vec<Value> = pick(&v, "vorschau").and_then(Value::as_array).cloned().unwrap_or_default();
+        let previews: Vec<Value> = if super::baum::get().is_1_0() {
+            v10()["vorschau"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|x| {
+                    // Its title as loyd.gg writes it now (the game's German skill name: „Vipernschlag“).
+                    let mut x = x.clone();
+                    if let Some(t) = site.iter().find(|s| s["slug"] == x["slug"]).map(|s| s["title"].clone()).filter(|t| t["de"].is_string()) {
+                        x["title"] = t;
+                    }
+                    x
+                })
+                .chain(site.iter().cloned())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let slug_of = |b: &Value| pick(b, &f.slug).and_then(Value::as_str).map(str::to_string);
+        // 2.1.51c: old slug → new one. 2.1.52: only when the main skill AND the Ascendancy are the same
+        // (loyd.gg's rule) – else ignored and both shown.
         let successors: BTreeMap<String, String> = pick(&v, "nachfolger")
             .and_then(Value::as_object)
             .into_iter()
             .flatten()
             .filter_map(|(k, x)| Some((k.clone(), x.as_str()?.to_string())))
-            .filter(|(k, x)| k != x && list.iter().any(|b| pick(b, &f.slug).and_then(Value::as_str) == Some(x.as_str())))
+            .filter(|(k, x)| {
+                let new = list.iter().find(|b| slug_of(b).as_deref() == Some(x.as_str()));
+                let old = list.iter().chain(previews.iter()).find(|b| slug_of(b).as_deref() == Some(k.as_str()));
+                k != x && matches!((old, new), (Some(o), Some(n)) if same_build(o, n))
+            })
             .collect();
-        // 2.1.41: a first build for a class loyd.gg has none for yet (Launch-Vorschau, build-1-0.json).
-        if super::baum::get().is_1_0() {
-            for x in v10()["vorschau"].as_array().into_iter().flatten() {
-                // 2.1.43: all our previews (several per class, also beside loyd.gg's builds of the class);
-                // one loyd.gg has itself (the same slug) is not added twice.
-                // 2.1.51c: a preview loyd.gg merged into one of its builds is not shown twice (its successor is).
-                let merged = x["slug"].as_str().is_some_and(|s| successors.contains_key(s));
-                if !merged && !list[..own].iter().any(|b| pick(b, &f.slug).and_then(Value::as_str) == x["slug"].as_str()) {
-                    list.push(x.clone());
-                }
+        for x in &previews {
+            // 2.1.43: all our previews (several per class, also beside loyd.gg's builds of the class);
+            // one loyd.gg has itself (the same slug) is not added twice.
+            // 2.1.51c: a preview loyd.gg merged into one of its builds is not shown twice (its successor is).
+            let merged = x["slug"].as_str().is_some_and(|s| successors.contains_key(s));
+            if !merged && !list.iter().any(|b| slug_of(b).is_some() && slug_of(b).as_deref() == x["slug"].as_str()) {
+                list.push(x.clone());
             }
         }
         let builds: Vec<Build> = list
@@ -736,7 +761,23 @@ pub struct Pick {
     pub told_sections: BTreeSet<u32>,
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub told_trials: BTreeSet<u32>,
+    /// 2.1.52 (NACHFOLGER-RUECKNAHME.md): the build kept before the app moved it to a successor – it comes
+    /// back by itself when loyd.gg has that build again. Cleared by a build picked by hand.
+    #[serde(rename = "vorher", skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
 }
+
+/// 2.1.52: the four previews loyd.gg merged on 14.12. and restored at 13:40 (old slug, the successor 2.1.51
+/// moved them to). A player 2.1.51 moved has no `vorher`: asked once (`ASKED_BACK_KEY`), never moved back silently.
+pub const RESTORED: [(&str, &str); 4] = [
+    ("duelist-knight-1-0", "charged-slash-knight"),
+    ("shadow-infiltrator-1-0", "trap-infiltrator"),
+    ("shadow-assassin-1-0", "blade-of-night-assassin"),
+    ("huntress-ritualist-thorns-1-0", "thorns-ritualist"),
+];
+
+/// Setting: the question „Hattest du vorher …?“ was answered (once per user).
+pub const ASKED_BACK_KEY: &str = "loyd.poe2.buildBackAsked";
 
 impl Pick {
     /// 2.1.22's fields into the build they belonged to.
@@ -963,6 +1004,14 @@ pub fn game_names_of(en: &str) -> Option<Vec<String>> {
 /// come from `gemmen-namen.json`. 2.1.39 (TEST-38: the game's planner tab was empty
 /// for Skelettkrieger): "inoffiziell" alone does not drop a skill – only one the game
 /// data does not know (not in `gemmen-namen.json`, no game id in `build-ids.json`).
+/// 2.1.52: one build takes another's place only with the same main skill (`skills[0].en`) and Ascendancy
+/// (`asc.en`, written with or without hyphens) – loyd.gg's rule for `nachfolger`.
+pub fn same_build(a: &Value, b: &Value) -> bool {
+    let skill = |x: &Value| x["skills"][0]["en"].as_str().map(|s| s.trim().to_lowercase());
+    let asc = |x: &Value| x["asc"]["en"].as_str().map(|s| s.to_lowercase().replace('-', " ").split_whitespace().collect::<Vec<_>>().join(" "));
+    skill(a).is_some() && skill(a) == skill(b) && asc(a).is_some() && asc(a) == asc(b)
+}
+
 /// 2.1.52 (1.0 gems the app's own data did not know yet, „Whirling Blades has no game id“): loyd.gg may give a
 /// gem's game id and tier in builds.json itself (on `gemme` / `unterstuetzung`: `"spielId": "Metadata/Items/Gems/…"`,
 /// `"stufe": 7` – 0 = not cut from an uncut gem, `"art": "fertigkeit" | "unterstuetzung" | "wille"`). Used only
@@ -1194,6 +1243,8 @@ pub fn level_up_note(bs: &Builds, b: &Build, p: &mut Progress, level: u32, lang:
 pub fn picked(bs: &Builds, b: &Build, pick: &mut Pick, level: u32) {
     pick.slug = Some(b.slug.clone());
     pick.none = false;
+    // 2.1.52: picked by hand – never moved back to an old one.
+    pick.before = None;
     let p = pick.builds.entry(b.slug.clone()).or_default();
     p.told_sections.extend(b.gems.iter().map(|g| g.from).filter(|f| *f <= level));
     p.told_trials.extend([1u32, 2, 3, 4].into_iter().filter(|t| level >= bs.trial_level(*t)));
@@ -1553,9 +1604,10 @@ mod tests {
         assert_eq!(cls, ["duelist", "shadow"]);
         assert!(own.iter().all(|b| b.title.get("de").is_some_and(|t| t.contains("Platzhalter"))));
         // 2.1.41: the app shows its own first builds for them, as "Launch-Vorschau" (build-1-0.json).
-        // 2.1.51: loyd.gg has full builds for them now. 2.1.52: the previews merged into them (`nachfolger`).
-        assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).all(|b| b.v10 != "vorschau"));
-        assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).count() >= 4);
+        // 2.1.51: loyd.gg has full builds for them now. 2.1.52 (14.12. 13:40): of the previews only the one with
+        // the same skill and Ascendancy stays merged (Master-at-Arms); the others are own builds again.
+        let ds: BTreeSet<String> = builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow") && b.v10 == "vorschau").map(|b| b.slug.clone()).collect();
+        assert_eq!(ds, BTreeSet::from(["duelist-knight-1-0".to_string(), "shadow-infiltrator-1-0".into(), "shadow-assassin-1-0".into()]));
         for b in &g.builds {
             assert_eq!(class_id(b.asc.get("de").unwrap_or("")), Some(b.cls.as_str()), "{}", b.slug);
         }
@@ -1576,11 +1628,13 @@ mod tests {
         // 2.1.41: with the 1.0 tree a first build each (Launch-Vorschau), else "Builds folgen".
         if super::super::baum::get().is_1_0() {
             let duel: std::collections::BTreeSet<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
-            // 2.1.52: loyd.gg's builds; the previews merged into them (builds.json `nachfolger`) are not listed.
-            assert_eq!(duel, std::collections::BTreeSet::from(["charged-slash-knight", "cyclone-master-at-arms"]));
+            // 2.1.52: loyd.gg's builds and the previews that are no successor's (the knight is its own build again).
+            assert_eq!(duel, std::collections::BTreeSet::from(["charged-slash-knight", "cyclone-master-at-arms", "duelist-knight-1-0"]));
             let shadow = bs.picker_json("Schatten", "de");
             let slugs: Vec<&str> = shadow["builds"].as_array().unwrap().iter().filter_map(|b| b["slug"].as_str()).collect();
-            assert!(slugs.contains(&"trap-infiltrator") && slugs.contains(&"blade-of-night-assassin") && slugs.contains(&"blade-vortex-infiltrator") && !slugs.iter().any(|s| s.ends_with("-1-0")), "{slugs:?}");
+            for s in ["trap-infiltrator", "blade-of-night-assassin", "blade-vortex-infiltrator", "shadow-infiltrator-1-0", "shadow-assassin-1-0"] {
+                assert!(slugs.contains(&s), "{s}: {slugs:?}");
+            }
         } else {
             assert!(bs.for_class("Duellant").is_empty() && bs.picker_json("Schatten", "de")["newClass"] == true);
         }
