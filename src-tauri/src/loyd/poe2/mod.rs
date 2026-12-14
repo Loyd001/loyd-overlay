@@ -232,6 +232,8 @@ pub struct Extra {
     pub gear_setup: Option<gearsetup::Run>,
     /// 2.1.51b: the context line closed with × – its kind, in the visit (area entered at) it was closed.
     pub ctx_closed: Option<(Vec<String>, Option<i64>)>,
+    /// 2.1.52a: „Build wählen“ pressed with the Build-Begleiter off – on (the setting may still be on its way).
+    pub build_on_now: bool,
     /// 2.1.52: the question „Hattest du vorher …?“ answered in this run (the setting may still be on its way).
     pub back_asked: bool,
     /// 2.1.50: the notes over the game cannot be seen now (PoE2 not the game shown or not in front):
@@ -1448,7 +1450,7 @@ impl Poe2 {
 
     /// Build-Begleiter on (Settings → Spiele & Verbindung)?
     pub fn build_on(&self) -> bool {
-        setting(&self.dir, builds::KEY).as_deref() != Some("false")
+        self.x.build_on_now || setting(&self.dir, builds::KEY).as_deref() != Some("false")
     }
 
     /// 2.1.51c (Meldung 1, 14.12.: loyd.gg merged its 1.0 previews into its builds, builds.json `nachfolger`):
@@ -1709,9 +1711,14 @@ impl Poe2 {
     }
 
     fn build_json_inner(&self, lang: &str) -> serde_json::Value {
-        let Some(who) = self.run.character.as_deref().filter(|_| self.build_on() && !self.builds.builds.is_empty()) else {
+        // 2.1.52a (a player, 14.12. 18:28: „der Knopf funktioniert gar nicht“): the build window offers „Build wählen“
+        // also while the character is not known yet (no level up in the log since the app started) – kept under
+        // "" until it is named (`apply_event`), never a button that does nothing.
+        if !self.build_on() || self.builds.builds.is_empty() {
             return serde_json::Value::Null;
-        };
+        }
+        let who_owned = self.run.character.clone().unwrap_or_default();
+        let who = who_owned.as_str();
         let class = self.run.class.as_deref().unwrap_or("");
         let pick = self.picks.get(who);
         let chosen = pick.and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
@@ -1809,7 +1816,13 @@ impl Poe2 {
             self.build_back_answer(what);
             return;
         }
-        let Some(who) = self.run.character.clone() else { return };
+        // 2.1.52a: no name yet – the pick is kept under "" and goes with the name (`apply_event`).
+        let who = self.run.character.clone().unwrap_or_default();
+        // 2.1.52a: „Build wählen“ pressed with the Build-Begleiter switched off – the player wants it: on.
+        if (what == "picker" || what == "pick") && !self.build_on() {
+            set_setting(builds::KEY, "true");
+            self.x.build_on_now = true;
+        }
         let level = self.run.level;
         let levels = self.build_fields.asc_levels.clone();
         let _ = levels;
@@ -1919,7 +1932,9 @@ impl Poe2 {
 
     /// 2.1.51: what the report window shows and sends along (no name of anyone).
     pub fn report_info(&self, version: &str) -> serde_json::Value {
-        let slug = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.clone()).unwrap_or_default();
+        // 2.1.52a (a report without a build): the build always – „keiner“ when none is picked (also before the
+        // character has a name: its pick under "").
+        let slug = self.picks.get(self.run.character.as_deref().unwrap_or("")).and_then(|p| p.slug.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| "keiner".into());
         let build_name = self.builds.get(&slug).and_then(|b| b.title.get(&language(&self.dir)).map(str::to_string)).unwrap_or_default();
         let mode = self.x.layout.mode().unwrap_or_else(|| card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false));
         // 2.1.51b (TEST-51: „Ansicht: profi“): what the player chose – „Alles“ or „Einfach“ (or the card).
@@ -2341,8 +2356,15 @@ impl Poe2 {
         if unnamed {
             if let Some(name) = self.run.character.clone() {
                 if let Some(ticks) = self.progress.0.remove("") {
-                    self.progress.0.entry(name).or_default().extend(ticks);
+                    self.progress.0.entry(name.clone()).or_default().extend(ticks);
                     self.save_progress();
+                }
+                // 2.1.52a: and the build picked before the name was known.
+                if let Some(p) = self.picks.remove("") {
+                    if p.slug.is_some() && self.picks.get(&name).is_none_or(|q| q.slug.is_none()) {
+                        self.picks.insert(name, p);
+                    }
+                    self.save_picks();
                 }
             }
         }
@@ -5436,6 +5458,46 @@ mod tests {
     }
 
     /// 2.1.51b (TEST-51): a report says the area one reads and its id, and the look as chosen.
+    #[test]
+    fn the_build_button_is_never_silent() {
+        // Meldung 14.12. 18:28 (2.1.52, Zikkurat-Lager, Stufe 34, kein Build): „der Knopf funktioniert gar nicht“.
+        // The app did not know the character yet (no level up in the log since it started): the build window
+        // showed „Build wählen“, the press ended at `let Some(who) = …character … else return`.
+        let pats = Patterns::default_set();
+        let mut p = Poe2::for_test();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        let area = |t: &str, lv: u32, id: &str| format!("2026/12/14 {t} 123456 abcd1234 [DEBUG Client 4242] Generating level {lv} area \"{id}\" with seed 9");
+        p.take_line(&pats, &area("18:20:00", 34, "G3_town"), 1_000);
+        assert!(p.run.character.is_none(), "the character not known yet");
+        // The press: the picker opens.
+        p.build_do("picker", "");
+        let v = p.build_json("de");
+        assert_eq!(v["picking"], true, "„Build wählen“ opens the list: {v}");
+        assert!(v["builds"].as_array().is_some_and(|b| !b.is_empty()));
+        p.build_do("pick", "trap-infiltrator");
+        assert_eq!(p.picks[""].slug.as_deref(), Some("trap-infiltrator"), "kept until the name is known");
+        assert!(p.build_json("de")["slug"] == "trap-infiltrator", "the card shows it");
+        // The report says the build.
+        assert_eq!(p.report_info("2.1.52")["build"], "trap-infiltrator");
+        // The next level up names the character: the build goes with it.
+        p.take_line(&pats, "2026/12/14 18:25:00 123456 abcd1234 [INFO Client 4242] : Gikgi (Schatten) hat Stufe 35 erreicht.", 2_000);
+        assert_eq!(p.run.character.as_deref(), Some("Gikgi"));
+        assert_eq!(p.picks.get("Gikgi").and_then(|x| x.slug.as_deref()), Some("trap-infiltrator"));
+        assert!(!p.picks.contains_key(""));
+        // No build picked: „keiner“ in the report.
+        let mut q = Poe2::for_test();
+        q.builds = p.builds.clone();
+        q.run.character = Some("Neu".into());
+        assert_eq!(q.report_info("2.1.52")["build"], "keiner");
+        // The Build-Begleiter switched off and the build window shows „Build wählen“: the press switches it on.
+        q.x.build_on_now = false;
+        q.build_do("picker", "");
+        assert!(q.build_on() && q.build_json("de")["picking"] == true);
+        // The page: the build window without a build always offers the picker (and it reaches the server).
+        let page = include_str!("page.html");
+        assert!(page.contains("data-bdo=\"picker\" data-tip=\"buildPick\"") && page.contains("else if (b.dataset.bdo) await call(`/poe2/build?do=${b.dataset.bdo}`);"));
+    }
+
     #[test]
     fn a_report_says_the_area_and_the_look_as_chosen() {
         assert_eq!(report_area("Die Ardura-Karawane", "G2_town"), "Die Ardura-Karawane (G2_town)");
