@@ -5465,6 +5465,8 @@ mod tests {
         // showed „Build wählen“, the press ended at `let Some(who) = …character … else return`.
         let pats = Patterns::default_set();
         let mut p = Poe2::for_test();
+        p.dir = p.dir.join("eigen-buildknopf");
+        let _ = std::fs::create_dir_all(&p.dir);
         p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
         let area = |t: &str, lv: u32, id: &str| format!("2026/12/14 {t} 123456 abcd1234 [DEBUG Client 4242] Generating level {lv} area \"{id}\" with seed 9");
         p.take_line(&pats, &area("18:20:00", 34, "G3_town"), 1_000);
@@ -5486,6 +5488,7 @@ mod tests {
         assert!(!p.picks.contains_key(""));
         // No build picked: „keiner“ in the report.
         let mut q = Poe2::for_test();
+        q.dir = p.dir.clone();
         q.builds = p.builds.clone();
         q.run.character = Some("Neu".into());
         assert_eq!(q.report_info("2.1.52")["build"], "keiner");
@@ -5806,6 +5809,8 @@ mod tests {
         morning["nachfolger"] = json!({ "duelist-master-at-arms-1-0": "cyclone-master-at-arms", "duelist-knight-1-0": "charged-slash-knight", "shadow-infiltrator-1-0": "trap-infiltrator",
             "shadow-assassin-1-0": "blade-of-night-assassin", "warrior-smith-shield-wall-1-0": "shield-wall-smith-of-kitava", "witch-lich-plants-1-0": "plants-lich", "huntress-ritualist-thorns-1-0": "thorns-ritualist" });
         let mut p = Poe2::for_test();
+        p.dir = p.dir.join("eigen-nachfolger-0");
+        let _ = std::fs::create_dir_all(&p.dir);
         p.builds = builds::Builds::parse(&morning.to_string(), &p.build_fields).unwrap();
         assert_eq!(p.builds.successors.keys().map(String::as_str).collect::<Vec<_>>(), ["duelist-master-at-arms-1-0", "warrior-smith-shield-wall-1-0", "witch-lich-plants-1-0"]);
         assert!(p.builds.get("shadow-assassin-1-0").is_some(), "Viper Strike is not Blade of Night: both shown");
@@ -5834,6 +5839,8 @@ mod tests {
         assert!(notes(&p).iter().any(|n| n.starts_with("✨ Dein Build „") && n.ends_with("“ ist wieder da.")), "{:?}", notes(&p));
         // Picked by hand meanwhile: never moved back.
         let mut q = Poe2::for_test();
+        q.dir = q.dir.join("eigen-nachfolger-1");
+        let _ = std::fs::create_dir_all(&q.dir);
         q.builds = builds::Builds::parse(&morning.to_string(), &q.build_fields).unwrap();
         q.run.character = Some("Hexchen".into());
         q.picks.insert("Hexchen".into(), builds::Pick { slug: Some("witch-lich-plants-1-0".into()), ..Default::default() });
@@ -5845,6 +5852,8 @@ mod tests {
         assert_eq!(q.picks["Hexchen"].slug.as_deref(), Some("essence-drain-lich"));
         // 3. A player 2.1.51 moved (no „vorher“): asked once – „Zurück“ brings Vipernschlag back with a note.
         let mut r = Poe2::for_test();
+        r.dir = r.dir.join("eigen-nachfolger-2");
+        let _ = std::fs::create_dir_all(&r.dir);
         r.builds = live.clone();
         shadow(&mut r, "blade-of-night-assassin", None);
         assert_eq!(r.migrate_picks(1_000), 0, "never moved back silently");
@@ -5859,6 +5868,8 @@ mod tests {
         assert!(r.state_json(2_000)["buildBack"].is_null(), "asked once");
         // „Neuen behalten“: stays, never asked again.
         let mut k = Poe2::for_test();
+        k.dir = k.dir.join("eigen-nachfolger-3");
+        let _ = std::fs::create_dir_all(&k.dir);
         k.builds = live.clone();
         shadow(&mut k, "trap-infiltrator", None);
         assert_eq!(k.state_json(1_000)["buildBack"]["old"], "shadow-infiltrator-1-0");
@@ -5867,6 +5878,8 @@ mod tests {
         assert!(k.state_json(2_000)["buildBack"].is_null());
         // Not one of the four: no question.
         let mut n = Poe2::for_test();
+        n.dir = n.dir.join("eigen-nachfolger-4");
+        let _ = std::fs::create_dir_all(&n.dir);
         n.builds = live.clone();
         shadow(&mut n, "blade-vortex-infiltrator", None);
         assert!(n.state_json(1_000)["buildBack"].is_null());
@@ -5889,6 +5902,17 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// 2.1.53 (Loyd: the vendor search text „für Anfänger unverständlich“): „🔎 Gute Items beim Händler finden“, the
+    /// first time with three steps, after the copy „✓ Kopiert – jetzt beim Händler Strg+F, Strg+V“ (DE/EN/FR).
+    #[test]
+    fn the_vendor_line_explains_itself() {
+        let page = include_str!("page.html");
+        assert!(page.contains("ctxVendor: \"🔎 Gute Items beim Händler finden\""));
+        assert_eq!(page.matches("ctxVendorSteps: [").count(), 3);
+        assert!(page.contains("\"Alles, was leuchtet, passt zu deinem Build\"") && page.contains("ctxCopied: \"✓ Kopiert – jetzt beim Händler Strg+F, Strg+V\""));
+        assert!(page.contains("const first = localStorage.getItem(\"loyd.poe2.vendorHowSeen\") !== \"1\";") && page.contains("localStorage.setItem(\"loyd.poe2.vendorHowSeen\", \"1\");"), "the steps until the first copy");
     }
 
     /// 2.1.53: „❤️ Loyd unterstützen“ – after a success in town it is the context line; never in a fight.
