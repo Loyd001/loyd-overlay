@@ -258,9 +258,22 @@ mod tests {
         g.set_setup(false);
         g.set_tour_short();
         assert!(g.tour_short() && g.tour_due() == Some(0));
+        // 2.1.51b (TEST-51: the big tour came): „Los geht's“ then starts the card's boxes – the tour stays short.
+        g.start_coach_first();
+        assert!(g.tour_short() && g.tour_due() == Some(0) && g.coach_due(), "after the choice: still the three hints");
+        let games = include_str!("../games.rs");
+        let intro = games[games.find("pub fn start_intro").unwrap()..].split("\n}").next().unwrap();
+        assert!(intro.contains("g.start_coach_first();") && !intro.contains("g.start_coach();"));
         g.tour_skip();
         g.set_tour_short();
         assert!(!g.tour_short() || g.tour_due().is_none(), "seen: nothing again");
+        // 2.1.51b „Erster Start nochmal“ (TikTok): the questions, then after the choice the three hints again.
+        g.first_start_again();
+        assert!(g.setup_due() && g.tour_due().is_none(), "the questions first");
+        g.set_setup(false);
+        g.set_tour_short();
+        assert!(g.tour_short() && g.tour_due() == Some(0), "then the three hints");
+        g.tour_skip();
         g.start_coach();
         assert!(!g.tour_short() && g.tour_due().is_some(), "asked for again: the big tour");
         let server = include_str!("server.rs");

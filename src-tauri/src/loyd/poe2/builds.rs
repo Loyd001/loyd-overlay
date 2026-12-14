@@ -1364,7 +1364,7 @@ mod tests {
         let third = blood.asc_steps.iter().find(|a| a.trial == 3).expect("trial 3 kept");
         assert_eq!(third.node.get("de"), Some("Blutrote Gezeiten"), "2.1.47: loyd.gg has it in its build now – the game's German name, no longer provisional");
         // The notes, in the box and the game's planner.
-        assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – wir passen den Build nach dem Start an."));
+        assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – der Build wird nach dem Start angepasst."));
         let page = include_str!("page.html");
         assert!(page.contains("b.v10 ? `<div class=\"pnote\">🆕 ${esc(b.v10)}</div>`"));
         // The previews (the loyd.gg chat's seven, build-1-0.json): each shown for its class, beside

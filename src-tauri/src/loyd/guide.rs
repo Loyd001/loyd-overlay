@@ -222,6 +222,18 @@ impl Guide {
         self.save();
     }
 
+    /// 2.1.51b (TEST-51: the big tour came after the first start's choice – the card's start called
+    /// `start_coach` right after the choice and so took back the short tour): the card's boxes for a
+    /// game seen the first time; the tour stays as it is set (after the choice: the short one).
+    pub fn start_coach_first(&mut self) {
+        if !self.saved.tour_short {
+            self.start_coach();
+            return;
+        }
+        self.saved.coach = true;
+        self.save();
+    }
+
     /// 2.1.38: the tour's step to show now (None: seen, or the first start's
     /// questions still come first).
     pub fn tour_due(&self) -> Option<u8> {
@@ -288,6 +300,16 @@ impl Guide {
 
     /// The questions answered or skipped (`again`: asked once more, from
     /// "Was kann die App?").
+    /// 2.1.51b (TikTok, TEST-51b): „Erster Start nochmal“ – the questions, then the three hints again
+    /// (the tour as not seen; after the choice it is the short one again).
+    pub fn first_start_again(&mut self) {
+        self.saved.setup = true;
+        self.saved.tour_done = false;
+        self.saved.tour_short = false;
+        self.tour_step = 0;
+        self.save();
+    }
+
     pub fn set_setup(&mut self, due: bool) {
         if self.saved.setup != due {
             self.saved.setup = due;

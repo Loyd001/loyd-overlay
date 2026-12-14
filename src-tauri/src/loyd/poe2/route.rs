@@ -205,6 +205,8 @@ pub struct Reward {
     pub text: Text,
     /// 2.1.51: loyd.gg still checks it (`pruefen`).
     pub checking: bool,
+    /// 2.1.51b: how many (`amount`: „2 Passivpunkte“); 1 when not said.
+    pub amount: u32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -361,6 +363,7 @@ impl Route {
                                 permanent: pick(r, &f.permanent).and_then(Value::as_bool).unwrap_or(false),
                                 text: Text::from(pick(r, &f.reward_text)),
                                 checking: pick(r, &f.checking).and_then(Value::as_bool).unwrap_or(false),
+                                amount: r.get("amount").and_then(Value::as_u64).map_or(1, |n| n.clamp(1, 20) as u32),
                             }),
                             optional,
                             boss: pick(s, &f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str()),
@@ -383,6 +386,7 @@ impl Route {
                             permanent: pick(r, &f.permanent).and_then(Value::as_bool).unwrap_or(false),
                             text: Text::from(pick(r, &f.reward_text)),
                             checking: pick(r, &f.checking).and_then(Value::as_bool).unwrap_or(false),
+                            amount: r.get("amount").and_then(Value::as_u64).map_or(1, |n| n.clamp(1, 20) as u32),
                         })
                     })
                     .collect();
@@ -556,6 +560,43 @@ pub fn missed_before(route: &Route, progress: &Progress, who: &str, at: usize) -
         .flat_map(|a| a.rewards.iter())
         .filter(|r| r.permanent && !progress.done(who, &r.id))
         .count()
+}
+
+/// 2.1.51b „Belohnungen“: the permanent rewards of one kind up to the area `at` (not it): how many there
+/// were, how many ticked, the first one left behind (its area's index and the reward).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tally<'a> {
+    pub kind: &'a str,
+    pub got: u32,
+    pub total: u32,
+    pub open: Vec<(usize, &'a Reward)>,
+}
+
+/// 2.1.51b: the tally per kind (passive points first, then resistances, life, spirit, weapon set points,
+/// the rest); only kinds the route has before `at`.
+pub fn tally<'a>(route: &'a Route, progress: &Progress, who: &str, at: usize) -> Vec<Tally<'a>> {
+    const ORDER: [&str; 8] = ["passive", "resist", "life", "spirit", "weaponset", "mana", "stat", "other"];
+    let mut out: Vec<Tally> = Vec::new();
+    for (i, a) in route.areas[..at.min(route.areas.len())].iter().enumerate() {
+        for r in a.rewards.iter().filter(|r| r.permanent) {
+            let kind = ORDER.iter().copied().find(|k| *k == r.kind).unwrap_or("other");
+            let t = match out.iter().position(|t| t.kind == kind) {
+                Some(p) => &mut out[p],
+                None => {
+                    out.push(Tally { kind, got: 0, total: 0, open: Vec::new() });
+                    out.last_mut().expect("just pushed")
+                }
+            };
+            t.total += r.amount;
+            if progress.done(who, &r.id) {
+                t.got += r.amount;
+            } else {
+                t.open.push((i, r));
+            }
+        }
+    }
+    out.sort_by_key(|t| ORDER.iter().position(|k| *k == t.kind).unwrap_or(ORDER.len()));
+    out
 }
 
 /// Steps ticked, per character name.

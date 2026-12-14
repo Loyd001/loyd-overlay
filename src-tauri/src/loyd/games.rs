@@ -768,7 +768,8 @@ pub fn start_intro(game: &str) {
     if game == POE2 {
         crate::loyd::guide::with(|g| {
             g.set_intro_seen(POE2);
-            g.start_coach();
+            // 2.1.51b: the short tour after the first start's choice stays short.
+            g.start_coach_first();
         });
     } else {
         crate::loyd::guide::open_intro(game);

@@ -28,6 +28,10 @@ pub const CRUEL: u32 = 10;
 /// Longer than this without a log line: away, the time stands.
 pub const AFK_MS: i64 = 10 * 60_000;
 
+/// 2.1.51b (TEST-51: the clock ran on in town after a short trip): a town visit counts at most this long
+/// (buying and selling are part of the run, a long stay – a test, a chat, away – is not); the hideout not at all.
+pub const TOWN_MS: i64 = 3 * 60_000;
+
 /// No act of the campaign is done faster than this: a shorter time is a
 /// measuring error, never a best time (TEST-4: "Bestzeit 0:04").
 pub const MIN_ACT_MS: i64 = 5 * 60_000;
@@ -83,6 +87,8 @@ pub struct Run {
     /// of another name is the new character, not a party member.
     #[serde(skip)]
     pub fresh_at: Option<i64>,
+    /// 2.1.51b: when the area now was entered (live) – a town or hideout visit counts only so long (`TOWN_MS`).
+    pub area_at: Option<i64>,
 }
 
 impl Run {
@@ -93,10 +99,24 @@ impl Run {
             return 0;
         }
         let live = match (self.running(), self.last_at) {
-            (true, Some(l)) if (0..=AFK_MS).contains(&(now - l)) => now - l,
+            (true, Some(l)) if (0..=AFK_MS).contains(&(now - l)) => (self.cap().map_or(now, |c| now.min(c)) - l).max(0),
             _ => 0,
         };
         self.active_ms + live
+    }
+
+    /// 2.1.51b: the moment after which nothing counts in this area: a town after `TOWN_MS`, a hideout at
+    /// once; None elsewhere.
+    pub fn cap(&self) -> Option<i64> {
+        let id = self.area_id.as_deref()?.to_ascii_lowercase();
+        let at = self.area_at?;
+        if id.contains("hideout") {
+            Some(at)
+        } else if super::is_town_id(&id) {
+            Some(at + TOWN_MS)
+        } else {
+            None
+        }
     }
 
     /// Something happened at `at` (a log line): the time since the last one
@@ -108,7 +128,7 @@ impl Run {
         if let Some(l) = self.last_at {
             let gap = at - l;
             if (0..=AFK_MS).contains(&gap) {
-                self.active_ms += gap;
+                self.active_ms += (self.cap().map_or(at, |c| at.min(c)) - l).max(0);
             } else if gap < 0 {
                 return;
             }
@@ -221,7 +241,9 @@ impl Run {
     pub fn apply(&mut self, patterns: &Patterns, event: &Event, now: i64, live: bool) -> bool {
         let before = self.clone();
         if live {
-            if !matches!(event, Event::CharSelect) {
+            // 2.1.51b (TEST-51: a short trip from the caravan started it): only a fight area starts the
+            // clock by itself – never a town, a hideout or a line from somewhere else.
+            if matches!(event, Event::Area { id, .. } if !super::is_town_id(id)) {
                 self.auto_start(now);
             }
             self.touch(now);
@@ -230,6 +252,9 @@ impl Run {
             Event::Area { id, level } => {
                 if super::is_town_id(id) {
                     self.town = Some(id.clone());
+                }
+                if live {
+                    self.area_at = Some(now);
                 }
                 self.area_id = Some(id.clone());
                 self.area_level = *level;
@@ -424,9 +449,9 @@ mod tests {
         r.apply(&p, &area("G1_1", 1), 1_000, true);
         assert_eq!(r.started_at, Some(1_000));
         r.apply(&p, &Event::LevelUp { name: "Testheld".into(), class: "Hexe".into(), level: 2 }, 2_000, true);
-        r.apply(&p, &area("G1_town", 15), 600_000, true);
+        r.apply(&p, &area("G1_3", 15), 600_000, true);
         r.apply(&p, &area("G1_2", 16), 1_200_000, true);
-        r.apply(&p, &area("G1_town", 15), 1_500_000, true);
+        r.apply(&p, &area("G1_4", 15), 1_500_000, true);
         r.apply(&p, &area("G2_1", 16), 1_801_000, true);
         assert_eq!(r.splits, vec![Split { act: 1, at: 1_800_000 }]);
         // Back to act 1's town: no new split, still act 2.
@@ -557,7 +582,7 @@ mod tests {
         a.apply(&p, &area("G1_1", 1), 0, true);
         a.apply(&p, &lvl("Erste"), 60_000, true);
         for m in [5, 10, 15, 20, 25] {
-            a.apply(&p, &area(if m == 10 { "G1_2" } else { "G1_town" }, 2), m * 60_000, true);
+            a.apply(&p, &area(if m == 10 { "G1_2" } else { "G1_3" }, 2), m * 60_000, true);
         }
         a.apply(&p, &area("G2_1", 16), 30 * 60_000, true);
         let d = best.done(&a, 1, 6).unwrap();
@@ -568,11 +593,11 @@ mod tests {
         let mut b = Run::default();
         b.apply(&p, &area("G1_1", 1), 0, true);
         b.apply(&p, &lvl("Zweite"), 60_000, true);
-        b.apply(&p, &area("G1_town", 2), 6 * 60_000, true);
+        b.apply(&p, &area("G1_3", 2), 6 * 60_000, true);
         b.apply(&p, &area("G1_2", 2), 12 * 60_000, true);
         let at = b.act_areas[&1]["G1_2"];
         assert_eq!(best.delta(1, Some("G1_2"), Some(at), b.act_elapsed(12 * 60_000)), Some(2 * 60_000), "+2 min here");
-        b.apply(&p, &area("G1_town", 2), 17 * 60_000, true);
+        b.apply(&p, &area("G1_3", 2), 17 * 60_000, true);
         b.apply(&p, &area("G2_1", 16), 22 * 60_000, true);
         let d = best.done(&b, 1, 6).unwrap();
         assert_eq!(d.best_before, Some(30 * 60_000));
@@ -623,10 +648,40 @@ mod tests {
         // Act unknown at the start: the first act learned is in part.
         let mut u = Run::default();
         u.apply(&p, &Event::LevelUp { name: "X".into(), class: "Hexe".into(), level: 20 }, 0, true);
-        assert_eq!(u.measured_from, u32::MAX);
+        assert!(u.started_at.is_none(), "2.1.51b: a level up alone starts nothing");
         u.apply(&p, &area("G3_2", 30), 60_000, true);
         assert_eq!(u.measured_from, 4);
         assert!(u.act_partial());
+    }
+
+    /// 2.1.51b (TEST-51: Loyd ported from the caravan and back for a test – the clock started and ran on in
+    /// town): only a fight area starts it; a town visit counts at most `TOWN_MS`, the hideout not at all.
+    #[test]
+    fn a_trip_to_town_does_not_spoil_the_times() {
+        let p = Patterns::default_set();
+        let mut r = Run::default();
+        r.apply(&p, &Event::LevelUp { name: "Loydd".into(), class: "Hexe".into(), level: 28 }, 0, false);
+        r.apply(&p, &area("G2_town", 28), 0, false);
+        r.apply(&p, &area("HideoutFelled", 28), 60_000, true);
+        r.apply(&p, &area("G2_town", 28), 120_000, true);
+        assert!(r.started_at.is_none(), "town and hideout start nothing");
+        r.apply(&p, &area("G2_6", 30), 200_000, true);
+        assert_eq!(r.started_at, Some(200_000), "a fight area starts it");
+        r.touch(260_000);
+        r.apply(&p, &area("G2_town", 30), 300_000, true);
+        assert_eq!(r.elapsed(300_000), 100_000);
+        // Ten minutes in town (lines all the while): only three count.
+        for m in 1..=9 {
+            r.touch(300_000 + m * 60_000);
+        }
+        assert_eq!(r.elapsed(300_000 + 10 * 60_000), 100_000 + TOWN_MS, "town: at most three minutes");
+        // The hideout: nothing.
+        r.apply(&p, &area("HideoutFelled", 30), 900_000, true);
+        r.touch(1_000_000);
+        assert_eq!(r.elapsed(1_100_000), 100_000 + TOWN_MS);
+        // Back in a fight area: counts again.
+        r.apply(&p, &area("G2_7", 31), 1_100_000, true);
+        assert_eq!(r.elapsed(1_160_000), 100_000 + TOWN_MS + 60_000);
     }
 
     #[test]

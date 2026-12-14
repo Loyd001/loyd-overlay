@@ -37,6 +37,12 @@ pub const MARK: &str = "# loyd.gg Leveling-Filter";
 pub const DONE_KEY: &str = "loyd.poe2.filterDone";
 /// The card's line "Loot-Filter noch nicht ausgewählt" (on unless "false").
 pub const LINE_KEY: &str = "loyd.poe2.filterLine";
+/// 2.1.51b (TEST-51: the line stood on the card while the first start's questions were still open): the
+/// line only once the questions and the hints are behind (`first_start_busy`), installed, not done, on.
+pub fn line_due(installed: bool, done: bool, on: bool, first_start_busy: bool) -> bool {
+    installed && !done && on && !first_start_busy
+}
+
 /// Settings → "Leveling-Filter installieren": its value changes with each press.
 pub const INSTALL_KEY: &str = "loyd.poe2.filterInstall";
 /// The step: "gentle", "normal" (default), "strict".
@@ -558,6 +564,16 @@ pub fn installed() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.1.51b (TEST-51): the card's filter line waits for the first start's questions and hints.
+    #[test]
+    fn the_filter_line_waits_for_the_first_start() {
+        assert!(!line_due(true, false, true, true), "questions or hints open: not yet");
+        assert!(line_due(true, false, true, false), "behind: now");
+        assert!(!line_due(true, true, true, false) && !line_due(true, false, false, false) && !line_due(false, false, true, false));
+        let src = include_str!("mod.rs");
+        assert!(src.contains("self.on(filter::LINE_KEY), setup_open()),"), "the card asks with the first start's state");
+    }
 
     /// One sample item: class, base, rarity, area level, item level, ES, armour, evasion.
     type Item<'a> = (&'a str, &'a str, &'a str, u32, u32, u32, u32, u32);

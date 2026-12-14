@@ -66,6 +66,8 @@ pub mod starthilfe;
 pub mod lean;
 // loyd-overlay 2.1.51: „Ausrüstung in 1 Minute einrichten“.
 pub mod gearsetup;
+// loyd-overlay 2.1.51b: „Kontext statt Menü“ – one small line on the card.
+pub mod context;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -227,6 +229,8 @@ pub struct Extra {
     pub report_seen: std::collections::BTreeMap<String, String>,
     /// 2.1.51: the guided gear setup running now (gearsetup.rs).
     pub gear_setup: Option<gearsetup::Run>,
+    /// 2.1.51b: the context line closed with × – its kind, in the visit (area entered at) it was closed.
+    pub ctx_closed: Option<(String, Option<i64>)>,
     /// 2.1.50: the notes over the game cannot be seen now (PoE2 not the game shown or not in front):
     /// the one-time notes (live, answer, update) wait – never spent unseen.
     pub unseen: bool,
@@ -653,7 +657,8 @@ impl Poe2 {
             // loyd.gg's emergency switch: a note, "Bitte aktualisieren" (remote.rs).
             "remote": crate::loyd::remote::json(&language(&self.dir), env!("CARGO_PKG_VERSION"), now),
             // "🧹 Loot-Filter noch nicht ausgewählt ▸" until "Erledigt ✓" (or × for good).
-            "filterTodo": filter::installed() && setting(&self.dir, filter::DONE_KEY).as_deref() != Some("true") && self.on(filter::LINE_KEY),
+            // 2.1.51b: not before the first start's questions and hints are behind.
+            "filterTodo": filter::line_due(filter::installed(), setting(&self.dir, filter::DONE_KEY).as_deref() == Some("true"), self.on(filter::LINE_KEY), setup_open()),
             // The one-time tip "Klick auf eine Zeile …" (2.1.28).
             "foldTip": self.on(FOLD_TIP_KEY),
             "keys": keys::labels(&self.dir).into_iter().map(|(a, l)| (a.key().trim_start_matches("loyd.poe2.key.").to_string(), l)).collect::<std::collections::BTreeMap<_, _>>(),
@@ -721,11 +726,67 @@ impl Poe2 {
         v["reportDone"] = json!(self.x.report_done.as_ref().map(|(_, a)| a));
         v["reportFixed"] = json!(self.x.report_fixed);
         // 2.1.51: the gear setup on the card (a place at a time), and its offer once after the first start.
-        v["gearSetup"] = self.x.gear_setup.as_ref().filter(|r| r.active() || r.done_at.is_some_and(|d| now - d < gearsetup::DONE_SHOWN_MS)).map(|r| r.json(now)).unwrap_or(serde_json::Value::Null);
-        v["gearOffer"] = json!(gearsetup::offer_due(setting(&self.dir, gearsetup::ASKED_KEY).as_deref() == Some("true"), setup_open(), true, self.gear_kept(), self.x.gear_setup.as_ref().is_some_and(gearsetup::Run::active)));
+        // 2.1.51b: any order; „✓ eingerichtet“ goes after DONE_SHOWN_MS.
+        v["gearSetup"] = self.x.gear_setup.as_ref().filter(|r| r.active(now) || r.done_at.is_some_and(|d| now - d < gearsetup::DONE_SHOWN_MS)).map(|r| r.json(now)).unwrap_or(serde_json::Value::Null);
+        v["gearOffer"] = json!(gearsetup::offer_due(setting(&self.dir, gearsetup::ASKED_KEY).as_deref() == Some("true"), setup_open(), true, self.gear_kept(), self.x.gear_setup.as_ref().is_some_and(|r| r.active(now))));
         // 2.1.36: steps the app just ticked by itself (shown about 3 seconds).
         v["autoTick"] = json!(self.x.auto_tick.filter(|(_, at)| now - at < 3_500).map(|(n, _)| n));
+        // 2.1.51b: the one context line (context.rs) – nothing while the first start or the gear setup runs.
+        v["context"] = if setup_open() || v["gearSetup"].is_object() || v["gearOffer"] == true { serde_json::Value::Null } else { context::pick(&self.context_facts(&v, now)).unwrap_or_default() };
+        v["gearKept"] = json!(self.gear_kept());
         v
+    }
+
+    /// 2.1.51b: what the context line looks at (context.rs `Facts`).
+    fn context_facts(&self, v: &serde_json::Value, now: i64) -> context::Facts {
+        let lang = language(&self.dir);
+        let game = self.x.game_lang.clone().unwrap_or_else(|| lang.clone());
+        let who = self.run.character.clone().unwrap_or_default();
+        let area = self.run.area_id.as_deref();
+        let calm = self.game_running && area.is_some_and(is_town_id);
+        let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).is_some_and(|s| self.builds.get(s).is_some());
+        // The first reward left behind before this area, with the tally of its kind.
+        let at = self.route.find(area, self.run.area_name.as_deref()).and_then(|h| self.route.areas.iter().position(|a| a.id == h.id));
+        let reward = at.and_then(|at| {
+            route::tally(&self.route, &self.progress, &who, at).into_iter().find(|t| !t.open.is_empty()).map(|t| {
+                let (i, r) = t.open[0];
+                let a = &self.route.areas[i];
+                json!({ "kind": t.kind, "got": t.got, "total": t.total, "open": t.open.len(), "id": r.id, "text": r.text.get(&lang).unwrap_or(""), "area": a.name.get(&lang).unwrap_or(&a.id) })
+            })
+        });
+        let gem = v["build"]["gem"].as_object().filter(|g| g.get("from").and_then(serde_json::Value::as_u64).is_some_and(|f| f as u32 <= self.run.level)).and_then(|g| g.get("text")).and_then(serde_json::Value::as_str).map(str::to_string);
+        let fresh = self.run.area_at.is_some_and(|t| (0..context::BOSS_MS).contains(&(now - t)));
+        let boss = v["area"]["nextBoss"]["bosses"][0]["name"].as_str().filter(|_| fresh).map(str::to_string);
+        context::Facts {
+            calm,
+            lean: self.x.layout.is_lean(),
+            gear_empty: self.gear_kept() == 0,
+            reward,
+            gem,
+            vendor: Some(if chosen { self.vendor_text() } else { context::beginner_search(&game) }),
+            boss,
+            off: context::KINDS.iter().filter(|k| setting(&self.dir, &format!("{}{k}", context::OFF_PREFIX)).as_deref() == Some("true")).map(|k| k.to_string()).collect(),
+            closed: self.x.ctx_closed.as_ref().filter(|(_, at)| *at == self.run.area_at).map(|(k, _)| k.clone()),
+        }
+    }
+
+    /// 2.1.51b: a press on the context line: "close" (×, this visit), "never" (this kind for good), "got"
+    /// (the reward is there: ticked).
+    pub fn context_do(&mut self, op: &str, kind: &str, id: &str) {
+        if !context::KINDS.contains(&kind) {
+            return;
+        }
+        match op {
+            "close" => self.x.ctx_closed = Some((kind.to_string(), self.run.area_at)),
+            "never" => set_setting(&format!("{}{kind}", context::OFF_PREFIX), "true"),
+            "got" if !id.is_empty() => {
+                let who = self.run.character.clone().unwrap_or_default();
+                self.progress.set(&who, id, true);
+                self.save_progress();
+            }
+            _ => return,
+        }
+        self.changed();
     }
 
     /// The current area as the route has it: name, steps (ticked or not),
@@ -786,8 +847,9 @@ impl Poe2 {
     pub fn note_clipboard(&mut self, text: &str) -> bool {
         let Some(item) = items::parse(text) else { return false };
         // 2.1.51: the gear setup asks for a place – this copy is that place's piece (no item window).
-        if self.x.gear_setup.as_ref().is_some_and(gearsetup::Run::active) {
-            self.gear_setup_take(item, crate::clock::now_ms());
+        let now = crate::clock::now_ms();
+        if self.x.gear_setup.as_ref().is_some_and(|r| r.active(now)) {
+            self.gear_setup_take(item, now);
             return false;
         }
         self.x.item_example = std::mem::take(&mut self.x.next_is_example);
@@ -1055,6 +1117,8 @@ impl Poe2 {
             let slot = best_at.and_then(|i| worn.get(i).cloned().flatten()).map_or_else(|| item.class.clone(), |w| w.class);
             card["worn"] = json!({
                 "slot": slot,
+                // 2.1.51b: the place's kind („helm“ …) – „dein Helm ist besser“.
+                "kind": gearsetup::kind(&item),
                 "upgraded": self.x.item_upgraded.is_some() && same.is_some(),
                 "twice": twice.map(|t| match t { items::Twice::Ring => "ring", items::Twice::Set => "set", items::Twice::Charm => "charm" }),
                 "has": worn.iter().any(Option::is_some),
@@ -1160,34 +1224,41 @@ impl Poe2 {
         let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
     }
 
-    /// 2.1.51: a press in the gear setup: "start", "skip" (Trage nichts: the place is freed), "back",
-    /// "stop" (×), "later" (the offer: not again by itself).
+    /// 2.1.51: a press in the gear setup: "start", "later" (the offer: not again by itself), "stop" (×).
+    /// 2.1.51b (any order): "ring1"/"ring2" and "set1"/"set2" answer the question for a ring or a weapon,
+    /// "nothing" („Trage nichts“ at the place still empty: freed), "finish" („Fertig“).
     pub fn gear_setup_do(&mut self, op: &str, now: i64) {
         let who = self.run.character.clone().unwrap_or_default();
         match op {
             "start" => {
-                self.x.gear_setup = Some(gearsetup::Run::default());
+                self.x.gear_setup = Some(gearsetup::Run::new(now));
                 set_setting(gearsetup::ASKED_KEY, "true");
                 crate::loyd::guide::with(|g| g.used("gearSetup"));
             }
             "later" => set_setting(gearsetup::ASKED_KEY, "true"),
-            "skip" => {
-                let place = self.x.gear_setup.as_ref().and_then(gearsetup::Run::place);
-                if let Some(p) = place {
-                    if let Some(m) = self.x.worn.get_mut(&who) {
-                        m.retain(|k, t| !gearsetup::holds(p, k, t));
-                    }
-                    self.save_worn();
+            "nothing" => {
+                let Some(at) = self.x.gear_setup.as_mut().and_then(|r| r.nothing(now)) else { return };
+                if let Some(m) = self.x.worn.get_mut(&who) {
+                    m.retain(|k, t| !gearsetup::holds(gearsetup::STEPS[at], k, t));
                 }
-                if let Some(r) = self.x.gear_setup.as_mut() {
-                    r.wrong = None;
-                    r.saved = None;
-                    r.next(None, now);
-                }
+                self.save_worn();
             }
-            "back" => {
+            "ring1" | "ring2" | "set1" | "set2" => {
+                let Some(ask) = self.x.gear_setup.as_ref().and_then(|r| r.ask.clone()) else { return };
+                let Some(item) = items::parse(&ask.text) else { return };
+                let Some(r) = self.x.gear_setup.as_ref() else { return };
+                let at = match op {
+                    "ring1" => 6,
+                    "ring2" => 7,
+                    "set1" => r.weapon_place(1, &item),
+                    _ => r.weapon_place(2, &item),
+                };
+                self.gear_setup_keep(at, &item, now);
+                return;
+            }
+            "finish" => {
                 if let Some(r) = self.x.gear_setup.as_mut() {
-                    r.back();
+                    r.finish(now);
                 }
             }
             "stop" => self.x.gear_setup = None,
@@ -1196,24 +1267,59 @@ impl Poe2 {
         self.changed();
     }
 
-    /// 2.1.51: the copy during the gear setup – kept for the place asked, or said that it does not fit.
+    /// 2.1.51: a copy during the gear setup. 2.1.51b: its place from its class; a ring or a weapon asks
+    /// (two buttons); a flask or charm is kept without a place; a piece kept already just says so.
     fn gear_setup_take(&mut self, item: items::Item, now: i64) {
-        let Some(place) = self.x.gear_setup.as_ref().and_then(gearsetup::Run::place) else { return };
-        if !gearsetup::fits(place, &item) {
-            if let Some(r) = self.x.gear_setup.as_mut() {
-                r.wrong = Some(gearsetup::kind(&item).unwrap_or("").to_string());
-            }
-            self.changed();
-            return;
-        }
+        let Some(r) = self.x.gear_setup.as_ref() else { return };
         let who = self.run.character.clone().unwrap_or_default();
-        wear_into(self.x.worn.entry(who).or_default(), &gearsetup::key(place, &item), item.text.clone());
+        let took = r.place_for(&item);
+        // The same piece again (a ring or weapon kept already): no question.
+        let same = self.x.worn.get(&who).and_then(|m| m.iter().find(|(_, t)| **t == item.text).map(|(k, _)| k.clone()));
+        let same_at = same.and_then(|k| (0..gearsetup::STEPS.len()).find(|i| gearsetup::holds(gearsetup::STEPS[*i], &k, &item.text)));
+        match (took, same_at) {
+            (gearsetup::Took::Ask, Some(at)) | (gearsetup::Took::Place(at), _) => {
+                self.gear_setup_keep(at, &item, now);
+                return;
+            }
+            (gearsetup::Took::Ask, None) => {
+                let kind = if gearsetup::kind(&item) == Some("ring") { "ring" } else { "weapon" };
+                if let Some(r) = self.x.gear_setup.as_mut() {
+                    r.ask = Some(gearsetup::Ask { kind, name: item.name.clone(), text: item.text.clone() });
+                    r.not_gear = false;
+                    r.last_at = now;
+                }
+            }
+            (gearsetup::Took::Flask, _) => {
+                let m = self.x.worn.entry(who).or_default();
+                let key = if item.twice() == Some(items::Twice::Charm) {
+                    (1..=3).map(|n| item.slot_key(n)).find(|k| !m.contains_key(k)).unwrap_or_else(|| item.slot_key(1))
+                } else {
+                    item.slot()
+                };
+                m.insert(key, item.text.clone());
+                self.save_worn();
+                if let Some(r) = self.x.gear_setup.as_mut() {
+                    r.flask(&item.name, now);
+                }
+            }
+            (gearsetup::Took::NotGear, _) => {
+                if let Some(r) = self.x.gear_setup.as_mut() {
+                    r.not_gear = true;
+                    r.saved = None;
+                    r.last_at = now;
+                }
+            }
+        }
+        self.changed();
+    }
+
+    /// 2.1.51b: the piece kept at place `at` (index into gearsetup::STEPS).
+    fn gear_setup_keep(&mut self, at: usize, item: &items::Item, now: i64) {
+        let who = self.run.character.clone().unwrap_or_default();
+        wear_into(self.x.worn.entry(who).or_default(), &gearsetup::key(gearsetup::STEPS[at], item), item.text.clone());
         self.save_worn();
         if let Some(r) = self.x.gear_setup.as_mut() {
-            r.saved = Some((r.step, item.name.clone()));
-            r.wrong = None;
-            r.kept += 1;
-            r.next(Some(&item), now);
+            r.place(at, &item.name, Some(item), now);
         }
         crate::loyd::guide::with(|g| g.used("wornItem"));
         self.changed();
@@ -1631,11 +1737,16 @@ impl Poe2 {
         let slug = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.clone()).unwrap_or_default();
         let build_name = self.builds.get(&slug).and_then(|b| b.title.get(&language(&self.dir)).map(str::to_string)).unwrap_or_default();
         let mode = self.x.layout.mode().unwrap_or_else(|| card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false));
-        let modus = if self.x.layout.is_lean() { "schlank" } else if mode == "pro" { "profi" } else { "einfach" };
+        // 2.1.51b (TEST-51: „Ansicht: profi“): what the player chose – „Alles“ or „Einfach“ (or the card).
+        let modus = report_mode(self.x.layout.is_lean(), &*mode);
+        // 2.1.51b (TEST-51: only „G2_town“ arrived): the name one reads, with the id after it.
+        let id = self.run.area_id.clone().unwrap_or_default();
+        let lang = language(&self.dir);
+        let shown = self.route.area(&id).and_then(|a| a.name.get(&lang).or_else(|| a.name.get("en")).map(str::to_string)).or_else(|| self.run.area_name.clone()).unwrap_or_default();
         json!({
             "spiel": "poe2",
             "version": version,
-            "gebiet": self.run.area_id.clone().unwrap_or_default(),
+            "gebiet": report_area(&shown, &id),
             "gebietName": self.run.area_name.clone().unwrap_or_default(),
             "stufe": if self.run.level > 0 { self.run.level.to_string() } else { String::new() },
             "build": slug,
@@ -3623,6 +3734,12 @@ pub fn presence(lang: &str) -> Option<String> {
 
 /// The tallest a window may be on its screen (logical px, Windows scaling
 /// 100/125/150 % included): 92 % of the screen, so nothing is cut off.
+/// 2.1.51b: a window's top so that all of it (`h` high) is between `top` and `bottom` – moved up when it
+/// would reach below, never above the top.
+pub fn onto_screen(y: i32, h: i32, top: i32, bottom: i32) -> i32 {
+    if y + h > bottom { (bottom - h).max(top) } else { y.max(top) }
+}
+
 pub fn max_height(w: &tauri::WebviewWindow) -> f64 {
     // 2.1.50 (NACHTEST 50b-6): of the work area (without the taskbar), not the whole screen.
     w.current_monitor().ok().flatten().or_else(|| w.primary_monitor().ok().flatten())
@@ -3750,6 +3867,25 @@ pub fn game_running() -> bool {
 /// 50b-4: and the tour after them ("Dein Ziel – …") – one thing at a time: questions, tour, then the filter.
 fn setup_open() -> bool {
     crate::loyd::guide::with(|g| first_start_busy(g.setup_due(), g.tour_due().is_some())).unwrap_or(false)
+}
+
+/// 2.1.51b: the look as the player chose it, for a report: „Alles“, „Einfach“ or „Karte“.
+pub fn report_mode(lean: bool, mode: &str) -> &'static str {
+    match (lean, mode) {
+        (true, _) | (false, "simple") => "Einfach",
+        (false, "card") => "Karte",
+        _ => "Alles",
+    }
+}
+
+/// 2.1.51b: the area for a report: „Die Ardura-Karawane (G2_town)“ – the name one reads and the id.
+pub fn report_area(name: &str, id: &str) -> String {
+    match (name.trim(), id.trim()) {
+        ("", id) => id.to_string(),
+        (n, "") => n.to_string(),
+        (n, id) if n == id => id.to_string(),
+        (n, id) => format!("{n} ({id})"),
+    }
 }
 
 /// 2.1.50 (50b-4): the first start still shows its questions or its tour.
@@ -4778,7 +4914,17 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             // "size:<h>" or "size:<h>x<w>" ("Karte anpassen" is wider).
             let (h, wd) = p["size:".len()..].split_once('x').map_or((&p["size:".len()..], "560"), |(h, w)| (h, w));
             if let (Some(w), Ok(h), Ok(wd)) = (w, h.parse::<f64>(), wd.parse::<f64>()) {
-                let _ = w.set_size(tauri::LogicalSize::new(wd.clamp(400.0, 900.0), h.clamp(180.0, max_height(&w))));
+                let h = h.clamp(180.0, max_height(&w));
+                let _ = w.set_size(tauri::LogicalSize::new(wd.clamp(400.0, 900.0), h));
+                // 2.1.51b (TEST-51: „mindestens 10 Zeichen“ pushed „Senden“ below the screen): grown, it
+                // moves up so its buttons stay on the screen.
+                if let (Ok(p), Some(m)) = (w.outer_position(), w.current_monitor().ok().flatten()) {
+                    let wa = m.work_area();
+                    let y = onto_screen(p.y, (h * m.scale_factor()).round() as i32, wa.position.y, wa.position.y + wa.size.height as i32);
+                    if y != p.y {
+                        let _ = w.set_position(tauri::PhysicalPosition::new(p.x, y));
+                    }
+                }
                 // Its own size known just after opening: beside the card again (2.1.34).
                 if PANEL_OPENED.lock().is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
                     place_beside_card(app, &w);
@@ -5001,39 +5147,101 @@ mod tests {
         assert_eq!(who_logged_in(&run::Run::default(), &others, "G4_town"), None, "nothing known of the one playing: it stays");
     }
 
-    /// 2.1.51: „Ausrüstung in 1 Minute einrichten“ – place by place, a wrong copy said, „Trage nichts“
-    /// frees the place, afterwards the item check compares with the real piece.
+    /// 2.1.51b (TEST-51: „Das schicken wir mit“ – Loyd is one person, „wir“ sounds like a team): no
+    /// „wir“, „we“, „nous“ (or „uns“, „our“, „notre“ …) in any text the app shows, in any language.
     #[test]
-    fn gear_setup_place_by_place() {
+    fn no_we_in_the_texts() {
+        let files = [
+            ("panel.html", include_str!("../panel.html")),
+            ("page.html", include_str!("page.html")),
+            ("item.html", include_str!("item.html")),
+            ("tour.html", include_str!("tour.html")),
+            ("tree.html", include_str!("tree.html")),
+            ("trade.html", include_str!("trade.html")),
+            ("callout.html", include_str!("callout.html")),
+            ("tips.js", include_str!("../tips.js")),
+            ("start.html", include_str!("../start.html")),
+            ("recap.js", include_str!("../recap.js")),
+            ("buildfile.rs", include_str!("buildfile.rs")),
+        ];
+        let words = ["wir", "uns", "unser", "unsere", "unseren", "unserer", "unserem", "we", "we’ll", "we'll", "we’re", "we're", "our", "us", "nous", "notre", "nos"];
+        for (f, src) in files {
+            for (i, line) in src.lines().enumerate() {
+                let t = line.trim_start();
+                if t.starts_with("//") || t.starts_with('*') || t.starts_with("/*") || t.starts_with("<!--") || t.starts_with("assert") {
+                    continue;
+                }
+                for (k, lit) in line.split('"').enumerate() {
+                    if k % 2 == 0 || !lit.contains(' ') {
+                        continue;
+                    }
+                    for w in lit.split(|c: char| !c.is_alphanumeric() && c != '’' && c != '\'') {
+                        assert!(!words.contains(&w.to_lowercase().as_str()), "{f}:{}: „{lit}“", i + 1);
+                    }
+                }
+            }
+        }
+    }
+
+    /// 2.1.51b (TEST-51): a report says the area one reads and its id, and the look as chosen.
+    #[test]
+    fn a_report_says_the_area_and_the_look_as_chosen() {
+        assert_eq!(report_area("Die Ardura-Karawane", "G2_town"), "Die Ardura-Karawane (G2_town)");
+        assert_eq!((report_area("", "G2_town").as_str(), report_area("Lager", "").as_str()), ("G2_town", "Lager"));
+        assert_eq!((report_mode(true, "pro"), report_mode(false, "pro"), report_mode(false, "simple"), report_mode(false, "card")), ("Einfach", "Alles", "Einfach", "Karte"));
+        // A window grown below the screen moves up (its buttons stay visible), never above the top.
+        assert_eq!(onto_screen(700, 500, 0, 1040), 540);
+        assert_eq!(onto_screen(100, 500, 0, 1040), 100);
+        assert_eq!(onto_screen(100, 1500, 0, 1040), 0);
+        let panel = include_str!("../panel.html");
+        assert!(panel.contains("modes: { Alles: \"Alles\", Einfach: \"Einfach\", Karte: \"Karte\" }"));
+    }
+
+    /// 2.1.51: „Ausrüstung in 1 Minute einrichten“. 2.1.51b (TEST-51): any order – the place from the
+    /// class, a question only for a ring or a weapon, „Trage nichts“ frees a place still empty,
+    /// afterwards the item check compares with the real piece.
+    #[test]
+    fn gear_setup_in_any_order() {
         let mut p = Poe2::for_test();
         p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
         p.run.character = Some("Me".into());
         let helm = "Gegenstandsklasse: Helme\nSeltenheit: Selten\nGeisterhaube\nSeidenkapuze\n--------\nEnergieschild: 30\n--------\nGegenstandsstufe: 30\n--------\n+20 zu maximalem Leben\n";
         let ring = "Gegenstandsklasse: Ringe\nSeltenheit: Selten\nHimmlische Spule\nEisenring\n--------\nGegenstandsstufe: 7\n--------\n+16 zu maximalem Leben\n+9% zu Feuerwiderstand\n";
-        assert!(p.state_json(0)["gearOffer"].is_boolean());
-        p.gear_setup_do("start", 0);
-        assert_eq!(p.state_json(0)["gearSetup"]["place"], "helm");
-        assert_eq!(p.state_json(0)["gearOffer"], false, "no offer while it runs");
-        // The helmet: kept, no item window, the next place asked.
-        assert!(!p.note_clipboard(helm), "no item window during the setup");
-        assert_eq!(p.gear_kept(), 1);
-        let st = p.state_json(0)["gearSetup"].clone();
-        assert_eq!((st["place"].as_str(), st["n"].as_u64(), st["saved"]["name"].as_str()), (Some("body"), Some(2), Some("Geisterhaube")));
-        // A ring while the body armour is asked: said, nothing kept.
+        let now = crate::clock::now_ms();
+        assert!(p.state_json(now)["gearOffer"].is_boolean());
+        p.gear_setup_do("start", now);
+        assert_eq!(p.state_json(now)["gearSetup"]["slots"][0]["s"], "empty");
+        assert_eq!(p.state_json(now)["gearOffer"], false, "no offer while it runs");
+        // A ring first (Loyd's „Das passt nicht hierher“): asked left or right, nothing kept yet.
+        assert!(!p.note_clipboard(ring), "no item window during the setup");
+        let st = p.state_json(now)["gearSetup"].clone();
+        assert_eq!((st["ask"]["kind"].as_str(), st["ask"]["name"].as_str(), p.gear_kept()), (Some("ring"), Some("Himmlische Spule"), 0));
+        p.gear_setup_do("ring2", now);
+        assert!(p.x.worn["Me"].keys().any(|k| k.ends_with("#2")), "right ring kept");
+        assert_eq!(p.state_json(now)["gearSetup"]["slots"][7]["s"], "kept");
+        // The helmet: its place from its class, no question.
+        assert!(!p.note_clipboard(helm));
+        let st = p.state_json(now)["gearSetup"].clone();
+        assert_eq!((st["slots"][0]["s"].as_str(), st["saved"]["name"].as_str(), st["ask"].is_null()), (Some("kept"), Some("Geisterhaube"), true));
+        // The same ring again: no question, it is the right one.
         assert!(!p.note_clipboard(ring));
-        assert_eq!((p.gear_kept(), p.state_json(0)["gearSetup"]["wrong"].as_str()), (1, Some("ring")));
-        for _ in 0..5 {
-            p.gear_setup_do("skip", 0);
-        }
-        assert_eq!(p.state_json(0)["gearSetup"]["place"], "ring1");
-        assert!(!p.note_clipboard(ring));
-        assert!(p.x.worn["Me"].keys().any(|k| k.ends_with("#1")), "left ring kept");
-        // Back, then „Trage nichts“ on the left ring: freed again.
-        p.gear_setup_do("back", 0);
-        p.gear_setup_do("skip", 0);
-        assert!(!p.x.worn["Me"].keys().any(|k| k.ends_with("#1")), "freed");
-        p.gear_setup_do("stop", 0);
-        assert!(p.state_json(0)["gearSetup"].is_null());
+        assert!(p.state_json(now)["gearSetup"]["ask"].is_null());
+        // A wand: set I or II?
+        let wand = "Gegenstandsklasse: Zauberstäbe\nSeltenheit: Selten\nDu kannst diesen Gegenstand nicht benutzen. Seine Eigenschaften werden ignoriert.\nDüsterer Stab\nZauberstab der Asche\n--------\nGegenstandsstufe: 22\n--------\n+1 zu Stufe aller Zauberfertigkeiten\n";
+        assert!(!p.note_clipboard(wand));
+        assert_eq!(p.state_json(now)["gearSetup"]["ask"]["kind"], "weapon");
+        p.gear_setup_do("set2", now);
+        assert!(p.x.worn["Me"].contains_key("set2:main"));
+        assert_eq!(p.state_json(now)["gearSetup"]["saved"]["name"], "Düsterer Stab", "never the game's warning line");
+        // Something not worn: said, nothing kept.
+        assert!(!p.note_clipboard("Gegenstandsklasse: Stapelbare Währung\nSeltenheit: Währung\nSphäre der Verwandlung\n--------\nStapelgröße: 1/20\n"));
+        assert_eq!(p.state_json(now)["gearSetup"]["notGear"], true);
+        // „Trage nichts“ at the first place still empty (after a while): the body armour.
+        assert_eq!(p.state_json(now + gearsetup::MISSING_IDLE_MS + 60_000)["gearSetup"]["missing"], "body");
+        p.gear_setup_do("nothing", now);
+        assert_eq!(p.state_json(now)["gearSetup"]["slots"][1]["s"], "nothing");
+        p.gear_setup_do("stop", now);
+        assert!(p.state_json(now)["gearSetup"].is_null());
         // After it, a copy is an item check again – compared with the kept helmet.
         assert!(p.note_clipboard(helm));
         assert_eq!(p.item_json()["item"]["worn"]["same"], true, "the same piece as kept");

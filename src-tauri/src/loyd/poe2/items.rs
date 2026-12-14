@@ -472,6 +472,43 @@ const ITEM_LEVEL: [&str; 3] = ["item level", "gegenstandsstufe", "niveau de l'ob
 const UNIDENTIFIED: [&str; 3] = ["unidentified", "nicht identifiziert", "non identifié"];
 const CORRUPTED: [&str; 3] = ["corrupted", "verderbt", "corrompu"];
 const REQUIRES: [&str; 6] = ["requires", "requirements", "erfordert", "anforderungen", "prérequis", "requis"];
+
+/// 2.1.51b: the game's warning lines in a copied item („Du kannst diesen Gegenstand nicht benutzen. Seine
+/// Eigenschaften werden ignoriert.“ – a weapon in the other set, requirements not met): never the name.
+const WARNINGS: [&str; 6] = [
+    "you cannot use this item",
+    "du kannst diesen gegenstand nicht benutzen",
+    "vous ne pouvez pas utiliser cet objet",
+    "tu ne peux pas utiliser cet objet",
+    "this item cannot be used",
+    "dieser gegenstand kann nicht benutzt werden",
+];
+
+/// The copied text without the game's warning lines; a section that held only them goes too.
+fn without_warnings(text: &str) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    let mut dropped = false;
+    for line in text.lines() {
+        let low = line.trim().to_lowercase();
+        if WARNINGS.iter().any(|w| low.starts_with(w)) {
+            dropped = true;
+            continue;
+        }
+        if line.trim() == "--------" && out.last().is_some_and(|l| l.trim() == "--------") {
+            continue;
+        }
+        out.push(line);
+    }
+    // The warning was the head's last line: the name follows in the next section – one head again.
+    if dropped {
+        if let Some(sep) = out.iter().position(|l| l.trim() == "--------") {
+            if out[..sep].iter().filter(|l| !l.trim().is_empty()).count() <= 2 {
+                out.remove(sep);
+            }
+        }
+    }
+    out.join("\n")
+}
 const ARMOUR: [&str; 3] = ["armour", "rüstung", "armure"];
 const EVASION: [&str; 3] = ["evasion rating", "ausweichwert", "évasion"];
 const ES: [&str; 3] = ["energy shield", "energieschild", "bouclier d'énergie"];
@@ -806,6 +843,8 @@ pub fn parse(text: &str) -> Option<Item> {
     if text.len() > 20_000 || !text.contains("--------") {
         return None;
     }
+    // 2.1.51b (TEST-51: weapon set II was kept as „Du kannst diesen Gegenstand nicht benutzen …“).
+    let text = &without_warnings(text);
     let sections: Vec<Vec<&str>> = text
         .split("--------")
         .map(|s| s.lines().map(str::trim).filter(|l| !l.is_empty()).collect())
@@ -1416,6 +1455,24 @@ mod tests {
 
     fn stats() -> Stats {
         Stats::parse(BUILT_IN).expect("built-in item stats")
+    }
+
+    /// 2.1.51b (TEST-51): weapon set II was kept as „Du kannst diesen Gegenstand nicht benutzen. Seine
+    /// Eigenschaften werden ignoriert.“ – the game's warning line is never the name (DE/EN/FR, at the
+    /// top or as a section of its own).
+    #[test]
+    fn the_games_warning_line_is_never_the_name() {
+        let de = "Gegenstandsklasse: Zauberstäbe\nSeltenheit: Selten\nDu kannst diesen Gegenstand nicht benutzen. Seine Eigenschaften werden ignoriert.\nDüsterer Stab\nZauberstab der Asche\n--------\nGegenstandsstufe: 22\n--------\n+1 zu Stufe aller Zauberfertigkeiten\n";
+        let it = parse(de).unwrap();
+        assert_eq!((it.name.as_str(), it.base.as_deref()), ("Düsterer Stab", Some("Zauberstab der Asche")));
+        let own = "Gegenstandsklasse: Zauberstäbe\nSeltenheit: Selten\nDüsterer Stab\nZauberstab der Asche\n--------\nDu kannst diesen Gegenstand nicht benutzen. Seine Eigenschaften werden ignoriert.\n--------\nGegenstandsstufe: 22\n--------\n+1 zu Stufe aller Zauberfertigkeiten\n";
+        let en = "Item Class: Wands\nRarity: Rare\nYou cannot use this item. Its stats will be ignored\n--------\nGloom Twig\nAttuned Wand\n--------\nItem Level: 22\n";
+        let fr = "Classe d'objet: Baguettes\nRareté: Rare\nVous ne pouvez pas utiliser cet objet. Ses propriétés seront ignorées.\nBrindille sombre\nBaguette\n--------\nNiveau de l'objet: 22\n";
+        for (t, name) in [(own, "Düsterer Stab"), (en, "Gloom Twig"), (fr, "Brindille sombre")] {
+            assert_eq!(parse(t).unwrap().name, name);
+        }
+        assert_eq!(parse(own).unwrap().level, Some(22), "the sections after it as before");
+        assert!(!parse(de).unwrap().text.contains("nicht benutzen"), "not kept either");
     }
 
     // Item texts as the game copies them (shapes: the game's client strings;

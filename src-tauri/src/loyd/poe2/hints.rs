@@ -164,11 +164,15 @@ pub fn vendor_search(tags: &[String], lang: &str) -> String {
             ("attack", "de") => "aller angriff",
             ("attack", "fr") => "s d'attaque",
             ("attack", _) => "all attack",
+            // 2.1.51b: resistances last, when there is room („widerst“: Feuerwiderstand and -widerständen).
+            ("res", "de") => "widerst",
+            ("res", "fr") => "résistance",
+            ("res", _) => "resistance",
             _ => "",
         }
     };
     let mut parts: Vec<&str> = Vec::new();
-    for k in tags.iter().map(String::as_str).chain(std::iter::once("move")) {
+    for k in tags.iter().map(String::as_str).chain(["move", "res"]) {
         let f = frag(k);
         if f.is_empty() || parts.contains(&f) {
             continue;
@@ -310,7 +314,7 @@ mod tests {
     #[test]
     fn the_vendor_search_fits_the_box() {
         let s = vendor_search(&["spell".into()], "de");
-        assert_eq!(s, "\"aller zauber|bewegungsgesch\"");
+        assert_eq!(s, "\"aller zauber|bewegungsgesch|widerst\"", "2.1.51b: resistances too, when there is room");
         for lang in ["de", "en", "fr"] {
             let s = vendor_search(&["minion".into(), "spell".into(), "projectile".into(), "melee".into()], lang);
             assert!(s.chars().count() <= VENDOR_MAX + 2, "{lang}: {s}");

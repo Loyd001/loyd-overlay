@@ -929,6 +929,49 @@ pub fn anchor_rect(app: &tauri::AppHandle, last: Option<&str>) -> Option<(i32, i
 mod tests {
     use super::*;
 
+    /// 2.1.51b (TEST-51: „Dein Build“ could not be moved – „schon wieder“): every part window has a place to
+    /// drag it that works. A box (with a heading) moves by its heading, which stays on top while the box
+    /// scrolls and alone shows the move cursor; a window without one moves anywhere off its buttons. The
+    /// place is kept after a real move.
+    #[test]
+    fn every_window_can_be_dragged_and_keeps_its_place() {
+        let page = include_str!("page.html");
+        let boxes = [("quest", "id=\"now\""), ("map", "id=\"mapSec\""), ("endgame", "id=\"endg\""), ("boss", "id=\"bossSec\""), ("build", "id=\"build\""), ("gear", "id=\"gearSec\""), ("times", "id=\"timesSec\"")];
+        for (part, id) in boxes {
+            let at = page.find(id).unwrap_or_else(|| panic!("{part}: its box"));
+            let tag = &page[at..at + page[at..].find('>').unwrap()];
+            assert!(tag.contains(&format!("data-p=\"{part}\"")), "{part}: shown in its own window");
+            let section = &page[at..at + page[at..].find("</section>").unwrap()];
+            // The build box writes its heading itself (every state: picking, none, a build).
+            let headed = section.contains("class=\"bxh") || (part == "build" && page.matches("<h3 class=\"bxh").count() >= 1 && page.contains("const head = `<h3 class=\"bxh fh hit\" data-fold=\"build\""));
+            assert!(headed, "{part}: a heading to drag it by");
+        }
+        for part in ["info", "bar", "keys"] {
+            assert!(page.contains(&format!("data-p=\"{part}\"")), "{part}: a window without a heading moves anywhere");
+        }
+        assert_eq!(PARTS.len(), boxes.len() + 3, "every part is checked");
+        // The heading drags; nothing else in a box with one; buttons and fields never.
+        let down = &page[page.find("if (PART) document.addEventListener(\"mousedown\"").unwrap()..];
+        let down = &down[..down.find("\n});").unwrap()];
+        assert!(down.contains("const head = e.target.closest(\".bxh\");") && down.contains("call(\"/poe2/drag\");"));
+        assert!(down.contains("if (e.button !== 0 || preview || (s && s.layout && s.layout.locked)) return;"), "„Fixieren“ stops it");
+        // It stays on top while the box scrolls; the move cursor only where dragging works.
+        assert!(page.contains("body.part .box > .bxh { position: sticky; top: 0;"));
+        assert!(page.contains("body.part.headed:not(.locked) .card { cursor: default; }") && page.contains("body.part.headed:not(.locked) .card .bxh { cursor: move; }"));
+        assert!(page.contains("document.body.classList.toggle(\"headed\", [...document.querySelectorAll(\".bxh\")].some((h) => h.offsetParent));"));
+        // A real move is kept (a click is none).
+        let src = include_str!("parts.rs");
+        let drag = &src[src.find("pub fn drag(").unwrap()..];
+        let drag = &drag[..drag.find("\n}\n").unwrap()];
+        assert!(drag.contains("s.x.layout.places.insert(part, (p.x, p.y));") && drag.contains("s.x.layout.save(&dir);"));
+        assert!(moved(Some((10, 10)), (30, 10)) && !moved(Some((10, 10)), (11, 12)));
+        // And the place is written with the layout and read back.
+        let mut l = Layout::default();
+        l.places.insert("build".into(), (120, 340));
+        let back: Layout = serde_json::from_str(&serde_json::to_string(&l).unwrap()).unwrap();
+        assert_eq!(back.places.get("build"), Some(&(120, 340)));
+    }
+
     #[test]
     fn presets_choose_the_parts_and_switches_win() {
         let mut l = Layout { preset: "simple".into(), ..Default::default() };

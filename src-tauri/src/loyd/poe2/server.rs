@@ -216,7 +216,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let s = state.lock();
                     // 2.1.37e: the Discord switch in the knob's menu.
                     let discord = crate::loyd::discord::Mode::from(super::setting(s.dir_path(), crate::loyd::discord::KEY).as_deref()) != crate::loyd::discord::Mode::Off;
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord }))
+                    // 2.1.51b „Lesbarkeit“: the size now for its slider.
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
@@ -279,7 +280,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 // game), skipped, or asked again from "Was kann die App?".
                 "/panel/setup" => match param("do").as_deref() {
                     Some("again") => {
-                        crate::loyd::guide::with(|x| x.set_setup(true));
+                        // 2.1.51b: the whole first start again – the choice, then the three hints.
+                        crate::loyd::guide::with(|x| x.first_start_again());
                         crate::loyd::guide::open_setup();
                     }
                     Some("skip") => {
@@ -456,7 +458,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/report/browser" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/report/browser" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -517,6 +519,13 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         Some("opacity") => {
                             let v = param("n").and_then(|n| n.parse::<u8>().ok()).unwrap_or(super::parts::DEFAULT_OPACITY);
                             lay.set_opacity(&param("v").unwrap_or_default(), v);
+                        }
+                        // 2.1.51b „Lesbarkeit“: one see-through for every window at once.
+                        Some("opacityAll") => {
+                            let v = param("n").and_then(|n| n.parse::<u8>().ok()).unwrap_or(super::parts::DEFAULT_OPACITY);
+                            for p in super::parts::PARTS {
+                                lay.set_opacity(p, v);
+                            }
                         }
                         Some("lock") => lay.locked = param("on").as_deref() == Some("1"),
                         // 2.1.41: Kompakt / Normal / Groß per part (the knob's menu).
@@ -717,6 +726,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 "/poe2/reportok" => s.report_seen(),
                 // 2.1.51: „Ausrüstung in 1 Minute einrichten“ (start, skip, back, stop, later).
                 "/poe2/gearsetup" => s.gear_setup_do(param("do").as_deref().unwrap_or(""), crate::clock::now_ms()),
+                // 2.1.51b: the context line – ×, „Nicht mehr zeigen“, „✓ Hab ich“.
+                "/poe2/context" => s.context_do(&param("do").unwrap_or_default(), &param("k").unwrap_or_default(), &param("id").unwrap_or_default()),
                 // 2.1.36: the language from the card's head or the first start.
                 "/poe2/lang" => super::set_language(&param("v").unwrap_or_default()),
                 // 2.1.36: "Ordner öffnen" after sharing: only our own folders.
@@ -866,7 +877,9 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 }),
                 "/poe2/scale" => {
                     let d: f64 = param("d").and_then(|d| d.parse().ok()).unwrap_or(0.0);
-                    s.scale = ((s.scale + d * 0.1) * 10.0).round() / 10.0;
+                    // 2.1.51b „Lesbarkeit“: the slider sets the size itself (`v`, 0.7–1.6).
+                    let to = param("v").and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(s.scale + d * 0.1);
+                    s.scale = (to * 10.0).round() / 10.0;
                     s.scale = s.scale.clamp(0.7, 1.6);
                     let _ = crate::atomic_file::write(&s.dir_path().join("poe2-scale.json"), s.scale.to_string().as_bytes());
                     ops.push(super::WindowOp::Scale(s.scale));

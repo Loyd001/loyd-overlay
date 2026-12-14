@@ -104,9 +104,9 @@ pub fn v10_shown(b: &Build, lang: &str) -> Option<String> {
 
 pub fn v10_note(kind: &str, lang: &str) -> Option<&'static str> {
     Some(match (kind, lang) {
-        ("veraendert", "en") => "Changed a lot in 1.0 – we’ll adjust the build after the launch.",
-        ("veraendert", "fr") => "Très modifié en 1.0 – nous ajusterons le build après le lancement.",
-        ("veraendert", _) => "In 1.0 deutlich verändert – wir passen den Build nach dem Start an.",
+        ("veraendert", "en") => "Changed a lot in 1.0 – the build will be adjusted after the launch.",
+        ("veraendert", "fr") => "Très modifié en 1.0 – le build sera ajusté après le lancement.",
+        ("veraendert", _) => "In 1.0 deutlich verändert – der Build wird nach dem Start angepasst.",
         ("vorlaeufig", "en") => "1.0: provisional – some points replaced.",
         ("vorlaeufig", "fr") => "1.0 : provisoire – quelques points remplacés.",
         ("vorlaeufig", _) => "1.0: vorläufig – einzelne Punkte ersetzt.",
