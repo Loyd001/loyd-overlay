@@ -962,7 +962,7 @@ mod tests {
         // A real move is kept (a click is none).
         let src = include_str!("parts.rs");
         let drag = &src[src.find("pub fn drag(").unwrap()..];
-        let drag = &drag[..drag.find("\n}\n").unwrap()];
+        let drag = &drag[..drag.find("\n}").unwrap()];
         assert!(drag.contains("s.x.layout.places.insert(part, (p.x, p.y));") && drag.contains("s.x.layout.save(&dir);"));
         assert!(moved(Some((10, 10)), (30, 10)) && !moved(Some((10, 10)), (11, 12)));
         // And the place is written with the layout and read back.
