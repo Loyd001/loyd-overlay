@@ -62,10 +62,18 @@ fn tiers() -> &'static (Tiers, Tiers) {
 fn tier_of(en: &str, support: bool) -> Option<(u32, &'static str)> {
     let (gems, sups) = tiers();
     // 2.1.46: by every name the game data may have it under (gems10::candidates).
-    super::gems10::candidates(en).into_iter().map(|n| n.to_lowercase()).find_map(|key| {
-        let (t, k) = if support { sups.get(&key).or_else(|| gems.get(&key)) } else { gems.get(&key) }?;
-        Some((super::gems10::tier(&key, crate::clock::now_ms()).unwrap_or(*t), k.as_str()))
-    })
+    super::gems10::candidates(en)
+        .into_iter()
+        .map(|n| n.to_lowercase())
+        .find_map(|key| {
+            let (t, k) = if support { sups.get(&key).or_else(|| gems.get(&key)) } else { gems.get(&key) }?;
+            Some((super::gems10::tier(&key, crate::clock::now_ms()).unwrap_or(*t), k.as_str()))
+        })
+        // 2.1.52: else the tier loyd.gg gives in builds.json (a gem newer than the app's data).
+        .or_else(|| {
+            let g = super::builds::live_gem(en, support).or_else(|| if support { super::builds::live_gem(en, false) } else { None })?;
+            Some((g.tier?, g.kind))
+        })
 }
 
 /// "XIII" → 13.
@@ -330,5 +338,68 @@ x
             }
         }
         assert!(missing.len() <= 4, "gems without a tier: {missing:?}");
+    }
+
+    /// 2.1.52: a gem newer than the app's data – loyd.gg gives its game id and tier in builds.json (`spielId`,
+    /// `stufe`, `art`): whole in the Build Planner and in Gemmenschneiden without an app update.
+    #[test]
+    fn a_gem_newer_than_the_apps_data_comes_with_loyd_gg() {
+        let mut v: Value = serde_json::from_str(builds::BUILT_IN).unwrap();
+        let mut b = v["builds"][0].clone();
+        b["slug"] = json!("neu-test-build");
+        b["gemmen"] = json!([{ "ab": 1, "neu": [
+            { "art": "gemme", "gemme": { "en": "Brand New Strike", "de": "Ganz neuer Schlag", "fr": "Frappe nouvelle", "spielId": "Metadata/Items/Gems/SkillGemBrandNewStrike", "stufe": 3, "art": "fertigkeit" } },
+            { "art": "unterstuetzung", "gemme": { "en": "Brand New Strike", "de": "Ganz neuer Schlag", "fr": "Frappe nouvelle" }, "unterstuetzung": { "en": "Brand New Support", "de": "Neue Unterstützung", "fr": "Nouveau soutien", "spielId": "Metadata/Items/Gems/SupportGemBrandNew", "stufe": 2 } } ] }]);
+        v["builds"].as_array_mut().unwrap().push(b);
+        let fields: builds::Fields = serde_json::from_str(builds::BUILT_IN_FIELDS).unwrap();
+        let all = builds::Builds::parse(&v.to_string(), &fields).unwrap();
+        let nb = all.get("neu-test-build").unwrap();
+        let file = super::super::buildfile::build_json(nb, "de").to_string();
+        assert!(file.contains("SkillGemBrandNewStrike") && file.contains("SupportGemBrandNew"), "{file}");
+        assert_eq!(tier_of("brand new strike", false), Some((3, "skill")));
+        assert_eq!(tier_of("brand new support", true), Some((2, "support")));
+        // The app's own data comes first (a wrong id from loyd.gg never replaces it).
+        assert_eq!(tier_of("arc", false).map(|t| t.1), Some("skill"));
+    }
+
+    /// 2.1.52 (Klingenwirbel-Spion, loyd.gg 14.12.: 1.0 gem names the app did not know – „Whirling Blades has
+    /// no game id“): for EVERY build of loyd.gg's builds.json (the app carries the live state) no gem stays
+    /// unknown – a game id for the game's Build Planner, a tier for Gemmenschneiden, a German name.
+    #[test]
+    fn no_gem_of_any_build_is_unknown() {
+        let raw: Value = serde_json::from_str(builds::BUILT_IN).unwrap();
+        let list = raw["builds"].as_array().unwrap();
+        assert_eq!(list.len(), 28, "loyd.gg's 28 builds (14.12.)");
+        // As the app reads them: a name builds.json gives otherwise than the game (gemmen-namen.json, „Companion“ = Tame Beast).
+        let names: Value = serde_json::from_str(builds::GEM_NAMES).unwrap();
+        let off = |en: &str| names["namen"][en]["en"].as_str().unwrap_or(en).to_string();
+        let mut unknown = Vec::new();
+        for b in list {
+            let slug = b["slug"].as_str().unwrap();
+            for step in b["gemmen"].as_array().into_iter().flatten().flat_map(|s| s["neu"].as_array().cloned().unwrap_or_default()) {
+                let support = step["art"] != "gemme";
+                let g = if support { &step["unterstuetzung"] } else { &step["gemme"] };
+                let en = off(g["en"].as_str().unwrap_or(""));
+                let en = en.as_str();
+                if en.is_empty() || g["basic"].as_bool() == Some(true) || step["gemme"]["basic"].as_bool() == Some(true) && !support {
+                    continue;
+                }
+                if !super::super::buildfile::known_gem(en) {
+                    unknown.push(format!("{slug}: {en} (no game id)"));
+                }
+                if tier_of(&en.to_lowercase(), support).is_none() && tier_of(&en.to_lowercase(), !support).is_none() {
+                    unknown.push(format!("{slug}: {en} (no tier)"));
+                }
+                if g["de"].as_str().is_none_or(str::is_empty) {
+                    unknown.push(format!("{slug}: {en} (no German name)"));
+                }
+            }
+        }
+        // Removed by 1.0 and still in loyd.gg's build (PRUEFLISTE-2.1.46.md): never in the game's data.
+        unknown.retain(|u| !["Cold Penetration", "Fire Penetration I", "Projectile Acceleration III"].iter().any(|g| u.contains(&format!(": {g} ("))));
+        assert!(unknown.is_empty(), "{unknown:#?}");
+        // The example of the report: the Spion's Whirling Blades = „Wirbelnde Klingen“.
+        let bv = list.iter().find(|b| b["slug"] == "blade-vortex-infiltrator").expect("Klingenwirbel · Spion");
+        assert!(bv.to_string().contains("\"de\":\"Wirbelnde Klingen\"") && super::super::buildfile::known_gem("Whirling Blades"));
     }
 }

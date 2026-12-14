@@ -933,7 +933,7 @@
       "fr": "loyd Poison"
     },
     "twister-spirit-walker": {
-      "de": "loyd Wirbel",
+      "de": "loyd Klingen",
       "en": "loyd Twister",
       "fr": "loyd Trombe"
     },
@@ -1043,6 +1043,21 @@
       "fr": "loyd Plantes"
     },
     "huntress-ritualist-thorns-1-0": {
+      "de": "loyd Dornen",
+      "en": "loyd Thorns",
+      "fr": "loyd Épines"
+    },
+    "blade-vortex-infiltrator": {
+      "de": "loyd Dolche",
+      "en": "loyd Daggers",
+      "fr": "loyd Dagues"
+    },
+    "plants-lich": {
+      "de": "loyd Pflanzen",
+      "en": "loyd Plants",
+      "fr": "loyd Plantes"
+    },
+    "thorns-ritualist": {
       "de": "loyd Dornen",
       "en": "loyd Thorns",
       "fr": "loyd Épines"

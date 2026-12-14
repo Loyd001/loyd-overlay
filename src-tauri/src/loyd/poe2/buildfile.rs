@@ -37,6 +37,7 @@ pub fn known_gem(en: &str) -> bool {
     let id = ids();
     // 2.1.40: also by a name 1.0 gave it (gems10.rs).
     super::gems10::candidates(en).iter().any(|en| id["gemmen"][en].is_string() || id["unterstuetzungen"][en].is_string())
+        || [false, true].iter().any(|s| super::builds::live_gem(en, *s).is_some_and(|g| g.id.is_some()))
 }
 
 /// Text for the game's markup (`<b>{…}`): no braces or angle brackets of our own.
@@ -204,7 +205,12 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
     let gem_id = |t: &super::route::Text, support: bool| -> Option<String> {
         // 2.1.40: also by a name 1.0 gave it (gems10.rs).
         let table = if support { &id["unterstuetzungen"] } else { &id["gemmen"] };
-        super::gems10::candidates(t.get("en")?).iter().find_map(|en| table[en].as_str().or_else(|| id["gemmen"][en].as_str()).map(str::to_string))
+        let en = t.get("en")?;
+        super::gems10::candidates(en)
+            .iter()
+            .find_map(|en| table[en].as_str().or_else(|| id["gemmen"][en].as_str()).map(str::to_string))
+            // 2.1.52: else the id loyd.gg gives in builds.json (a gem newer than the app's data).
+            .or_else(|| super::builds::live_gem(en, support).or_else(|| super::builds::live_gem(en, !support)).and_then(|g| g.id))
     };
     let mut skills: Vec<(String, Value)> = Vec::new();
     for st in &b.gems {

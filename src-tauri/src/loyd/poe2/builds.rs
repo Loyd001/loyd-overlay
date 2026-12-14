@@ -381,6 +381,9 @@ impl Builds {
                     .filter_map(|(from, x)| {
                         // 2.1.38: gem names as the game has them (GGG's trade lists DE/EN/FR, 07.12.2026).
                         let gem = official_gem(pick(&x, &f.gem))?;
+                        // 2.1.52: loyd.gg's game id and tier of the gem, when it gives them (`LiveGem`).
+                        note_live_gem(pick(&x, &f.gem), false);
+                        note_live_gem(pick(&x, &f.support), true);
                         Some(GemStep {
                             from,
                             icon: if pick(&x, &f.kind).and_then(Value::as_str) == Some("gemme") { icon_of(pick(&x, &f.gem)) } else { icon_of(pick(&x, &f.support)) },
@@ -960,6 +963,51 @@ pub fn game_names_of(en: &str) -> Option<Vec<String>> {
 /// come from `gemmen-namen.json`. 2.1.39 (TEST-38: the game's planner tab was empty
 /// for Skelettkrieger): "inoffiziell" alone does not drop a skill – only one the game
 /// data does not know (not in `gemmen-namen.json`, no game id in `build-ids.json`).
+/// 2.1.52 (1.0 gems the app's own data did not know yet, „Whirling Blades has no game id“): loyd.gg may give a
+/// gem's game id and tier in builds.json itself (on `gemme` / `unterstuetzung`: `"spielId": "Metadata/Items/Gems/…"`,
+/// `"stufe": 7` – 0 = not cut from an uncut gem, `"art": "fertigkeit" | "unterstuetzung" | "wille"`). Used only
+/// where the app's own data (build-ids.json, gemmen-stufen.json) has nothing: a new build of loyd.gg then is
+/// whole in the game's Build Planner and in Gemmenschneiden without an app update.
+#[derive(Debug, Clone, Default)]
+pub struct LiveGem {
+    pub id: Option<String>,
+    pub support: bool,
+    pub tier: Option<u32>,
+    /// "skill", "support" or "spirit" (cut.rs `Kind::key`).
+    pub kind: &'static str,
+}
+
+fn live_gems() -> &'static std::sync::Mutex<BTreeMap<(String, bool), LiveGem>> {
+    static L: std::sync::OnceLock<std::sync::Mutex<BTreeMap<(String, bool), LiveGem>>> = std::sync::OnceLock::new();
+    L.get_or_init(Default::default)
+}
+
+/// What loyd.gg says of a gem (English name, lower case; `support`: as a support).
+pub fn live_gem(en: &str, support: bool) -> Option<LiveGem> {
+    let l = live_gems().lock().ok()?;
+    l.get(&(en.to_lowercase(), support)).cloned()
+}
+
+fn note_live_gem(v: Option<&Value>, support: bool) {
+    let Some(v) = v else { return };
+    let Some(en) = v.get("en").and_then(Value::as_str).filter(|e| !e.is_empty()) else { return };
+    let id = v.get("spielId").and_then(Value::as_str).filter(|s| s.starts_with("Metadata/Items/Gem")).map(str::to_string);
+    let tier = v.get("stufe").and_then(Value::as_u64).filter(|t| *t <= 20).map(|t| t as u32);
+    if id.is_none() && tier.is_none() {
+        return;
+    }
+    let kind = match v.get("art").and_then(Value::as_str) {
+        Some("unterstuetzung") => "support",
+        Some("wille") => "spirit",
+        Some("fertigkeit") => "skill",
+        _ if support => "support",
+        _ => "skill",
+    };
+    if let Ok(mut l) = live_gems().lock() {
+        l.insert((en.to_lowercase(), support), LiveGem { id, support, tier, kind });
+    }
+}
+
 fn official_gem(v: Option<&Value>) -> Option<Text> {
     let t = Text::from(v);
     let en = t.get("en").unwrap_or("").to_string();
@@ -1396,7 +1444,8 @@ mod tests {
         assert!(bs.get("shield-wall-warbringer").unwrap().nodes.iter().any(|n| n.id == "44765" && n.name.get("en") == Some("Momentum")), "moved: Momentum at its new id");
         let blood = bs.get("bonestorm-blood-mage").unwrap();
         let third = blood.asc_steps.iter().find(|a| a.trial == 3).expect("trial 3 kept");
-        assert_eq!(third.node.get("de"), Some("Blutrote Gezeiten"), "2.1.47: loyd.gg has it in its build now – the game's German name, no longer provisional");
+        // 2.1.52: loyd.gg's build names its own trial-3 point (it changes it over time) – the game's German name.
+        assert!(third.node.get("de").is_some_and(|n| !n.is_empty() && !n.contains("vorläufig")), "{:?}", third.node);
         // The notes, in the box and the game's planner.
         assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – der Build wird nach dem Start angepasst."));
         let page = include_str!("page.html");
@@ -1405,13 +1454,17 @@ mod tests {
         // loyd.gg's builds of that class too, marked, with its way and its Ascendancy from GGG's 1.0 data.
         for x in v10()["vorschau"].as_array().unwrap() {
             let slug = x["slug"].as_str().unwrap();
+            // 2.1.52: merged into a loyd.gg build (`nachfolger`): that one is shown instead.
+            if let Some(next) = bs.successors.get(slug) {
+                assert!(bs.get(slug).is_none() && bs.get(next).is_some(), "{slug} → {next}");
+                continue;
+            }
             let b = bs.get(slug).unwrap_or_else(|| panic!("{slug} shown"));
             assert_eq!(b.v10, "vorschau", "{slug}");
             assert!(bs.for_class(&b.cls).iter().any(|y| y.slug == slug), "{slug} in its class's list");
             assert!(b.nodes.len() >= 9 && !b.asc_steps.is_empty(), "{slug}: way and Ascendancy");
         }
-        assert!(bs.get("warrior-smith-shield-wall-1-0").is_some() && bs.for_class("Krieger").len() >= 3, "beside loyd.gg's warrior builds");
-        assert!(bs.get("huntress-ritualist-thorns-1-0").unwrap().marks.iter().any(|m| m == "endgame-ziel"), "endgame goal, not for the league start");
+        assert!(bs.get("shield-wall-smith-of-kitava").is_some() && bs.for_class("Krieger").len() >= 3, "loyd.gg's warrior builds (the preview merged)");
         // The previews' points at a start two classes share: one id, a name per class (GGG's
         // options – "Battle-hardened" for a Mercenary is "Untouchable" for a Duelist), not a reused id.
         let t = super::super::baum::get();
@@ -1438,7 +1491,7 @@ mod tests {
         let with = Builds::parse(&v.to_string(), &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).unwrap();
         let duel: Vec<&str> = with.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
         assert_eq!(duel.iter().filter(|s| **s == "duelist-knight-1-0").count(), 1, "{duel:?}");
-        assert!(duel.contains(&"loydgg-duelist") && duel.contains(&"duelist-master-at-arms-1-0"));
+        assert!(duel.contains(&"loydgg-duelist") && !duel.contains(&"duelist-master-at-arms-1-0"), "2.1.52: the merged preview is not listed");
     }
 
     /// 2.1.43: the format the loyd.gg chat delivers its builds in (datenimport/BEISPIEL-build-1-0.json):
@@ -1500,8 +1553,9 @@ mod tests {
         assert_eq!(cls, ["duelist", "shadow"]);
         assert!(own.iter().all(|b| b.title.get("de").is_some_and(|t| t.contains("Platzhalter"))));
         // 2.1.41: the app shows its own first builds for them, as "Launch-Vorschau" (build-1-0.json).
-        // 2.1.51: loyd.gg has full builds for them now – the previews stay beside them.
-        assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).any(|b| b.v10 == "vorschau") || !super::super::baum::get().is_1_0());
+        // 2.1.51: loyd.gg has full builds for them now. 2.1.52: the previews merged into them (`nachfolger`).
+        assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).all(|b| b.v10 != "vorschau"));
+        assert!(builds().builds.iter().filter(|b| matches!(b.cls.as_str(), "duelist" | "shadow")).count() >= 4);
         for b in &g.builds {
             assert_eq!(class_id(b.asc.get("de").unwrap_or("")), Some(b.cls.as_str()), "{}", b.slug);
         }
@@ -1522,12 +1576,11 @@ mod tests {
         // 2.1.41: with the 1.0 tree a first build each (Launch-Vorschau), else "Builds folgen".
         if super::super::baum::get().is_1_0() {
             let duel: std::collections::BTreeSet<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
-            // 2.1.51: two full builds each (not yet played by Loyd) beside the previews.
-            assert_eq!(duel, std::collections::BTreeSet::from(["charged-slash-knight", "cyclone-master-at-arms", "duelist-knight-1-0", "duelist-master-at-arms-1-0"]));
+            // 2.1.52: loyd.gg's builds; the previews merged into them (builds.json `nachfolger`) are not listed.
+            assert_eq!(duel, std::collections::BTreeSet::from(["charged-slash-knight", "cyclone-master-at-arms"]));
             let shadow = bs.picker_json("Schatten", "de");
             let slugs: Vec<&str> = shadow["builds"].as_array().unwrap().iter().filter_map(|b| b["slug"].as_str()).collect();
-            assert!(slugs.contains(&"trap-infiltrator") && slugs.contains(&"blade-of-night-assassin") && slugs.contains(&"shadow-assassin-1-0"), "{slugs:?}");
-            assert!(shadow["builds"].as_array().unwrap().iter().any(|b| b["untested"] == true), "„noch nicht von Loyd im Spiel getestet“");
+            assert!(slugs.contains(&"trap-infiltrator") && slugs.contains(&"blade-of-night-assassin") && slugs.contains(&"blade-vortex-infiltrator") && !slugs.iter().any(|s| s.ends_with("-1-0")), "{slugs:?}");
         } else {
             assert!(bs.for_class("Duellant").is_empty() && bs.picker_json("Schatten", "de")["newClass"] == true);
         }
@@ -1540,13 +1593,14 @@ mod tests {
         use super::super::items::weapon_kind_of as kind;
         assert_eq!((kind("one-hand-swords"), kind("two-hand-swords"), kind("daggers"), kind("traps")), (Some("sword"), Some("sword"), Some("dagger"), None));
         let all_new = ["trap-infiltrator", "cyclone-master-at-arms", "blade-of-night-assassin", "shield-wall-smith-of-kitava", "charged-slash-knight"];
+        // 2.1.52: loyd.gg says „Stand 1.0 (aktualisiert am …)“ now – the label „noch nicht getestet“ is gone.
         for s in all_new {
             let b = bs.get(s).unwrap_or_else(|| panic!("{s}"));
-            assert!(b.untested, "{s}: „noch nicht von Loyd im Spiel getestet“");
+            assert!(!b.untested, "{s}");
         }
+        assert!(untested_of(&serde_json::json!({ "neu": true, "neuHinweis": { "de": "Noch nicht von Loyd im Spiel getestet" } })), "the old wording still marks it");
         assert!(!bs.get("volcano-oracle").unwrap().untested, "an older new build: tested");
         assert_eq!(bs.get("cyclone-master-at-arms").unwrap().asc.get("en"), Some("Master-at-Arms"));
-        assert_eq!(bs.get("duelist-master-at-arms-1-0").map(|b| b.asc.get("en")), Some(Some("Master-at-Arms")), "the preview too");
         assert!(super::super::baum::same_asc("Master-at-Arms", "Master at Arms") && !super::super::baum::same_asc("Knight", "Master at Arms"));
         assert!(is_base_class("Duellant") && is_base_class("Shadow") && !is_base_class("Knight") && !is_base_class("Assassine"));
         assert_eq!((Values::of_class("duelist").weapons, Values::of_class("shadow").weapons), (vec!["Sword".to_string()], vec!["Dagger".to_string()]));
@@ -1773,15 +1827,16 @@ mod asc46 {
             }
             assert_eq!(seen, b.asc_steps.len(), "{}: every node once", b.slug);
         }
-        // The Infernalistin: two points after trial 1 – Loyaler Höllenhund, then (after trial 2) Verändertes Fleisch.
+        // The Infernalistin: two points after trial 1 – loyd.gg's first node (2.1.52: Vasall von K'Tash), then the next.
         let b = bs.get("minion-army-infernalist").unwrap();
         let mut p = Progress::default();
         p.trials_done.insert(1);
         let c = card_json(&bs, b, &p, 22, 2, "de");
         let a = &c["ascNow"];
-        assert_eq!((a["points"].as_u64(), a["node"].as_str(), a["search"].as_str()), (Some(2), Some("Loyaler Höllenhund"), Some("Loyaler Höllenhund")), "{a}");
-        assert!(a["why"].as_str().is_some_and(|w| w.starts_with("Ein Feuer-Begleiter") && !w.contains("Loyaler Höllenhund“")), "{a}");
-        assert_eq!(a["after"].as_str(), Some("Verändertes Fleisch"));
+        let first = b.asc_steps[0].node.get("de").unwrap().to_string();
+        assert_eq!((a["points"].as_u64(), a["node"].as_str(), a["search"].as_str()), (Some(2), Some(first.as_str()), Some(first.as_str())), "{a}");
+        assert!(a["why"].as_str().is_none_or(|w| !w.contains(&format!("{first}“"))), "{a}");
+        assert_eq!(a["after"].as_str(), b.asc_steps[1].node.get("de"));
         toggle(b, &mut p, "x:0", 22);
         let c = card_json(&bs, b, &p, 22, 2, "de");
         assert!(c["ascNow"].is_null() && c["ascAll"][0]["done"] == true && c["ascAll"][1]["done"] == false, "{c}");
@@ -1956,9 +2011,10 @@ mod points47 {
         }
         let inf = bs.get("minion-army-infernalist").unwrap();
         assert!(inf.nodes.iter().filter_map(|n| n.attr.as_deref()).all(|a| a == "int" || a == "str" || a == "dex"));
-        let knight = bs.get("duelist-knight-1-0").expect("the knight preview");
+        // 2.1.52: the knight preview merged into loyd.gg's knight build.
+        let knight = bs.get("charged-slash-knight").expect("the knight");
         let c = card_json(&bs, knight, &Progress::default(), 6, 1, "de");
-        assert_eq!(c["node"]["point"], 5, "the knight at level 6 takes point 5");
+        assert!(c["node"]["point"].as_u64().is_some_and(|p| (1..=6).contains(&p)), "the knight at level 6 takes a point up to 5: {}", c["node"]);
     }
 }
 

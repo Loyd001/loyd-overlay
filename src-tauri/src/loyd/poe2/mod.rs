@@ -5610,7 +5610,12 @@ mod tests {
             "shadow-assassin-1-0": "blade-of-night-assassin", "warrior-smith-shield-wall-1-0": "shield-wall-smith-of-kitava", "witch-lich-plants-1-0": "plants-lich", "huntress-ritualist-thorns-1-0": "thorns-ritualist" });
         p.builds = builds::Builds::parse(&live.to_string(), &p.build_fields).unwrap();
         assert_eq!(p.builds.successors.get("shadow-assassin-1-0").map(String::as_str), Some("blade-of-night-assassin"));
-        assert!(!p.builds.successors.contains_key("witch-lich-plants-1-0") && p.builds.get("witch-lich-plants-1-0").is_some(), "a successor not in the list: the preview stays");
+        assert!(p.builds.successors.contains_key("witch-lich-plants-1-0") && p.builds.get("witch-lich-plants-1-0").is_none(), "2.1.52: all seven successors are in the list");
+        // A successor not in the list is none: the preview stays.
+        let mut part = live.clone();
+        part["nachfolger"] = json!({ "witch-lich-plants-1-0": "gibt-es-nicht" });
+        let bp = builds::Builds::parse(&part.to_string(), &p.build_fields).unwrap();
+        assert!(bp.successors.is_empty() && bp.get("witch-lich-plants-1-0").is_some());
         assert!(p.builds.get("shadow-assassin-1-0").is_none(), "the merged preview is not listed beside its successor");
         let shadow: Vec<&str> = p.builds.for_class("Schatten").iter().map(|b| b.slug.as_str()).collect();
         assert!(shadow.contains(&"blade-of-night-assassin") && !shadow.iter().any(|s| s.ends_with("-1-0")), "{shadow:?}");
@@ -6998,9 +7003,9 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         }
         let get = |s: &str| b.builds.iter().find(|x| x.slug == s).unwrap();
         assert!(get("minion-army-infernalist").values.weapons.iter().any(|w| items::weapon_kind_of(w) == Some("wand")));
-        assert!(get("duelist-master-at-arms-1-0").values.weapons.iter().any(|w| items::weapon_kind_of(w) == Some("sword")));
-        assert!(get("warrior-smith-shield-wall-1-0").values.weapons.iter().any(|w| w == "shields") && get("warrior-smith-shield-wall-1-0").values.weapons.iter().any(|w| w == "Mace"));
-        assert!(!get("witch-lich-plants-1-0").values.want.iter().any(|w| w == "minion"), "a spell lich is no minion build");
+        assert!(!get("cyclone-master-at-arms").values.weapons.is_empty());
+        assert!(get("shield-wall-smith-of-kitava").values.weapons.iter().any(|w| w == "shields"), "{:?}", get("shield-wall-smith-of-kitava").values.weapons);
+        assert!(!get("plants-lich").values.want.iter().any(|w| w == "minion"), "a spell lich is no minion build");
     }
 
     /// 2.1.46 (Loyd live, Lichtfall-Lager: only the done "mit Renly, Una und Finn sprechen"): nothing left in
@@ -7130,6 +7135,41 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         // A click no longer makes the card let clicks through at once.
         assert_eq!(focus_after("/poe2/scale", false), Some(WindowOp::GameFocus));
         assert_eq!(focus_after("/poe2/drag", false), None, "a drag keeps it");
+    }
+
+    /// 2.1.52 (TikTok: „muss ich jedes neue Item von Hand eintragen?“): under „✓ Anlegen – besser als dein jetziges
+    /// Teil“ the big „🎒 Angelegt? Als mein Teil merken“; a ring asks the hand, the weaker one preselected; one
+    /// click replaces it there and the window compares with it from then on.
+    #[test]
+    fn put_on_and_kept_as_my_piece_with_one_click() {
+        let mut p = Poe2::for_test();
+        p.run.character = Some("Ich".into());
+        let ring = |life: u32| format!("Item Class: Rings\nRarity: Rare\nX{life}\nIron Ring\n--------\nItem Level: 50\n--------\n+{life} to maximum Life\n+{}% to Fire Resistance\n+{}% to Cold Resistance\n", life / 2, life / 2);
+        assert!(p.note_clipboard(&ring(20)));
+        p.wear_item(1, None);
+        assert!(p.note_clipboard(&ring(30)));
+        p.wear_item(2, None);
+        // A better ring: „✓ Anlegen“, the weaker place (left, +20) preselected.
+        assert!(p.note_clipboard(&ring(60)));
+        let w = p.item.as_ref().unwrap()["worn"].clone();
+        assert_eq!((w["compare"]["verdict"].as_str(), w["best"].as_u64(), w["twice"].as_str()), (Some("better"), Some(1), Some("ring")), "{w}");
+        // The click (as the button calls /poe2/item/wear?n=1): kept there, the window knows it as worn.
+        p.wear_item(1, None);
+        let w = &p.item.as_ref().unwrap()["worn"];
+        assert_eq!((w["same"].as_bool(), w["sameAt"].as_u64()), (Some(true), Some(1)));
+        // From now on compared with it: a +40 ring is better than the right one (+30) only.
+        assert!(p.note_clipboard(&ring(40)));
+        assert_eq!(p.item.as_ref().unwrap()["worn"]["best"], 2);
+        // One place (boots): the single button.
+        let page = include_str!("item.html");
+        assert!(page.contains("box.hidden = !(it.wearable && !it.example && !it.flask && w && c && !w.same && c.verdict === \"better\");"));
+        assert!(page.contains("await call(`/poe2/item/wear?n=${n}${hand ? `&hand=${hand}` : \"\"}`);"));
+        assert!(page.contains("row.append(btn(n === (w.best || 1) ? \"sug\" : \"alt\""), "the weaker place preselected");
+        for k in ["keepNew: \"", "keepNewRing: \"", "keepNewSet: \"", "keptNew: \""] {
+            assert_eq!(page.matches(k).count(), 3, "{k} DE/EN/FR");
+        }
+        assert!(page.contains("keptNew: \"✓ Gemerkt – ab jetzt vergleiche ich damit\""));
+        let _ = std::fs::remove_file(p.dir_path().join(WORN));
     }
 
     /// 2.1.31: two rings (and two weapon sets): compared with both, the one to
