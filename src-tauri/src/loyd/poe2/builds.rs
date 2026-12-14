@@ -587,9 +587,14 @@ impl Builds {
         let full = mine.iter().any(|b| b.v10 != "vorschau");
         let all = all || (!class.trim().is_empty() && !full);
         let mut chosen: Vec<&Build> = if all { mine.clone() } else { mine };
+        let group = |b: &Build| format!("{} · {}", super::buildfile::class_name(&b.cls, lang), b.asc.get(lang).unwrap_or(""));
         if all {
             let have: Vec<String> = chosen.iter().map(|b| b.slug.clone()).collect();
             chosen.extend(self.builds.iter().filter(|b| !have.contains(&b.slug)));
+            // 2.1.52b (TEST-52: „Alle Klassen anzeigen“ was in no order): by class and Ascendancy – your class
+            // first, then the others A–Z –, in each group recommended first, then by rank.
+            let own: Option<String> = self.for_class(class).first().map(|b| b.cls.clone());
+            chosen.sort_by_key(|b| (own.as_deref() != Some(b.cls.as_str()), super::buildfile::class_name(&b.cls, lang).to_lowercase(), b.asc.get(lang).unwrap_or("").to_lowercase(), !b.recommended, -b.sum, diff_rank(&b.diff)));
         }
         let list: Vec<Value> = chosen
             .iter()
@@ -604,6 +609,8 @@ impl Builds {
                     "goal": b.marks.iter().any(|m| m == "endgame-ziel").then(|| mark_text("endgame-ziel", lang)).flatten(),
                     "plus": b.strengths.first().and_then(|t| t.get(lang)), "minus": b.weaknesses.first().and_then(|t| t.get(lang)),
                     "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
+                    // 2.1.52b: the heading in „Alle Klassen anzeigen“ („Schatten · Spion“).
+                    "group": all.then(|| group(b)),
                 })
             })
             .collect();
@@ -1426,6 +1433,31 @@ pub fn download(dir: &Path, f: &Fields) -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.1.52b (TEST-52: „Impale Magnitude and Poison Damage“ in English on the Spion's way): every point of
+    /// every build in German where the game's German client has a name (loyd.gg baum-text.de.json, 2.1.53: 1138
+    /// names more). Only points the German client names nowhere stay English.
+    #[test]
+    fn no_english_point_name_where_a_german_one_exists() {
+        let bs = builds();
+        let tree: Value = serde_json::from_str(super::super::baum::BUILT_IN).unwrap();
+        let mut english = std::collections::BTreeSet::new();
+        for b in &bs.builds {
+            for n in b.nodes.iter().filter(|n| n.attr.is_none()) {
+                let en = n.name.get("en").unwrap_or("");
+                let de = n.name.get("de").unwrap_or("");
+                if let Some(off) = tree["namen"][en][0].as_str() {
+                    assert!(de.starts_with(off), "{}: „{en}“ has the German „{off}“, shows „{de}“", b.slug);
+                }
+                if de == en {
+                    english.insert(en.to_string());
+                }
+            }
+        }
+        assert!(english.len() <= 35, "{} {english:?}", english.len());
+        let spion = bs.get("blade-vortex-infiltrator").unwrap();
+        assert!(spion.nodes.iter().any(|n| n.name.get("en") == Some("Thorns") && n.name.get("de") == Some("Dornen")) || bs.builds.iter().flat_map(|b| &b.nodes).any(|n| n.name.get("en") == Some("Thorns") && n.name.get("de") == Some("Dornen")));
+    }
 
     /// 2.1.51c (Meldung 1, 14.12.): loyd.gg's LIVE builds.json (read only, a copy given by path): what the
     /// picker of a Shadow shows and whether another build can be picked from an old preview.

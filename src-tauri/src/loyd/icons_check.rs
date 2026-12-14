@@ -10,9 +10,9 @@
 use std::path::Path;
 
 /// Shown on Windows 10 (Segoe UI Emoji up to Emoji 12.0, Segoe UI Symbol).
-const SAFE: &str = "©ℹ←→↔↗↺↻−∞≈≤⌨⏱⏳⏸ⓘ■▲▴▶▸▼▾○●☃★☐☑☠⚔⚙⚠⚡⚪✂✅✓✕✗✨❓➕➜⠿⬆⭐⭕\
+const SAFE: &str = "©ℹ←→↔↗↺↻−∞≈≤⌨⏱⏳⏸ⓘ■▲▴▶▸▼▾○●☃★☐☑☠⚔⚙⚠⚡⚪✂✅✓✕✗✨❓❤➕➜⠿⬆⭐⭕\
 🆕🌀🌐🌳🎁🎉🎒🎣🎨🎮🎯🏆🏰🐞👀👉👍👎👑👟👢👻💀💍💎💡💥💬💰💾📁📂📈📊📋📌📍📏📖📝📢📤📦📬📱📷📺\
-🔄🔌🔍🔎🔔🔢🔤🔥🔧🔱🔴🖥🖱🖼🗡🗺😀😐🚀🛒🛠🛡🟡🟢🧙🧠🧩🧭🧹🩺";
+🔄🔌🔍🔎🔔🔢🔤🔥🔧🔱🔴🖥🖱🖼🗡🗺😀😅😐🚀🛒🛠🛡🟡🟢🧙🧠🧩🧭🧹🩺";
 
 /// Emoji 13.0 and later (2020+): an empty box on Windows 10.
 fn too_new(c: char) -> bool {

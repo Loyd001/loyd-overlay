@@ -68,6 +68,7 @@ pub mod lean;
 pub mod gearsetup;
 // loyd-overlay 2.1.51b: „Kontext statt Menü“ – one small line on the card.
 pub mod context;
+pub mod support;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -750,6 +751,15 @@ impl Poe2 {
         // 2.1.51b: the one context line (context.rs) – nothing while the first start or the gear setup runs.
         v["context"] = if setup_open() || v["gearSetup"].is_object() || v["gearOffer"] == true { serde_json::Value::Null } else { context::pick(&self.context_facts(&v, now)).unwrap_or_default() };
         v["gearKept"] = json!(self.gear_kept());
+        // 2.1.53: „❤️ Loyd unterstützen“ after a success, in town (support.rs) – then it is the one context line
+        // (a success moment is short, twice a day at most).
+        let calm = self.game_running && self.run.area_id.as_deref().is_some_and(is_town_id);
+        let off = setting(&self.dir, &format!("{}support", context::OFF_PREFIX)).as_deref() == Some("true");
+        let quiet = setup_open() || v["gearSetup"].is_object() || v["gearOffer"] == true;
+        v["support"] = if quiet { serde_json::Value::Null } else { support::with(&self.dir, |s| s.due(now, &support::today(now), calm, off)).map_or(serde_json::Value::Null, |n| json!(n)) };
+        if v["support"].is_number() {
+            v["context"] = serde_json::Value::Null;
+        }
         // 2.1.52: a build loyd.gg restored – asked once (NACHFOLGER-RUECKNAHME.md).
         v["buildBack"] = if setup_open() { serde_json::Value::Null } else { self.build_back_question().unwrap_or_default() };
         v
@@ -1193,6 +1203,28 @@ impl Poe2 {
         self.item = self.item_card();
         self.item_seq += 1;
         crate::loyd::guide::with(|g| g.used("wornItem"));
+        // 2.1.53: a piece kept as yours – a success (support.rs).
+        support::with(&self.dir, |s| s.success(crate::clock::now_ms()));
+    }
+
+    /// 2.1.53: „❤️ Loyd unterstützen“ – "open" (an amount: 2, 5, 10 or 0 = none; PayPal in the browser, then
+    /// 30 days quiet and „Danke dir!“ once), "close" (×, this moment), "never".
+    pub fn support_do(&mut self, op: &str, amount: &str) {
+        match op {
+            "open" => {
+                let Some(url) = amount.parse::<u32>().ok().and_then(support::link) else { return };
+                open_in_browser(&url);
+                let now = crate::clock::now_ms();
+                support::with(&self.dir, |s| s.clicked(now));
+                if support::with(&self.dir, support::Support::thanks) {
+                    self.push_note(support::thanks_text(&language(&self.dir)).to_string(), "info", 6_000, now);
+                }
+            }
+            "close" => support::with(&self.dir, support::Support::close),
+            "never" => set_setting(&format!("{}support", context::OFF_PREFIX), "true"),
+            _ => return,
+        }
+        self.changed();
     }
 
     /// 2.1.32: × at a kept place in the item window: that place is free again.
@@ -2549,6 +2581,7 @@ impl Poe2 {
                     }
                     self.act_hints(&done, &lang, now);
                     self.act_done = Some((done, now));
+                    support::with(&self.dir, |s| s.success(now));
                 }
             }
         }
@@ -5325,7 +5358,18 @@ mod tests {
         assert_eq!(b["canAll"], true, "„Alle Klassen anzeigen“ always there");
         p.build_do("pickall", "");
         let all: Vec<String> = p.build_json("de")["builds"].as_array().unwrap().iter().filter_map(|x| x["slug"].as_str().map(str::to_string)).collect();
-        assert!(all.len() > slugs.len() && all.iter().any(|s| s == "volcano-oracle") && all[0] == slugs[0], "every class, his first");
+        assert!(all.len() > slugs.len() && all.iter().any(|s| s == "volcano-oracle") && p.builds.get(&all[0]).is_some_and(|b| b.cls == "duelist"), "every class, his first");
+        // 2.1.52b: grouped by class and Ascendancy, each group under its heading once.
+        let groups: Vec<String> = p.build_json("de")["builds"].as_array().unwrap().iter().filter_map(|x| x["group"].as_str().map(str::to_string)).collect();
+        assert_eq!(groups.len(), all.len());
+        let mut seen: Vec<&String> = Vec::new();
+        for (i, g) in groups.iter().enumerate() {
+            if i == 0 || groups[i - 1] != *g {
+                assert!(!seen.contains(&g), "{g} twice: {groups:?}");
+                seen.push(g);
+            }
+        }
+        assert!(groups.iter().any(|g| g == "Schatten · Assassine") && groups[0].starts_with("Duellant · "), "{groups:?}");
         p.build_do("picker", "");
         // And back to the Shadow (its town): its own build again – two characters in turn.
         select(&mut p, 5_000);
@@ -5783,6 +5827,32 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// 2.1.53: „❤️ Loyd unterstützen“ – after a success in town it is the context line; never in a fight.
+    #[test]
+    fn the_support_line_after_a_success_in_town() {
+        let mut p = Poe2::for_test();
+        p.game_running = true;
+        p.run.character = Some("Ich".into());
+        // Gear kept (else „Ausrüstung in 1 Minute einrichten?“ is the line in town).
+        p.x.worn.entry("Ich".into()).or_default().insert("helm".into(), "Item Class: Helmets\nRarity: Rare\nX\nIron Hat\n--------\nItem Level: 5\n".into());
+        p.x.worn.entry("Ich".into()).or_default().insert("boots".into(), "Item Class: Boots\nRarity: Rare\nY\nLaced Boots\n--------\nItem Level: 5\n".into());
+        p.apply_event(&parser::Event::Area { id: "G1_2".into(), level: 3 }, 1_000, true);
+        support::with(&p.dir.clone(), |s| *s = support::Support::default());
+        support::with(&p.dir.clone(), |s| s.success(2_000));
+        assert!(p.state_json(3_000)["support"].is_null(), "never in a fight");
+        p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 4_000, true);
+        let v = p.state_json(5_000);
+        assert_eq!(v["support"], 1, "text 1 with the amounts: {} {} {}", v["gearOffer"], v["gearSetup"], setup_open());
+        assert!(v["context"].is_null(), "the one context line");
+        p.support_do("close", "");
+        assert!(p.state_json(6_000)["support"].is_null(), "× for this moment");
+        let page = include_str!("page.html");
+        assert!(page.contains("data-sup=\"${a}\"") && page.matches("sup1: \"").count() == 3 && page.contains("Ich baue sie ganz allein, oft bis 5 Uhr morgens – kostenlos für dich."));
+        let panel = include_str!("../panel.html");
+        assert!(panel.contains("data-howgo=\"pay${a}\"") && panel.contains("id=\"hsup\""), "the tile in ✨ Funktionen");
+        support::with(&p.dir.clone(), |s| *s = support::Support::default());
     }
 
     /// TEST-51b: „Händler-Suche“ looked like a button and did nothing. Every PoE2 tile in ✨ Funktionen opens
@@ -7301,6 +7371,13 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
             assert_eq!(page.matches(k).count(), 3, "{k} DE/EN/FR");
         }
         assert!(page.contains("keptNew: \"✓ Gemerkt – ab jetzt vergleiche ich damit\""));
+        // 2.1.52b (TEST-52): under „✗ Nicht anlegen“ „Passt zu …, aber dein Teil ist besser“ once – the plain line.
+        assert!(page.contains("if (wcmp && wcmp.verdict === \"worse\" && [\"keepSpareAsk\", \"keepSpareWhy\", \"tradeWhyWorn\"].includes(r.why)) {"));
+        for k in ["keepSpareAsk", "keepSpareWhy", "tradeWhyWorn"] {
+            for l in page.match_indices(&format!("{k}: \"")).map(|(i, _)| &page[i..i + 120.min(page.len() - i)]) {
+                assert!(l.contains(", aber dein Teil ist besser") || l.contains(", but yours is better") || l.contains(", mais la tienne est meilleure"), "{l}");
+            }
+        }
         let _ = std::fs::remove_file(p.dir_path().join(WORN));
     }
 

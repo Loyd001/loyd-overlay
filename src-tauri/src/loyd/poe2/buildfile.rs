@@ -58,7 +58,7 @@ pub fn file_name(slug: &str) -> String {
 pub const NAME_MAX: usize = 14;
 pub const NAME_PREFIX: &str = "loyd ";
 
-fn class_name(cls: &str, lang: &str) -> &'static str {
+pub(crate) fn class_name(cls: &str, lang: &str) -> &'static str {
     let n: [&str; 3] = match cls {
         "warrior" => ["Krieger", "Warrior", "Guerrier"],
         "ranger" => ["Waldläuferin", "Ranger", "Rôdeuse"],

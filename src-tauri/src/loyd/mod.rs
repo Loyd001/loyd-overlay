@@ -10,6 +10,7 @@
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
 pub mod aion_keys;
+pub mod aion_s2;
 pub mod backup;
 pub mod diag;
 pub mod discord;
@@ -68,6 +69,10 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
             loop {
                 std::thread::sleep(Duration::from_secs(1));
                 identity.tick(&storage, &npcs);
+                // 2.1.53: Aion Season 2 – your class and combat power as the game said last (never a panic
+                // when a patch changes the packets: only read here).
+                let me = storage.local_profile();
+                aion_s2::note_me(me.name, me.class.map(|c| format!("{c:?}")), me.combat_power);
             }
         })
         .ok();
@@ -86,6 +91,7 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
         });
     }
     discord::start(app_data_dir.clone());
+    aion_s2::start(app_data_dir.clone());
     live::start(app_data_dir.clone());
     heartbeat::start(app.clone(), app_data_dir.clone(), existing);
     poe2::start(app, app_data_dir);

@@ -121,6 +121,31 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
         }
         // 2.1.39: "Im Spiel anzeigen" – the chosen build as loydgg-<build>.build in the game's
         // BuildPlanner folder (only on this click; buildfile.rs), or the same file as a download.
+        // 2.1.53: Aion Season 2 window (aion_s2.rs): tick a point, combat power by hand, open it, a loyd.gg page.
+        "/aion/s2" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            match param("do").as_deref() {
+                Some("open") => {
+                    if let Some(open) = crate::loyd::guide::PANEL.get() {
+                        open(Some("/panel?mode=aion-s2&g=aion2"));
+                    }
+                }
+                // Only loyd.gg's own Season 2 pages.
+                Some("page") => {
+                    let url = param("u").unwrap_or_default();
+                    if [crate::loyd::aion_s2::PAGE_BEREIT, crate::loyd::aion_s2::PAGE_KK, crate::loyd::aion_s2::PAGE_ARCANA].contains(&url.as_str()) {
+                        super::open_in_browser(&url);
+                    }
+                }
+                Some(op) => crate::loyd::aion_s2::act(op, &param("v").unwrap_or_default()),
+                None => {}
+            }
+            respond(&mut stream, "200 OK", "text/plain", b"ok")
+        }
         "/poe2/buildfile" | "/poe2/buildfile.build" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
@@ -226,6 +251,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     // 2.1.51: "fresh" – a new install (skipping the questions takes „Alles anzeigen“, the default).
                     Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running, "layout": s.x.layout.json(), "fresh": crate::loyd::new_install() }))
                 }
+                // 2.1.53: Aion Season 2 (aion_s2.rs).
+                Some("aion-s2") => Some(crate::loyd::aion_s2::state_json(&lang, crate::clock::now_ms())),
                 // 2.1.51: the report window – what is sent along.
                 Some("report") => {
                     let mut v = state.lock().report_info(env!("CARGO_PKG_VERSION"));
@@ -460,7 +487,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/report/browser" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -830,7 +857,9 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 }
                 // ✨ on the card: "Was kann die App?" while playing.
                 "/poe2/features" => crate::loyd::guide::open_features("poe2"),
+                "/poe2/support" => s.support_do(&param("do").unwrap_or_default(), &param("a").unwrap_or_default()),
                 "/poe2/recap" => {
+                    super::support::with(s.dir_path(), |x| x.success(crate::clock::now_ms()));
                     if let Some(open) = crate::loyd::guide::PANEL.get() {
                         open(Some("/panel?mode=recap"));
                     }

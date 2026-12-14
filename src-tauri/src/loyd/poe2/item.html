@@ -610,6 +610,13 @@ function drawVerdict(s, t) {
   const box = $("verdict"); box.className = `verdict ${r.v === "keepWorn" || r.v === "keepSpare" ? "keep" : r.v}`; box.innerHTML = "";
   // 2.1.50 (NACHTEST 5): the verdict stands on top – here only its reason, never the same words again.
   if (r.head === "wearEmpty") why = "";
+  // 2.1.52b (TEST-52: the sentence twice): under „✗ Nicht anlegen“ the plain line „Passt zu deinem Build – aber dein
+  // Teil ist besser“ says it already – here only what comes after it („– andere Spieler zahlen dafür“), else nothing.
+  const wcmp = it.worn && !it.worn.empty && !it.worn.same ? it.worn.compare : null;
+  if (wcmp && wcmp.verdict === "worse" && ["keepSpareAsk", "keepSpareWhy", "tradeWhyWorn"].includes(r.why)) {
+    const rest = why.replace(t.keepSpareAsk.replace(/[.。]$/, ""), "").replace(/^[\s;:–,.-]+/, "").trim();
+    why = rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : "";
+  }
   if (it.cut) box.append(el("b", "", head));
   if (why) box.append(el("div", "", why));
   box.dataset.tip = "itVerdict";

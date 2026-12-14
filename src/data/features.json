@@ -360,6 +360,25 @@
       "introOrder": 1
     },
     {
+      "id": "aionS2",
+      "game": "aion2",
+      "cat": "meter",
+      "icon": "⭐",
+      "status": "ok",
+      "since": "2.1.53",
+      "badge": "neu",
+      "title": {
+        "de": "Season 2: Startliste, Kampfkraft, Arcana",
+        "en": "Season 2: start list, combat power, Arcana",
+        "fr": "Saison 2 : liste, puissance, Arcana"
+      },
+      "text": {
+        "de": "Startliste zum Abhaken, Kampfkraft-Check für den Submerged Life Temple und Arcana für deine Klasse.",
+        "en": "A start list to tick, the combat power check for the Submerged Life Temple and Arcana for your class.",
+        "fr": "Une liste à cocher, le check de puissance pour le Submerged Life Temple et les Arcana de ta classe."
+      }
+    },
+    {
       "id": "f9",
       "game": "aion2",
       "cat": "meter",
@@ -1013,6 +1032,24 @@
         "de": "Zum Launch: Loyds Akt-Zeiten live – bist du schneller? Auf der Karte, am Akt-Ende und im Rückblick.",
         "en": "At launch: Loyd's act times live – are you faster? On the card, at the end of an act and in the recap.",
         "fr": "Au lancement : les temps d’acte de Loyd en direct – es-tu plus rapide ? Sur la carte, en fin d’acte et dans le bilan."
+      }
+    },
+    {
+      "id": "support",
+      "game": "all",
+      "cat": "help",
+      "icon": "❤️",
+      "status": "ok",
+      "since": "2.1.53",
+      "title": {
+        "de": "❤️ Loyd unterstützen",
+        "en": "❤️ Support Loyd",
+        "fr": "❤️ Soutenir Loyd"
+      },
+      "text": {
+        "de": "Die App ist kostenlos. Wenn sie dir hilft, kannst du Loyd mit 2, 5 oder 10 € über PayPal unterstützen.",
+        "en": "The app is free. If it helps you, you can support Loyd with 2, 5 or 10 € via PayPal.",
+        "fr": "L’appli est gratuite. Si elle t’aide, tu peux soutenir Loyd avec 2, 5 ou 10 € via PayPal."
       }
     }
   ]
