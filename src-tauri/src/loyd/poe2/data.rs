@@ -194,7 +194,11 @@ pub fn refresh(state: &Arc<Mutex<Poe2>>, dir: &Path) -> Value {
         Ok(Some(text)) => {
             let pics = fetch_pictures(dir, &text);
             if route::keep(dir, "poe2-builds.json", &text).unwrap_or(false) || pics > 0 {
-                state.lock().builds = builds::Builds::load(dir, &bf);
+                let mut s = state.lock();
+                s.builds = builds::Builds::load(dir, &bf);
+                // 2.1.51c: loyd.gg's `nachfolger` – a kept old build moves to its successor.
+                s.migrate_picks(crate::clock::now_ms());
+                drop(s);
                 new.push("builds");
             }
         }

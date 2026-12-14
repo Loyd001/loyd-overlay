@@ -513,6 +513,10 @@ pub fn fold_ok(v: &str) -> bool {
 pub const FRONT_KEY: &str = "loyd.poe2.onlyInFront";
 /// 2.1.47: at most this many notes wait behind the one showing (push_note).
 pub const NOTES_WAITING: usize = 3;
+
+/// 2.1.51c: an act whose lowest area level is more than this above the character's level is not its own (`fix_act`).
+pub const ACT_LEVEL_MARGIN: u32 = 12;
+
 /// 2.1.47 (a player: "Spiel läuft mit der App total schwammig und ruckelig"): Leistungsmodus – no animations,
 /// the windows ask and draw less often. Off unless "true".
 pub const PERF_KEY: &str = "loyd.poe2.perf";
@@ -1401,6 +1405,66 @@ impl Poe2 {
         setting(&self.dir, builds::KEY).as_deref() != Some("false")
     }
 
+    /// 2.1.51c (Meldung 1, 14.12.: loyd.gg merged its 1.0 previews into its builds, builds.json `nachfolger`):
+    /// a build kept under an old slug moves to the one that took its place – its progress with it – and the
+    /// player playing now reads „Dein Build heißt jetzt …“. A slug that is gone with no successor stays as it
+    /// is: the card then shows the picker (nothing blocks choosing). Returns how many moved.
+    pub fn migrate_picks(&mut self, now: i64) -> usize {
+        let lang = language(&self.dir);
+        let who = self.run.character.clone();
+        let mut moved = 0;
+        let mut note = None;
+        for (name, pick) in self.picks.iter_mut() {
+            let Some(old) = pick.slug.clone() else { continue };
+            if self.builds.get(&old).is_some() && !self.builds.successors.contains_key(&old) {
+                continue;
+            }
+            let Some(new) = self.builds.successors.get(&old).and_then(|s| self.builds.get(s)) else { continue };
+            pick.slug = Some(new.slug.clone());
+            if let Some(p) = pick.builds.remove(&old) {
+                pick.builds.entry(new.slug.clone()).or_insert(p);
+            }
+            moved += 1;
+            if who.as_deref() == Some(name.as_str()) {
+                let title = new.title.get(&lang).unwrap_or(new.slug.as_str()).to_string();
+                note = Some(match lang.as_str() {
+                    "en" => format!("✨ Your build is now called „{title}“ – loyd.gg merged it into the 1.0 build."),
+                    "fr" => format!("✨ Ton build s’appelle maintenant « {title} » – loyd.gg l’a fusionné avec le build 1.0."),
+                    _ => format!("✨ Dein Build heißt jetzt „{title}“ – loyd.gg hat ihn mit dem 1.0-Build zusammengelegt."),
+                });
+            }
+        }
+        if moved > 0 {
+            crate::loyd::diag::line(&format!("poe2 builds: {moved} kept build(s) moved to their successor"));
+            self.save_picks();
+        }
+        if let Some(text) = note {
+            self.push_note(text, "build", 10_000, now);
+        }
+        moved
+    }
+
+    /// 2.1.51c (Meldung 1: „Das Build im Build Planner ändert sich nicht“): the game's Build Planner only
+    /// has what „Im Spiel anzeigen“ wrote. Once the player used it, a new build is written there at once
+    /// too (its own file, never over a file that is not ours) – with where to pick it in the game.
+    fn build_file_follows(&mut self, now: i64) {
+        if !crate::loyd::guide::with(|g| g.was_used("buildFile")).unwrap_or(false) {
+            return;
+        }
+        let lang = language(&self.dir);
+        let Some(b) = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s)).cloned() else { return };
+        let Some(game) = filter::folder() else { return };
+        if buildfile::write(&game, &b, &lang).is_ok() {
+            let name = buildfile::short_name(&b, &lang);
+            let text = match lang.as_str() {
+                "en" => format!("🎮 Also in the game: P → blue symbol top left → pick „{name}“."),
+                "fr" => format!("🎮 Aussi en jeu : P → symbole bleu en haut à gauche → choisis « {name} »."),
+                _ => format!("🎮 Auch im Spiel: P → blaues Symbol oben links → „{name}“ wählen."),
+            };
+            self.push_note(text, "build", 9_000, now);
+        }
+    }
+
     fn save_picks(&self) {
         let _ = crate::atomic_file::write(&self.dir.join(builds::FILE), serde_json::to_string_pretty(&self.picks).unwrap_or_default().as_bytes());
     }
@@ -1641,6 +1705,7 @@ impl Poe2 {
             "pick" => {
                 let bs = self.builds.clone();
                 let pick = self.picks.entry(who).or_default();
+                let found = bs.get(arg).is_some();
                 match bs.get(arg) {
                     Some(b) => builds::picked(&bs, b, pick, level),
                     None => {
@@ -1649,6 +1714,9 @@ impl Poe2 {
                     }
                 }
                 self.build_picker = false;
+                if found {
+                    self.build_file_follows(crate::clock::now_ms());
+                }
                 // The loot filter follows the build (when it is installed).
                 if filter::installed() {
                     if self.write_filter().is_some_and(|r| r["ok"] == true) {
@@ -2141,6 +2209,9 @@ impl Poe2 {
         // learned, its clock does not run (2.1.37b, TEST-29).
         let counts = live && !self.x.unconfirmed;
         changed |= self.run.apply(&patterns, e, at, counts);
+        if let parser::Event::Area { id, .. } = e {
+            changed |= self.fix_act(&patterns, id);
+        }
         // 2.1.37d: how far each character got (its areas, by id or by name in any language).
         if matches!(e, parser::Event::Area { .. } | parser::Event::AreaName(_)) {
             if let Some(who) = self.run.character.clone() {
@@ -2163,6 +2234,32 @@ impl Poe2 {
             }
         }
         changed
+    }
+
+    /// 2.1.51c (Meldung 2, 2.1.46: „Der Timer zeigt Akt 4, ich bin erst in Akt 2 – Reset hilft nicht“): the
+    /// act only rises, so one area of a later act that was not this character's (another character's lines
+    /// read back from the log) kept it there for good. An act whose areas are far above the character's
+    /// level (the route's lowest area level of that act more than `ACT_LEVEL_MARGIN` above it) cannot be
+    /// its own: back to the act of the area it is in. Its times from then on count only from the next act.
+    fn fix_act(&mut self, patterns: &Patterns, id: &str) -> bool {
+        let Some((n, false)) = patterns.act_of(id) else { return false };
+        let (act, level) = (self.run.act, self.run.level);
+        if n >= act || act > run::CRUEL || level == 0 {
+            return false;
+        }
+        let lowest = self.route.areas.iter().filter(|a| a.act == act).filter_map(|a| a.level).filter(|l| *l > 0).min();
+        if !lowest.is_some_and(|l| l > level + ACT_LEVEL_MARGIN) {
+            return false;
+        }
+        crate::loyd::diag::line(&format!("poe2 run: act {act} cannot be a level-{level} character's – back to act {n}"));
+        self.run.act = n;
+        self.run.cruel = false;
+        self.run.splits.retain(|s| s.act < n);
+        self.run.act_areas.retain(|a, _| *a <= n);
+        self.run.measured_from = self.run.measured_from.max(n + 1);
+        self.splits_seen = self.run.splits.len();
+        self.dirty = true;
+        true
     }
 
     /// 2.1.37: play `to` now (None: a new character, its name to come). The
@@ -2790,6 +2887,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     let _ = DIR.set(dir.clone());
     let _ = APP.set(app.clone());
     migrate_card_look(&dir);
+    // 2.1.51c: a build kept under a slug loyd.gg merged into another one moves to it.
+    state.lock().migrate_picks(crate::clock::now_ms());
     // 2.1.50: a new install's first start – only "Was jetzt?" and the item check.
     if crate::loyd::new_install() {
         lean::apply(&dir, crate::clock::now_ms());
@@ -4446,7 +4545,15 @@ impl Poe2 {
     pub fn missed_do(&mut self, what: &str, id: &str) {
         match what {
             "all" => self.x.missed.clear(),
-            _ => self.x.missed.retain(|m| m["id"].as_str() != Some(id)),
+            _ => {
+                // 2.1.51c: ✓ „Hab ich“ – ticked too (it was only taken off the list).
+                if !id.is_empty() && self.x.missed.iter().any(|m| m["id"].as_str() == Some(id)) {
+                    let who = self.run.character.clone().unwrap_or_default();
+                    self.progress.set(&who, id, true);
+                    self.save_progress();
+                }
+                self.x.missed.retain(|m| m["id"].as_str() != Some(id));
+            }
         }
     }
 
@@ -5438,6 +5545,109 @@ mod tests {
         }
     }
 
+    /// Meldung 2 (14.12., 2.1.46, level 19): „Seit Beginn zeigt mir der Timer Akt 4 an … obwohl ich erst in
+    /// Akt 2 bin. Ein Reset hat nichts gebracht.“ Played with real log lines: an older character's act-4 areas
+    /// in the log read back at the first start put the new character's run in act 4 (the act only rises,
+    /// a reset keeps it). Now the next area of the character's own act brings it back.
+    #[test]
+    fn act_four_for_a_level_19_character_comes_back_to_its_act() {
+        let pats = Patterns::default_set();
+        let line = |t: &str, rest: &str| format!("2026/12/14 {t} 123456 abcd1234 [INFO Client 4242] {rest}");
+        let area = |t: &str, lv: u32, id: &str| format!("2026/12/14 {t} 123456 abcd1234 [DEBUG Client 4242] Generating level {lv} area \"{id}\" with seed 77");
+        let mut p = Poe2::for_test();
+        p.route = route::Route::from_json(route::BUILT_IN_ROUTE, &serde_json::from_str(route::BUILT_IN_FIELDS).unwrap()).unwrap();
+        // The first start: the character found in the log (level 18); the log read back has an older
+        // character's act 4 before the login – no level up of either between: act 4 for the new run.
+        p.run.character = Some("Sandro".into());
+        p.run.level = 18;
+        p.run.class = Some("Hexe".into());
+        let history = [
+            "2026/12/10 20:00:00 ***** LOG FILE OPENING *****".to_string(),
+            area("20:01:00", 47, "G4_1_1"),
+            line("08:00:00", "Async connecting to mil.login.pathofexile2.com:21270"),
+            area("08:01:00", 15, "G1_15"),
+        ];
+        p.x.in_menu = true;
+        for e in history.iter().filter_map(|l| parser::parse_line(&pats, l)) {
+            p.apply_event(&e, 1_000, false);
+        }
+        assert_eq!(p.run.act, 1, "its own area (act 1, level 15) brings a level-18 character back from act 4");
+        // A run saved by 2.1.46 (act 4 already):
+        p.run = serde_json::from_str(r#"{"character":"Sandro","class":"Hexe","level":18,"act":4,"areaId":"G1_15","areaLevel":15}"#).unwrap();
+        // The run as 2.1.46 kept it (act 4), started, then a reset by hand.
+        p.run.act = 4;
+        p.run.auto_start(2_000);
+        p.run.reset();
+        p.run.auto_start(3_000);
+        assert_eq!(p.run.act, 4, "a reset keeps the act");
+        // Live: level 19, on into act 2.
+        p.take_line(&pats, &line("08:10:00", ": Sandro (Hexe) hat Stufe 19 erreicht."), 10_000);
+        assert_eq!(p.run.level, 19);
+        p.take_line(&pats, &area("08:12:00", 16, "G2_1"), 20_000);
+        assert_eq!(p.run.act, 2, "a level-19 character is never in act 4 (its areas from level 46)");
+        assert!(p.run.splits.iter().all(|s| s.act < 2));
+        assert_eq!(p.state_json(30_000)["actNow"]["act"], 2);
+        assert_eq!(p.state_json(30_000)["actNow"]["partial"], true, "act 2 counts as measured in part");
+        // A real way back stays: a level-50 character in act 4 going to act 1 for a reward is still in act 4.
+        let mut q = Poe2::for_test();
+        q.route = p.route.clone();
+        q.run.character = Some("Alt".into());
+        q.run.level = 50;
+        q.run.act = 4;
+        q.apply_event(&parser::Event::Area { id: "G1_4".into(), level: 6 }, 1_000, true);
+        assert_eq!(q.run.act, 4, "back for a reward: still act 4");
+    }
+
+    /// Meldung 1 (14.12., 2.1.50, „shadow-assassin-1-0“): loyd.gg merged its previews into its 1.0 builds
+    /// (builds.json `nachfolger`). A kept old build moves to its successor with a note; the old preview is
+    /// not listed twice; a slug that is gone never blocks choosing; every build has its own name in the game.
+    #[test]
+    fn an_old_preview_build_moves_to_its_successor_and_nothing_blocks() {
+        let mut p = Poe2::for_test();
+        // loyd.gg's builds.json with its `nachfolger` of 14.12. (live; two successors are not in the app's copy yet).
+        let mut live: serde_json::Value = serde_json::from_str(builds::BUILT_IN).unwrap();
+        live["nachfolger"] = json!({ "duelist-master-at-arms-1-0": "cyclone-master-at-arms", "duelist-knight-1-0": "charged-slash-knight", "shadow-infiltrator-1-0": "trap-infiltrator",
+            "shadow-assassin-1-0": "blade-of-night-assassin", "warrior-smith-shield-wall-1-0": "shield-wall-smith-of-kitava", "witch-lich-plants-1-0": "plants-lich", "huntress-ritualist-thorns-1-0": "thorns-ritualist" });
+        p.builds = builds::Builds::parse(&live.to_string(), &p.build_fields).unwrap();
+        assert_eq!(p.builds.successors.get("shadow-assassin-1-0").map(String::as_str), Some("blade-of-night-assassin"));
+        assert!(!p.builds.successors.contains_key("witch-lich-plants-1-0") && p.builds.get("witch-lich-plants-1-0").is_some(), "a successor not in the list: the preview stays");
+        assert!(p.builds.get("shadow-assassin-1-0").is_none(), "the merged preview is not listed beside its successor");
+        let shadow: Vec<&str> = p.builds.for_class("Schatten").iter().map(|b| b.slug.as_str()).collect();
+        assert!(shadow.contains(&"blade-of-night-assassin") && !shadow.iter().any(|s| s.ends_with("-1-0")), "{shadow:?}");
+        // A Shadow at level 11 with the old preview kept (as in the report), some progress on it.
+        p.run.character = Some("Schattenkind".into());
+        p.run.class = Some("Schatten".into());
+        p.run.level = 11;
+        let mut pick = builds::Pick { slug: Some("shadow-assassin-1-0".into()), ..Default::default() };
+        pick.builds.insert("shadow-assassin-1-0".into(), builds::Progress::default());
+        p.picks.insert("Schattenkind".into(), pick);
+        assert_eq!(p.migrate_picks(1_000), 1);
+        let now = &p.picks["Schattenkind"];
+        assert_eq!(now.slug.as_deref(), Some("blade-of-night-assassin"));
+        assert!(now.builds.contains_key("blade-of-night-assassin") && !now.builds.contains_key("shadow-assassin-1-0"), "its progress moves too");
+        assert!(p.notes.iter().any(|n| n.0.starts_with("✨ Dein Build heißt jetzt „")), "{:?}", p.notes);
+        assert_eq!(p.migrate_picks(2_000), 0, "once");
+        assert!(p.build_json("de")["slug"].is_string(), "the card shows the build");
+        // Another build can be picked at any time.
+        p.build_do("pick", "trap-infiltrator");
+        assert_eq!(p.picks["Schattenkind"].slug.as_deref(), Some("trap-infiltrator"));
+        // A slug that is gone and has no successor: „Build wählen“ – choosing never blocked.
+        p.picks.get_mut("Schattenkind").unwrap().slug = Some("gibt-es-nicht-mehr".into());
+        assert_eq!(p.migrate_picks(3_000), 0);
+        assert_eq!(p.build_json("de")["none"], true, "the card offers „Build wählen“");
+        p.build_do("picker", "");
+        assert_eq!(p.build_json("de")["picking"], true);
+        p.build_do("pick", "blade-of-night-assassin");
+        assert_eq!(p.picks["Schattenkind"].slug.as_deref(), Some("blade-of-night-assassin"));
+        // Every build its own name in the game's Build Planner (two „loyd Spion“ were possible).
+        let mut names = std::collections::BTreeMap::new();
+        for b in &p.builds.builds {
+            if let Some(other) = names.insert(buildfile::short_name(b, "de"), b.slug.clone()) {
+                panic!("„{}“ twice: {other} and {}", buildfile::short_name(b, "de"), b.slug);
+            }
+        }
+    }
+
     /// TEST-51b: „Händler-Suche“ looked like a button and did nothing. Every PoE2 tile in ✨ Funktionen opens
     /// or starts its function (FACT) or shows „So geht’s“ with a button (HOW).
     #[test]
@@ -5988,8 +6198,14 @@ Item Level: 25
         let done = run::ActDone { act: 1, ms: 40 * 60_000, best_before: None, new_best: false, campaign_ms: None, campaign_new_best: false };
         p.act_missed(1, "de", 1_000);
         assert!(!p.x.missed.is_empty(), "act 1 has ★ rewards");
-        assert!(p.notes.iter().any(|(t, k, _, _)| *k == "miss" && t.starts_with("⚠️ Du hast ") && t.contains("in Akt 1 liegen lassen!")), "{:?}", p.notes);
-        let n = p.x.missed.len();
+        // 2.1.51c (Meldung 2: „Lebendiger Ritus“ – the +20 life used, the app said „nicht erledigt“): asked.
+        assert!(p.notes.iter().any(|(t, k, _, _)| *k == "miss" && t.starts_with("❓ ") && t.contains("in Akt 1 geholt? Dann abhaken.")), "{:?}", p.notes);
+        assert!(!p.notes.iter().any(|(t, _, _, _)| t.contains("liegen lassen")));
+        let ogham = p.x.missed.iter().find(|m| m["text"].as_str().is_some_and(|t| t.contains("Leben"))).cloned().expect("the +20 life of the Ogham manor");
+        let id = ogham["id"].as_str().unwrap().to_string();
+        p.missed_do("one", &id);
+        assert!(p.progress.done("Me", &id), "✓ Hab ich ticks it");
+        let n = p.x.missed.len() + 1;
         p.x.missed.clear();
         p.act_missed(1, "de", 2_000);
         assert!(p.x.missed.is_empty(), "each reward once ({n} told)");

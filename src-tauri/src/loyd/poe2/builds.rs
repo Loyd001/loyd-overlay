@@ -271,6 +271,9 @@ pub struct Builds {
     pub note: Text,
     names: BTreeMap<String, Text>,
     pub trials: Vec<Trial>,
+    /// 2.1.51c (loyd.gg 14.12., builds.json `nachfolger`): an old build's slug → the build that took its
+    /// place (the previews merged into loyd.gg's 1.0 builds). Only successors that are in the list.
+    pub successors: BTreeMap<String, String>,
 }
 
 fn pick<'a>(v: &'a Value, k: &str) -> Option<&'a Value> {
@@ -308,12 +311,22 @@ impl Builds {
         let extra: Value = serde_json::from_str(EXTRA).unwrap_or_default();
         let mut list: Vec<Value> = pick(&v, &f.builds)?.as_array()?.clone();
         let own = list.len();
+        // 2.1.51c: old slug → new one; a successor not in the list is no successor.
+        let successors: BTreeMap<String, String> = pick(&v, "nachfolger")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .filter_map(|(k, x)| Some((k.clone(), x.as_str()?.to_string())))
+            .filter(|(k, x)| k != x && list.iter().any(|b| pick(b, &f.slug).and_then(Value::as_str) == Some(x.as_str())))
+            .collect();
         // 2.1.41: a first build for a class loyd.gg has none for yet (Launch-Vorschau, build-1-0.json).
         if super::baum::get().is_1_0() {
             for x in v10()["vorschau"].as_array().into_iter().flatten() {
                 // 2.1.43: all our previews (several per class, also beside loyd.gg's builds of the class);
                 // one loyd.gg has itself (the same slug) is not added twice.
-                if !list[..own].iter().any(|b| pick(b, &f.slug).and_then(Value::as_str) == x["slug"].as_str()) {
+                // 2.1.51c: a preview loyd.gg merged into one of its builds is not shown twice (its successor is).
+                let merged = x["slug"].as_str().is_some_and(|s| successors.contains_key(s));
+                if !merged && !list[..own].iter().any(|b| pick(b, &f.slug).and_then(Value::as_str) == x["slug"].as_str()) {
                     list.push(x.clone());
                 }
             }
@@ -491,7 +504,7 @@ impl Builds {
         }
         // The trials: builds.json's (loyd.gg), else our own list.
         let trials = pick(&v, "pruefungen").map(read_trials).filter(|t| !t.is_empty()).unwrap_or_else(|| extra.get("pruefungen").map(read_trials).unwrap_or_default());
-        (own > 0 && !builds.is_empty()).then(|| Builds { builds, note: Text::from(pick(&v, &f.note)), names, trials })
+        (own > 0 && !builds.is_empty()).then(|| Builds { builds, note: Text::from(pick(&v, &f.note)), names, trials, successors })
     }
 
     pub fn load(dir: &Path, f: &Fields) -> Self {
@@ -1314,6 +1327,24 @@ pub fn download(dir: &Path, f: &Fields) -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.1.51c (Meldung 1, 14.12.): loyd.gg's LIVE builds.json (read only, a copy given by path): what the
+    /// picker of a Shadow shows and whether another build can be picked from an old preview.
+    #[test]
+    #[ignore]
+    fn live_builds_from_a_preview() {
+        let Ok(path) = std::env::var("LOYD_LIVE_BUILDS") else { return };
+        let text = std::fs::read_to_string(path).unwrap();
+        let bs = Builds::parse(&text, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).expect("live builds parse");
+        println!("1.0 tree: {}", super::super::baum::get().is_1_0());
+        println!("all: {}", bs.builds.iter().map(|b| b.slug.as_str()).collect::<Vec<_>>().join(" "));
+        for c in ["Schatten", "Shadow", "Assassine", ""] {
+            println!("{c:?}: {}", bs.for_class(c).iter().map(|b| b.slug.as_str()).collect::<Vec<_>>().join(" "));
+            println!("  picker: {}", bs.picker_json(c, "de")["builds"].as_array().unwrap().iter().map(|b| b["slug"].as_str().unwrap_or("?")).collect::<Vec<_>>().join(" "));
+        }
+        println!("old one there: {}", bs.get("shadow-assassin-1-0").is_some());
+        for b in bs.for_class("Schatten") { println!("  {} -> {} / {}", b.slug, super::super::buildfile::short_name(b, "de"), super::super::buildfile::file_name(&b.slug)); }
+    }
 
     fn builds() -> Builds {
         Builds::parse(BUILT_IN, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).expect("built-in builds")

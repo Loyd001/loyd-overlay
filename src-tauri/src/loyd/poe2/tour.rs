@@ -67,8 +67,15 @@ pub fn steps(windows: bool, shown: &dyn Fn(&str) -> bool) -> Vec<Step> {
 pub fn short_steps(windows: bool, shown: &dyn Fn(&str) -> bool) -> Vec<Step> {
     // The ✨ button: at the bottom of the mini infos or the bar (Profi), of "Was jetzt?" (Einfach), of the card.
     let feat = if windows { ["info", "bar", "quest"].iter().find(|p| shown(p)).map(|p| parts::label(p)) } else { Some(super::WINDOW_LABEL.to_string()) };
+    // 2.1.51c (TEST-51c: the arrow showed the card, not „Dein Build“): the build hint points at the build
+    // window's top (its „Build wählen“ / „Wechseln“); the window hidden – at the card.
+    let build = if windows && shown("build") { Some(parts::label("build")) } else { None };
+    let (pick, pick_at) = match build {
+        Some(b) => (Some(b), "top"),
+        None => (feat.clone(), "bottom"),
+    };
     vec![
-        Step { id: "pick", target: feat.clone(), at: "bottom" },
+        Step { id: "pick", target: pick, at: pick_at },
         Step { id: "gear", target: feat, at: "bottom" },
         Step { id: "item", target: None, at: "center" },
     ]
@@ -255,10 +262,13 @@ mod tests {
         let lean = |p: &str| ["quest", parts::KNOB].contains(&p);
         let s = short_steps(true, &lean);
         assert_eq!(ids(&s), ["pick", "gear", "item"]);
-        assert_eq!(s[0].target.as_deref(), Some("loyd-poe2-p-quest"));
+        assert_eq!(s[0].target.as_deref(), Some("loyd-poe2-p-quest"), "no build window: the card");
         assert!(s[0].at == "bottom" && s[1].at == "bottom" && s[2].target.is_none());
         let pro = |p: &str| p != "gear";
         assert_eq!(short_steps(true, &pro)[1].target.as_deref(), Some("loyd-poe2-p-info"));
+        // TEST-51c: „Dein Build“ shown – the build hint points at its top (the button), not at the card.
+        let b = &short_steps(true, &pro)[0];
+        assert_eq!((b.target.as_deref(), b.at), (Some("loyd-poe2-p-build"), "top"));
         assert_eq!(short_steps(false, &|_| false)[0].target.as_deref(), Some(super::super::WINDOW_LABEL));
         // Calm: the game not running yet, no area, a town, a hideout; never a fight or a boss area.
         assert!(calm(false, Some("G1_2")) && calm(true, None) && calm(true, Some("G1_town")) && calm(true, Some("HideoutFelled")));

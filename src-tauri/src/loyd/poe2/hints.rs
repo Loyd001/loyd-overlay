@@ -84,9 +84,11 @@ pub fn short_reward(text: &str) -> String {
 pub fn missed_note(m: &Missed, act: u32, lang: &str) -> String {
     let r = short_reward(&m.text);
     match lang {
-        "en" => format!("⚠️ You left {r} behind in Act {act}!"),
-        "fr" => format!("⚠️ Tu as laissé {r} dans l’acte {act} !"),
-        _ => format!("⚠️ Du hast {r} in Akt {act} liegen lassen!"),
+        // 2.1.51c (Meldung 2: „Lebendiger Ritus … deine App sagt mir, ich hätte es nicht erledigt“): the log never
+        // shows what was picked up or used – asked, never said as a fact.
+        "en" => format!("❓ Got {r} in Act {act}? Then tick it."),
+        "fr" => format!("❓ {r} récupéré dans l’acte {act} ? Alors coche-le."),
+        _ => format!("❓ {r} in Akt {act} geholt? Dann abhaken."),
     }
 }
 
@@ -336,7 +338,7 @@ mod tests {
         let told: BTreeSet<String> = all.iter().skip(1).take(1).map(|m| m.id.clone()).collect();
         let left = missed_in_act(&route, &p, "Me", 1, &told, "de");
         assert_eq!(left.len(), all.len() - 1 - told.len(), "ticked and told ones are not told again");
-        assert!(missed_note(&all[0], 1, "de").starts_with("⚠️ Du hast "));
+        assert!(missed_note(&all[0], 1, "de").starts_with("❓ ") && missed_note(&all[0], 1, "de").ends_with("in Akt 1 geholt? Dann abhaken."));
         assert_eq!(short_reward("+10 % Kälteresistenz dauerhaft (Head of the Winter Wolf benutzen)"), "+10 % Kälteresistenz");
     }
 
