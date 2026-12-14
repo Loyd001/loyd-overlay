@@ -151,11 +151,18 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             let (b, lang) = {
                 let s = state.lock();
-                let who = s.run.character.clone().unwrap_or_default();
-                let slug = param("slug").or_else(|| s.picks.get(&who).and_then(|p| p.slug.clone()));
+                let slug = param("slug").or_else(|| s.picked_slug().map(str::to_string));
                 (slug.and_then(|sl| s.builds.get(&sl).cloned()), super::language(s.dir_path()))
             };
-            let Some(b) = b else { return respond(&mut stream, "404 Not Found", "text/plain", b"no build") };
+            // 2.1.53: „Im Spiel anzeigen“ without a build – never silent: the build list with a note.
+            let Some(b) = b else {
+                if path == "/poe2/buildfile" && param("t").as_deref() == Some(token()) {
+                    state.lock().need_build();
+                    fresh_state();
+                    return respond(&mut stream, "200 OK", "application/json; charset=utf-8", br#"{"ok":false,"error":"noBuild"}"#);
+                }
+                return respond(&mut stream, "404 Not Found", "text/plain", b"no build");
+            };
             if path == "/poe2/buildfile.build" {
                 let text = serde_json::to_string_pretty(&super::buildfile::build_json(&b, &lang)).unwrap_or_default();
                 let head = format!("application/octet-stream
@@ -867,16 +874,21 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 // The build's buttons on the card (builds.rs).
                 "/poe2/build" => {
                     let what = param("do").unwrap_or_default();
+                    // 2.1.53: never silent – no build: the build list opens with a note (`need_build`).
                     if what == "guide" {
-                        if let Some(url) = s.build_url() {
-                            super::open_in_browser(&url);
+                        match s.build_url() {
+                            Some(url) => super::open_in_browser(&url),
+                            None => s.need_build(),
                         }
                     } else if what == "tree" {
                         // The app's own window (2.1.26), at the node clicked ("Nächster Punkt").
                         let node = param("arg").filter(|a| !a.is_empty());
-                        if let Some(url) = s.tree_url_at(node.as_deref()) {
-                            s.x.tree_url = Some(url);
-                            ops.push(super::WindowOp::Tree("open"));
+                        match s.tree_url_at(node.as_deref()) {
+                            Some(url) => {
+                                s.x.tree_url = Some(url);
+                                ops.push(super::WindowOp::Tree("open"));
+                            }
+                            None => s.need_build(),
                         }
                     } else {
                         s.build_do(&what, &param("arg").unwrap_or_default());

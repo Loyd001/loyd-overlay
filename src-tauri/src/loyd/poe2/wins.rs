@@ -42,8 +42,10 @@ pub fn tree_toggle(app: &tauri::AppHandle, state: &Mutex<Poe2>) {
     match url {
         Some(u) => tree_open(app, state, &u),
         None => {
-            // No build chosen: the card says what to do (its build block).
-            if let Some(op) = state.lock().window_op.as_ref() {
+            // No build chosen: the card says what to do (its build block). 2.1.53: and opens the list with a note.
+            let mut s = state.lock();
+            s.need_build();
+            if let Some(op) = s.window_op.as_ref() {
                 op(super::WindowOp::Focus);
             }
         }

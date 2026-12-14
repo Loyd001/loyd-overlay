@@ -1981,9 +1981,39 @@ impl Poe2 {
 
     /// The build's page on loyd.gg (only there).
     pub fn build_url(&self) -> Option<String> {
-        let who = self.run.character.as_deref()?;
-        let slug = self.picks.get(who)?.slug.as_deref()?;
-        self.builds.get(slug)?.url.clone()
+        self.builds.get(self.picked_slug()?)?.url.clone()
+    }
+
+    /// 2.1.53: the build picked for the character playing – before it has a name, the one kept under "".
+    pub fn picked_slug(&self) -> Option<&str> {
+        self.picks.get(self.run.character.as_deref().unwrap_or(""))?.slug.as_deref().filter(|s| self.builds.get(s).is_some())
+    }
+
+    /// 2.1.53 (Gikgantis: „Build wählen“ and the tile „Passivbaum“ did nothing): a button that needs a build when
+    /// there is none (the character not known yet, none picked, the Build-Begleiter off) is never silent – the build
+    /// list opens (the build box shown, the Begleiter on) with a clear note.
+    pub fn need_build(&mut self) {
+        let lang = language(&self.dir);
+        let was_off = !self.build_on();
+        if was_off {
+            set_setting(builds::KEY, "true");
+            self.x.build_on_now = true;
+        }
+        self.build_picker = true;
+        self.x.layout.set_on("build", true);
+        self.x.layout.collapsed = false;
+        self.x.layout.save(&self.dir);
+        let text = match (lang.as_str(), was_off) {
+            ("en", true) => "🧙 Build companion switched on – pick your build first.",
+            ("en", false) => "🧙 Pick your build first – then this works.",
+            ("fr", true) => "🧙 Compagnon de build activé – choisis d’abord ton build.",
+            ("fr", false) => "🧙 Choisis d’abord ton build – ensuite ça marche.",
+            (_, true) => "🧙 Build-Begleiter eingeschaltet – wähle zuerst deinen Build.",
+            _ => "🧙 Wähle zuerst deinen Build – dann geht das.",
+        };
+        self.notes.retain(|n| n.1 != "build");
+        self.push_note(text.to_string(), "build", 8_000, crate::clock::now_ms());
+        self.changed();
     }
 
     /// An event for the area collector (any area line, also from the log
@@ -3028,6 +3058,14 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     // 2.1.50: a new install's first start – only "Was jetzt?" and the item check.
     if crate::loyd::new_install() {
         lean::apply(&dir, crate::clock::now_ms());
+    } else if setting(&dir, lean::BUILD_BACK_KEY).is_none() {
+        // 2.1.53 (Gikgantis): the Build-Begleiter a lean start switched off, the windows shown since – on, once.
+        let lay = state.lock().x.layout.is_lean();
+        if lean::build_back_on(lay, setting(&dir, builds::KEY).as_deref(), setting(&dir, lean::FIRST_KEY).is_some()) {
+            set_setting(builds::KEY, "true");
+            crate::loyd::diag::line("poe2: Build-Begleiter on again (a lean start had switched it off)");
+        }
+        set_setting(lean::BUILD_BACK_KEY, "true");
     }
     let _ = OPEN_URL.set(Box::new(|url: &str| {
         if let Err(e) = tauri_plugin_opener::open_url(url, None::<&str>) {
@@ -4865,8 +4903,7 @@ impl Poe2 {
     /// 2.1.51c: the vendor search text shown everywhere (context line, the tile „Händler-Suche“): the build's,
     /// or the beginner's without one.
     pub fn vendor_line(&self) -> String {
-        let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).is_some_and(|s| self.builds.get(s).is_some());
-        if chosen {
+        if self.picked_slug().is_some() {
             self.vendor_text()
         } else {
             context::beginner_search(&self.x.game_lang.clone().unwrap_or_else(|| language(&self.dir)))
@@ -4875,7 +4912,7 @@ impl Poe2 {
 
     pub fn vendor_text(&self) -> String {
         let lang = self.x.game_lang.clone().unwrap_or_else(|| language(&self.dir));
-        let chosen = self.run.character.as_deref().and_then(|w| self.picks.get(w)).and_then(|p| p.slug.as_deref()).and_then(|s| self.builds.get(s));
+        let chosen = self.picked_slug().and_then(|s| self.builds.get(s));
         let extra: serde_json::Value = serde_json::from_str(builds::EXTRA).unwrap_or_default();
         let cls = chosen.map(|b| b.cls.clone()).or_else(|| self.run.class.as_deref().and_then(builds::class_id).map(str::to_string)).unwrap_or_default();
         // 2.1.51c: loyd.gg's text for the build first – the page and the app say the same.
@@ -4888,8 +4925,7 @@ impl Poe2 {
 
     /// The tree for the app's window (`node`: the passive to show).
     pub fn tree_url_at(&self, node: Option<&str>) -> Option<String> {
-        let who = self.run.character.as_deref()?;
-        let slug = self.picks.get(who)?.slug.as_deref()?;
+        let slug = self.picked_slug()?;
         Some(builds::tree_url_app(slug, self.run.level, &language(&self.dir), node))
     }
 
@@ -4931,8 +4967,7 @@ impl Poe2 {
 
     /// The build's passive tree on loyd.gg at the level now.
     pub fn tree_url(&self) -> Option<String> {
-        let who = self.run.character.as_deref()?;
-        let slug = self.picks.get(who)?.slug.as_deref()?;
+        let slug = self.picked_slug()?;
         Some(builds::tree_url(slug, self.run.level, &language(&self.dir)))
     }
 }
@@ -5499,6 +5534,41 @@ mod tests {
         // The page: the build window without a build always offers the picker (and it reaches the server).
         let page = include_str!("page.html");
         assert!(page.contains("data-bdo=\"picker\" data-tip=\"buildPick\"") && page.contains("else if (b.dataset.bdo) await call(`/poe2/build?do=${b.dataset.bdo}`);"));
+    }
+
+    /// 2.1.53 (Gikgantis, Nachtrag: also ✨ Funktionen → „Passivbaum“ did nothing): every button that needs a build –
+    /// the tree (tile, card, F6), the guide, „Im Spiel anzeigen“, „Build wählen“ – opens the build list with a note
+    /// when there is none: the character not known yet, none picked, or the Build-Begleiter switched off.
+    #[test]
+    fn every_build_button_without_a_build_opens_the_list_with_a_note() {
+        let mut p = Poe2::for_test();
+        p.dir = p.dir.join("eigen-buildnoetig");
+        let _ = std::fs::create_dir_all(&p.dir);
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        // No character, no build: no tree, no guide – the list instead.
+        assert!(p.tree_url_at(None).is_none() && p.build_url().is_none());
+        p.need_build();
+        let v = p.build_json("de");
+        assert_eq!(v["picking"], true, "{v}");
+        assert!(p.notes.iter().any(|n| n.0 == "🧙 Wähle zuerst deinen Build – dann geht das."), "{:?}", p.notes);
+        assert!(p.x.layout.json()["on"]["build"] != false, "the build box shown");
+        // Picked (no name yet): the tree is there.
+        p.build_do("pick", "minion-army-infernalist");
+        assert!(p.tree_url_at(None).is_some() && p.build_url().is_some());
+        // The Build-Begleiter off (build_json hides everything): the press switches it on and says so.
+        let mut q = Poe2::for_test();
+        q.dir = p.dir.clone();
+        q.builds = p.builds.clone();
+        q.run.character = Some("Neu".into());
+        q.need_build();
+        assert!(q.build_on() && q.build_json("de")["picking"] == true);
+        // Every way in.
+        let server = include_str!("server.rs");
+        assert!(server.contains("Some(url) => super::open_in_browser(&url),\n                            None => s.need_build(),") || server.contains("Some(url) => super::open_in_browser(&url),\r\n                            None => s.need_build(),"), "the guide");
+        assert_eq!(server.matches("None => s.need_build(),").count(), 2, "the guide and the tree");
+        assert!(server.contains("state.lock().need_build();"), "„Im Spiel anzeigen“");
+        assert!(include_str!("wins.rs").contains("s.need_build();"), "F6");
+        assert!(include_str!("../panel.html").contains("const treeOpen = () => call(\"/poe2/build?do=tree\");"), "the tile „Passivbaum“");
     }
 
     #[test]

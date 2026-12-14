@@ -712,7 +712,8 @@ async function load() {
     const H = HT[s.lang] || HT.de;
     const ctrl = (s.lang === "de" ? "Strg" : "Ctrl");
     // What a tap does (the same calls as the card's buttons); then this window goes.
-    const treeOpen = async () => { if (s.hasBuild) await call("/poe2/build?do=tree"); else { await call("/poe2/layout?do=part&v=build&on=1"); await call("/poe2/build?do=picker"); } };
+    // 2.1.53 (Gikgantis: the tile did nothing): the server opens the tree, or without a build the build list with a note.
+    const treeOpen = () => call("/poe2/build?do=tree");
     const ACT = {
       map: () => (s.windows ? call("/poe2/layout?do=part&v=map&on=1") : call("/poe2/layout?do=menu")),
       tree: treeOpen, prog: () => call("/poe2/recap"), win: () => call("/poe2/layout?do=menu"),

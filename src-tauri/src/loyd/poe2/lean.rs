@@ -76,6 +76,17 @@ pub fn first_look(layout: &mut super::parts::Layout, simple: bool) -> &'static s
     "pro"
 }
 
+/// 2.1.53: the one look at the Build-Begleiter below was taken (once per install).
+pub const BUILD_BACK_KEY: &str = "loyd.poe2.buildBackOn";
+
+/// 2.1.53 (Gikgantis, since 2.1.50: „Build wählen“ and „Passivbaum“ did nothing): `apply` switched the
+/// Build-Begleiter off for a lean start; who left „Einfach“ another way than „✨ Alles einschalten“ (the knob's
+/// menu, a preset) kept it off – the build window showed, its buttons did nothing. Once: on again, when the
+/// install started lean (`FIRST_KEY`), it is off and the view is no lean „Einfach“ any more.
+pub fn build_back_on(lean_now: bool, build: Option<&str>, lean_start: bool) -> bool {
+    lean_start && !lean_now && build == Some("false")
+}
+
 /// In the first hour of a new install (from its first start).
 pub fn first_hour(first: Option<i64>, now: i64) -> bool {
     first.is_some_and(|f| now >= f && now - f < FIRST_HOUR_MS)
@@ -99,6 +110,18 @@ pub fn more_due(lean: bool, closed: bool, first: Option<i64>, checks: u32, now: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_build_companion_comes_back_once_for_a_lean_start_that_left_einfach() {
+        // Gikgantis: a new install of 2.1.50 (lean), the windows switched on by hand, the Begleiter still off.
+        assert!(build_back_on(false, Some("false"), true));
+        assert!(!build_back_on(true, Some("false"), true), "still lean „Einfach“: stays as it is");
+        assert!(!build_back_on(false, Some("false"), false), "an install from before 2.1.50 – switched off by the player");
+        assert!(!build_back_on(false, Some("true"), true) && !build_back_on(false, None, true));
+        assert!(OFF_KEYS.contains(&super::super::builds::KEY), "the lean start is what switched it off");
+        let src = include_str!("mod.rs");
+        assert!(src.contains("} else if setting(&dir, lean::BUILD_BACK_KEY).is_none() {") && src.contains("set_setting(lean::BUILD_BACK_KEY, \"true\");"), "once per install");
+    }
 
     #[test]
     fn a_new_install_starts_lean_and_notes_wait_in_the_first_hour() {
