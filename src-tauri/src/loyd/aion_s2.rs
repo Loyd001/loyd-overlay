@@ -24,6 +24,9 @@ pub const START_MS: i64 = 1_797_404_400_000;
 
 pub const URL_S2: [&str; 1] = ["https://loyd.gg/data/aion/saison-2.json"];
 pub const URL_CODE: [&str; 1] = ["https://loyd.gg/data/aion/saison-2-code.json"];
+/// 2.1.53: loyd.gg's fixed data for the app (AION-SEASON2-APP-FORMAT.md): thresholds, the start list with ids.
+pub const URL_APP: [&str; 1] = ["https://loyd.gg/data/aion/app-season2.json"];
+const FILE_APP: &str = "aion-app-season2.json";
 /// The pages behind „Mehr auf loyd.gg“.
 pub const PAGE_BEREIT: &str = "https://loyd.gg/saison-2/bereit";
 pub const PAGE_KK: &str = "https://loyd.gg/saison-2/kampfkraft";
@@ -112,7 +115,7 @@ pub fn start(dir: PathBuf) {
     std::thread::Builder::new()
         .name("loyd-aion-s2".into())
         .spawn(move || loop {
-            for (urls, file, format) in [(&URL_S2[..], FILE_S2, "seiten"), (&URL_CODE[..], FILE_CODE, "code")] {
+            for (urls, file, format) in [(&URL_S2[..], FILE_S2, "seiten"), (&URL_CODE[..], FILE_CODE, "code"), (&URL_APP[..], FILE_APP, "kampfkraft")] {
                 let ok = |t: &str| serde_json::from_str::<Value>(t).ok().is_some_and(|v| v.get(format).is_some());
                 match crate::loyd::poe2::route::fetch_first(urls, ok) {
                     Ok(text) => {
@@ -133,6 +136,21 @@ fn parse_cp(s: &str) -> Option<i64> {
         return k.replace(',', ".").parse::<f64>().ok().map(|v| (v * 1000.0).round() as i64);
     }
     t.parse::<i64>().ok()
+}
+
+/// 2.1.53: loyd.gg's app data (`app-season2.json` `kampfkraft`): (combat power, its label, later, checked).
+pub fn app_thresholds(app: &Value, lang: &str) -> Vec<(i64, String, bool, bool)> {
+    app["kampfkraft"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|k| {
+            let cp = k["cp"].as_i64().filter(|c| (50_000..2_000_000).contains(c))?;
+            let label = text(&k["inhalt"], lang);
+            let l = label.to_lowercase();
+            Some((cp, label, l.contains("später") || l.contains("later") || l.contains("plus tard"), k["stand"] == "geprueft"))
+        })
+        .collect()
 }
 
 /// The temple's thresholds: loyd.gg's table (`saison-2-tempel`, section `kampfkraft`), else the app's.
@@ -158,6 +176,21 @@ fn texts(v: &Value, lang: &str) -> Vec<String> {
 
 fn text(v: &Value, lang: &str) -> String {
     v.get(lang).or_else(|| v.get("de")).and_then(Value::as_str).unwrap_or("").to_string()
+}
+
+/// 2.1.53: the start list from loyd.gg's app data (`bereit`, fixed ids): what expires (until its `bis`) and the
+/// season-end checklist – not loyd.gg's own page explanations („vorbereitung“).
+pub fn app_checklist(app: &Value, lang: &str, now: i64) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for art in ["verfall", "checkliste"] {
+        for p in app["bereit"].as_array().into_iter().flatten().filter(|p| p["art"] == art) {
+            let gone = p["bis"].as_str().and_then(|b| chrono::DateTime::parse_from_rfc3339(b).ok()).is_some_and(|b| now >= b.timestamp_millis());
+            if let (Some(id), false) = (p["id"].as_str(), gone) {
+                out.push((id.to_string(), text(&p["text"], lang)));
+            }
+        }
+    }
+    out
 }
 
 /// The start list: loyd.gg's „bereit“ points (what expires, the gift code), else „Vor dem 16.12.“.
@@ -224,7 +257,38 @@ pub fn arcana(s2: &Value, class_id: &str, lang: &str) -> Value {
 pub fn state_json(lang: &str, now: i64) -> Value {
     let Some(dir) = dir() else { return json!({ "lang": lang }) };
     let (s2, code) = (read(&dir, FILE_S2), read(&dir, FILE_CODE));
-    state_with(&s2, &code, &mine(&dir), &me(), lang, now)
+    let mut v = state_with(&s2, &code, &mine(&dir), &me(), lang, now);
+    with_app(&mut v, &read(&dir, FILE_APP), &code, &mine(&dir), &me(), lang, now);
+    v
+}
+
+/// 2.1.53: loyd.gg's app data first, when it is there: its thresholds (with names and „vorläufig“/„geprüft“) and its
+/// start list (fixed ids, what expires hidden after its time).
+pub fn with_app(v: &mut Value, app: &Value, code: &Value, m: &Mine, me: &Me, lang: &str, now: i64) {
+    let lim = app_thresholds(app, lang);
+    if !lim.is_empty() {
+        let cp = v["cp"].as_i64();
+        v["limits"] = json!(lim
+            .iter()
+            .enumerate()
+            .map(|(i, (need, label, later, checked))| json!({ "stage": i + 1, "label": label, "cp": need, "later": later, "checked": checked, "ok": cp.is_some_and(|c| c >= *need), "missing": cp.map(|c| (need - c).max(0)) }))
+            .collect::<Vec<_>>());
+        v["limitsLive"] = json!(true);
+        v["limitsChecked"] = json!(lim.iter().all(|l| l.3));
+    }
+    let list = app_checklist(app, lang, now);
+    if !list.is_empty() {
+        let who = me.name.clone().unwrap_or_default();
+        let ticks = m.ticks.get(&who).cloned().unwrap_or_default();
+        let info = |t: &str| ["Bleibt:", "What stays:", "Ce qui reste"].iter().any(|p| t.starts_with(p));
+        let mut all: Vec<(String, String)> = Vec::new();
+        // The gift code first, unless loyd.gg's list has it.
+        if let Some(c) = code["code"].as_str().filter(|c| !list.iter().any(|(_, t)| t.contains(*c))) {
+            all.extend(checklist(&json!({}), &json!({ "code": c }), lang).into_iter().take(1));
+        }
+        all.extend(list);
+        v["list"] = json!(all.into_iter().map(|(id, t)| json!({ "id": id, "info": info(&t), "done": ticks.contains(&id), "text": t })).collect::<Vec<_>>());
+    }
 }
 
 pub fn state_with(s2: &Value, code: &Value, m: &Mine, me: &Me, lang: &str, now: i64) -> Value {
@@ -361,6 +425,34 @@ mod tests {
         note_me(Some(" Loyd ".into()), None, Some(0));
         assert_eq!(super::me().combat_power, None, "0 is no value");
         assert_eq!(super::me().name.as_deref(), Some("Loyd"));
+    }
+
+    /// 2.1.53: loyd.gg's app data (app-season2.json, the real file when given) comes first.
+    #[test]
+    fn loyd_gg_app_data_first() {
+        let (s2, code) = data();
+        let app = json!({ "kampfkraft": [{ "id": "t1", "cp": 180000, "inhalt": { "de": "Submerged Life Temple Stufe 1" }, "stand": "vorlaeufig" }, { "id": "t3", "cp": 240000, "inhalt": { "de": "Submerged Life Temple Stufe 3 (kommt später)" }, "stand": "geprueft" }],
+            "bereit": [{ "id": "verfall-1", "art": "verfall", "text": { "de": "Münzen ausgeben" }, "bis": "2026-12-16T07:00:00.000Z" }, { "id": "wie-1", "art": "vorbereitung", "text": { "de": "So funktioniert der Check" } }, { "id": "ende-code-s2", "art": "checkliste", "text": { "de": "Code SEASON2CELEBRATION einlösen" } }] });
+        let me = Me { name: Some("Loyd".into()), class: Some("Elementalist".into()), combat_power: Some(200_000) };
+        let mut v = state_with(&s2, &code, &Mine::default(), &me, "de", START_MS - 1);
+        with_app(&mut v, &app, &code, &Mine::default(), &me, "de", START_MS - 1);
+        assert_eq!((v["limits"][0]["label"].as_str(), v["limits"][0]["ok"].as_bool(), v["limits"][1]["later"].as_bool(), v["limits"][1]["checked"].as_bool()), (Some("Submerged Life Temple Stufe 1"), Some(true), Some(true), Some(true)));
+        let ids: Vec<&str> = v["list"].as_array().unwrap().iter().filter_map(|p| p["id"].as_str()).collect();
+        assert_eq!(ids, ["verfall-1", "ende-code-s2"], "no page explanation, the code not twice");
+        // After the start: what expired is gone.
+        let mut v = state_with(&s2, &code, &Mine::default(), &me, "de", START_MS);
+        with_app(&mut v, &app, &code, &Mine::default(), &me, "de", START_MS);
+        assert_eq!(v["list"][0]["id"], "ende-code-s2");
+        // The real file (read only), when given: every class of the app maps as loyd.gg says.
+        if let Ok(t) = std::env::var("LOYD_AION_APP") {
+            let real: Value = serde_json::from_str(&std::fs::read_to_string(t).unwrap()).unwrap();
+            for k in real["klassen"].as_array().unwrap() {
+                let app_id = k["app"].as_str().unwrap();
+                let (_, id, _) = CLASSES.iter().find(|(j, _, _)| j.eq_ignore_ascii_case(app_id)).unwrap_or_else(|| panic!("{app_id}"));
+                assert_eq!(*id, k["loyd"].as_str().unwrap());
+            }
+            assert!(!app_thresholds(&real, "de").is_empty() && !app_checklist(&real, "de", 0).is_empty());
+        }
     }
 
     #[test]
