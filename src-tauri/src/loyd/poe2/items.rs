@@ -455,6 +455,32 @@ impl Item {
     }
 }
 
+/// 2.1.53: how many hands a weapon kind takes (`weapon_kind_of`; Path of Building Bases: bow, crossbow, staff,
+/// quarterstaff, talisman two-handed; a bow holds a quiver).
+pub fn hands_of_kind(kind: &str) -> Hands {
+    match kind {
+        // A build's word „two-hand-swords“, „Zweihandäxte“.
+        k if k.contains("two-hand") || k.contains("two hand") || k.contains("zweihand") => Hands::Two,
+        "bow" => Hands::Bow,
+        "crossbow" | "staff" | "quarterstaff" | "talisman" => Hands::Two,
+        _ => Hands::One,
+    }
+}
+
+/// 2.1.53: an off-hand piece the main hand does not allow: "bow" (a bow holds only a quiver), "two" (a
+/// two-hander leaves no off hand), "noBow" (a quiver only with a bow). None: allowed or the main hand unknown.
+pub fn off_hand_blocked(main: Option<Hands>, item: &Item) -> Option<&'static str> {
+    if !item.off_hand() {
+        return None;
+    }
+    match main? {
+        Hands::Bow if !item.quiver() => Some("bow"),
+        Hands::Two => Some("two"),
+        Hands::One if item.quiver() => Some("noBow"),
+        _ => None,
+    }
+}
+
 /// A weapon in one hand, in both, or a bow (both, the quiver in the off hand).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hands {
@@ -1333,7 +1359,14 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
         if top.is_some() {
             top = Some("bad");
         }
-        if worth { ("trade", "trade", "offSceptre", false, true) } else { ("sell", "sell", "offSceptre", false, false) }
+        // 2.1.53: why – a minion build's sceptre, a bow's quiver, a two-hander, a quiver without a bow.
+        let why = match card["offNeeds"].as_str() {
+            Some("bow") => "offBow",
+            Some("two") => "offTwo",
+            Some("noBow") => "offNoBow",
+            _ => "offSceptre",
+        };
+        if worth { ("trade", "trade", why, false, true) } else { ("sell", "sell", why, false, false) }
     } else if lost_needed {
         if top.is_some() {
             top = Some("bad");

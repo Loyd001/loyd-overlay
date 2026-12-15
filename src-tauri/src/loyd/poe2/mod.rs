@@ -1176,6 +1176,29 @@ impl Poe2 {
                 card["worn"]["sameHand"] = json!(keys.iter().zip(&worn).find(|(_, w)| w.as_ref().is_some_and(|w| w.text.trim() == item.text.trim())).and_then(|((_, k), _)| k.split_once(':').map(|(_, h)| h.to_string())));
                 card["worn"]["sets"] = json!([1u8, 2].iter().map(|n| set_json(mine, *n)).collect::<Vec<_>>());
             }
+            // 2.1.53 (a report, 21:21: „als Hunter sagt er mir, ein Schild in der Off Hand sei besser“ – a bow build):
+            // what the off hand may hold follows the weapon in the main hand (the game's data, Path of Building
+            // Bases: a bow is two-handed and holds a quiver; staff, crossbow, quarterstaff and the two-handers
+            // nothing; a quiver needs a bow). The main hand kept in the set compared with, else the build's weapons.
+            if item.off_hand() {
+                let n = keys.first().map_or(1, |(n, _)| *n);
+                let main = mine.and_then(|m| m.get(&format!("set{n}:main"))).and_then(|t| items::parse(t));
+                let build_hands: Vec<items::Hands> = chosen
+                    .map(|b| b.values.weapons.iter().filter(|w| items::weapon_kind_of(w).is_some()).map(|w| items::hands_of_kind(if w.to_lowercase().contains("two-hand") || w.to_lowercase().contains("zweihand") { "two-hand" } else { items::weapon_kind_of(w).unwrap_or("") })).collect())
+                    .unwrap_or_default();
+                let hands = main.as_ref().filter(|m| m.weapon()).map(items::Item::hands).or_else(|| {
+                    // Only when the build's weapons agree (all bows, all two-handed).
+                    build_hands.first().copied().filter(|h| *h != items::Hands::One && build_hands.iter().all(|x| x == h))
+                });
+                if let Some(why) = items::off_hand_blocked(hands, item) {
+                    card["offNeeds"] = json!(why);
+                    card["worn"]["compare"] = serde_json::Value::Null;
+                    card["worn"]["best"] = serde_json::Value::Null;
+                    if card["fit"].is_object() {
+                        card["fit"]["verdict"] = json!("bad");
+                    }
+                }
+            }
         }
         Some(card)
     }
@@ -1737,6 +1760,10 @@ impl Poe2 {
                 let prog = p.builds.get(&b.slug).unwrap_or(&empty);
                 let mut v = builds::card_json(&self.builds, b, prog, self.run.level, self.run.act, lang);
                 v["qr"] = json!(self.qr_url());
+                // 2.1.53 (a report: a „Hunter“ with the Deadeye's bow build): a build of another class – said on the card.
+                if let Some(mine) = self.run.class.as_deref().and_then(builds::class_id).filter(|c| *c != b.cls) {
+                    v["otherClass"] = json!({ "build": buildfile::class_name(&b.cls, lang), "mine": buildfile::class_name(mine, lang) });
+                }
                 v
             }
             _ => json!({ "none": true }),
@@ -1829,6 +1856,20 @@ impl Poe2 {
         let current = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned());
         match what {
             "pick" => {
+                // 2.1.53: a build of another class than the character's – picked, but said once (Ascendancy and tree
+                // then do not fit; the card keeps a line about it).
+                if let (Some(b), Some(mine)) = (self.builds.get(arg), self.run.class.as_deref().and_then(builds::class_id)) {
+                    if b.cls != mine {
+                        let lang = language(&self.dir);
+                        let (bc, mc) = (buildfile::class_name(&b.cls, &lang), buildfile::class_name(mine, &lang));
+                        let text = match lang.as_str() {
+                            "en" => format!("⚠️ This build is for the {bc} – you play a {mc}. Its Ascendancy and passive way won’t fit."),
+                            "fr" => format!("⚠️ Ce build est pour : {bc} – tu joues : {mc}. Son ascendance et son chemin passif ne vont pas."),
+                            _ => format!("⚠️ Dieser Build ist für {bc} – du spielst {mc}. Aszendenz und Passivweg passen dann nicht."),
+                        };
+                        self.push_note(text, "build", 10_000, crate::clock::now_ms());
+                    }
+                }
                 let bs = self.builds.clone();
                 let pick = self.picks.entry(who).or_default();
                 let found = bs.get(arg).is_some();
@@ -1949,6 +1990,9 @@ impl Poe2 {
             "gebiet": report_area(&shown, &id),
             "gebietName": self.run.area_name.clone().unwrap_or_default(),
             "stufe": if self.run.level > 0 { self.run.level.to_string() } else { String::new() },
+            // 2.1.53 (item-check reports): the class and the weapon kind – nothing more.
+            "klasse": self.run.class.clone().unwrap_or_default(),
+            "waffe": self.weapon_kind_now().unwrap_or_default(),
             "build": slug,
             "buildName": build_name,
             "modus": modus,
@@ -1982,6 +2026,13 @@ impl Poe2 {
     /// The build's page on loyd.gg (only there).
     pub fn build_url(&self) -> Option<String> {
         self.builds.get(self.picked_slug()?)?.url.clone()
+    }
+
+    /// 2.1.53: the kind of weapon in the main hand (the one kept in weapon set 1, else 2), else the build's first.
+    pub fn weapon_kind_now(&self) -> Option<String> {
+        let mine = self.x.worn.get(self.run.character.as_deref().unwrap_or(""));
+        let kept = [1, 2].iter().find_map(|n| mine.and_then(|m| m.get(&format!("set{n}:main"))).and_then(|t| items::parse(t)).and_then(|i| i.weapon_kind().map(str::to_string)));
+        kept.or_else(|| self.builds.get(self.picked_slug()?)?.values.weapons.iter().find_map(|w| items::weapon_kind_of(w)).map(str::to_string))
     }
 
     /// 2.1.53: the build picked for the character playing – before it has a name, the one kept under "".
@@ -7535,6 +7586,74 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
             }
         }
         let _ = std::fs::remove_file(p.dir_path().join(WORN));
+    }
+
+    /// 2.1.53 (reports 14.12.: „als Hunter … ein Schild in der Off Hand sei besser“ with a bow build; „er scheint nur
+    /// den rechten Ring zu vergleichen“): the off hand follows the main hand (a bow: only a quiver; a two-hander:
+    /// none; a quiver only with a bow) – the kept main hand, else the build's weapon; two rings both compared, the
+    /// headline names the one to replace or says „schlechter als beide“; a build of another class is said.
+    #[test]
+    fn the_off_hand_follows_the_weapon_and_both_rings_count() {
+        let mut p = Poe2::for_test();
+        p.dir = p.dir.join("eigen-nebenhand");
+        let _ = std::fs::create_dir_all(&p.dir);
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.run.character = Some("Jagd".into());
+        p.run.level = 26;
+        let shield = "Item Class: Shields\nRarity: Rare\nX\nTower Shield\n--------\nArmour: 80\n--------\nItem Level: 30\n--------\n+40 to maximum Life\n+20% to Fire Resistance\n";
+        let quiver = "Item Class: Quivers\nRarity: Rare\nY\nBroadhead Quiver\n--------\nItem Level: 30\n--------\n+30 to maximum Life\n";
+        let off = |p: &Poe2| p.item.as_ref().unwrap()["offNeeds"].as_str().map(str::to_string);
+        // 1. A bow build, nothing kept: a shield is no off hand for it.
+        p.picks.insert("Jagd".into(), builds::Pick { slug: Some("lightning-arrow-deadeye".into()), ..Default::default() });
+        assert!(p.note_clipboard(shield));
+        assert_eq!(off(&p).as_deref(), Some("bow"));
+        let c = p.item.clone().unwrap();
+        let r = items::recommend(&c, &json!(null));
+        assert!(c["worn"]["compare"].is_null() && r["why"] == "offBow" && r["v"] != "wear", "{r}");
+        assert!(p.note_clipboard(quiver));
+        assert_eq!(off(&p), None, "a quiver for the bow");
+        // 2. The weapon kept decides: a spear in the main hand – a shield is fine (the Huntress's way).
+        let spear = "Item Class: Spears\nRarity: Rare\nZ\nHunting Spear\n--------\nPhysical Damage: 10-20\nAttacks per Second: 1.50\n--------\nItem Level: 30\n";
+        assert!(p.note_clipboard(spear));
+        p.wear_item(1, None);
+        assert!(p.note_clipboard(shield));
+        assert_eq!(off(&p), None, "spear and shield");
+        assert!(p.note_clipboard(quiver));
+        assert_eq!(off(&p).as_deref(), Some("noBow"), "a quiver only with a bow");
+        // 3. A quarterstaff: no off hand at all.
+        let staff = "Item Class: Quarterstaves\nRarity: Rare\nW\nLong Quarterstaff\n--------\nPhysical Damage: 20-40\nAttacks per Second: 1.40\n--------\nItem Level: 30\n";
+        assert!(p.note_clipboard(staff));
+        p.wear_item(1, None);
+        assert!(p.note_clipboard(shield));
+        assert_eq!(off(&p).as_deref(), Some("two"));
+        assert_eq!(items::off_hand_blocked(Some(items::Hands::One), &items::parse(shield).unwrap()), None);
+        assert_eq!(items::hands_of_kind("two-hand-maces"), items::Hands::Two);
+        // 4. The texts (DE/EN/FR).
+        let page = include_str!("item.html");
+        for k in ["offBow: \"", "offTwo: \"", "offNoBow: \"", "topBetterRing: \"", "topWorseRings: \"", "topSameRing: \""] {
+            assert_eq!(page.matches(k).count(), 3, "{k}");
+        }
+        assert!(page.contains("const both = w.twice === \"ring\" && (w.places || []).filter(Boolean).length === 2;"));
+        // 5. Two rings: the weaker one is the one to replace; worse than both is said.
+        let ring = |life: u32| format!("Item Class: Rings\nRarity: Rare\nR{life}\nIron Ring\n--------\nItem Level: 50\n--------\n+{life} to maximum Life\n+{}% to Fire Resistance\n+{}% to Cold Resistance\n", life / 2, life / 2);
+        assert!(p.note_clipboard(&ring(60)));
+        p.wear_item(1, None);
+        assert!(p.note_clipboard(&ring(20)));
+        p.wear_item(2, None);
+        assert!(p.note_clipboard(&ring(40)));
+        let w = p.item.as_ref().unwrap()["worn"].clone();
+        assert_eq!((w["compare"]["verdict"].as_str(), w["best"].as_u64()), (Some("better"), Some(2)), "better than the right one (+20): {w}");
+        assert!(p.note_clipboard(&ring(8)));
+        let w = p.item.as_ref().unwrap()["worn"].clone();
+        assert_eq!(w["compare"]["verdict"], "worse", "worse than the weaker – so worse than both: {w}");
+        // 6. A build of another class: said once and on the card; the report has class and weapon.
+        p.run.class = Some("Jägerin".into());
+        p.notes.clear();
+        p.build_do("pick", "lightning-arrow-deadeye");
+        assert!(p.notes.iter().any(|n| n.0.starts_with("⚠️ Dieser Build ist für Waldläufer")), "{:?}", p.notes);
+        assert!(p.build_json("de")["otherClass"]["mine"] == "Jägerin");
+        let info = p.report_info("2.1.53");
+        assert_eq!((info["klasse"].as_str(), info["waffe"].as_str()), (Some("Jägerin"), Some("quarterstaff")));
     }
 
     /// 2.1.31: two rings (and two weapon sets): compared with both, the one to

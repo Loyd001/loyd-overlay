@@ -137,6 +137,19 @@ pub fn body(text: &str, kind: &str, name: &str, wo: &str, info: &Value, nr: &str
         return Err("text");
     }
     let get = |k: &str, n: usize| info.get(k).and_then(Value::as_str).map(|s| clean(s, n)).unwrap_or_default();
+    // 2.1.53: class and weapon kind with the build – loyd.gg shows the build field (`Build: …`, 60 characters);
+    // own fields too, for when loyd.gg reads them.
+    let (klasse, waffe) = (get("klasse", 30), get("waffe", 20));
+    let extra = [klasse.as_str(), waffe.as_str()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(", ");
+    let build = if extra.is_empty() { get("build", 60) } else { format!("{} ({extra})", get("build", 60)).chars().take(60).collect() };
+    // 2.1.53: the look as loyd.gg knows it (einfach|profi|schlank) – „Alles“ / „Einfach“ were dropped there.
+    let modus = match get("modus", 12).as_str() {
+        "Einfach" => "einfach",
+        "Alles" => "profi",
+        "Karte" => "schlank",
+        m => if ["einfach", "profi", "schlank"].contains(&m) { m } else { "" },
+    }
+    .to_string();
     Ok(serde_json::json!({
         "quelle": "app",
         "text": text,
@@ -147,8 +160,10 @@ pub fn body(text: &str, kind: &str, name: &str, wo: &str, info: &Value, nr: &str
         "version": get("version", 20),
         "gebiet": get("gebiet", 80),
         "stufe": get("stufe", 3),
-        "build": get("build", 60),
-        "modus": get("modus", 12),
+        "build": build,
+        "klasse": klasse,
+        "waffe": waffe,
+        "modus": modus,
         "sprache": get("sprache", 2),
         "nr": nr,
     }))
@@ -336,6 +351,14 @@ mod tests {
         for k in ["text", "kategorie", "name", "wo", "spiel", "version", "gebiet", "stufe", "build", "modus", "sprache", "nr"] {
             assert!(keys.iter().any(|x| x == k), "{k}");
         }
+        // 2.1.53: class and weapon kind go along (with the build, which loyd.gg shows; and as own fields); the look
+        // as loyd.gg knows it.
+        let info2 = serde_json::json!({ "spiel": "poe2", "version": "2.1.53", "stufe": "26", "build": "lightning-arrow-deadeye", "klasse": "Jägerin", "waffe": "spear", "modus": "Alles", "sprache": "de" });
+        let b2 = body("Ein Schild sei in der Nebenhand besser", "fehler", "", "", &info2, "a").unwrap();
+        assert_eq!(b2["build"], "lightning-arrow-deadeye (Jägerin, spear)");
+        assert_eq!((b2["klasse"].as_str(), b2["waffe"].as_str(), b2["modus"].as_str()), (Some("Jägerin"), Some("spear"), Some("profi")));
+        assert_eq!(body(&"x".repeat(20), "fehler", "", "", &serde_json::json!({ "build": "keiner", "modus": "Einfach" }), "a").unwrap()["build"], "keiner");
+        assert_eq!(body(&"x".repeat(20), "fehler", "", "", &serde_json::json!({ "modus": "Einfach" }), "a").unwrap()["modus"], "einfach");
         assert_eq!(sent(201, ""), Ok(None));
         assert_eq!((sent(429, ""), sent(400, ""), sent(404, ""), sent(500, "")), (Err("viele"), Err("text"), Err("weg"), Err("weg")));
         assert!(SEND_URL.contains("/api/v1/"));
