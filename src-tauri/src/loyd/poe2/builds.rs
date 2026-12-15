@@ -724,7 +724,7 @@ pub fn class_id(name: &str) -> Option<&'static str> {
         // Coming with 1.0 (no builds yet: "Builds folgen").
         // 2.1.40: and their Ascendancies (GGG's 1.0.0 patch notes; "Master at Arms" also written with dashes or "of").
         ("duelist", &["duelist", "duellant", "duellantin", "duelliste", "knight", "ritter", "chevalier", "master at arms", "master-at-arms", "master of arms", "waffenmeister", "maître d'armes", "maitre d'armes"]),
-        ("shadow", &["shadow", "schatten", "ombre", "assassin", "assassine", "infiltrator", "infiltrateur"]),
+        ("shadow", &["shadow", "schatten", "ombre", "assassin", "assassine", "infiltrator", "infiltrateur", "spion"]),
     ];
     let n = name.trim().to_lowercase();
     NAMES.iter().find(|(_, ns)| ns.contains(&n.as_str())).map(|(id, _)| *id)

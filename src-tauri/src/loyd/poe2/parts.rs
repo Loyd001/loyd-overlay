@@ -934,6 +934,20 @@ mod tests {
     /// scrolls and alone shows the move cursor; a window without one moves anywhere off its buttons. The
     /// place is kept after a real move.
     #[test]
+    fn the_fold_arrows_are_clicks_never_a_move() {
+        // 2.1.53 (TEST-53: the arrow ▾ in a box's heading could not be clicked – the window moved instead): in the
+        // box windows the press on the heading's arrow is let through as a click (before the heading's move).
+        let page = include_str!("page.html");
+        let down = &page[page.find("if (PART) document.addEventListener(\"mousedown\"").unwrap()..];
+        let down = &down[..down.find("\n});").unwrap()];
+        let chev = down.find("if (e.target.closest(\".bxh .chev\")) return;").expect("the arrow is no move");
+        assert!(chev < down.find("const head = e.target.closest(\".bxh\");").unwrap(), "before the heading moves the window");
+        assert!(page.contains("const boxHead = (icon, text, right, fold) =>") && page.contains("<span class=\"chev\">"), "every box's arrow is the same .chev");
+        // The tree preview's arrow lies above the map.
+        assert!(page.contains(".build .bway .wtog { z-index: 3; position: absolute;"));
+    }
+
+    #[test]
     fn every_window_can_be_dragged_and_keeps_its_place() {
         let page = include_str!("page.html");
         let boxes = [("quest", "id=\"now\""), ("map", "id=\"mapSec\""), ("endgame", "id=\"endg\""), ("boss", "id=\"bossSec\""), ("build", "id=\"build\""), ("gear", "id=\"gearSec\""), ("times", "id=\"timesSec\"")];

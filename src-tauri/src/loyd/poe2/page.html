@@ -439,6 +439,10 @@ body.part:not(.locked) .card { cursor: move; }
 body.part .box > .bxh { position: sticky; top: 0; z-index: 6; margin-top: -2px; padding-top: 2px; background: rgba(var(--bg), var(--op, .88)); }
 body.part.headed:not(.locked) .card { cursor: default; }
 body.part.headed:not(.locked) .card .bxh { cursor: move; }
+/* 2.1.53: the fold arrow in the heading is a button – larger to hit, the hand cursor, above the content. */
+.bxh .chev { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; min-height: 20px; margin: -3px -4px -3px 0; border-radius: 6px; position: relative; z-index: 7; }
+body.part.headed:not(.locked) .card .bxh .chev { cursor: pointer; }
+.bxh .chev:hover { background: rgba(255, 255, 255, .08); }
 body.part .card button, body.part .card .hit, body.part .card input { cursor: pointer; }
 body.knob .card, body.knob .moreInd { display: none !important; }
 /* 2.1.41 (Loyd: the build box scrolled all the time): pull a part window taller or shorter at its corner. */
@@ -457,7 +461,7 @@ body.part:hover .partx { opacity: .9; }
 .build .bway svg { max-height: 150px; }
 body.size-large .build .bway svg { max-height: none; }
 .build .bway { position: relative; }
-.build .bway .wtog { position: absolute; top: 3px; right: 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, .45); color: var(--ink); font: 700 var(--t-xs)/16px Inter, sans-serif; cursor: pointer; }
+.build .bway .wtog { z-index: 3; position: absolute; top: 3px; right: 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, .45); color: var(--ink); font: 700 var(--t-xs)/16px Inter, sans-serif; cursor: pointer; }
 .build .bway.folded svg { display: none; }
 .build .bway.folded { padding-right: 34px; }
 #knobWrap { display: none; }
@@ -2186,6 +2190,9 @@ if (PART) document.addEventListener("mousedown", (e) => {
   if (e.target.closest("#rgrip")) { e.preventDefault(); call("/poe2/partresize"); return; }
   // 2.1.47: × hides this part window (on again in the ⚙ menu).
   if (e.target.closest("#partX") && PART && PART !== "knob") { e.preventDefault(); call(`/poe2/layout?do=part&v=${encodeURIComponent(PART)}&on=0`); return; }
+  // 2.1.53 (TEST-53: „den Pfeil ▾ kann man nicht anklicken – die Karte verschiebt sich“): the fold arrow in a box's
+  // heading is a click, never a move (the move swallowed the click).
+  if (e.target.closest(".bxh .chev")) return;
   // 2.1.50 (NACHTEST 8: "Danach" and "2 erledigt" moved the window instead of opening): where a box has a
   // heading, only the heading moves it – every line below is a click. A window without one: as before.
   const head = e.target.closest(".bxh");

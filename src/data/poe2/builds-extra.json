@@ -396,7 +396,7 @@
     },
     "Infiltrator": {
       "cls": "shadow",
-      "de": "Infiltrator",
+      "de": "Spion",
       "fr": "Infiltrateur",
       "base": false
     }

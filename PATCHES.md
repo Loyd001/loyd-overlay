@@ -90,6 +90,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/src/app.rs` (Npcap) | 2026-12-04 | `npcap_available` über `loyd::npcap::available()` | eigener Einhängepunkt |
 | `public/src/js/tauriBridge.js` (Npcap) | 2026-12-04 | `npcap-missing`/`npcap-installed` an `window.loydNpcap` | Hinweis im Meter statt `confirm` |
 | `index.html` (Skript) | 2026-12-04 | `loydNpcap.js` eingebunden | Npcap-Hinweis |
+| `index.html` (Unterstützen) | 2026-12-15 | Knopf „Unterstützen“ in den Einstellungen: ❤️ statt Kaffeetassen-Bild | Loyd: kein Kaffee-Bezug |
 | `src-tauri/src/app.rs` (Einstellungsfenster) | 2026-12-06 | Höhe höchstens 92 % des Bildschirms (`loyd::poe2::max_height`) statt fest 820 | Auf 1366×768 und bei 150 % Skalierung ragte das Fenster unten aus dem Bildschirm |
 | `src-tauri/src/app.rs` (Befehlsliste) | 2026-12-05 | Befehl `loyd::poe2::loyd_poe2_log` registriert | Einstellungen → Über zeigt die Log-Datei, die das PoE2-Modul gerade liest (die gespeicherte Einstellung kam im Einstellungsfenster nicht an, TEST-23/24) |
 | `src-tauri/src/tray.rs` (`spawn`) | 2026-12-05, geändert 2026-12-06 | Test-Builds (Kennung endet auf `.test`) legen wieder ein Symbol an, mit Tooltip „loyd.gg Overlay – TESTVERSION“ (2.1.37b) | 2026-12-05: Geister-Symbole hart beendeter Test-Instanzen (TEST-24); 2026-12-06: ohne Symbol ließ sich die Testversion nur über den Task-Manager beenden (TEST-29) |

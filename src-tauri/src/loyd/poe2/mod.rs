@@ -755,12 +755,13 @@ impl Poe2 {
         v["gearKept"] = json!(self.gear_kept());
         // 2.1.53: „❤️ Loyd unterstützen“ after a success, in town (support.rs) – then it is the one context line
         // (a success moment is short, twice a day at most).
-        let calm = self.game_running && self.run.area_id.as_deref().is_some_and(is_town_id);
-        let off = setting(&self.dir, &format!("{}support", context::OFF_PREFIX)).as_deref() == Some("true");
-        let quiet = setup_open() || v["gearSetup"].is_object() || v["gearOffer"] == true;
-        v["support"] = if quiet { serde_json::Value::Null } else { support::with(&self.dir, |s| s.due(now, &support::today(now), calm, off)).map_or(serde_json::Value::Null, |n| json!(n)) };
+        // 2.1.53 (TEST-53: it never came – one piece kept, so „Ausrüstung einrichten?“ was due and hid it): in its
+        // short moment it goes before the gear offer and the context line.
+        let quiet = setup_open() || v["gearSetup"].is_object();
+        v["support"] = if quiet { serde_json::Value::Null } else { self.support_due(now).map_or(serde_json::Value::Null, |n| json!(n)) };
         if v["support"].is_number() {
             v["context"] = serde_json::Value::Null;
+            v["gearOffer"] = json!(false);
         }
         // 2.1.52: a build loyd.gg restored – asked once (NACHFOLGER-RUECKNAHME.md).
         v["buildBack"] = if setup_open() { serde_json::Value::Null } else { self.build_back_question().unwrap_or_default() };
@@ -1232,6 +1233,13 @@ impl Poe2 {
         support::with(&self.dir, |s| s.success(crate::clock::now_ms()));
     }
 
+    /// 2.1.53: the support line now (support.rs): in town or the hideout, in a success moment, as often as allowed.
+    pub fn support_due(&self, now: i64) -> Option<u32> {
+        let calm = self.game_running && self.run.area_id.as_deref().is_some_and(is_town_id);
+        let off = setting(&self.dir, &format!("{}support", context::OFF_PREFIX)).as_deref() == Some("true");
+        support::with(&self.dir, |s| s.due(now, &support::today(now), calm, off))
+    }
+
     /// 2.1.53: „❤️ Loyd unterstützen“ – "open" (an amount: 2, 5, 10 or 0 = none; PayPal in the browser, then
     /// 30 days quiet and „Danke dir!“ once), "close" (×, this moment), "never".
     pub fn support_do(&mut self, op: &str, amount: &str) {
@@ -1449,7 +1457,9 @@ impl Poe2 {
         let details = details_open(setting(&self.dir, ITEM_DETAILS_KEY).as_deref(), mode, setting(&self.dir, lean::FIRST_KEY).is_some());
         // 2.1.50 (text diet): "Esc oder Klick ins Spiel schließt." for the first three items of a start.
         let close_hint = self.x.item_no <= 3;
-        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters, "details": details, "closeHint": close_hint, "gearKept": self.gear_kept() })
+        // 2.1.53 (TEST-53): right where the success happened – under „✓ Gemerkt“ in the item window too.
+        let support = self.support_due(crate::clock::now_ms());
+        json!({ "seq": self.item_seq, "lang": lang, "item": self.item, "price": self.x.item_price, "rec": rec, "priceKey": price_key, "priceFilters": filters, "details": details, "closeHint": close_hint, "gearKept": self.gear_kept(), "support": support })
     }
 
     /// The note showing now, for the callout window.
@@ -5478,6 +5488,9 @@ mod tests {
             }
         }
         assert!(groups.iter().any(|g| g == "Schatten · Assassine") && groups[0].starts_with("Duellant · "), "{groups:?}");
+        // 2.1.53 (TEST-53: „SCHATTEN · INFILTRATOR“ over „… · Spion“): the game's German name, everywhere the same.
+        assert!(groups.iter().any(|g| g == "Schatten · Spion") && !groups.iter().any(|g| g.contains("Infiltrator")), "{groups:?}");
+        assert_eq!(builds::class_id("Spion"), Some("shadow"));
         p.build_do("picker", "");
         // And back to the Shadow (its town): its own build again – two characters in turn.
         select(&mut p, 5_000);
@@ -5535,6 +5548,8 @@ mod tests {
                     if k % 2 == 0 || !lit.contains(' ') {
                         continue;
                     }
+                    // French „quelques-uns“ (loyd.gg's support box) is no German „uns“.
+                    let lit = lit.replace("quelques-uns", "quelques");
                     for w in lit.split(|c: char| !c.is_alphanumeric() && c != '’' && c != '\'') {
                         assert!(!words.contains(&w.to_lowercase().as_str()), "{f}:{}: „{lit}“", i + 1);
                     }
@@ -6042,9 +6057,8 @@ mod tests {
         let mut p = Poe2::for_test();
         p.game_running = true;
         p.run.character = Some("Ich".into());
-        // Gear kept (else „Ausrüstung in 1 Minute einrichten?“ is the line in town).
+        // TEST-53: one piece kept – „Ausrüstung in 1 Minute einrichten?“ is due; the support line goes before it.
         p.x.worn.entry("Ich".into()).or_default().insert("helm".into(), "Item Class: Helmets\nRarity: Rare\nX\nIron Hat\n--------\nItem Level: 5\n".into());
-        p.x.worn.entry("Ich".into()).or_default().insert("boots".into(), "Item Class: Boots\nRarity: Rare\nY\nLaced Boots\n--------\nItem Level: 5\n".into());
         p.apply_event(&parser::Event::Area { id: "G1_2".into(), level: 3 }, 1_000, true);
         support::with(&p.dir.clone(), |s| *s = support::Support::default());
         support::with(&p.dir.clone(), |s| s.success(2_000));
@@ -6052,13 +6066,17 @@ mod tests {
         p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 4_000, true);
         let v = p.state_json(5_000);
         assert_eq!(v["support"], 1, "text 1 with the amounts: {} {} {}", v["gearOffer"], v["gearSetup"], setup_open());
-        assert!(v["context"].is_null(), "the one context line");
+        assert!(v["context"].is_null() && v["gearOffer"] == false, "the one line");
+        assert_eq!(p.support_due(5_500), Some(1), "in the item window too, under „✓ Gemerkt“ (item_json)");
+        assert!(include_str!("item.html").contains("if (w && w.same && s.support) { sup(); return; }"));
         p.support_do("close", "");
         assert!(p.state_json(6_000)["support"].is_null(), "× for this moment");
         let page = include_str!("page.html");
         assert!(page.contains("data-sup=\"${a}\"") && page.matches("sup1: \"").count() == 3 && page.contains("Ich baue sie ganz allein, oft bis 5 Uhr morgens – kostenlos für dich."));
         let panel = include_str!("../panel.html");
-        assert!(panel.contains("data-howgo=\"pay${a}\"") && panel.contains("id=\"hsup\""), "the tile in ✨ Funktionen");
+        assert!(panel.contains("data-howgo=\"pay${a}\"") && panel.contains("class=\"supbox\" id=\"hsup\""), "the box in ✨ Funktionen");
+        // 2.1.53 (TEST-53): loyd.gg's words, the three amounts and a custom one.
+        assert!(panel.contains("p1: \"Hinter loyd.gg steckt kein Team und keine Firma. Nur ich.") && panel.contains("own: \"Eigener Betrag\"") && panel.contains("data-pay=\"0\""));
         support::with(&p.dir.clone(), |s| *s = support::Support::default());
     }
 

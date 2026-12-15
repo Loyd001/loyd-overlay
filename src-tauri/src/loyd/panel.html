@@ -173,7 +173,16 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .features .tile .how { grid-column: 1 / -1; margin-top: 8px; display: grid; gap: 6px; justify-items: start; }
 .features .tile .how p { margin: 0; color: var(--ink); font-size: 13px; }
 .features .tile .how .pays { display: flex; gap: 6px; flex-wrap: wrap; }
-.features .supb { grid-column: 1 / -1; justify-self: center; margin-top: 4px; border: 1px solid rgba(255, 120, 140, .45); background: rgba(255, 120, 140, .08); color: var(--ink); border-radius: 999px; padding: 6px 16px; font: 700 13px Inter, sans-serif; cursor: pointer; }
+/* 2.1.53: the support box under the tiles – the tiles' look, loyd.gg's words. */
+.features .supbox { grid-column: 1 / -1; border: 1px solid rgba(255, 120, 140, .45); border-radius: 18px; background: var(--glass); padding: 14px 18px 12px; color: var(--ink); }
+.features .supbox .suph { display: block; font: 700 20px "Cormorant Garamond", serif; color: var(--accent); margin-bottom: 6px; }
+.features .supbox p { margin: 0 0 6px; font-size: 14px; color: var(--soft); }
+.features .supbox p b { color: var(--ink); }
+.features .supks { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 6px; }
+.features .supk { cursor: pointer; border: 1px solid rgba(255, 120, 140, .6); background: rgba(255, 120, 140, .14); color: var(--ink); border-radius: 10px; padding: 8px 16px; font: 800 15px Inter, sans-serif; }
+.features .supk.ghost { background: none; border-color: var(--line); font-weight: 700; }
+.features .supk:hover { border-color: var(--accent); }
+.features .supbox small { color: var(--mute); font-size: 11.5px; }
 .features .tile .how .vcode { display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,.06); font-size: 12px; word-break: break-all; user-select: all; }
 /* 2.1.39: the first page – eight large tiles, a symbol and a word or three. */
 .home { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 8px 2px 4px; }
@@ -734,6 +743,12 @@ async function load() {
       fr: { supH: "❤️ Soutenir Loyd", sup: "Je construis l’appli tout seul, souvent jusqu’à 5 h du matin – gratuitement pour toi. Si tu veux me soutenir : un clic ouvre PayPal dans le navigateur.", thanks: "Merci à toi ! ❤️", how: "Comment ça marche", show: "Afficher", set: "⚙️ Paramètres", ok: "✓ Compris", recap: "Ouvrir le bilan", report: "Ouvrir les signalements", copy: "📋 Copier", copied: "✓ Copié – maintenant chez le marchand Ctrl+F, Ctrl+V", vendor: "1) Clique sur « 📋 Copier ». 2) Chez le marchand Ctrl+F, puis Ctrl+V. 3) Tout ce qui s’allume va à ton build." },
     };
     const W = HW[s.lang] || HW.de;
+    // 2.1.53: loyd.gg's support box, word for word (js/i18n-ui.js, „Hat dir die App geholfen?“).
+    const SUPBOX = {
+      de: { h: "Hat dir die App geholfen? 😅", p1: "Hinter loyd.gg steckt kein Team und keine Firma. Nur ich. Jede Nacht nach dem Stream sitze ich hier, oft bis 5 Uhr morgens, damit du morgen besser spielst.", p2: "Server und Tools kosten mich jeden Monat Geld, und trotzdem soll alles für dich kostenlos bleiben.", p3: "Das schaffe ich aber nur, wenn ein paar von euch mich tragen.", own: "Eigener Betrag", note: "Die Knöpfe führen zu PayPal. Ich sehe dabei nur, was PayPal mir anzeigt – die App zählt keine Klicks und lädt nichts von PayPal." },
+      en: { h: "Did the app help you? 😅", p1: "There’s no team and no company behind loyd.gg. Just me. Every night after the stream I sit here, often until 5 in the morning, so you can play better tomorrow.", p2: "Servers and tools cost me money every month, and still everything should stay free for you.", p3: "But I can only do that if a few of you carry me.", own: "Custom amount", note: "The buttons lead to PayPal. I only see what PayPal shows me – the app counts no clicks and loads nothing from PayPal." },
+      fr: { h: "L’appli t’a aidé ? 😅", p1: "Derrière loyd.gg, il n’y a ni équipe ni entreprise. Juste moi. Chaque nuit après le stream, je suis là, souvent jusqu’à 5 heures du matin, pour que tu joues mieux demain.", p2: "Les serveurs et les outils me coûtent de l’argent chaque mois, et pourtant tout doit rester gratuit pour toi.", p3: "Mais je n’y arrive que si quelques-uns d’entre vous me soutiennent.", own: "Montant libre", note: "Les boutons mènent à PayPal. Je ne vois que ce que PayPal m’affiche – l’appli ne compte aucun clic et ne charge rien de PayPal." },
+    };
     const settings = ["set", () => call("/poe2/settings")];
     const HOW = { whatNow: ["show", partOn("quest")], warnings: ["show", partOn("quest")], bosses: ["show", partOn("boss")], keyBar: ["show", partOn("keys")], miniInfos: ["ok"], features: ["ok"], milestones: ["recap", () => call("/poe2/recap")], share: ["recap", () => call("/poe2/recap")],
       reportAnswer: ["report", () => call("/poe2/report")], loydLive: ["ok"], phone: settings, sounds: settings, tips: settings, backup: settings, updates: settings, tradeNotify: settings, discord: settings, loydRace: settings, altTab: settings, antivirus: ["ok"], questMarks: ["ok"], support: ["ok"] };
@@ -760,9 +775,12 @@ async function load() {
       $("main").innerHTML = `<div class="home">${s.playing ? `<div class="players">🟢 ${esc(H.playing.replace("{n}", Number(s.playing).toLocaleString(s.lang || "de")))}</div>` : ""}${s.lean ? `<button type="button" class="allon" id="allOn" data-tip="pnAll">${esc(H.allOn)}<small>${esc(H.allOnT)}</small></button>` : ""}${HOME.map(([k, i]) => `<button type="button" data-home="${k}" data-tipx="${esc(H.tip[k])}" class="${k === "more" ? "more" : ""}${k === "item" && itemHint ? " on" : ""}"><span class="ic2">${ico(i)}</span><span>${esc(H[k])}</span></button>`).join("")}` +
         (itemHint ? `<div class="ihint"><span>${esc(H.itemHow)}</span><span class="keys"><kbd>${esc(H.mouse)}</kbd>+<kbd>${ctrl}</kbd>+<kbd>C</kbd></span><button class="b" type="button" data-tip="pnGear" id="hgear">${ico("gear")} ${esc(H.gear)}</button></div>` : "") + `</div>`;
       if ($("hgear")) $("hgear").onclick = () => call("/poe2/gear");
-      // 2.1.53: „❤️ Loyd unterstützen“ – always here, opens the amounts.
-      $("main").firstElementChild.insertAdjacentHTML("beforeend", `<button type="button" class="supb" id="hsup" data-tip="pnPay">${esc(W.supH)}</button>`);
-      $("hsup").onclick = () => { more(); const ti = document.querySelector('.tile[data-fid="support"]'); if (ti) { ti.scrollIntoView({ block: "center" }); howBox(ti); } };
+      // 2.1.53 (TEST-53: „ein kleiner runder Knopf ohne Text wirkt wie ein Fremdkörper“): a box like the tiles, the whole
+      // width under them – the same words as loyd.gg's „Hat dir die App geholfen?“ (js/kopf.js, js/i18n-ui.js).
+      const SB = SUPBOX[s.lang] || SUPBOX.de;
+      $("main").firstElementChild.insertAdjacentHTML("beforeend", `<div class="supbox" id="hsup"><b class="suph">${esc(SB.h)}</b><p>${esc(SB.p1)}</p><p>${esc(SB.p2)}</p><p><b>${esc(SB.p3)}</b></p>` +
+        `<div class="supks">${[2, 5, 10].map((a) => `<button type="button" class="supk" data-pay="${a}" data-tip="pnPay">❤️ ${a} €</button>`).join("")}<button type="button" class="supk ghost" data-pay="0" data-tip="pnPay">${esc(SB.own)}</button></div><small>${esc(SB.note)}</small></div>`);
+      for (const b of document.querySelectorAll("[data-pay]")) b.onclick = async () => { await call(`/poe2/support?do=open&a=${b.dataset.pay}`); b.textContent = W.thanks; };
       if ($("allOn")) $("allOn").onclick = async () => { await call("/poe2/layout?do=allOn"); call("/panel/fclose"); };
       for (const b of document.querySelectorAll("[data-home]")) b.onclick = async () => {
         const k = b.dataset.home;
