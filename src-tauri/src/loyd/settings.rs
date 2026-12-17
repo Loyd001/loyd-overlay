@@ -26,6 +26,11 @@ pub fn init(app: &tauri::AppHandle, port: u16) {
     let _ = PORT.set(port);
 }
 
+/// Settings of AION 2 from 2.1.54 and before ("loyd.meter.…", the AION 2 tile): kept in the file, never shown.
+fn old_aion(key: &str) -> bool {
+    key.starts_with("loyd.meter.") || key.starts_with("loyd.games.aion2.")
+}
+
 /// A key the page may set: ours ("loyd.…") and the language.
 pub fn may_set(key: &str) -> bool {
     (key.starts_with("loyd.") && key.len() < 80 && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_'))
@@ -46,7 +51,7 @@ pub fn texts(lang: &str) -> Value {
 pub fn state(all: &std::collections::HashMap<String, String>, lang: &str, version: &str, log: Option<String>) -> Value {
     let mut values = serde_json::Map::new();
     let mut secrets = serde_json::Map::new();
-    for (k, v) in all.iter().filter(|(k, _)| may_set(k)) {
+    for (k, v) in all.iter().filter(|(k, _)| may_set(k) && !old_aion(k)) {
         if crate::loyd::backup::is_secret(k) {
             secrets.insert(k.clone(), json!(!v.is_empty()));
         } else {
@@ -194,6 +199,7 @@ mod tests {
         assert_eq!(s["secrets"]["loyd.poe2.streamerKey"], json!(true));
         assert_eq!(s["values"]["loyd.poe2.itemCheck"], json!("true"));
         assert!(s["values"].get("dpsMeter.trainSelectionMode").is_none());
+        assert!(s["values"].get("loyd.meter.autoMode").is_none(), "old AION 2 settings are not shown");
         assert_eq!(s["texts"]["loyd"]["about"], json!("À propos"));
     }
 

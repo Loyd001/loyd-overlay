@@ -16,6 +16,8 @@
 <style>
 @font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* ui.css shows buttons as flex: hidden ones stay hidden ("Jetzt installieren" without an update, × without a key). */
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body { background: var(--page-bg); color: var(--ink); font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif;
   border: 1px solid var(--line); display: flex; flex-direction: column; user-select: none; overflow: hidden; }

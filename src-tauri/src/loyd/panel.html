@@ -637,13 +637,13 @@ async function load() {
     };
     // 2.1.36: our own icon per function (the emoji stays in features.json for the other places).
     const FICO = { whatNow: "quest", cardLook: "settings", altTab: "settings", buildGuide: "build", vendor: "vendor", phone: "phone", bosses: "boss", warnings: "warn", itemCheck: "item", bestTimes: "times",
-      loydRace: "flag", share: "share", glossary: "book", milestones: "star", recap: "recap", sounds: "info", tips: "info", meter: "recap", f9: "key", total: "recap", dummy: "boss", npcap: "globe",
+      loydRace: "flag", share: "share", glossary: "book", milestones: "star", recap: "recap", sounds: "info", tips: "info",
       backup: "folder", updates: "reset", passiveTree: "tree", bestFind: "star", priceCheck: "item", lootFilter: "filter", loydLive: "play", buildFit: "check", wornItem: "pin", tradeNotify: "info",
       waystoneCheck: "endgame", mapTracker: "map", endgamePlan: "flag", craftCoach: "build", searchTexts: "search", discord: "globe", antivirus: "warn", miniInfos: "info", keyBar: "key",
       firstStart: "play", myGear: "gear", reportAnswer: "check", features: "features", baukasten: "settings", areaMap: "map", charProgress: "reset" };
     // 2.1.37: "Extras" last (the race against Loyd at the end of the list).
     const CATS = { poe2: ["campaign", "trade", "endgame", "help", "extra"] };
-    const CICO = { campaign: "quest", trade: "item", endgame: "endgame", help: "help", meter: "recap", extra: "flag" };
+    const CICO = { campaign: "quest", trade: "item", endgame: "endgame", help: "help", extra: "flag" };
     const catName = (c) => t["cat" + c[0].toUpperCase() + c.slice(1)] || c;
     let cat = "all", find = "";
     // 2.1.39 (a tester: "zu viel Text", the TikTok generation): eight large tiles – a symbol and
