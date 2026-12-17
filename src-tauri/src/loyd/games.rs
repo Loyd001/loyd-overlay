@@ -39,7 +39,7 @@ pub const GAMES: &[Game] = &[
         in_front: aion2_in_front,
         line: [
             // 2.1.54 (TEST-54, Loyd: the tile named only the meter): Season 2 too.
-            "DPS-Meter (Schaden, DPS, Tode, Trainingspuppe) – neu: Season 2 mit Kampfkraft-Check und Arcana.",
+            "DPS-Meter (Schaden, DPS, Tode, Trainingspuppe) – neu: Season 2 mit Kampfkraft-Check und Arkana.",
             "DPS meter (damage, DPS, deaths, training dummy) – new: Season 2 with combat power check and Arcana.",
             "Compteur de DPS (dégâts, DPS, morts, mannequin) – nouveau : saison 2 avec check de puissance et Arcana.",
         ],

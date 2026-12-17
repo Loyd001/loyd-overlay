@@ -368,12 +368,12 @@
       "since": "2.1.53",
       "badge": "neu",
       "title": {
-        "de": "Season 2: Startliste, Kampfkraft, Arcana",
+        "de": "Season 2: Startliste, Kampfkraft, Arkana",
         "en": "Season 2: start list, combat power, Arcana",
         "fr": "Saison 2 : liste, puissance, Arcana"
       },
       "text": {
-        "de": "Startliste zum Abhaken, Kampfkraft-Check für den Submerged Life Temple und Arcana für deine Klasse.",
+        "de": "Startliste zum Abhaken, Kampfkraft-Check für den Submerged Life Temple und Arkana für deine Klasse.",
         "en": "A start list to tick, the combat power check for the Submerged Life Temple and Arcana for your class.",
         "fr": "Une liste à cocher, le check de puissance pour le Submerged Life Temple et les Arcana de ta classe."
       }
