@@ -111,7 +111,10 @@
       "discordHint": "Discord shows the game first, e.g. “Path of Exile 2 · Act 1 · Clearfell”, with “with loyd.gg” small below. Off: no status from the app.",
       "logChange": "📁 Change the folder",
       "guideBtn": "Path of Exile 2: “❓ Guide” button on the card",
-      "heartbeat": "Anonymous sign of life to loyd.gg (version and game only, every 5 minutes – for “X are playing”)"
+      "heartbeat": "Anonymous sign of life to loyd.gg (version and game only, every 5 minutes – for “X are playing”)",
+      "meterAuto": "AION 2: the meter picks its mode itself (training dummy → TRAIN, boss → BOSS, else the target)",
+      "meterPause": "AION 2: a new fight after this many seconds without damage (bosses at least 30 s)",
+      "meterPauseS": "{n} s"
     },
     "connection": {
       "autoWaiting": "Automatic: waits for AION 2"
@@ -191,7 +194,9 @@
         "gear": "My gear · see what is saved, × removes",
         "logChange": "Pick another folder · “Path of Exile 2” or “logs”",
         "guideBtn": "❓ Guide · plays the first start",
-        "heartbeat": "Sign of life · anonymous, version and game only"
+        "heartbeat": "Sign of life · anonymous, version and game only",
+        "meterAuto": "Dummy, boss or target – the meter switches by itself. Off: you choose the mode by hand.",
+        "meterPause": "This long without damage, then a new fight begins. Bosses hold at least 30 s."
       },
       "poe2Keys": {
         "window": "Card on/off · pick a key",

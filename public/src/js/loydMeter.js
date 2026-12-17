@@ -160,4 +160,19 @@
     DpsApp.prototype.__loydHooked = true;
   };
   hook();
+
+  // 2.1.54 (TEST-54, Loyd): the mode picks itself – a training dummy TRAIN, a boss BOSS, else TARGET
+  // (loyd/meter_auto.rs sends "loyd-meter-mode"; off in Settings → Games: the mode by hand as before).
+  const follow = () => {
+    const listen = window.__TAURI__?.event?.listen;
+    if (!listen || window.A2_VIEW === "details" || window.A2_VIEW === "history" || window.A2_VIEW === "settings") return;
+    listen("loyd-meter-mode", (event) => {
+      const mode = event?.payload?.mode;
+      const app = typeof DpsApp !== "undefined" ? DpsApp.instance : null;
+      if (!app || !mode || app.targetSelection === mode) return;
+      app.setTargetSelection(mode, { persist: false, syncBackend: true, reason: "loyd auto" });
+      try { if (!app.isCollapse) app.fetchDps(); } catch {}
+    });
+  };
+  follow();
 })();

@@ -97,6 +97,49 @@
       box.append(row);
     }
   };
+  // 2.1.54 (TEST-54, Loyd): the AION 2 meter by itself – mode and the pause until a new fight
+  // (loyd/meter_auto.rs reads both every second).
+  const buildMeter = () => {
+    const box = document.querySelector(".loydGames");
+    if (!box || box.dataset.meterBuilt) return;
+    box.dataset.meterBuilt = "1";
+    const row = document.createElement("label");
+    row.className = "settingsToggle";
+    const label = document.createElement("span");
+    label.className = "settingsToggleLabel settingsLabel";
+    label.dataset.i18n = "loyd.games.meterAuto";
+    label.textContent = t("loyd.games.meterAuto", "AION 2: the meter picks its mode itself");
+    const control = document.createElement("span");
+    control.className = "settingsToggleControl";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = window.javaBridge?.getSetting?.("loyd.meter.autoMode") !== "false";
+    input.addEventListener("change", () => window.javaBridge?.setSetting?.("loyd.meter.autoMode", input.checked ? "true" : "false"));
+    const track = document.createElement("span");
+    track.className = "settingsToggleTrack";
+    track.setAttribute("aria-hidden", "true");
+    control.append(input, track);
+    row.append(label, control);
+    box.append(row);
+    const prow = document.createElement("div");
+    prow.className = "settingsRow loydRow";
+    const plabel = document.createElement("span");
+    plabel.className = "settingsLabel";
+    plabel.dataset.i18n = "loyd.games.meterPause";
+    plabel.textContent = t("loyd.games.meterPause", "AION 2: a new fight after this many seconds without damage");
+    const sel = document.createElement("select");
+    const now = window.javaBridge?.getSetting?.("loyd.meter.newFightS") || "10";
+    for (const s of [5, 10, 15, 20, 30, 45, 60]) {
+      const o = document.createElement("option");
+      o.value = String(s);
+      o.textContent = t("loyd.games.meterPauseS", "{n} s").replace("{n}", s);
+      if (String(s) === now) o.selected = true;
+      sel.append(o);
+    }
+    sel.addEventListener("change", () => window.javaBridge?.setSetting?.("loyd.meter.newFightS", sel.value));
+    prow.append(plabel, sel);
+    box.append(prow);
+  };
   // "Fensterpositionen zurücksetzen": the PoE2 card, the start page and the
   // meter go back to where they start (loyd/poe2/mod.rs, RESET_KEY).
   const buildReset = () => {
@@ -465,7 +508,7 @@
     }
   };
   const buildAll = () => {
-    build(); buildOptions(); buildPoe2More(); buildSound(); buildReset(); buildUpdate(); buildData();
+    build(); buildMeter(); buildOptions(); buildPoe2More(); buildSound(); buildReset(); buildUpdate(); buildData();
     addTips();
     let pending = 0;
     new MutationObserver(() => { clearTimeout(pending); pending = setTimeout(addTips, 300); }).observe(document.body, { childList: true, subtree: true });

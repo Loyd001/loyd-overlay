@@ -26,8 +26,10 @@ const SOURCES: [(&str, &str); 6] = [
 ];
 
 /// `loyd.…` strings that are settings or stored values, not texts.
-const SETTINGS_KEYS: [&str; 28] = [
+const SETTINGS_KEYS: [&str; 29] = [
     "loyd.heartbeat",
+    // 2.1.54: the AION 2 meter's own settings (meter_auto.rs).
+    "loyd.meter.",
     "loyd.storeBuild",
     "loyd.poe2.",
     "loyd.sound",

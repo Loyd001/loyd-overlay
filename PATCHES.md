@@ -56,6 +56,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src/data/poe2/route.json`, `route-fields.json`, `glossary.json` | Eingebaute Platzhalter (Akt-1-Gebiets-IDs aus echter Client.txt) und Feldnamen |
 | `src/data/aion/app-season2.json` (2.1.54) | Kopie von loyd.gg `/data/aion/app-season2.json` (nur Klassen und Kampfkraft-Grenzen) als Rückfall für das Season-2-Fenster, wenn loyd.gg nicht erreichbar ist; keine Grenzen und keine Arcana-Sets im Code |
 | `src/data/poe2/trade-items.json` (2.1.54) | Basistypen und Unique-Namen der GGG-Handelsseite je Sprache (`fetch-poe2.mjs --trade`): Item-Check erkennt die Sprache des Item-Namens (PoE2 1.0: englische Item-Namen im deutschen Spiel) |
+| `src-tauri/src/loyd/meter_auto.rs` (2.1.54) | AION-2-Meter ohne Umschalten: Modus nach dem, was du triffst (Puppe → TRAIN, Boss → BOSS, sonst Ziel), Pause bis zum neuen Kampf einstellbar (`loyd.meter.newFightS`, `loyd.meter.autoMode`); die Meter-Seite folgt dem Ereignis `loyd-meter-mode` (`loydMeter.js`). Einstellungen in `loydGames.js`. 2 Tests |
 | `PATCHES.md` | diese Liste |
 
 ## Geänderte A2Tools-Dateien
@@ -78,6 +79,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/src/platform/win32/admin.rs` | 2026-12-04 | `wants_admin`: nur an, wenn ausdrücklich „true“ (vorher ab Werk an) | Admin braucht nur die FPS-Anzeige; die Windows-Abfrage bei jedem Start war ein Stolperstein (TEST-3) |
 | `src-tauri/src/combat/data_storage.rs` | 2026-12-04 | Puppen-Regel (DoT-Ticks nach dem letzten direkten Treffer zählen nicht, Kampfzeit endet dort) auch für Ziele, deren Erscheinen der Meter verpasst hat (kein NPC-Code, kein Boss, kein Spieler) und nur für Spieler, die das Ziel schon direkt getroffen haben (reine DoT-Schäden zählen weiter); 1 neuer Test, 1 Test angepasst | TEST-2: 290,5k statt 304,2k DPS, weil die Puppe ohne Spawn nicht erkannt wurde. **PR-Kandidat** |
 | `src-tauri/src/combat/data_storage.rs` (2) | 2026-12-04 | `current_map_id()` (nur lesen) | Puppen-Gedächtnis je Karte |
+| `src-tauri/src/combat/data_storage.rs` (3) | 2026-12-17 | `set_idle_reset_ms` (5–60 s, statt fest 30 s); ein Boss behält mindestens 30 s. Ungesetzt wie bisher 30 s | TEST-54 (Loyd): nach einer kurzen Pause soll ein neuer Kampf beginnen, einstellbar wie bei Questlog (`loyd/meter_auto.rs`). **PR-Kandidat** |
 | `src-tauri/src/combat/dps_calculator.rs` | 2026-12-04 | Test `hover_omits_timelines…`: Ziele als gesehene Gegner registriert | folgt aus der Regel oben |
 | `index.html` | 2026-12-04 | `<title>`; lädt `src/loyd/theme.css`, `loydLinks.js`, `loydPoe2Keys.js`, `loydMeter.js`; PoE2-Block unter Tastenkürzel; Knopf „loyd.gg“ statt „A2Tools.app“; Bereich „Über“ (Herkunft A2Tools, GPL-3.0; PoE2: OBS-Adresse, Tastenkürzel, GGG-Hinweis, Quellen der Log-Muster); Block „Spiele“ oben unter Verbindung (`loydGames.js`); Platzhalter „Meter ein/aus“ F9 | Produktname, Theme, Herkunft |
 | `README.md` | 2026-12-04 | Kopf mit Name „loyd.gg Overlay“ und Herkunftshinweis; Original-Text darunter unverändert | Herkunft nennen |

@@ -115,7 +115,10 @@
       "discordHint": "Discord zeigt zuerst das Spiel, z. B. „Path of Exile 2 · Akt 1 · Lichtfall“, darunter klein „mit loyd.gg“. Aus: kein Status von der App.",
       "logChange": "📁 Ordner ändern",
       "guideBtn": "Path of Exile 2: Knopf „❓ Anleitung“ auf der Karte",
-      "heartbeat": "Anonymes Lebenszeichen an loyd.gg (nur Version und Spiel, alle 5 Minuten – für „X spielen gerade“)"
+      "heartbeat": "Anonymes Lebenszeichen an loyd.gg (nur Version und Spiel, alle 5 Minuten – für „X spielen gerade“)",
+      "meterAuto": "AION 2: Meter wählt den Modus selbst (Trainingspuppe → TRAIN, Boss → BOSS, sonst das Ziel)",
+      "meterPause": "AION 2: Neuer Kampf nach so vielen Sekunden ohne Schaden (Bosse mindestens 30 Sek.)",
+      "meterPauseS": "{n} Sek."
     },
     "connection": {
       "autoWaiting": "Automatisch: wartet auf AION 2"
@@ -195,7 +198,9 @@
         "gear": "Meine Ausrüstung · Gemerktes ansehen, × entfernt",
         "logChange": "Anderen Ordner wählen · „Path of Exile 2“ oder „logs“",
         "guideBtn": "❓ Anleitung · spielt den Ersten Start ab",
-        "heartbeat": "Lebenszeichen · anonym, nur Version und Spiel"
+        "heartbeat": "Lebenszeichen · anonym, nur Version und Spiel",
+        "meterAuto": "Puppe, Boss oder Ziel – der Meter schaltet selbst um. Aus: du wählst den Modus von Hand.",
+        "meterPause": "So lange ohne Schaden, dann beginnt ein neuer Kampf. Bosse halten mindestens 30 Sek."
       },
       "poe2Keys": {
         "window": "Karte ein/aus · Taste wählen",

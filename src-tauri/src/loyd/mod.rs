@@ -30,6 +30,8 @@ mod tips_check;
 #[cfg(test)]
 mod icons_check;
 pub mod identity;
+// 2.1.54: the AION 2 meter picks its mode itself, the pause until a new fight as set.
+pub mod meter_auto;
 pub mod mouse;
 pub mod npcap;
 pub mod tray;
@@ -62,10 +64,12 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
     backup::start(app_data_dir.clone());
     guide::init(&app_data_dir, &app.package_info().version.to_string());
     let dir = app_data_dir.clone();
+    let meter_app = app.clone();
     std::thread::Builder::new()
         .name("loyd".into())
         .spawn(move || {
             let mut identity = identity::Identity::new(&dir);
+            let mut auto = meter_auto::Auto::default();
             loop {
                 std::thread::sleep(Duration::from_secs(1));
                 identity.tick(&storage, &npcs);
@@ -73,6 +77,11 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
                 // when a patch changes the packets: only read here).
                 let me = storage.local_profile();
                 aion_s2::note_me(me.name, me.class.map(|c| format!("{c:?}")), me.combat_power);
+                // 2.1.54: the meter's mode by what you hit; the page follows (loydMeter.js).
+                if let Some(mode) = auto.tick(&dir, &storage, crate::clock::now_ms()) {
+                    use tauri::Emitter;
+                    let _ = meter_app.emit("loyd-meter-mode", serde_json::json!({ "mode": mode }));
+                }
             }
         })
         .ok();

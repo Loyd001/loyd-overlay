@@ -112,7 +112,10 @@
       "discordHint": "Discord affiche d’abord le jeu, p. ex. « Path of Exile 2 · Acte 1 · La Clairière », avec « avec loyd.gg » en petit dessous. Désactivé : aucun statut de l’appli.",
       "logChange": "📁 Changer de dossier",
       "guideBtn": "Path of Exile 2 : bouton « ❓ Guide » sur la carte",
-      "heartbeat": "Signe de vie anonyme à loyd.gg (version et jeu seulement, toutes les 5 minutes – pour « X jouent »)"
+      "heartbeat": "Signe de vie anonyme à loyd.gg (version et jeu seulement, toutes les 5 minutes – pour « X jouent »)",
+      "meterAuto": "AION 2 : le compteur choisit son mode tout seul (mannequin → TRAIN, boss → BOSS, sinon la cible)",
+      "meterPause": "AION 2 : nouveau combat après autant de secondes sans dégâts (boss : 30 s minimum)",
+      "meterPauseS": "{n} s"
     },
     "connection": {
       "autoWaiting": "Automatique : attend AION 2"
@@ -192,7 +195,9 @@
         "gear": "Mon équipement · voir le retenu, × retire",
         "logChange": "Choisir un autre dossier · « Path of Exile 2 » ou « logs »",
         "guideBtn": "❓ Guide · rejoue le premier lancement",
-        "heartbeat": "Signe de vie · anonyme, version et jeu seulement"
+        "heartbeat": "Signe de vie · anonyme, version et jeu seulement",
+        "meterAuto": "Mannequin, boss ou cible – le compteur change tout seul. Désactivé : tu choisis le mode à la main.",
+        "meterPause": "Autant de temps sans dégâts, puis un nouveau combat commence. Les boss tiennent au moins 30 s."
       },
       "poe2Keys": {
         "window": "Carte on/off · choisis une touche",

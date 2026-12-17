@@ -17,6 +17,15 @@ use crate::entity::summon_resolver;
 /// Maximum idle gap before a fight is considered ended and a new one begins.
 const IDLE_RESET_MS: i64 = 30_000;
 
+// loyd-overlay: the pause the player chose (5–60 s, `loyd::meter_auto`); a boss keeps at least
+// IDLE_RESET_MS so a phase without damage does not split its fight. Unset: IDLE_RESET_MS as before.
+static IDLE_RESET_SET: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(IDLE_RESET_MS);
+
+/// loyd-overlay: set the pause after which a fight ends (clamped to 5–60 s).
+pub fn set_idle_reset_ms(ms: i64) {
+    IDLE_RESET_SET.store(ms.clamp(5_000, 60_000), std::sync::atomic::Ordering::Relaxed);
+}
+
 /// A zone-change auto-reset is ignored if any damage was recorded within this
 /// window, so an in-combat self-teleport (boss knockback/pull) can't wipe an
 /// active fight. Real zone transitions always follow a travel/load lull.
@@ -4181,6 +4190,12 @@ fn apply_damage(inner: &mut Inner, pdp: &ParsedDamagePacket) {
     let timestamp = pdp.timestamp();
     let packet_id = pdp.id();
 
+    // loyd-overlay: the pause as set; a boss at least IDLE_RESET_MS.
+    let idle_reset = {
+        let set = IDLE_RESET_SET.load(std::sync::atomic::Ordering::Relaxed);
+        if inner.boss_entity_ids.contains(&target_id) { set.max(IDLE_RESET_MS) } else { set }
+    };
+
     // Get or create target combat data
     let target_data = inner.target_combat.entry(target_id).or_insert_with(|| {
         TargetCombatData::new(target_id, timestamp)
@@ -4188,7 +4203,7 @@ fn apply_damage(inner: &mut Inner, pdp: &ParsedDamagePacket) {
 
     // Idle reset check (30s gap)
     if target_data.last_damage_time > 0
-        && timestamp - target_data.last_damage_time > IDLE_RESET_MS
+        && timestamp - target_data.last_damage_time > idle_reset
     {
         tracing::info!("Idle reset: target {} — gap {}ms", target_id,
             timestamp - target_data.last_damage_time);
