@@ -254,7 +254,8 @@ mod tests {
             assert!(!page.contains(old), "{old}");
         }
         assert!(page.contains("Klick auf der Karte auf die Zeile 🎒 Ausrüstung – in 1 Minute eingerichtet."));
-        assert!(page.contains("Klick im Kasten „Dein Build“ auf „Build wählen“ bzw. „Wechseln“."));
+        // 2.2.0b (Loyd, TEST-2.2.0: the box has no „Build wählen“ at the first start, only the list): what is there.
+        assert!(page.contains("Such dir im Kasten „Wähle deinen Build“ einen Build aus der Liste aus – deine Klasse fehlt? „Alle Klassen anzeigen“. Später wechselst du dort mit „Wechseln“."));
     }
 
     #[test]

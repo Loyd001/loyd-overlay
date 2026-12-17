@@ -43,8 +43,9 @@ pub const LAUNCH_DAY: (i32, u32, u32) = (2026, 12, 11);
 pub const LAUNCH_AT: Option<i64> = Some(1_797_015_600_000);
 /// 2.1.40: Loyd's launch stream on Twitch, Fri 11.12.2026 16:00 German time (15:00 UTC).
 pub const STREAM_AT: i64 = 1_797_001_200_000;
-/// 2.1.40: the Twitch Drops for 1.0 – from the launch to the end of 26.12.2026 (German time).
-pub const DROPS_END: i64 = 1_798_326_000_000;
+/// 2.1.40: the Twitch Drops for 1.0 – from the launch to 26.12.2026. 2.2.0b: GGG's end exactly, 26.12.2026
+/// 11:59 German time (pathofexile2.com/news/995: week 1 to 19.12. 11:59, week 2 from 19.12. 12:00), so 12:00 off.
+pub const DROPS_END: i64 = 1_798_282_800_000;
 /// 2.1.40: "Ist mein Build tot?" on loyd.gg (opened in the browser).
 pub const CHECK_URL: &str = "https://loyd.gg/check";
 
@@ -270,7 +271,7 @@ mod tests {
         assert!(countdown(start.timestamp_millis() + 7 * 3_600_000).is_none(), "gone a few hours after the start");
         // 2.1.40: Loyd's stream at 16:00 German time (15:00 UTC), the Drops until 26.12.
         assert_eq!(chrono::Utc.timestamp_millis_opt(STREAM_AT).single().unwrap().to_rfc3339(), "2026-12-11T15:00:00+00:00");
-        assert_eq!(chrono::Utc.timestamp_millis_opt(DROPS_END).single().unwrap().to_rfc3339(), "2026-12-26T23:00:00+00:00");
+        assert_eq!(chrono::Utc.timestamp_millis_opt(DROPS_END).single().unwrap().to_rfc3339(), "2026-12-26T11:00:00+00:00");
         let line = stream_line(STREAM_AT - 3_600_000).unwrap();
         assert_eq!(line["clock"].as_str(), Some(Local.timestamp_millis_opt(STREAM_AT).single().unwrap().format("%H:%M").to_string().as_str()));
         // 2.1.43: loyd.gg's next stream; live: none (the page says "JETZT live"); a late start: 2 h on;
