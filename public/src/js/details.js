@@ -164,6 +164,9 @@ const createDetailsUI = ({
       const h12 = h24 % 12 || 12;
       return `${yr}-${mo}-${day} @ ${period} ${h12}:${mm}`;
     }
+    // loyd-overlay: German and French read the time as 20:30, not 8:30 PM.
+    if (lang === "de") return `${day}.${mo}.${yr}, ${String(h24).padStart(2, "0")}:${mm}`;
+    if (lang === "fr") return `${day}/${mo}/${yr} ${String(h24).padStart(2, "0")}:${mm}`;
     const period = h24 < 12 ? "AM" : "PM";
     const h12 = h24 % 12 || 12;
     return `${yr}-${mo}-${day} @ ${h12}:${mm} ${period}`;
@@ -278,8 +281,15 @@ const createDetailsUI = ({
   };
   // Damage over the whole fight's time (everyone's, also for a selected
   // player, as the meter counts it).
+  // loyd-overlay: Ø DPS over the same time as the party list's DPS (the longest fight of the shown targets),
+  // not the sum of their times, so both give the same figure (TEST-54: 343,65k in the list, 313,21k as Ø).
+  const loydShownBattleMs = () => {
+    const all = detailsTargets.filter((t) => Number(t?.targetId) > 0);
+    const one = selectedTargetId ? getTargetById(selectedTargetId) : null;
+    return (one ? [one] : all).reduce((m, t) => Math.max(m, Number(t?.battleTime) || 0), 0);
+  };
   const avgDps = (d) => {
-    const ms = Number(lastUnfilteredDetails?.battleTimeMs) || Number(d?.battleTimeMs) || 0;
+    const ms = loydShownBattleMs() || Number(lastUnfilteredDetails?.battleTimeMs) || Number(d?.battleTimeMs) || 0;
     const dmg = Number(d?.totalDmg) || 0;
     if (ms <= 0 || dmg <= 0) return "-";
     return `${formatDamageCompact(dmg / (Math.max(ms, 1000) / 1000))}${labelText("meter.dpsSuffix", "/s")}`;
@@ -406,6 +416,11 @@ const createDetailsUI = ({
   const getTargetById = (targetId) =>
     detailsTargets.find((target) => Number(target?.targetId) === Number(targetId));
 
+  // loyd-overlay: the target hit last (the fight going on), not the list's first.
+  const loydLatestTargetId = () => detailsTargets
+    .filter((t) => Number(t?.targetId) > 0)
+    .reduce((best, t) => (!best || Number(t.lastDamageTime) > Number(best.lastDamageTime) ? t : best), null)?.targetId ?? null;
+
   const getActorDamage = (actorDamage, actorId) => {
     if (!actorDamage || typeof actorDamage !== "object") return 0;
     const byNumber = actorDamage[actorId];
@@ -420,7 +435,8 @@ const createDetailsUI = ({
     const localizedName = Number.isFinite(targetId) && targetId > 0
       ? (i18n?.getNpcName?.(targetId, targetName) ?? targetName)
       : targetName;
-    return localizedName || `Mob #${target.targetId}`;
+    // loyd-overlay: "Mob #" in the player's language.
+    return localizedName || labelText("loyd.details.mob", "Mob #{id}").replace("{id}", target.targetId);
   };
 
   const getTargetDamageForSelection = (target) => {
@@ -1333,7 +1349,9 @@ const createDetailsUI = ({
       // keep their room.
       const cap = Math.max(170, Math.round((skillsContainer.clientWidth || 0) * 0.24));
       const nameWidth = skillsContainer.clientWidth > 0 ? Math.min(lastMeasuredNameWidth, cap) : lastMeasuredNameWidth;
-      const template = `${nameWidth}px ${dataCols.map((col) => GRID_COL_DEFS[col]).join(" ")}`;
+      // loyd-overlay: the name column grows to the longest name when the figures leave room (German names are
+      // long and were cut although there was space); the cap is its least.
+      const template = `minmax(${nameWidth}px, ${lastMeasuredNameWidth}px) ${dataCols.map((col) => GRID_COL_DEFS[col]).join(" ")}`;
       if (skillsContainer.style.getPropertyValue("--skill-grid-cols") !== template) {
         skillsContainer.style.setProperty("--skill-grid-cols", template);
       }
@@ -3109,7 +3127,9 @@ const createDetailsUI = ({
 
   const buffTargetId = () => {
     if (historyRecord) return Number(historyRecord.targetId) || null;
-    const id = selectedTargetId ?? detailsContext?.currentTargetId ?? detailsTargets[0]?.targetId;
+    // loyd-overlay: `||`, not `??`: Train mode's current target is 0, which found no buffs (TEST-54 Schritt 6b);
+    // then the target hit last.
+    const id = selectedTargetId || Number(detailsContext?.currentTargetId) || loydLatestTargetId();
     return Number(id) || null;
   };
 
@@ -3894,7 +3914,8 @@ const createDetailsUI = ({
     } else if (detailsContext && detailsContext.currentTargetId) {
       selectedTargetId = detailsContext.currentTargetId;
     } else {
-      selectedTargetId = detailsTargets[0]?.targetId ?? null;
+      // loyd-overlay: the target hit last.
+      selectedTargetId = loydLatestTargetId();
     }
     if (selectedAttackerIds && selectedAttackerIds.length === 1) {
       selectedAttackerLabel = resolveActorLabel(selectedAttackerIds[0]);
@@ -4040,7 +4061,10 @@ const createDetailsUI = ({
     selectedAttackerLabel = labelText("details.history.allPlayers", "All Players");
 
     fightStartMs = Number(record.startTimeMs) || 0;
-    fightBossName = record.bossName || (Number(record.targetId) > 0 ? `Mob #${record.targetId}` : "");
+    // loyd-overlay: no saved name → the NPC's name from its code (2400032: „Trainingspuppe“), else "Mob #" in the
+    // player's language.
+    fightBossName = record.bossName || i18n?.getNpcName?.(Number(record.mobCode) || 0, "")
+      || (Number(record.targetId) > 0 ? labelText("loyd.details.mob", "Mob #{id}").replace("{id}", record.targetId) : "");
     fightDungeonId = Number(record.dungeonId) || 0;
     fightMobCode = Number(record.mobCode) || 0;
     updateHeaderText();

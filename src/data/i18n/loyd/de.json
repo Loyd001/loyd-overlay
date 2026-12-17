@@ -222,9 +222,18 @@
         "checkNow": "Nach Update suchen · jetzt",
         "installNow": "Update installieren · Overlay startet neu"
       }
+    },
+    "details": {
+      "mob": "Gegner #{id}"
     }
   },
   "target": {
     "identifying": "Einmal Gebiet wechseln…"
+  },
+  "details": {
+    "mode": {
+      "dmg": "Schaden",
+      "heal": "Heilung"
+    }
   }
 }

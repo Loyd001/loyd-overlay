@@ -219,9 +219,18 @@
         "checkNow": "Chercher une mise à jour · maintenant",
         "installNow": "Installer la mise à jour · l’overlay redémarre"
       }
+    },
+    "details": {
+      "mob": "Ennemi n°{id}"
     }
   },
   "target": {
     "identifying": "Change de zone une fois…"
+  },
+  "details": {
+    "mode": {
+      "dmg": "Dégâts",
+      "heal": "Soins"
+    }
   }
 }

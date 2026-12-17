@@ -32,6 +32,7 @@ mod icons_check;
 pub mod identity;
 // 2.1.54: the AION 2 meter picks its mode itself, the pause until a new fight as set.
 pub mod meter_auto;
+pub mod name_gaps;
 pub mod mouse;
 pub mod npcap;
 pub mod tray;

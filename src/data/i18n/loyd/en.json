@@ -218,9 +218,18 @@
         "checkNow": "Look for an update · now",
         "installNow": "Install the update · overlay restarts"
       }
+    },
+    "details": {
+      "mob": "Mob #{id}"
     }
   },
   "target": {
     "identifying": "Change zone once…"
+  },
+  "details": {
+    "mode": {
+      "dmg": "Damage",
+      "heal": "Healing"
+    }
   }
 }

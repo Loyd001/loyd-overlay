@@ -28,6 +28,11 @@ impl SkillLookup {
         self.skills.read().get(&code).cloned().unwrap_or_default()
     }
 
+    /// loyd-overlay: names laid over the loaded ones (`loyd::name_gaps`).
+    pub fn fill(&self, names: HashMap<i32, String>) {
+        self.skills.write().extend(names);
+    }
+
     pub fn lookup_skill_name(&self, code: i32) -> String {
         let skills = self.skills.read();
         if let Some(name) = skills.get(&code) {
@@ -175,6 +180,9 @@ pub fn load_language(
     let skills_path = data_dir.join("i18n").join("skills").join(format!("{}.json", lang));
     if let Ok(text) = std::fs::read_to_string(&skills_path) {
         skill_lookup.load_from_json(&text);
+        // loyd-overlay: ids the table still names in English (loyd::name_gaps).
+        #[cfg(feature = "desktop")]
+        crate::loyd::name_gaps::fill_skills(skill_lookup, lang);
         tracing::info!("Loaded skills ({}) from {}", lang, skills_path.display());
     } else {
         // Fallback to English

@@ -7408,7 +7408,9 @@ class DpsApp {
         ? numericLastTargetId
         : null;
     return {
-      defaultTargetAll: fallbackAllTargets || shouldDefaultAllTrainTargets || (!hasConcreteTarget && this.lastTargetMode === "allTargets"),
+      // loyd-overlay: Train opens on the dummy you hit last, not on every target the meter still holds (other mobs
+      // and older dummies came in: three different DPS for one fight, no buffs; TEST-54 Schritt 6b).
+      defaultTargetAll: fallbackAllTargets || (shouldDefaultAllTrainTargets && false) || (!hasConcreteTarget && this.lastTargetMode === "allTargets"),
       defaultTargetId,
     };
   }
@@ -7936,7 +7938,9 @@ class DpsApp {
     if (Number.isFinite(numericTargetId) && numericTargetId > 0) {
       const code = Number(targetMobCode) > 0 ? Number(targetMobCode) : numericTargetId;
       const localizedName = this.i18n?.getNpcName?.(code, cleanTargetName) ?? cleanTargetName;
-      return localizedName ? this.withNpcLevel(code, localizedName) : `Mob #${numericTargetId}`;
+      // loyd-overlay: "Mob #" in the player's language.
+      return localizedName ? this.withNpcLevel(code, localizedName)
+        : (this.i18n?.t("loyd.details.mob", "Mob #{id}") ?? "Mob #{id}").replace("{id}", numericTargetId);
     }
     if (cleanTargetName) {
       return cleanTargetName;
