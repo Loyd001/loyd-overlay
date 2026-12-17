@@ -263,6 +263,93 @@ pub struct Item {
     pub props: Vec<Prop>,
 }
 
+/// 2.1.54 (A4, a viewer's wish): runes and soul cores falsify a comparison – a resistance from a rune can be
+/// moved to any item. The game marks their lines „(rune)“ / „(added rune)“ (also in German and French).
+pub fn is_rune_line(line: &str) -> bool {
+    let l = line.trim_end().to_lowercase();
+    l.ends_with("(rune)") || l.ends_with("(added rune)")
+}
+
+/// 2.1.54: count rune lines in the comparison? Off unless the player turns it on (`loyd.poe2.runesInCompare`).
+static RUNES_COUNT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub const RUNES_KEY: &str = "loyd.poe2.runesInCompare";
+
+pub fn set_runes_count(on: bool) {
+    RUNES_COUNT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn runes_count() -> bool {
+    RUNES_COUNT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// 2.1.54: the item's sockets („Sockets: S S“ / „Fassungen: S S“ / „Châsses : S S“) and how many look free
+/// (sockets minus rune lines – a soul core can give two lines, so „free“ is at least this many, never more).
+pub fn sockets(item: &Item) -> Option<(u32, u32)> {
+    let total = item.text.lines().find_map(|l| {
+        let low = l.trim().to_lowercase();
+        let rest = ["sockets", "fassungen", "châsses", "chasses"].iter().find_map(|p| low.strip_prefix(p))?;
+        let rest = rest.trim_start().strip_prefix(':')?;
+        Some(rest.split(|c: char| c.is_whitespace() || c == '-').filter(|t| !t.is_empty()).count() as u32)
+    })?;
+    if total == 0 {
+        return None;
+    }
+    let runes = item.mods.iter().filter(|l| is_rune_line(l)).count() as u32;
+    Some((total, total.saturating_sub(runes)))
+}
+
+/// 2.1.54 (PoE2 1.0, option „English item names“ in a German or French game): the names of the
+/// trade site per language – base types, unique names, exchange items – to tell the language of an
+/// item's NAME apart from the language of its labels and properties.
+const TRADE_ITEMS: &str = include_str!("../../../../src/data/poe2/trade-items.json");
+const TRADE_STATIC: &str = include_str!("../../../../src/data/poe2/trade-static.json");
+
+fn known_names() -> &'static [(&'static str, std::collections::HashSet<String>); 3] {
+    static N: std::sync::OnceLock<[(&'static str, std::collections::HashSet<String>); 3]> = std::sync::OnceLock::new();
+    N.get_or_init(|| {
+        let items: serde_json::Value = serde_json::from_str(TRADE_ITEMS).unwrap_or_default();
+        let ex: serde_json::Value = serde_json::from_str(TRADE_STATIC).unwrap_or_default();
+        ["en", "de", "fr"].map(|l| {
+            let mut set: std::collections::HashSet<String> = std::collections::HashSet::new();
+            for k in ["types", "uniques"] {
+                set.extend(items[l][k].as_array().into_iter().flatten().filter_map(|v| v.as_str()).map(str::to_lowercase));
+            }
+            set.extend(ex[l].as_object().into_iter().flatten().map(|(n, _)| n.to_lowercase()));
+            (l, set)
+        })
+    })
+}
+
+/// 2.1.54: the language the item's name (and base) is written in – the labels' language unless the name is
+/// only known in another one (PoE2 1.0: English item names in a German game, or the other way round).
+/// A magic item's name holds its base („Laced Boots of the Fox“): its longest known base counts.
+pub fn names_lang(item: &Item) -> String {
+    let words: Vec<String> = [Some(item.name.as_str()), item.base.as_deref()].into_iter().flatten().map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty()).collect();
+    if words.is_empty() {
+        return item.lang.clone();
+    }
+    let all = known_names();
+    let exact = |l: &str| all.iter().find(|(k, _)| *k == l).is_some_and(|(_, s)| words.iter().any(|w| s.contains(w)));
+    if exact(&item.lang) {
+        return item.lang.clone();
+    }
+    if let Some((l, _)) = all.iter().find(|(l, _)| *l != item.lang && exact(l)) {
+        return l.to_string();
+    }
+    if item.rarity == Rarity::Magic {
+        // The longest base inside the name, in any language; the labels' language wins a tie.
+        let name = &words[0];
+        let best = |l: &str| all.iter().find(|(k, _)| *k == l).and_then(|(_, s)| s.iter().filter(|b| b.len() >= 4 && name.contains(b.as_str())).map(String::len).max()).unwrap_or(0);
+        let own = best(&item.lang);
+        if let Some((l, n)) = ["en", "de", "fr"].iter().filter(|l| **l != item.lang).map(|l| (*l, best(l))).max_by_key(|(_, n)| *n) {
+            if n > own {
+                return l.to_string();
+            }
+        }
+    }
+    item.lang.clone()
+}
+
 /// 2.1.38: one of an item's own values (see `Item::props`), with the line it came from.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Prop {
@@ -755,7 +842,8 @@ pub fn merge_same(mods: Vec<String>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut parts: Vec<Option<(String, f64, Option<(f64, f64)>, String)>> = Vec::new();
     for m in mods {
-        let p = one_value(&m);
+        // 2.1.54 (A4): a rune's line stays its own (it is told apart and can be left out of the comparison).
+        let p = if is_rune_line(&m) { None } else { one_value(&m) };
         let same = p.as_ref().and_then(|(s, _, _, t)| parts.iter().position(|q| q.as_ref().is_some_and(|(qs, _, _, qt)| qs == s && qt == t)));
         match (same, p) {
             (Some(i), Some((sign, v, r, t))) => {
@@ -1000,7 +1088,10 @@ pub fn card_json(item: &Item, stats: &Stats, lang: &str) -> Value {
             "line": line,
             "explain": e.as_ref().map(|(_, x, _)| x).filter(|x| !x.is_empty()),
             "w": e.as_ref().map(|(_, _, w)| *w),
+            "rune": is_rune_line(line),
         })).collect::<Vec<_>>(),
+        "sockets": sockets(item).map(|(t, f)| json!({ "total": t, "free": f })),
+        "runesCounted": runes_count(),
         "verdict": verdict,
         "why": why,
         "valuable": best,
@@ -1129,6 +1220,10 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
         for l in &it.mods {
             // 2.1.39: the piece's own defence % is in its values already – not counted twice.
             if local_defence(it, l, stats) {
+                continue;
+            }
+            // 2.1.54 (A4): a rune's line only when the player wants them counted.
+            if is_rune_line(l) && !runes_count() {
                 continue;
             }
             let e = m.entry(norm(l)).or_insert((0.0, l.clone()));
@@ -1270,7 +1365,11 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
         }
     }
     let reason = json!({ "up": pick(true, 1.0), "down": pick(false, 1.5), "meh": meh });
-    json!({ "verdict": verdict, "gains": gains, "losses": losses, "score": (score * 10.0).round() / 10.0, "move": mv, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>(), "reason": reason, "newRarity": new.rarity.key(), "wornRarity": worn.rarity.key() })
+    // 2.1.54 (A4): the runes of both apart, and the free sockets (a plus: room for a rune).
+    let runes = |it: &Item| it.mods.iter().filter(|l| is_rune_line(l)).cloned().collect::<Vec<_>>();
+    let sock = |it: &Item| sockets(it).map(|(t, f)| json!({ "total": t, "free": f }));
+    let rune_part = json!({ "new": runes(new), "worn": runes(worn), "counted": runes_count(), "newSockets": sock(new), "wornSockets": sock(worn) });
+    json!({ "verdict": verdict, "gains": gains, "losses": losses, "score": (score * 10.0).round() / 10.0, "move": mv, "diffs": diffs.into_iter().take(8).map(|(_, v)| v).collect::<Vec<_>>(), "reason": reason, "newRarity": new.rarity.key(), "wornRarity": worn.rarity.key(), "runes": rune_part })
 }
 
 /// 2.1.46: "+1 zur Stufe aller Kreaturen-Fertigkeiten" – levels for every minion skill.
@@ -2072,6 +2171,34 @@ Has 2 Sockets
 +10% to Fire Resistance
 ").unwrap(), &s, "de");
         assert!(card["mods"][0]["explain"].is_null() && card["mods"][1]["explain"].is_string());
+    }
+
+    /// 2.1.54 (A4): rune lines apart – off by default they do not count in the comparison; on, they do. Empty
+    /// sockets are shown as a plus. German and French texts too (the game writes „(rune)“ there as well).
+    #[test]
+    fn runes_apart_in_the_comparison() {
+        let s = stats();
+        let worn = parse("Item Class: Boots\nRarity: Rare\nA\nLaced Boots\n--------\nSockets: S S \n--------\nItem Level: 40\n--------\n+30% to Fire Resistance (rune)\n+12% to Cold Resistance (rune)\n--------\n+20 to maximum Life\n").unwrap();
+        let new = parse("Item Class: Boots\nRarity: Rare\nB\nLaced Boots\n--------\nSockets: S S \n--------\nItem Level: 40\n--------\n+40 to maximum Life\n").unwrap();
+        assert_eq!((sockets(&worn), sockets(&new)), (Some((2, 0)), Some((2, 2))));
+        set_runes_count(false);
+        let c = compare_with(&new, &worn, &s, &[], &[], false, &[]);
+        assert_eq!(c["verdict"], "better", "without the runes: +40 life against +20: {c}");
+        assert_eq!(c["runes"]["worn"].as_array().unwrap().len(), 2);
+        assert_eq!((c["runes"]["counted"].as_bool(), c["runes"]["newSockets"]["free"].as_u64()), (Some(false), Some(2)));
+        let card = card_json(&worn, &s, "de");
+        assert_eq!((card["mods"][0]["rune"].as_bool(), card["mods"][2]["rune"].as_bool()), (Some(true), Some(false)));
+        // Counted: the resistances of the runes weigh in.
+        set_runes_count(true);
+        let c2 = compare_with(&new, &worn, &s, &[], &[], false, &[]);
+        assert!(c2["losses"].as_u64().unwrap() >= 2, "the runes' resistances now lost: {c2}");
+        set_runes_count(false);
+        // German and French labels.
+        let de = parse("Gegenstandsklasse: Stiefel\nSeltenheit: Selten\nA\nGeschnürte Stiefel\n--------\nFassungen: S S S\n--------\nGegenstandsstufe: 40\n--------\n+30% zu Feuerwiderstand (rune)\n--------\n+20 zu maximalem Leben\n").unwrap();
+        assert_eq!(sockets(&de), Some((3, 2)));
+        let fr = parse("Classe d'objet: Bottes\nRareté: Rare\nA\nBottes\n--------\nChâsses: S\n--------\nNiveau de l'objet: 40\n--------\n+20 à la Vie maximale\n").unwrap();
+        assert_eq!(sockets(&fr), Some((1, 1)));
+        assert!(is_rune_line("+10% to Lightning Resistance (added rune)") && !is_rune_line("+10% to Lightning Resistance (implicit)"));
     }
 
     #[test]

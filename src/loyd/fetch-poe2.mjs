@@ -10,8 +10,10 @@
 //     → src/loyd/poe2img/<folder>/<file>.webp (only the missing ones)
 //   - src-tauri/src/loyd/poe2/img.rs: the list of all bundled pictures.
 // With --trade also the price check's texts from GGG's trade site
-// (api/trade2/data/stats and data/static, www/de/fr; 6 requests, slowly):
-//   src/data/poe2/trade-stats.json, src/data/poe2/trade-static.json.
+// (api/trade2/data/stats, data/static and data/items, www/de/fr; 9 requests, slowly):
+//   src/data/poe2/trade-stats.json, src/data/poe2/trade-static.json, src/data/poe2/trade-items.json.
+//   2.1.54: trade-items.json = the base types and unique names per language, so the item check knows
+//   which language an item's NAME is in (PoE2 1.0: „English item names“ in a German or French game).
 // The app never loads pictures from the internet; a picture that isn't
 // bundled is drawn as a simple shape.
 
@@ -108,6 +110,7 @@ if (process.argv.includes("--trade")) {
   };
   const stats = { _comment: "loyd.gg Overlay, Preis-Check: GGG trade site stat texts (api/trade2/data/stats, www/de/fr) → stat number. e explicit, i implicit, r rune; upper case: local (weapon/armour). Built by src/loyd/fetch-poe2.mjs --trade." };
   const items = { _comment: "loyd.gg Overlay, Preis-Check: GGG trade site exchange items (api/trade2/data/static, www/de/fr): name → id. Built by src/loyd/fetch-poe2.mjs --trade." };
+  const names = { _comment: "loyd.gg Overlay, Item-Check (2.1.54): GGG trade site base types and unique names (api/trade2/data/items, www/de/fr), per language; only to know the language of an item's name. Built by src/loyd/fetch-poe2.mjs --trade.", stand: new Date().toISOString().slice(0, 10) };
   try {
     for (const [lang, host] of [["en", "www"], ["de", "de"], ["fr", "fr"]]) {
       const j = await grab(`https://${host}.pathofexile.com/api/trade2/data/stats`);
@@ -131,9 +134,17 @@ if (process.argv.includes("--trade")) {
       const map = {};
       for (const c of st.result) for (const e of c.entries) if (e.text && e.id && !map[e.text]) map[e.text] = e.id;
       items[lang] = map;
+      const it = await grab(`https://${host}.pathofexile.com/api/trade2/data/items`);
+      const types = new Set(), uniques = new Set();
+      for (const c of it.result) for (const e of c.entries) {
+        if (e.type) types.add(e.type);
+        if (e.name && e.flags && e.flags.unique) uniques.add(e.name);
+      }
+      names[lang] = { types: [...types].sort(), uniques: [...uniques].sort() };
     }
     writeFileSync("src/data/poe2/trade-stats.json", JSON.stringify(stats));
     writeFileSync("src/data/poe2/trade-static.json", JSON.stringify(items));
+    writeFileSync("src/data/poe2/trade-items.json", JSON.stringify(names));
     console.log("trade texts: new");
   } catch (e) {
     console.warn(`trade texts: kept the bundled ones (${e.message})`);

@@ -19,7 +19,7 @@ use super::items::{Item, norm};
 /// A modifier worth a word: GGG's stat id, our key, how bad (3 very, 2, 1
 /// a little), and which builds it only troubles ("attack", "armour",
 /// "evasion"; empty: everyone).
-const DANGER: [(&str, &str, u8, &str); 30] = [
+const DANGER: [(&str, &str, u8, &str); 46] = [
     ("4181072906", "recovery", 3, ""),
     ("1898978455", "pen", 3, ""),
     ("436406826", "marked", 3, ""),
@@ -50,6 +50,24 @@ const DANGER: [(&str, &str, u8, &str); 30] = [
     ("2549889921", "flask", 1, ""),
     ("337935900", "critRes", 1, ""),
     ("133340941", "ground", 1, ""),
+    // 2.1.54 (A3): map modifiers of 1.0 (GGG's trade data, 17.12.2026) that were missing. 1.0.0b/c
+    // changed no map modifier (patch notes; only Blood Marked of the Conquerors 1 → 30 %).
+    ("2408625104", "noDamage", 3, ""),
+    ("2065500219", "effect", 2, ""),
+    ("1751584857", "vines", 2, ""),
+    ("1708461270", "aoe", 1, ""),
+    ("3222482040", "charges", 1, ""),
+    ("2550456553", "rareMods", 1, ""),
+    ("1458461453", "bossMods", 1, ""),
+    ("2887760183", "monsterDef", 1, ""),
+    ("349586058", "ground", 1, ""),
+    ("3477720557", "ground", 1, ""),
+    ("3190283174", "ground", 1, ""),
+    ("1984618452", "ailments", 1, ""),
+    ("3998863698", "ailments", 1, ""),
+    ("2508044078", "ailments", 1, ""),
+    ("3877264671", "ailments", 1, ""),
+    ("3732878551", "rareMods", 1, ""),
 ];
 
 const STATS: &str = include_str!("../../../../src/data/poe2/trade-stats.json");
@@ -283,5 +301,25 @@ Item Level: 70
             assert_eq!((c["verdict"].as_str(), c["rewards"]["tier"].as_u64(), c["rewards"]["rarity"].as_u64()), (Some("danger"), Some(12), Some(22)), "{lang}: {c}");
         }
         assert!(!is_waystone(&parse("Item Class: Boots\nRarity: Rare\nX\nLaced Boots\n--------\nItem Level: 7\n").unwrap()));
+    }
+
+    /// 2.1.54 (A3): every map modifier of the list is in GGG's 1.0 data in DE/EN/FR, and the new ones are
+    /// found: „no damage for 3 out of every 10 seconds“ is very dangerous; vines, effectiveness warn.
+    #[test]
+    fn danger_list_matches_the_1_0_data() {
+        let v: Value = serde_json::from_str(STATS).unwrap();
+        for (id, key, ..) in DANGER {
+            for lang in ["en", "de", "fr"] {
+                assert!(v[lang].as_array().unwrap().iter().any(|r| r[1] == id), "{id} {key} {lang}: not in GGG's data");
+            }
+        }
+        let text = |lang: &str, id: &str, n: &str| v[lang].as_array().unwrap().iter().find(|r| r[1] == id).map(|r| r[2].as_str().unwrap().replace('#', n)).unwrap();
+        for lang in ["en", "de", "fr"] {
+            let head = match lang { "de" => "Gegenstandsklasse: Wegsteine\nSeltenheit: Magisch\nWegstein (Stufe 14)\n--------\nGegenstandsstufe: 79\n--------\n", "fr" => "Classe d'objet: Pierres de passage\nRareté: Magique\nPierre de passage (Palier 14)\n--------\nNiveau de l'objet: 79\n--------\n", _ => "Item Class: Waystones\nRarity: Magic\nWaystone (Tier 14)\n--------\nItem Level: 79\n--------\n" };
+            let w = parse(&format!("{head}{}\n{}\n", text(lang, "2408625104", ""), text(lang, "1751584857", "2"))).unwrap();
+            let c = check(&w, &[]);
+            let keys: Vec<&str> = c["mods"].as_array().unwrap().iter().filter_map(|m| m["key"].as_str()).collect();
+            assert!(c["verdict"] == "danger" && keys.contains(&"noDamage") && keys.contains(&"vines"), "{lang}: {c}");
+        }
     }
 }

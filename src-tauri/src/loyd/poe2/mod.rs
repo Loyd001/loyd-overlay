@@ -866,6 +866,14 @@ impl Poe2 {
         })
     }
 
+    /// 2.1.54 (A4): „Runen mitzählen“ in the item window – the comparison anew, at once.
+    pub fn set_runes(&mut self, on: bool) {
+        set_setting(items::RUNES_KEY, if on { "true" } else { "false" });
+        items::set_runes_count(on);
+        self.item = self.item_card();
+        self.item_seq += 1;
+    }
+
     /// 2.1.49: a press on a search line in the item window (`i`: its number; "on", "min-", "min+",
     /// "max"). Nothing is asked; a price shown for the old lines gives way to the button.
     pub fn price_filter(&mut self, i: usize, op: &str) {
@@ -925,6 +933,8 @@ impl Poe2 {
     /// dir?", with an item worn in its place the comparison.
     fn item_card(&self) -> Option<serde_json::Value> {
         let item = self.x.item_item.as_ref()?;
+        // 2.1.54 (A4): runes count in the comparison only when the player turned it on (off by default).
+        items::set_runes_count(setting(&self.dir, items::RUNES_KEY).as_deref() == Some("true"));
         let lang = language(&self.dir);
         let mut card = items::card_json(item, &self.item_stats, &lang);
         let who = self.run.character.clone().unwrap_or_default();
@@ -4956,7 +4966,19 @@ impl Poe2 {
     /// language (else the app's).
     pub fn searches_json(&self) -> serde_json::Value {
         let game = self.x.game_lang.clone().unwrap_or_else(|| language(&self.dir));
-        json!({ "lang": language(&self.dir), "game": game, "items": searches::list(Some(self.vendor_text()), &game) })
+        // 2.1.54 (A5): the build's gems (and supports) in the game's language, the ones still to come first.
+        let gems = self.picked_slug().and_then(|s| self.builds.get(s)).and_then(|b| {
+            let level = self.run.level;
+            let mut steps: Vec<&builds::GemStep> = b.gems.iter().collect();
+            steps.sort_by_key(|st| (st.from < level, st.from));
+            let name = |t: &route::Text| {
+                let en = t.get("en").unwrap_or("");
+                t.get(&game).filter(|n| game == "en" || *n != en).map(str::to_string).or_else(|| gems10::official(en, &game)).unwrap_or_else(|| en.to_string())
+            };
+            let names: Vec<String> = steps.iter().map(|st| name(st.support.as_ref().unwrap_or(&st.gem))).collect();
+            searches::gems_text(&names)
+        });
+        json!({ "lang": language(&self.dir), "game": game, "items": searches::list(Some(self.vendor_text()), gems, &game) })
     }
 
     /// The vendor search for the build now, in the game's language (else

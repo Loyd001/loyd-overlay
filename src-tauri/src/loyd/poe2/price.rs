@@ -426,7 +426,7 @@ fn search_with(item: &Item, filters: &[Filter]) -> Result<Query, &'static str> {
     if !misc.is_empty() {
         q["filters"] = json!({ "misc_filters": { "filters": misc } });
     }
-    Ok(Query::Search { lang: item.lang.clone(), body: json!({ "query": q, "sort": { "price": "asc" } }) })
+    Ok(Query::Search { lang: super::items::names_lang(item), body: json!({ "query": q, "sort": { "price": "asc" } }) })
 }
 
 /// Jewellery and the like: their properties are the global ones.
@@ -441,7 +441,9 @@ fn global_class(class: &str) -> bool {
 /// `weight`: how much a property line counts (items.rs), the weightier
 /// ones are searched first.
 pub fn query_for(item: &Item, weight: &dyn Fn(&str) -> u8) -> Result<Query, &'static str> {
-    let lang = item.lang.clone();
+    // 2.1.54: names and bases are searched on the site of the language they are written in (PoE2 1.0 can
+    // show English item names in a German or French game); properties stay in the labels' language.
+    let lang = super::items::names_lang(item);
     let online = json!({ "option": "online" });
     match item.rarity {
         Rarity::Currency => {
@@ -474,7 +476,8 @@ pub fn query_for(item: &Item, weight: &dyn Fn(&str) -> u8) -> Result<Query, &'st
 
 /// The exchange's id for an item's name (never a heading of the list, "sep").
 fn exchange_id(lang: &str, name: &str) -> Option<String> {
-    index().items.get(&(lang.to_string(), name.to_lowercase())).filter(|id| *id != "sep").cloned()
+    let find = |l: &str| index().items.get(&(l.to_string(), name.to_lowercase())).filter(|id| *id != "sep").cloned();
+    find(lang).or_else(|| ["en", "de", "fr"].iter().filter(|l| **l != lang).find_map(|l| find(l)))
 }
 
 /// 2.1.48b (Loyd's test: rares with six properties – "Gerade bietet niemand so eins an", the trade
@@ -1173,6 +1176,39 @@ mod tests {
         assert_eq!(query_for(&parse(exalted_de).unwrap(), &w), Ok(Query::Exchange { lang: "de".into(), want: "divine".into(), have: "exalted".into() }));
         let magic = "Item Class: Rings\nRarity: Magic\nGlowing Ring of Silence\n--------\nItem Level: 12\n--------\n+6 to Accuracy Rating\n";
         assert_eq!(query_for(&parse(magic).unwrap(), &w), Err("magic"));
+    }
+
+    /// 2.1.54 (A2, PoE2 1.0 „English item names“): German labels and properties with English names – the
+    /// search goes to the English site with the English base, the properties still give the same stat ids;
+    /// and the other way round. Currency by its English name in a German game: the exchange.
+    #[test]
+    fn mixed_language_item_texts() {
+        let w = |l: &str| if l.contains("Leben") || l.contains("Life") { 3 } else { 1 };
+        let mixed = "Gegenstandsklasse: Stiefel\nSeltenheit: Selten\nDread Trail\nLaced Boots\n--------\nAusweichwert: 72 (augmentiert)\n--------\nErfordert: Stufe 22, 31 Ges\n--------\nGegenstandsstufe: 27\n--------\n+28 zu maximalem Leben\n+24% zu Kältewiderstand\n20% erhöhte Bewegungsgeschwindigkeit\n+11 zu Geschick\n";
+        let item = parse(mixed).unwrap();
+        assert_eq!((item.lang.as_str(), super::super::items::names_lang(&item).as_str()), ("de", "en"));
+        let (Query::Search { lang, body }, Query::Search { body: en, .. }) = (query_for(&item, &w).unwrap(), query_for(&parse(BOOTS_EN).unwrap(), &w).unwrap()) else { panic!("searches") };
+        assert_eq!((lang.as_str(), body["query"]["type"].as_str()), ("en", Some("Laced Boots")));
+        assert_eq!(body["query"]["stats"], en["query"]["stats"], "German properties, the same stat ids");
+        // The other way round: English labels, German names.
+        let other = "Item Class: Boots\nRarity: Rare\nGrabes Pfad\nGeschnürte Stiefel\n--------\nItem Level: 27\n--------\n+28 to maximum Life\n";
+        let Ok(Query::Search { lang, body }) = query_for(&parse(other).unwrap(), &w) else { panic!() };
+        assert_eq!((lang.as_str(), body["query"]["type"].as_str()), ("de", Some("Geschnürte Stiefel")));
+        // A unique with its English name in a German game.
+        let unique = "Gegenstandsklasse: Stiefel\nSeltenheit: Einzigartig\nBushwhack\nLeather Shoes\n--------\nGegenstandsstufe: 40\n--------\n+30% zu Chaoswiderstand\n";
+        let Ok(Query::Search { lang, body }) = query_for(&parse(unique).unwrap(), &w) else { panic!() };
+        assert_eq!((lang.as_str(), body["query"]["name"].as_str(), body["query"]["type"].as_str()), ("en", Some("Bushwhack"), Some("Leather Shoes")));
+        // Currency: English name, German labels – the exchange knows it.
+        let divine = "Gegenstandsklasse: Stapelbare Währung\nSeltenheit: Währung\nDivine Orb\n--------\nStapelgröße: 1/20\n--------\nx\n";
+        assert!(matches!(query_for(&parse(divine).unwrap(), &w), Ok(Query::Exchange { want, .. }) if want == "divine"));
+        // 1.0.0c: Crimson Copper is now Sanguar Resin (the trade site's id stays).
+        let resin = "Gegenstandsklasse: Stapelbare Währung\nSeltenheit: Währung\nSanguar Resin\n--------\nStapelgröße: 1/20\n--------\nx\n";
+        assert!(matches!(query_for(&parse(resin).unwrap(), &w), Ok(Query::Exchange { want, .. }) if want == "crimson-copper"));
+        // A plain German item stays German.
+        assert_eq!(super::super::items::names_lang(&parse(BOOTS_DE).unwrap()), "de");
+        // A magic item: its base inside the name.
+        let magic = parse("Gegenstandsklasse: Stiefel\nSeltenheit: Magisch\nLaced Boots of the Fox\n--------\nGegenstandsstufe: 12\n--------\n+10 zu Geschick\n").unwrap();
+        assert_eq!(super::super::items::names_lang(&magic), "en");
     }
 
     /// Real requests to GGG's trade site (a few, within its limits): run by

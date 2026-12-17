@@ -34,10 +34,14 @@ fn piece(lang: &str, p: &[&str; 3]) -> String {
 /// The list for the window: the build's vendor text first (when there is
 /// one), then the fixed ones; `game`: the game's language (texts), `lang`:
 /// the app's (titles are the page's).
-pub fn list(build_text: Option<String>, game: &str) -> Value {
+pub fn list(build_text: Option<String>, gems: Option<String>, game: &str) -> Value {
     let mut out: Vec<Value> = Vec::new();
     if let Some(b) = build_text.filter(|b| b.len() > 2) {
         out.push(json!({ "id": "build", "text": b }));
+    }
+    // 2.1.54 (A5, idea from Exile UI: search texts per gem): the build's gems, to find them in the stash.
+    if let Some(g) = gems {
+        out.push(json!({ "id": "gems", "text": g }));
     }
     for (id, p) in SEARCHES.iter() {
         let text = format!("\"{}\"", piece(game, p));
@@ -46,6 +50,25 @@ pub fn list(build_text: Option<String>, game: &str) -> Value {
         }
     }
     json!(out)
+}
+
+/// 2.1.54 (A5): the build's gem names (the game's language, the next ones first) as one search text
+/// ("a|b|c" in quotes), as many as fit in `VENDOR_MAX`; none without a name.
+pub fn gems_text(names: &[String]) -> Option<String> {
+    let mut out: Vec<String> = Vec::new();
+    for n in names {
+        let n = n.trim().to_lowercase();
+        if n.len() < 3 || out.contains(&n) || n.contains(['"', '|']) {
+            continue;
+        }
+        let mut next = out.clone();
+        next.push(n.clone());
+        if format!("\"{}\"", next.join("|")).chars().count() > VENDOR_MAX {
+            break;
+        }
+        out = next;
+    }
+    (!out.is_empty()).then(|| format!("\"{}\"", out.join("|")))
 }
 
 #[cfg(test)]
@@ -64,9 +87,16 @@ mod tests {
                 }
             }
         }
-        let l = list(Some("\"x|y\"".into()), "de");
+        let l = list(Some("\"x|y\"".into()), None, "de");
         assert_eq!(l[0]["id"], "build");
         assert!(l.as_array().unwrap().iter().all(|x| x["text"].as_str().unwrap().chars().count() <= VENDOR_MAX));
         assert_eq!(l.as_array().unwrap().len(), SEARCHES.len() + 1);
+        // 2.1.54 (A5): the build's gems as one text, never longer than the game's search box takes.
+        let names: Vec<String> = ["Skelettkrieger", "Exhumieren", "Skelettkrieger", "x"].iter().map(|s| s.to_string()).chain((0..40).map(|i| format!("Gemme Nummer {i}"))).collect();
+        let g = gems_text(&names).unwrap();
+        assert!(g.starts_with("\"skelettkrieger|exhumieren|gemme nummer 0") && g.chars().count() <= VENDOR_MAX, "{g}");
+        assert_eq!(gems_text(&[]), None);
+        let l = list(None, Some(g), "de");
+        assert_eq!(l[0]["id"], "gems");
     }
 }

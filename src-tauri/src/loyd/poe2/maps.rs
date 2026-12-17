@@ -238,6 +238,20 @@ pub fn day_start(now: i64) -> i64 {
 mod tests {
     use super::*;
 
+    /// 2.1.54 (A1, 1.0.0c): the ten maps enabled again (Cabaret … Wharf) and the new hideouts (Estate,
+    /// Farmlands, Prison) need no list: every „Map…“ area counts, every hideout is a hideout.
+    #[test]
+    fn maps_and_hideouts_of_1_0_0c() {
+        for m in ["Cabaret", "Cloister", "Colony", "Domicile", "Ghetto", "Mausoleum", "Mezzanine", "Plaza", "Septic", "Wharf"] {
+            assert!(is_map(&format!("Map{m}")), "{m}");
+            assert_eq!(pretty(&format!("Map{m}")), m);
+        }
+        for h in ["Estate", "Farmlands", "Prison"] {
+            let id = format!("MapHideout{h}");
+            assert!(!is_map(&id) && crate::loyd::poe2::is_town_id(&id), "{h}");
+        }
+    }
+
     #[test]
     fn maps_counted_with_portals_and_deaths() {
         let mut t = Tracker::default();

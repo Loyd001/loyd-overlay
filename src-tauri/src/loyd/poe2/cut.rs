@@ -209,6 +209,15 @@ mod tests {
         assert_eq!(uncut_of(&de), Some((Kind::Support, 3)));
         let fr = items::parse("Classe d'objet: Gemmes d'esprit non taillées\nRareté: Objet monétaire\nGemme d'esprit non taillée\n--------\nNiveau : 4\n--------\n").unwrap();
         assert_eq!(uncut_of(&fr), Some((Kind::Spirit, 4)));
+        // 2.1.54 (A2, PoE2 1.0 „English item names“): German labels, English names – and the other way round.
+        for (text, want) in [
+            ("Gegenstandsklasse: Währung\nSeltenheit: Währung\nUncut Support Gem (Level 3)\n--------\nErzeugt eine Unterstützungsgemme.\n", (Kind::Support, 3)),
+            ("Gegenstandsklasse: Ungeschnittene Fertigkeitengemmen\nSeltenheit: Währung\nUncut Skill Gem\n--------\nStufe: 6\n--------\n", (Kind::Skill, 6)),
+            ("Classe d'objet: Objets monétaires\nRareté: Objet monétaire\nUncut Spirit Gem (Level 4)\n--------\nx\n", (Kind::Spirit, 4)),
+            ("Item Class: Currency\nRarity: Currency\nUngeschnittene Wille-Gemme (Stufe 5)\n--------\nx\n", (Kind::Spirit, 5)),
+        ] {
+            assert_eq!(uncut_of(&items::parse(text).unwrap()), Some(want), "{text}");
+        }
         let roman_name = items::parse("Item Class: Uncut Skill Gems\nRarity: Currency\nUncut Skill Gem (XIII)\n--------\nStack Size: 1/1\n--------\n").unwrap();
         assert_eq!(uncut_of(&roman_name), Some((Kind::Skill, 13)));
         // 2.1.39: the German game's real wording (TEST-37 screenshots).

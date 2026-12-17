@@ -140,6 +140,12 @@ pub fn mark(skill_shown: &str, lang: &str) -> String {
 mod tests {
     use super::*;
 
+    /// 2.1.54 (A1, PoE2 1.0.0c): Spell Cascade can support Living Bomb now (loyd.gg's Comet build uses it).
+    #[test]
+    fn patch_1_0_0c_spell_cascade_supports_living_bomb() {
+        assert_eq!(fits("Living Bomb", "Spell Cascade", &[]), Fit::Yes);
+    }
+
     #[test]
     fn what_loyd_found_live() {
         assert_eq!(fits("Summon Infernal Hound", "Loyalty", &[]), Fit::No, "Loyalty needs a companion");
