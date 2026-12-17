@@ -372,17 +372,17 @@ code { font: 12px Consolas, monospace; word-break: break-all; }
       }));
       box.append(stand, b2);
     },
+    // 2.2.0 (Loyd: the legal minimum): GPL-3.0 §5d – copyright, no warranty, that it may be shared under the
+    // licence, where to read it; §6 – where the source is. Plus GGG's line (no ties to Grinding Gear Games).
     about(box) {
       box.append(el("h2", null, t("loyd.about", "Über")));
-      for (const k of ["loyd.aboutText", "loyd.credits", "loyd.license", "loyd.notAffiliated"]) box.append(el("p", "about", t(k, "")));
+      box.append(el("p", "about", t("loyd.legal", "")));
       const links = el("div", "links");
       links.append(
-        button(t("loyd.sourceLink", "Quellcode auf GitHub"), () => q("/settings/op", { do: "open:source" })),
-        button(t("loyd.creditsLink", "A2Tools auf GitHub"), () => q("/settings/op", { do: "open:a2tools" })),
-        button(t("loyd.licenseLink", "GPL-3.0"), () => q("/settings/op", { do: "open:gpl" })),
+        button(t("loyd.sourceLink", "Quellcode"), () => q("/settings/op", { do: "open:source" })),
+        button(t("loyd.licenseLink", "GPL-3.0 lesen"), () => q("/settings/op", { do: "open:gpl" })),
       );
-      box.append(links, el("h3", null, t("loyd.poe2Title", "Path of Exile 2")));
-      for (const k of ["loyd.poe2Text", "loyd.poe2Ggg", "loyd.poe2Sources"]) box.append(el("p", "about", t(k, "")));
+      box.append(links, el("p", "about", t("loyd.poe2Ggg", "")));
     },
   };
   const ORDER = [["general", "loyd.settings2.general", "Allgemein"], ["poe2", null, "Path of Exile 2"], ["keys", "loyd.settings2.keys", "Tasten"],

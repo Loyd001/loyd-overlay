@@ -3,6 +3,7 @@ name = "a2tools-dps-meter"
 version = "2.2.0"
 description = "loyd.gg Overlay – Path of Exile 2 companion (originally a fork of A2Tools DPS Meter by taengu)"
 authors = ["taengu", "loyd.gg"]
+license = "GPL-3.0-or-later"
 edition = "2024"
 # Required because this crate declares more than one binary: without it
 # `cargo run` (and therefore `npm run tauri dev`) cannot tell which one is the

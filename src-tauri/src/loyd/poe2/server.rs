@@ -943,6 +943,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             let page = START.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
         }
+        // 2.2.0: the licence text the app comes with (GPL-3.0 §4), for "GPL-3.0 lesen".
+        "/license" => respond(&mut stream, "200 OK", "text/plain; charset=utf-8", crate::loyd::settings::LICENSE.as_bytes()),
         // 2.2.0: the settings window (loyd/settings.rs). Everything but the page itself only with the page's token.
         "/settings" => {
             let page = crate::loyd::settings::PAGE.replace("__LOYD_TOKEN__", token());

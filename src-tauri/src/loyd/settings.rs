@@ -13,6 +13,8 @@ use tauri::Manager;
 
 pub const LABEL: &str = "loyd-settings";
 pub const PAGE: &str = include_str!("settings.html");
+/// GPL-3.0 §4: a copy of the licence goes along with the program – built in, shown by "GPL-3.0 lesen".
+pub const LICENSE: &str = include_str!("../../../LICENSE");
 const DE: &str = include_str!("../../../src/data/i18n/loyd/de.json");
 const EN: &str = include_str!("../../../src/data/i18n/loyd/en.json");
 const FR: &str = include_str!("../../../src/data/i18n/loyd/fr.json");
@@ -130,7 +132,12 @@ pub fn op(what: &str) {
         "close" => {
             let _ = w.close();
         }
-        // "Über": only these three pages.
+        // "Über": the licence as built in (served by the app), the source on GitHub.
+        "open:gpl" => {
+            if let Some(port) = PORT.get() {
+                let _ = tauri_plugin_opener::open_url(format!("http://127.0.0.1:{port}/license"), None::<&str>);
+            }
+        }
         o if o.starts_with("open:") => {
             if let Some(url) = link(&o["open:".len()..]) {
                 let _ = tauri_plugin_opener::open_url(url, None::<&str>);
@@ -149,11 +156,10 @@ pub fn op(what: &str) {
     }
 }
 
-/// The links under "Über": the source code (GPL-3.0), A2Tools (where the app comes from), the licence.
+/// The links under "Über": the source code and the licence (GPL-3.0 §5d, §6).
 pub fn link(name: &str) -> Option<&'static str> {
     match name {
         "source" => Some("https://github.com/Loyd001/loyd-overlay"),
-        "a2tools" => Some("https://github.com/taengu/A2Tools-DPS-Meter"),
         "gpl" => Some("https://www.gnu.org/licenses/gpl-3.0.html"),
         _ => None,
     }
@@ -206,9 +212,15 @@ mod tests {
     #[test]
     fn about_links_only_to_three_pages() {
         assert_eq!(link("source"), Some("https://github.com/Loyd001/loyd-overlay"));
-        assert!(link("a2tools").is_some_and(|u| u.contains("taengu/A2Tools-DPS-Meter")), "where the app comes from stays named");
+        assert_eq!(link("a2tools"), None, "2.2.0: named in the legal line, no button");
         assert!(link("gpl").is_some());
         assert_eq!(link("https://example.com"), None);
+    }
+
+    #[test]
+    fn the_licence_text_is_built_in() {
+        assert!(LICENSE.contains("GNU GENERAL PUBLIC LICENSE") && LICENSE.contains("Version 3, 29 June 2007"));
+        assert!(LICENSE.contains("A2Tools DPS Meter"), "the notice of where the code comes from stays");
     }
 
     #[test]

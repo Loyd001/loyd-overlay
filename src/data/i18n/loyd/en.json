@@ -1,17 +1,8 @@
 {
   "loyd": {
-    "site": "loyd.gg",
-    "credits": "loyd.gg Overlay is based on A2Tools DPS Meter by taengu and contributors (GPL-3.0). Thank you!",
-    "creditsLink": "A2Tools on GitHub",
-    "license": "License: GPL-3.0",
     "about": "About",
-    "aboutText": "loyd.gg Overlay: your companion for Path of Exile 2 – by loyd.gg.",
-    "notAffiliated": "Not published or endorsed by A2Tools.",
     "licenseLink": "Read GPL-3.0",
-    "poe2Title": "Path of Exile 2",
-    "poe2Text": "Campaign help, splits and a death counter from the game’s log (Client.txt, read only). OBS browser source: http://127.0.0.1:18732/poe2 · F7: overlay on/off (change under Settings → Keys). Pause, split and reset are buttons on the overlay.",
     "poe2Ggg": "loyd.gg isn't affiliated with Grinding Gear Games and isn't endorsed by GGG.",
-    "poe2Sources": "Log line shapes learned from the open-source tools ExileCompass and Exile-UI (line shapes only, no code).",
     "poe2Keys": {
       "window": "Card on / off",
       "startPause": "Start / pause",
@@ -184,7 +175,7 @@
     "details": {
       "mob": "Mob #{id}"
     },
-    "sourceLink": "Source code on GitHub",
+    "sourceLink": "Source code",
     "settings2": {
       "title": "Settings",
       "general": "General",
@@ -202,6 +193,7 @@
       "keys": "Keys",
       "keysTip": "Click a key, then press the new key or a mouse side button. Esc cancels, × removes the key. Without a key there is the button on the overlay.",
       "data": "Data"
-    }
+    },
+    "legal": "© 2026 loyd.gg. Contains code from A2Tools DPS Meter (© taengu and contributors), modified by loyd.gg. Free software under GPL-3.0: you may share and change it. Without any warranty."
   }
 }

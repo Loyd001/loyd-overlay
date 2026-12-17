@@ -1,17 +1,8 @@
 {
   "loyd": {
-    "site": "loyd.gg",
-    "credits": "loyd.gg Overlay basiert auf A2Tools DPS Meter von taengu und Mitwirkenden (GPL-3.0). Danke!",
-    "creditsLink": "A2Tools auf GitHub",
-    "license": "Lizenz: GPL-3.0",
     "about": "Über",
-    "aboutText": "loyd.gg Overlay: dein Begleiter für Path of Exile 2 – von loyd.gg.",
-    "notAffiliated": "Nicht von A2Tools herausgegeben oder unterstützt.",
     "licenseLink": "GPL-3.0 lesen",
-    "poe2Title": "Path of Exile 2",
-    "poe2Text": "Kampagnen-Hilfe, Splits und Todeszähler aus der Logdatei des Spiels (Client.txt, nur lesen). OBS-Browserquelle: http://127.0.0.1:18732/poe2 · Taste F7: Overlay ein/aus (änderbar unter Einstellungen → Tasten). Pause, Split und Zurücksetzen sind Knöpfe im Overlay.",
     "poe2Ggg": "loyd.gg ist nicht mit Grinding Gear Games verbunden und nicht von GGG unterstützt.",
-    "poe2Sources": "Aufbau der Log-Zeilen gelernt aus den Open-Source-Werkzeugen ExileCompass und Exile-UI (nur die Zeilenformen, kein Code).",
     "poe2Keys": {
       "window": "Karte ein / aus",
       "startPause": "Start / Pause",
@@ -184,7 +175,7 @@
     "details": {
       "mob": "Gegner #{id}"
     },
-    "sourceLink": "Quellcode auf GitHub",
+    "sourceLink": "Quellcode",
     "settings2": {
       "title": "Einstellungen",
       "general": "Allgemein",
@@ -202,6 +193,7 @@
       "keys": "Tasten",
       "keysTip": "Klick auf eine Taste und drück dann die neue Taste oder eine Maus-Seitentaste. Esc bricht ab, × entfernt die Taste. Ohne Taste gibt es den Knopf im Overlay.",
       "data": "Daten"
-    }
+    },
+    "legal": "© 2026 loyd.gg. Enthält Code aus A2Tools DPS Meter (© taengu und Mitwirkende), geändert von loyd.gg. Freie Software unter GPL-3.0: Du darfst sie weitergeben und ändern. Ohne jede Gewährleistung."
   }
 }
