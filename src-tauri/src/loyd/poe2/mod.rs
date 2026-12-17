@@ -6077,6 +6077,11 @@ mod tests {
     #[test]
     fn the_support_line_after_a_success_in_town() {
         let mut p = Poe2::for_test();
+        // 2.1.54: a folder of its own – the support state is kept per folder, and tests running at the same time in the
+        // shared test folder changed it (red only in the full run).
+        p.dir = std::env::temp_dir().join(format!("loyd-poe2-support-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&p.dir);
+        let _ = std::fs::create_dir_all(&p.dir);
         p.game_running = true;
         p.run.character = Some("Ich".into());
         // TEST-53: one piece kept – „Ausrüstung in 1 Minute einrichten?“ is due; the support line goes before it.

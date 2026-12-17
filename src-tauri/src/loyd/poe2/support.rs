@@ -114,16 +114,22 @@ pub fn thanks_text(lang: &str) -> &'static str {
     }
 }
 
-static NOW: parking_lot::Mutex<Option<(std::path::PathBuf, Support)>> = parking_lot::Mutex::new(None);
+/// 2.1.54: one state per folder (the app has one; tests have several at the same time and write no files – a
+/// single slot lost a test's state when another test swapped it in).
+static NOW: parking_lot::Mutex<Vec<(std::path::PathBuf, Support)>> = parking_lot::Mutex::new(Vec::new());
 
 /// The kept state (the app's folder), changed and written back.
 pub fn with<R>(dir: &std::path::Path, f: impl FnOnce(&mut Support) -> R) -> R {
     let mut g = NOW.lock();
-    if g.as_ref().is_none_or(|(d, _)| d != dir) {
-        let s = std::fs::read_to_string(dir.join(FILE)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-        *g = Some((dir.to_path_buf(), s));
-    }
-    let (_, s) = g.as_mut().expect("set");
+    let i = match g.iter().position(|(d, _)| d == dir) {
+        Some(i) => i,
+        None => {
+            let s = std::fs::read_to_string(dir.join(FILE)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+            g.push((dir.to_path_buf(), s));
+            g.len() - 1
+        }
+    };
+    let s = &mut g[i].1;
     let before = s.clone();
     let r = f(s);
     if *s != before && !cfg!(test) {
