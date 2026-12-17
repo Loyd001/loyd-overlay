@@ -3,8 +3,8 @@
 //! Temple, the Arcana for your own class (PvE/PvP).
 //!
 //! - Data from loyd.gg (`/data/aion/saison-2.json`, `/data/aion/saison-2-code.json`), kept in the app's
-//!   folder; live data always before what the app carries (`GRENZEN`, the thresholds of loyd.gg's
-//!   `js/s2check.js`, marked „vorläufig“).
+//!   folder; live data always before what the app carries (2.1.54: a copy of loyd.gg's
+//!   `app-season2.json` in `src/data/aion/`, no thresholds or Arcana sets in the code).
 //! - Your class and combat power from the A2Tools core (`DataStorage::local_profile`, the game's own
 //!   packets). Not known (the app started mid-game, or the patch changed the packets): „wird nach dem
 //!   nächsten Teleport erkannt“ and a field to enter it. Nothing here may fail when the packets change.
@@ -36,9 +36,18 @@ const FILE_S2: &str = "aion-saison-2.json";
 const FILE_CODE: &str = "aion-saison-2-code.json";
 const FILE_MINE: &str = "aion-saison-2-mine.json";
 
-/// The Submerged Life Temple's thresholds the app carries (loyd.gg `js/s2check.js`, NC's preview of
-/// 11.12.2026): (stage, combat power, later). Used only while loyd.gg's table cannot be read.
-pub const GRENZEN: [(u32, i64, bool); 3] = [(1, 180_000, false), (2, 210_000, false), (3, 240_000, true)];
+/// 2.1.54: no thresholds in the code. While loyd.gg cannot be read, the app takes its copy of loyd.gg's
+/// `app-season2.json` (only `klassen` and `kampfkraft`; Arcana and the start list come live only).
+const BUILT_IN_APP: &str = include_str!("../../../src/data/aion/app-season2.json");
+
+fn built_in_app() -> Value {
+    serde_json::from_str(BUILT_IN_APP).unwrap_or(Value::Null)
+}
+
+/// The season's start: loyd.gg's `start` (app-season2.json), else 16.12.2026 07:00 UTC.
+pub fn start_ms(app: &Value) -> i64 {
+    app["start"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|d| d.timestamp_millis()).unwrap_or(START_MS)
+}
 
 /// The A2Tools class (`JobClass`, as `{:?}`) → loyd.gg's class id (its Arcana sections) and the name in
 /// DE/EN/FR. 2.1.53: all nine, „Elementalist“ is the Beschwörer (spiritmaster), „Fighter“ the
@@ -153,8 +162,8 @@ pub fn app_thresholds(app: &Value, lang: &str) -> Vec<(i64, String, bool, bool)>
         .collect()
 }
 
-/// The temple's thresholds: loyd.gg's table (`saison-2-tempel`, section `kampfkraft`), else the app's.
-/// (stage, combat power, later, from loyd.gg).
+/// The temple's thresholds from loyd.gg's page table (`saison-2-tempel`, section `kampfkraft`); empty when
+/// it is not there (then the app data, live or the app's copy, decides). (stage, combat power, later).
 pub fn thresholds(s2: &Value) -> (Vec<(u32, i64, bool)>, bool) {
     let rows = s2["seiten"]["saison-2-tempel"]["abschnitte"].as_array().into_iter().flatten().find(|a| a["id"] == "kampfkraft").and_then(|a| a["tabelle"]["zeilen"].as_array()).cloned().unwrap_or_default();
     let live: Vec<(u32, i64, bool)> = rows
@@ -167,7 +176,82 @@ pub fn thresholds(s2: &Value) -> (Vec<(u32, i64, bool)>, bool) {
         })
         .filter(|(_, cp, _)| (50_000..2_000_000).contains(cp))
         .collect();
-    if live.is_empty() { (GRENZEN.to_vec(), false) } else { (live, true) }
+    let ok = !live.is_empty();
+    (live, ok)
+}
+
+/// 2.1.54: a set's name from loyd.gg: `arcana.sets` of the app data (`{id, name}`), else the page's set table
+/// (`saison-2-arcana` → `sets`, the English row gives the id: „Primal Vigor“ → `primal-vigor`), else the id
+/// itself. No set name lives in the code.
+pub fn set_name(app: &Value, s2: &Value, id: &str, lang: &str) -> String {
+    if let Some(s) = app["arcana"]["sets"].as_array().into_iter().flatten().find(|s| s["id"] == id) {
+        let n = text(&s["name"], lang);
+        if !n.is_empty() {
+            return n;
+        }
+    }
+    let slug = |n: &str| n.trim().to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-");
+    let sets = s2["seiten"]["saison-2-arcana"]["abschnitte"].as_array().into_iter().flatten().find(|a| a["id"] == "sets").map(|a| &a["tabelle"]);
+    if let Some(t) = sets {
+        let en = t["en"]["zeilen"].as_array().cloned().unwrap_or_default();
+        if let Some(i) = en.iter().position(|r| r[0].as_str().is_some_and(|n| slug(n) == id)) {
+            let rows = match lang { "en" => &t["en"]["zeilen"], "fr" => &t["fr"]["zeilen"], _ => &t["zeilen"] };
+            if let Some(n) = rows[i][0].as_str().or_else(|| en[i][0].as_str()) {
+                return n.to_string();
+            }
+        }
+    }
+    id.split('-').map(|w| { let mut c = w.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default() }).collect::<Vec<_>>().join(" ")
+}
+
+/// 2.1.54: the Arcana for a class from loyd.gg's app data (`arcana.klassen.<id>`): per mode (PvE, PvP) the goal
+/// („4 … + 2 …“) and per place the set, the main stats and the skills; which sets the class uses now, which
+/// come later (the page's set table, or `arcana.sets[].spaeter`). Null when loyd.gg has none for the class.
+pub fn arcana_app(app: &Value, s2: &Value, class_id: &str, lang: &str) -> Value {
+    let k = &app["arcana"]["klassen"][class_id];
+    if !k.is_object() {
+        return Value::Null;
+    }
+    let slot = |id: &str| app["arcana"]["plaetze"].as_array().into_iter().flatten().find(|p| p["id"] == id).map(|p| text(&p["name"], lang)).filter(|n| !n.is_empty()).unwrap_or_else(|| id.to_string());
+    let stat = |id: &str| app["arcana"]["werte"][id].get(lang).or_else(|| app["arcana"]["werte"][id].get("de")).and_then(Value::as_str).map(str::to_string);
+    let mut used: Vec<String> = Vec::new();
+    let modes: Vec<Value> = ["pve", "pvp"]
+        .iter()
+        .filter_map(|m| {
+            let rows: Vec<Value> = k[*m]
+                .as_array()?
+                .iter()
+                .filter_map(|p| {
+                    let set = p["set"].as_str()?;
+                    if !used.iter().any(|u| u == set) {
+                        used.push(set.to_string());
+                    }
+                    let skills: Vec<String> = p["skills"].as_array().into_iter().flatten().map(|s| text(&s["name"], lang)).filter(|n| !n.is_empty()).collect();
+                    Some(json!({ "slot": slot(p["slot"].as_str().unwrap_or("")), "set": set_name(app, s2, set, lang),
+                        "stats": p["werte"].as_array().into_iter().flatten().filter_map(Value::as_str).filter_map(stat).collect::<Vec<_>>(), "skills": skills }))
+                })
+                .collect();
+            (!rows.is_empty()).then(|| json!({ "mode": m, "goal": text(&k["ziel"][*m], lang), "rows": rows }))
+        })
+        .collect();
+    // All sets loyd.gg names: used by the class = now; the others later (or as `spaeter` says).
+    let mut all: Vec<(String, bool)> = app["arcana"]["sets"].as_array().into_iter().flatten().filter_map(|s| Some((s["id"].as_str()?.to_string(), s["spaeter"].as_bool() == Some(true)))).collect();
+    if all.is_empty() {
+        let slug = |n: &str| n.trim().to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-");
+        all = s2["seiten"]["saison-2-arcana"]["abschnitte"].as_array().into_iter().flatten().find(|a| a["id"] == "sets").and_then(|a| a["tabelle"]["en"]["zeilen"].as_array()).into_iter().flatten().filter_map(|r| Some((slug(r[0].as_str()?), false))).collect();
+    }
+    let sets: Vec<Value> = used
+        .iter()
+        .map(|id| json!({ "set": set_name(app, s2, id, lang), "start": true }))
+        .chain(all.iter().filter(|(id, _)| !used.contains(id)).map(|(id, _)| json!({ "set": set_name(app, s2, id, lang), "start": false })))
+        .collect();
+    json!({ "modes": modes, "sets": sets, "later": s2["seiten"]["saison-2-arcana"]["abschnitte"].as_array().into_iter().flatten().find(|a| a["id"] == "spaeter").map(|l| texts(&l["punkte"], lang)).unwrap_or_default(),
+        "checked": app["arcana"]["stand"] == "geprueft" })
+}
+
+/// 2.1.54: the class name as loyd.gg writes it (`klassen[].name`), else the app's.
+fn class_name(app: &Value, class_id: &str, lang: &str, own: &'static str) -> String {
+    app["klassen"].as_array().into_iter().flatten().find(|k| k["loyd"] == class_id).map(|k| text(&k["name"], lang)).filter(|n| !n.is_empty()).unwrap_or_else(|| own.to_string())
 }
 
 fn texts(v: &Value, lang: &str) -> Vec<String> {
@@ -257,14 +341,45 @@ pub fn arcana(s2: &Value, class_id: &str, lang: &str) -> Value {
 pub fn state_json(lang: &str, now: i64) -> Value {
     let Some(dir) = dir() else { return json!({ "lang": lang }) };
     let (s2, code) = (read(&dir, FILE_S2), read(&dir, FILE_CODE));
-    let mut v = state_with(&s2, &code, &mine(&dir), &me(), lang, now);
-    with_app(&mut v, &read(&dir, FILE_APP), &code, &mine(&dir), &me(), lang, now);
+    state_from(&s2, &code, &read(&dir, FILE_APP), &mine(&dir), &me(), lang, now)
+}
+
+/// 2.1.54: the whole state from loyd.gg's three files. Thresholds: the live app data, else the page table, else the
+/// app's copy of loyd.gg's app data (never numbers in the code). Arcana: the live app data's structure, else the page.
+pub fn state_from(s2: &Value, code: &Value, app: &Value, m: &Mine, me: &Me, lang: &str, now: i64) -> Value {
+    let live_app = !app_thresholds(app, lang).is_empty();
+    let built_in = built_in_app();
+    let start = start_ms(if app.get("start").is_some() { app } else { &built_in });
+    let mut v = state_with(s2, code, m, me, lang, now);
+    v["live"] = json!(now >= start);
+    v["startIn"] = json!((start - now).max(0));
+    with_app(&mut v, app, code, m, me, lang, now, live_app);
+    if !live_app && v["limitsLive"] != true {
+        with_app(&mut v, &built_in, code, m, me, lang, now, false);
+    }
+    let src = if app.get("klassen").is_some() { app } else { &built_in };
+    if let Some((id, own)) = me.class.as_deref().and_then(|c| class_of(c, lang)) {
+        v["class"] = json!({ "id": id, "name": class_name(src, id, lang, own) });
+        let a = arcana_app(app, s2, id, lang);
+        if !a.is_null() {
+            v["arcana"] = a;
+            v["hasData"] = json!(true);
+        }
+    }
+    v["next"] = next_goal(&v);
     v
 }
 
+/// 2.1.54: the first threshold you have not reached yet (not „later“): „Für … fehlen dir noch …“.
+pub fn next_goal(v: &Value) -> Value {
+    v["limits"].as_array().into_iter().flatten().find(|l| l["ok"] == false && l["later"] != true && l["missing"].as_i64().is_some_and(|x| x > 0)).cloned().unwrap_or(Value::Null)
+}
+
 /// 2.1.53: loyd.gg's app data first, when it is there: its thresholds (with names and „vorläufig“/„geprüft“) and its
-/// start list (fixed ids, what expires hidden after its time).
-pub fn with_app(v: &mut Value, app: &Value, code: &Value, m: &Mine, me: &Me, lang: &str, now: i64) {
+/// start list (fixed ids, what expires hidden after its time). 2.1.54: `live` false = the app's copy (or a file
+/// without thresholds) – the window then says „eingebaute Werte“.
+#[allow(clippy::too_many_arguments)]
+pub fn with_app(v: &mut Value, app: &Value, code: &Value, m: &Mine, me: &Me, lang: &str, now: i64, live: bool) {
     let lim = app_thresholds(app, lang);
     if !lim.is_empty() {
         let cp = v["cp"].as_i64();
@@ -273,8 +388,8 @@ pub fn with_app(v: &mut Value, app: &Value, code: &Value, m: &Mine, me: &Me, lan
             .enumerate()
             .map(|(i, (need, label, later, checked))| json!({ "stage": i + 1, "label": label, "cp": need, "later": later, "checked": checked, "ok": cp.is_some_and(|c| c >= *need), "missing": cp.map(|c| (need - c).max(0)) }))
             .collect::<Vec<_>>());
-        v["limitsLive"] = json!(true);
-        v["limitsChecked"] = json!(lim.iter().all(|l| l.3));
+        v["limitsLive"] = json!(live);
+        v["limitsChecked"] = json!(live && lim.iter().all(|l| l.3));
     }
     let list = app_checklist(app, lang, now);
     if !list.is_empty() {
@@ -398,8 +513,8 @@ mod tests {
         let sets = v["arcana"]["sets"].as_array().unwrap();
         assert_eq!((sets[0]["set"].as_str(), sets[0]["start"].as_bool()), (Some("Purity"), Some(false)), "not in the class's table, not official: later");
         assert_eq!(sets[1]["start"], true, "official");
-        // No table on loyd.gg: the app's own (vorläufig).
-        let v = state_with(&json!({}), &code, &Mine::default(), &me, "de", START_MS);
+        // No table on loyd.gg: the app's copy of loyd.gg's app data (vorläufig) – no number from the code.
+        let v = state_from(&json!({}), &code, &Value::Null, &Mine::default(), &me, "de", START_MS);
         assert_eq!((v["live"].as_bool(), v["limitsLive"].as_bool(), v["limits"][0]["cp"].as_i64()), (Some(true), Some(false), Some(180_000)));
         assert!(v["arcana"].is_null() || v["arcana"]["rows"].is_null());
         assert_eq!(parse_cp("180K"), Some(180_000));
@@ -435,13 +550,13 @@ mod tests {
             "bereit": [{ "id": "verfall-1", "art": "verfall", "text": { "de": "Münzen ausgeben" }, "bis": "2026-12-16T07:00:00.000Z" }, { "id": "wie-1", "art": "vorbereitung", "text": { "de": "So funktioniert der Check" } }, { "id": "ende-code-s2", "art": "checkliste", "text": { "de": "Code SEASON2CELEBRATION einlösen" } }] });
         let me = Me { name: Some("Loyd".into()), class: Some("Elementalist".into()), combat_power: Some(200_000) };
         let mut v = state_with(&s2, &code, &Mine::default(), &me, "de", START_MS - 1);
-        with_app(&mut v, &app, &code, &Mine::default(), &me, "de", START_MS - 1);
+        with_app(&mut v, &app, &code, &Mine::default(), &me, "de", START_MS - 1, true);
         assert_eq!((v["limits"][0]["label"].as_str(), v["limits"][0]["ok"].as_bool(), v["limits"][1]["later"].as_bool(), v["limits"][1]["checked"].as_bool()), (Some("Submerged Life Temple Stufe 1"), Some(true), Some(true), Some(true)));
         let ids: Vec<&str> = v["list"].as_array().unwrap().iter().filter_map(|p| p["id"].as_str()).collect();
         assert_eq!(ids, ["verfall-1", "ende-code-s2"], "no page explanation, the code not twice");
         // After the start: what expired is gone.
         let mut v = state_with(&s2, &code, &Mine::default(), &me, "de", START_MS);
-        with_app(&mut v, &app, &code, &Mine::default(), &me, "de", START_MS);
+        with_app(&mut v, &app, &code, &Mine::default(), &me, "de", START_MS, true);
         assert_eq!(v["list"][0]["id"], "ende-code-s2");
         // The real file (read only), when given: every class of the app maps as loyd.gg says.
         if let Ok(t) = std::env::var("LOYD_AION_APP") {
@@ -476,5 +591,77 @@ mod tests {
         // Without „bereit“: loyd.gg's „Vor dem 16.12.“.
         let v = state_with(&json!({}), &code, &m, &me, "de", 0);
         assert_eq!(v["list"][1]["id"], "vor-0");
+    }
+
+    /// 2.1.54 (B1): Arcana only from loyd.gg's data. The new sets (Bestrafende Ouvertüre, Geschützte Seele,
+    /// Unbeugsame Hingabe) appear by their names in DE/EN/FR; a set loyd.gg no longer names does not appear; the
+    /// Gladiator buff „Raserei“ in a skill name stays as the game names it.
+    #[test]
+    fn arcana_only_from_loyd_gg_data() {
+        let app = json!({ "start": "2026-12-16T07:00:00.000Z",
+            "klassen": [{ "loyd": "brawler", "app": "fighter", "name": { "de": "Faustkämpfer", "en": "Brawler", "fr": "Pugiliste" } }],
+            "arcana": { "stand": "vorlaeufig",
+                "plaetze": [{ "id": "gral", "name": { "de": "Heiliger Gral", "en": "Chalice", "fr": "Calice" } }, { "id": "kompass", "name": { "de": "Kompass", "en": "Compass", "fr": "Boussole" } }],
+                "werte": { "time": { "de": "Zeit", "en": "Time", "fr": "Temps" } },
+                "sets": [
+                    { "id": "punishing-overture", "name": { "de": "Bestrafende Ouvertüre", "en": "Punishing Overture", "fr": "Ouverture punitive" } },
+                    { "id": "protected-soul", "name": { "de": "Geschützte Seele", "en": "Protected Soul", "fr": "Âme protégée" } },
+                    { "id": "unyielding-devotion", "name": { "de": "Unbeugsame Hingabe", "en": "Unyielding Devotion", "fr": "Dévotion inflexible" }, "spaeter": true } ],
+                "klassen": { "brawler": {
+                    "ziel": { "pve": { "de": "4 Bestrafende Ouvertüre + 2 Geschützte Seele" }, "pvp": { "de": "4 Geschützte Seele" } },
+                    "pve": [{ "slot": "gral", "set": "punishing-overture", "werte": ["time"], "skills": [{ "name": { "de": "Raserei", "en": "Frenzy" } }] },
+                            { "slot": "kompass", "set": "protected-soul", "werte": ["death"], "skills": [] }],
+                    "pvp": [{ "slot": "kompass", "set": "protected-soul", "werte": [], "skills": [] }] } } } });
+        for (lang, ouv, soul, later, slot) in [("de", "Bestrafende Ouvertüre", "Geschützte Seele", "Unbeugsame Hingabe", "Heiliger Gral"), ("en", "Punishing Overture", "Protected Soul", "Unyielding Devotion", "Chalice"), ("fr", "Ouverture punitive", "Âme protégée", "Dévotion inflexible", "Calice")] {
+            let a = arcana_app(&app, &json!({}), "brawler", lang);
+            assert_eq!(a["modes"][0]["mode"], "pve");
+            assert_eq!((a["modes"][0]["rows"][0]["set"].as_str(), a["modes"][0]["rows"][0]["slot"].as_str()), (Some(ouv), Some(slot)), "{lang}");
+            assert_eq!(a["modes"][0]["rows"][1]["set"], soul);
+            let sets: Vec<(&str, bool)> = a["sets"].as_array().unwrap().iter().map(|s| (s["set"].as_str().unwrap(), s["start"].as_bool().unwrap())).collect();
+            assert_eq!(sets, [(ouv, true), (soul, true), (later, false)], "{lang}");
+            let all = a.to_string();
+            assert!(!all.contains("Purity") && !all.contains("Reinheit"), "no set from the code");
+        }
+        let a = arcana_app(&app, &json!({}), "brawler", "de");
+        assert_eq!(a["modes"][0]["goal"], "4 Bestrafende Ouvertüre + 2 Geschützte Seele");
+        assert_eq!(a["modes"][0]["rows"][0]["stats"][0], "Zeit");
+        assert_eq!(a["modes"][0]["rows"][1]["stats"].as_array().unwrap().len(), 0, "a stat loyd.gg does not name is left out");
+        assert_eq!(a["modes"][0]["rows"][0]["skills"][0], "Raserei", "the Gladiator/Brawler skill keeps its name");
+        assert!(arcana_app(&app, &json!({}), "gladiator", "de").is_null(), "no data for the class: nothing invented");
+        // Without `arcana.sets`: the page's set table names them (English row = id), else the id itself.
+        let s2 = json!({ "seiten": { "saison-2-arcana": { "abschnitte": [{ "id": "sets", "tabelle": { "zeilen": [["Bestrafende Ouvertüre"]], "en": { "zeilen": [["Punishing Overture"]] }, "fr": { "zeilen": [["Ouverture punitive"]] } } }] } } });
+        assert_eq!(set_name(&json!({}), &s2, "punishing-overture", "de"), "Bestrafende Ouvertüre");
+        assert_eq!(set_name(&json!({}), &s2, "punishing-overture", "fr"), "Ouverture punitive");
+        assert_eq!(set_name(&json!({}), &s2, "new-set", "de"), "New Set");
+        // The Brawler (Faustkämpfer) as the ninth class, with loyd.gg's name and its Arcana.
+        let me = Me { name: Some("Loyd".into()), class: Some("Fighter".into()), combat_power: Some(202_000) };
+        let v = state_from(&s2, &json!({}), &app, &Mine::default(), &me, "de", START_MS + 1);
+        assert_eq!((v["class"]["id"].as_str(), v["class"]["name"].as_str(), v["live"].as_bool()), (Some("brawler"), Some("Faustkämpfer"), Some(true)));
+        assert_eq!(v["arcana"]["modes"][1]["mode"], "pvp");
+    }
+
+    /// 2.1.54 (B1): the combat power check names the content and how much is missing – „Für Wiege des Nichts
+    /// (Schwer) fehlen dir noch 18.000“ – from loyd.gg's thresholds; the app's copy has loyd.gg's numbers (Normal
+    /// 180.000, Schwer 220.000, temple 180.000), none in the code.
+    #[test]
+    fn combat_power_check_says_what_is_missing() {
+        let app = json!({ "kampfkraft": [
+            { "id": "cradle-normal", "cp": 180000, "inhalt": { "de": "Wiege des Nichts (Normal) · Lebenstempel Stufe 1" }, "stand": "geprueft" },
+            { "id": "cradle-schwer", "cp": 220000, "inhalt": { "de": "Wiege des Nichts (Schwer)" }, "stand": "geprueft" },
+            { "id": "tempel-3", "cp": 240000, "inhalt": { "de": "Lebenstempel Stufe 3 (kommt später)" }, "stand": "vorlaeufig" } ] });
+        let me = Me { name: Some("Loyd".into()), class: None, combat_power: Some(202_000) };
+        let v = state_from(&json!({}), &json!({}), &app, &Mine::default(), &me, "de", START_MS);
+        assert_eq!((v["next"]["label"].as_str(), v["next"]["missing"].as_i64()), (Some("Wiege des Nichts (Schwer)"), Some(18_000)));
+        assert_eq!((v["limits"][0]["ok"].as_bool(), v["limitsLive"].as_bool(), v["limitsChecked"].as_bool()), (Some(true), Some(true), Some(false)));
+        // Strong enough for everything but what comes later: no next goal.
+        let strong = Me { combat_power: Some(230_000), ..me.clone() };
+        assert!(state_from(&json!({}), &json!({}), &app, &Mine::default(), &strong, "de", START_MS)["next"].is_null());
+        // The app's copy of loyd.gg's file (src/data/aion/app-season2.json) has loyd.gg's numbers.
+        let own: Vec<i64> = app_thresholds(&built_in_app(), "de").iter().map(|t| t.0).collect();
+        assert!(own.contains(&180_000) && own.contains(&220_000), "{own:?}");
+        assert_eq!(start_ms(&built_in_app()), START_MS);
+        // No combat power known: no sentence, nothing guessed.
+        let none = Me { combat_power: None, ..me };
+        assert!(state_from(&json!({}), &json!({}), &app, &Mine::default(), &none, "de", START_MS)["next"].is_null());
     }
 }
