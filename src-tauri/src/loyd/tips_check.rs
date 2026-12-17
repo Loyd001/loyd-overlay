@@ -102,14 +102,14 @@ fn every_setting_of_ours_has_a_mini_info() {
         .map(|j| serde_json::from_str(j).unwrap())
         .collect();
     // Texts that are no control (a status, a hint, a choice inside a list).
-    const NOT: [&str; 34] = [
-        "meterPauseS",
+    const NOT: [&str; 33] = [
         "discordAlways", "discordPlaying", "discordOff",
         "dataChecking", "dataNone", "dataStand", "dataTitle", "filterGentle", "filterNormal", "filterStrict", "leaguePh", "logFile", "logNone", "resetDone", "streamerKeyHint", "tip",
         "clear", "none", "press", "single", "takenPoe", "takenSteam", "ee2",
         "alreadyReady", "busy", "checking", "found", "installing", "latest", "noAnswer", "offline", "waiting", "store",
     ];
-    let src = [include_str!("../../../public/src/js/loydGames.js"), include_str!("../../../public/src/js/loydPoe2Keys.js")].concat();
+    // 2.2.0: the settings window (was loydGames.js and loydPoe2Keys.js in the A2Tools settings).
+    let src = include_str!("settings.html").to_string();
     let mut seen = 0;
     for sec in ["games", "update", "sound", "poe2Keys"] {
         let marker = format!("\"loyd.{sec}.");
@@ -130,19 +130,14 @@ fn every_setting_of_ours_has_a_mini_info() {
     assert!(seen > 30, "our settings found: {seen}");
 }
 
-/// 2.1.34 (TEST-23/24): A2Tools hides `.settingsHint` unless a section shows
-/// them; "Über" (the PoE2 log line, the credits) and our game settings must.
+/// 2.1.34 (TEST-23/24): the Mini-Info of each setting and the PoE2 log line are shown, not hidden.
+/// 2.2.0: in our own settings window – each tip as a line under its switch.
 #[test]
 fn hints_in_about_and_our_settings_are_visible() {
-    let upstream = include_str!("../../../src/styles.css");
-    assert!(upstream.contains(".settingsHint {\n  display: none;") || upstream.contains(".settingsHint {\r\n  display: none;"), "A2Tools still hides them by default");
-    let theme = include_str!("../../../src/loyd/theme.css");
-    // 2.1.50: the keys' notes too ("Nutzt du auch Exiled Exchange 2? …").
-    let theme = theme.replace("\r\n", "\n");
-    assert!(theme.contains("#settingsSection-about .settingsHint,\n.loydGames .settingsHint,\n.loydPoe2Keybinds .settingsHint { display: block;"));
-    // The line itself is made there, from the module's own answer.
-    let js = include_str!("../../../public/src/js/loydGames.js");
-    assert!(js.contains("invoke(\"loyd_poe2_log\")") && js.contains("logLine.className = \"settingsHint\""));
+    let page = include_str!("settings.html");
+    assert!(page.contains("if (tip) txt.append(el(\"div\", \"tip\", tip));"));
+    assert!(page.contains(".row .tip { color: var(--mute);"));
+    assert!(page.contains("if (S.log) log.append(el(\"code\", null, S.log));"));
 }
 
 /// 2.1.34: the key bar is a wrapping flex row in the overlay (obs-hide made it a

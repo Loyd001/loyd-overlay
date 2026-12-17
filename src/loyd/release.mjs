@@ -64,7 +64,7 @@ function checks() {
 function createRepo() {
   if (tryRun("gh", ["repo", "view", FULL, "--json", "name"])) stop(`${FULL} gibt es schon`);
   step("Öffentliches Repository anlegen", "gh", ["repo", "create", FULL, "--public", "--disable-wiki",
-    "--description", "loyd.gg Overlay – AION 2 DPS-Meter und Path of Exile 2 Begleiter. Fork von A2Tools DPS Meter (taengu), GPL-3.0."]);
+    "--description", "loyd.gg Overlay – Begleiter für Path of Exile 2. Ursprünglich ein Fork von A2Tools DPS Meter (taengu), GPL-3.0."]);
   if (!tryRun("git", ["remote", "get-url", "origin"])) step("Remote origin setzen", "git", ["remote", "add", "origin", `https://github.com/${FULL}.git`]);
   step("Branch loyd hochladen", "git", ["push", "-u", "origin", "loyd"]);
   step("loyd als Hauptzweig", "gh", ["repo", "edit", FULL, "--default-branch", "loyd"]);
@@ -93,10 +93,10 @@ function releaseFiles(version, tag, needSig = true) {
 function releaseBody(version, setupFile) {
   const notes = JSON.parse(readFileSync("src/loyd/release-notes.json", "utf8"))[version] || {};
   return ["**Was ist neu?**", "", notes.de || "", "", "**What's new?**", "", notes.en || "", "", "**Quoi de neuf ?**", "", notes.fr || "", "",
-    "Installieren: `" + `loyd-overlay_${version}_x64-setup.exe` + "` herunterladen und starten (nur für dich, keine Windows-Abfrage). Npcap wird für AION 2 gebraucht und separat installiert.",
+    "Installieren: `" + `loyd-overlay_${version}_x64-setup.exe` + "` herunterladen und starten (nur für dich, keine Windows-Abfrage). Npcap wird nicht mehr gebraucht.",
     // 2.1.31: the setup's checksum (antivirus question: is it the real one?).
     "", "SHA-256 (setup.exe): `" + createHash("sha256").update(readFileSync(setupFile)).digest("hex") + "`",
-    "", "Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu, GPL-3.0-or-later. Nicht von NCSOFT, GGG oder A2Tools herausgegeben."].join("\n");
+    "", "Basiert auf [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu, GPL-3.0-or-later. Quellcode: https://github.com/Loyd001/loyd-overlay. Nicht von GGG oder A2Tools herausgegeben."].join("\n");
 }
 
 function release() {

@@ -226,8 +226,8 @@ mod tests {
         assert!(due("Zweit", 1, 2, 0, &trials(), &told, &no_league, "de").is_empty());
         // Unknown where or who: nothing.
         assert!(due("", 1, 2, 0, &trials(), &told, &all, "de").is_empty() && due("Lyra", 0, 30, 0, &trials(), &BTreeSet::new(), &all, "de").is_empty());
-        // The settings list has each switch (Einstellungen → Spiele).
-        let games = include_str!("../../../../public/src/js/loydGames.js");
+        // The settings window has each switch (2.2.0: settings.html).
+        let games = include_str!("../settings.html");
         assert!(KEYS.iter().all(|k| games.contains(k)), "every note can be switched off");
     }
 }

@@ -1,4 +1,4 @@
-//! The icon next to the clock (A2Tools' tray, our menu): "Öffnen", "Mit
+//! The icon next to the clock: "Öffnen", "Mit
 //! Windows starten" (a tick, off by default), Settings, "Beenden". A click on
 //! the icon opens too. Closing a window only hides it: the overlay runs on
 //! here and comes back when a game starts or from this menu. The first time
@@ -9,6 +9,7 @@
 
 use tauri::Manager;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
 use crate::app::AppState;
 
@@ -37,9 +38,9 @@ pub fn labels(lang: &str) -> [&'static str; 4] {
 /// The note the first close shows.
 pub fn close_note(lang: &str) -> (&'static str, &'static str) {
     match lang {
-        "en" => ("loyd.gg Overlay keeps running", "The overlay keeps running at the bottom right (next to the clock) and appears as soon as you start AION 2 or Path of Exile 2.\n\nTo quit it: right-click the icon there → Quit."),
-        "fr" => ("loyd.gg Overlay continue", "L’overlay continue en bas à droite (près de l’horloge) et apparaît dès que tu lances AION 2 ou Path of Exile 2.\n\nPour le quitter : clic droit sur l’icône → Quitter."),
-        _ => ("loyd.gg Overlay läuft weiter", "Das Overlay läuft unten rechts (neben der Uhr) weiter und erscheint, sobald du AION 2 oder Path of Exile 2 startest.\n\nZum Beenden: dort Rechtsklick auf das Symbol → Beenden."),
+        "en" => ("loyd.gg Overlay keeps running", "The overlay keeps running at the bottom right (next to the clock) and appears as soon as you start Path of Exile 2.\n\nTo quit it: right-click the icon there → Quit."),
+        "fr" => ("loyd.gg Overlay continue", "L’overlay continue en bas à droite (près de l’horloge) et apparaît dès que tu lances Path of Exile 2.\n\nPour le quitter : clic droit sur l’icône → Quitter."),
+        _ => ("loyd.gg Overlay läuft weiter", "Das Overlay läuft unten rechts (neben der Uhr) weiter und erscheint, sobald du Path of Exile 2 startest.\n\nZum Beenden: dort Rechtsklick auf das Symbol → Beenden."),
     }
 }
 
@@ -57,10 +58,42 @@ pub fn menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     )
 }
 
-/// Our menu entries; false for one A2Tools handles (settings, quit).
-pub fn event(app: &tauri::AppHandle, id: &str) -> bool {
+/// Adds the icon next to the clock (2.2.0: was A2Tools' tray.rs).
+pub fn spawn(app: &tauri::AppHandle) {
+    let Some(icon) = app.default_window_icon().cloned() else { return };
+    let built = menu(app).and_then(|menu| {
+        TrayIconBuilder::with_id(TRAY_ID)
+            .icon(icon)
+            // A test build says so (TEST-29: it needs "Beenden" too).
+            .tooltip(if test_instance(app) { "loyd.gg Overlay – TESTVERSION" } else { "loyd.gg Overlay" })
+            .menu(&menu)
+            .show_menu_on_left_click(false)
+            .on_menu_event(|app, e| event(app, e.id().as_ref()))
+            .on_tray_icon_event(|tray, e| {
+                if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                    open(tray.app_handle());
+                }
+            })
+            .build(app)
+    });
+    if let Err(e) = built {
+        tracing::warn!("Tray: could not add the icon: {e}");
+    }
+}
+
+/// The menu again, in the language just chosen.
+pub fn relabel(app: &tauri::AppHandle) {
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id(TRAY_ID), menu(app)) {
+        let _ = tray.set_menu(Some(menu));
+    }
+}
+
+/// A menu entry chosen.
+pub fn event(app: &tauri::AppHandle, id: &str) {
     match id {
         "loyd-open" => open(app),
+        "settings" => crate::loyd::settings::open(app),
+        "quit" => crate::app::quit_app(app.clone()),
         // The Store package: Windows' own startup list (its StartupTask, 2.1.34).
         "loyd-autostart" if crate::loyd::store::is_store() => {
             let _ = tauri_plugin_opener::open_url(crate::loyd::store::STARTUP_SETTINGS, None::<&str>);
@@ -70,11 +103,10 @@ pub fn event(app: &tauri::AppHandle, id: &str) -> bool {
             if let Err(e) = set_autostart(on) {
                 crate::loyd::diag::line(&format!("autostart not changed: {e}"));
             }
-            crate::tray::relabel(app);
+            relabel(app);
         }
-        _ => return false,
+        _ => {}
     }
-    true
 }
 
 /// "Öffnen" and a click on the icon: the view of the game running, else the
@@ -83,8 +115,8 @@ pub fn open(app: &tauri::AppHandle) {
     crate::loyd::games::open_from_tray(app);
 }
 
-/// The tray icon's id (the same as `crate::tray`'s).
-const TRAY_ID: &str = "a2tools-tray";
+/// The tray icon's id.
+const TRAY_ID: &str = "loyd-tray";
 
 /// 2.1.34: a test build – its own identifier ending in ".test".
 pub fn test_instance(app: &tauri::AppHandle) -> bool {

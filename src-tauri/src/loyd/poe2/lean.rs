@@ -126,7 +126,7 @@ mod tests {
     #[test]
     fn a_new_install_starts_lean_and_notes_wait_in_the_first_hour() {
         // The settings switched off exist in the settings page (each can be switched on again).
-        let js = include_str!("../../../../public/src/js/loydGames.js");
+        let js = include_str!("../settings.html");
         for k in OFF_KEYS {
             assert!(js.contains(&format!("[\"{k}\", true,")), "{k} is not in the settings page");
         }
@@ -168,7 +168,7 @@ mod tests {
         assert!(panel.contains("look = \"all\", tallest = 0;"));
         assert!(panel.contains("[[\"all\", x.lAll, x.lAllT, 9], [\"simple\", x.lSimple, x.lSimpleT, 2]]"));
         assert!(panel.contains("${k === \"all\" ? \" rec\" : \"\"}") && panel.contains("<span class=\"recb\">"));
-        assert!(panel.contains("$(\"skip\").onclick = async () => { if (s.fresh && g === \"poe2\") await pickLook(); call(\"/panel/setup?do=skip\"); };"));
+        assert!(panel.contains("$(\"skip\").onclick = async () => { if (s.fresh) await pickLook(); call(\"/panel/setup?do=skip\"); };"));
         assert!(panel.contains("/poe2/layout?do=firstLook&v="));
         assert!(include_str!("server.rs").contains("\"fresh\": crate::loyd::new_install()"));
         // Three languages, each its own words (no German left in EN/FR, no English in DE/FR).
@@ -237,7 +237,7 @@ mod tests {
     fn windows_fit_their_content() {
         let ui = include_str!("../ui.css");
         assert!(ui.contains("::-webkit-scrollbar { width: 6px; height: 6px; }") && ui.contains("::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), .42)"));
-        assert!(include_str!("../../../../src/loyd/theme.css").contains("::-webkit-scrollbar { width: 6px !important;"), "the settings too");
+        assert!(include_str!("../settings.html").contains("<link rel=\"stylesheet\" href=\"/poe2/ui.css\">"), "the settings too");
         let panel = include_str!("../panel.html");
         assert!(panel.contains("white-space: normal; text-align: center; line-height: 1.25; overflow-wrap: anywhere;") && !panel.contains(".ftiles .lb { font-size: 11px !important; padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }"));
         assert!(panel.contains("const FILTER_W = 660;") && panel.matches("&w=${FILTER_W}").count() == 2, "the loot filter window wide enough");

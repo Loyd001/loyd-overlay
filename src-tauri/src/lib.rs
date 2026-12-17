@@ -1,94 +1,24 @@
-//! A2Tools DPS Meter.
+//! loyd.gg Overlay: the Path of Exile 2 companion by loyd.gg.
 //!
-//! The crate is split in two by the `desktop` feature, and the line is load
-//! bearing rather than tidy-mindedness. Everything outside the feature — the
-//! packet parser, the combat aggregation, the Evidence Slice builder — must
-//! compile to `wasm32-unknown-unknown`, because the log service re-derives an
-//! uploaded fight by running *this* code rather than trusting the numbers a
-//! client sent. Anything that reaches for Tauri, pcap, HTTP or Windows lives
-//! behind the feature.
-//!
-//! CI builds both. If a `use` of the desktop half creeps into the parser half,
-//! the wasm build fails rather than the divergence being discovered later in a
-//! log whose numbers nobody can reproduce.
+//! Originally a fork of A2Tools DPS Meter by taengu (GPL-3.0-or-later). Since 2.2.0 the AION 2 part (the
+//! A2Tools DPS meter, its packet capture, fights and plugins) is gone; its last state is kept on the branch
+//! `aion-archiv` (tag `aion-final-2.1.54c`). What is left of A2Tools: the settings file, the log, the window
+//! and hotkey helpers (`platform`), the small file and clock helpers.
 
-// ── parser core: must stay wasm-clean ──────────────────────────────────────
-pub mod capture;
 pub mod clock;
-pub mod combat;
-pub mod entity;
-pub mod i18n;
-pub mod rederive;
-pub mod supporters;
-pub mod pairings;
-#[cfg(feature = "online")]
-pub mod cdn;
 
-// ── desktop only ───────────────────────────────────────────────────────────
-#[cfg(feature = "online")]
-pub mod account;
 #[cfg(feature = "desktop")]
 pub mod config;
-#[cfg(feature = "desktop")]
-pub mod history;
 #[cfg(feature = "desktop")]
 pub mod logging;
 #[cfg(feature = "desktop")]
 pub mod platform;
-#[cfg(feature = "desktop")]
-pub mod plugins;
-#[cfg(feature = "desktop")]
-mod tray;
-#[cfg(feature = "online")]
-mod boss_report;
-#[cfg(feature = "online")]
-mod feedback;
-#[cfg(feature = "online")]
-mod update_check;
-#[cfg(feature = "online")]
-mod supply_report;
-#[cfg(feature = "online")]
-mod gather_report;
-#[cfg(feature = "online")]
-mod power_report;
-pub mod power_changes;
-#[cfg(feature = "online")]
-mod ranking_report;
-#[cfg(feature = "online")]
-mod party_presence;
-#[cfg(feature = "online")]
-mod presence;
-#[cfg(feature = "desktop")]
-pub mod character_sheets;
-#[cfg(feature = "desktop")]
-pub mod share;
-#[cfg(feature = "online")]
-pub mod stream_overlay;
-#[cfg(feature = "online")]
-pub mod backup;
-#[cfg(feature = "desktop")]
-mod npcap_setup;
 
 #[cfg(feature = "desktop")]
 mod app;
 #[cfg(feature = "desktop")]
-mod fp_pin;
-#[cfg(feature = "desktop")]
-mod damage_numbers;
-#[cfg(feature = "desktop")]
-mod game_menus;
-#[cfg(feature = "desktop")]
-mod layout;
-#[cfg(feature = "desktop")]
-mod window_diagnostics;
-#[cfg(feature = "desktop")]
-mod server_clock;
-
-#[cfg(feature = "desktop")]
 mod atomic_file;
-#[cfg(feature = "desktop")]
-mod blocking;
-// loyd-overlay: loyd.gg's own additions (src/loyd/).
+// loyd.gg's own code (src/loyd/).
 #[cfg(feature = "desktop")]
 mod loyd;
 

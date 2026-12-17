@@ -1,8 +1,8 @@
 [package]
 name = "a2tools-dps-meter"
-version = "2.1.54"
-description = "A2Tools DPS Meter - AION 2 real-time DPS overlay"
-authors = ["taengu"]
+version = "2.2.0"
+description = "loyd.gg Overlay – Path of Exile 2 companion (originally a fork of A2Tools DPS Meter by taengu)"
+authors = ["taengu", "loyd.gg"]
 edition = "2024"
 # Required because this crate declares more than one binary: without it
 # `cargo run` (and therefore `npm run tauri dev`) cannot tell which one is the
@@ -14,42 +14,13 @@ name = "a2tools_dps_meter_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
-# Everything that cannot exist on wasm32. The parser core is deliberately not in
-# here: the log service re-derives an uploaded fight by compiling this crate to
-# `wasm32-unknown-unknown` and running the same parser the client ran, so a
-# dependency creeping across this line breaks that guarantee.
-#
-#   cargo check --no-default-features --target wasm32-unknown-unknown
-#
-# is the check that enforces it.
-default = ["desktop", "online"]
-# Never shipped: the updater reads its manifest from test/ on the CDN, to try
-# a release's update path on an installed build (signed and checked as ever).
-update-test = ["online"]
-# Everything that talks to a service outside this computer: the A2 Tools
-# account and uploads, the supporter roster, update checks and the updater,
-# Send Logs to Dev, Discord activity, the OBS stream overlay and the Npcap
-# installer download. A build without it (the private build, see README)
-# links none of that code and none of these crates:
-#
-#   npm run build:offline
-#
-# loyd-overlay: only the HTTP client, for loyd.gg's data files (the PoE2
-# route and glossary). None of A2Tools' online services come with it.
+default = ["desktop", "loyd-net"]
+# loyd-overlay: the HTTP client for the data files of loyd.gg and the trade site of GGG, and our updater.
 loyd-net = ["desktop", "dep:reqwest", "dep:tauri-plugin-updater"]
 # loyd-overlay: the Microsoft Store package (MSIX). Updates come from the
-# Store: our own updater stays off; loyd.gg's data files still update. Autostart
-# through the package's StartupTask (Windows' settings), not the Run key.
+# Store: our own updater stays off; the loyd.gg data files still update. Autostart
+# through the StartupTask of the package (Windows settings), not the Run key.
 store = ["loyd-net"]
-online = [
-    "desktop",
-    "dep:reqwest",
-    "dep:futures-util",
-    "dep:urlencoding",
-    "dep:discord-rich-presence",
-    "dep:ed25519-dalek",
-    "dep:tokio-tungstenite",
-]
 desktop = [
     "dep:tauri",
     "dep:tauri-build",
@@ -60,7 +31,6 @@ desktop = [
     "dep:tokio",
     "dep:tracing-subscriber",
     "dep:flate2",
-    "dep:zstd",
     "dep:getrandom",
     # Linux only (see the target section below); ignored elsewhere.
     "dep:secret-service",
@@ -75,52 +45,9 @@ desktop = [
     "dep:wayland-scanner",
 ]
 
-# Both binaries are declared rather than left to auto-discovery, so adding the
-# second one cannot quietly change which target `tauri build` bundles.
 [[bin]]
 name = "a2tools-dps-meter"
 path = "src/main.rs"
-required-features = ["desktop"]
-
-# The transparency tool from docs/PRIVACY.md: reads an Evidence Slice back and
-# prints what is in it. Kept outside src/bin/, which .gitignore excludes for
-# scratch debug binaries — this one has to ship in the public repo to be worth
-# anything.
-# Linux global hotkeys, in a process without the meter's capture permission
-# (platform::linux::hotkeys). Packaged next to the meter, never given caps.
-[[bin]]
-name = "a2tools-hotkeys"
-path = "tools/a2t_hotkeys.rs"
-required-features = ["desktop"]
-
-[[bin]]
-name = "a2t-probe"
-path = "tools/a2t_probe.rs"
-required-features = ["desktop"]
-
-[[bin]]
-name = "a2t-roster"
-path = "tools/a2t_roster.rs"
-required-features = ["desktop"]
-
-[[bin]]
-name = "a2t-derive"
-path = "tools/a2t_derive.rs"
-required-features = ["desktop"]
-
-[[bin]]
-name = "a2t-hits"
-path = "tools/a2t_hits.rs"
-required-features = ["desktop"]
-
-[[bin]]
-name = "a2t-inspect"
-path = "tools/a2t_inspect.rs"
-required-features = ["desktop"]
-
-[[bin]]
-name = "a2t-why"
-path = "tools/a2t_why.rs"
 required-features = ["desktop"]
 
 [build-dependencies]
@@ -136,33 +63,17 @@ tauri-plugin-updater = { version = "2", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libloading = { version = "0.8", optional = true }
-lz4_flex = "0.11"
-# Evidence slices look for every known name at once (evidence_slice::Blinder).
-aho-corasick = "1"
 tokio = { version = "1", features = ["full"], optional = true }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
 chrono = { version = "0.4", features = ["serde"] }
 parking_lot = "0.12"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"], optional = true }
-# Live field boss updates pushed by a2tools.app (plugins/boss_live.rs), on the
-# same rustls and web PKI roots as reqwest.
-tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "rustls-tls-webpki-roots"], optional = true }
-# Discord activity ("playing AION2 as a level 29 Cleric on Kaisinel"), over the
-# local Discord client's IPC socket. Opt-in; see presence.rs.
-discord-rich-presence = { version = "1.1", optional = true }
-futures-util = { version = "0.3", optional = true }
 # The stream overlay's key (see stream_overlay/) and each Evidence Slice's key.
 # Already in the tree through Tauri; named here for the OS random source it wraps.
 getrandom = { version = "0.3", optional = true }
-urlencoding = { version = "2", optional = true }
 sha2 = "0.11.0"
-# Checks the signature on the reviewed-plugin catalog (src/plugins/catalog.rs).
-ed25519-dalek = { version = "2", default-features = false, features = ["std"], optional = true }
 flate2 = { version = "1.1.10", optional = true }
-# Evidence slices are compressed with zstd (share::compress_slice); the log
-# service reads it with a pure-Rust decoder.
-zstd = { version = "0.14.3", default-features = false, optional = true }
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 
 [target.'cfg(windows)'.dependencies]
@@ -180,24 +91,13 @@ windows = { version = "0.59", features = [
     "Win32_System_Memory",
     "Win32_Security",
     "Win32_Security_Authorization",
-    # DPAPI, for encrypting the account token at rest.
-    "Win32_Security_Cryptography",
-    # Npcap's installer: its Authenticode signature and signer, before it runs.
-    "Win32_Security_WinTrust",
-    "Win32_Security_Cryptography_Catalog",
-    "Win32_Security_Cryptography_Sip",
     "Win32_System_Threading",
-    # Npcap's folder on the DLL search path (SetDllDirectoryW).
-    "Win32_System_LibraryLoader",
-    # ShellExecuteExW, to run Npcap's installer elevated (its struct needs HKEY).
+    # ShellExecuteExW and HKEY.
     "Win32_System_Registry",
     # Screenshots: the folder picker (IFileOpenDialog) and the Pictures folder.
     "Win32_System_Com",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",
-    # The game's frame rate, from DXGI's Present events (platform/win32/fps.rs).
-    "Win32_System_Diagnostics_Etw",
-    "Win32_System_Time",
     # loyd-overlay: 2.1.48 – the Store package asks the Microsoft Store for an update (loyd/store.rs).
     "Services_Store",
     "Foundation_Collections",
@@ -235,6 +135,3 @@ wayland-scanner = { version = "0.31", optional = true }
 
 [dev-dependencies]
 flate2 = "1"
-zstd = { version = "0.14.3", default-features = false }
-# The log service's pure-Rust zstd decoder, to check it reads what the meter writes.
-ruzstd = "0.9.1"

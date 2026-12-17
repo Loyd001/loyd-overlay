@@ -1,28 +1,15 @@
 {
-  "header": {
-    "title": "loyd.gg Overlay"
-  },
-  "settings": {
-    "runAsAdminTitle": "loyd.gg Overlay – Run as administrator",
-    "connection": "Games & Connection"
-  },
-  "support": {
-    "button": "Support"
-  },
-  "npcapPrompt": {
-    "ask": "loyd.gg Overlay needs Npcap to read the game's network traffic, and Npcap is missing or not working.\n\nInstall it now? The meter downloads Npcap's installer from npcap.com and opens it. Once Npcap is installed, the meter starts capturing by itself.\n\nChoose No to install it yourself from https://npcap.com/#download"
-  },
   "loyd": {
     "site": "loyd.gg",
     "credits": "loyd.gg Overlay is based on A2Tools DPS Meter by taengu and contributors (GPL-3.0). Thank you!",
     "creditsLink": "A2Tools on GitHub",
     "license": "License: GPL-3.0",
     "about": "About",
-    "aboutText": "loyd.gg Overlay: companion for Path of Exile 2 and DPS meter for Aion 2 – by loyd.gg.",
-    "notAffiliated": "Not published or endorsed by NCSOFT or A2Tools.",
+    "aboutText": "loyd.gg Overlay: your companion for Path of Exile 2 – by loyd.gg.",
+    "notAffiliated": "Not published or endorsed by A2Tools.",
     "licenseLink": "Read GPL-3.0",
     "poe2Title": "Path of Exile 2",
-    "poe2Text": "Campaign help, splits and a death counter from the game’s log (Client.txt, read only). Npcap is not needed for PoE2. OBS browser source: http://127.0.0.1:18732/poe2 · F7: overlay on/off (change under Keybinds). Pause, split and reset are buttons on the overlay.",
+    "poe2Text": "Campaign help, splits and a death counter from the game’s log (Client.txt, read only). OBS browser source: http://127.0.0.1:18732/poe2 · F7: overlay on/off (change under Settings → Keys). Pause, split and reset are buttons on the overlay.",
     "poe2Ggg": "loyd.gg isn't affiliated with Grinding Gear Games and isn't endorsed by GGG.",
     "poe2Sources": "Log line shapes learned from the open-source tools ExileCompass and Exile-UI (line shapes only, no code).",
     "poe2Keys": {
@@ -41,15 +28,6 @@
       "tree": "Passive tree window on / off",
       "priceCheck": "Check the price (item under the mouse)",
       "ee2": "Also using Exiled Exchange 2? Then change one of the two keys."
-    },
-    "meter": {
-      "groupDps": "Group DPS",
-      "attempt": "Attempt",
-      "now": "Now",
-      "nowTip": "DPS over the last 8 seconds",
-      "player": "Player",
-      "ownDps": "Your DPS",
-      "damage": "Damage"
     },
     "games": {
       "title": "Games",
@@ -105,19 +83,13 @@
       "logPick": "📁 Pick the folder",
       "gear": "🎒 My gear",
       "discordAlways": "Always while the app is open",
-      "discordPlaying": "Only while playing PoE2 / Aion 2",
+      "discordPlaying": "Only while playing PoE2",
       "discordOff": "Off",
       "discordTitle": "Discord status",
       "discordHint": "Discord shows the game first, e.g. “Path of Exile 2 · Act 1 · Clearfell”, with “with loyd.gg” small below. Off: no status from the app.",
       "logChange": "📁 Change the folder",
       "guideBtn": "Path of Exile 2: “❓ Guide” button on the card",
-      "heartbeat": "Anonymous sign of life to loyd.gg (version and game only, every 5 minutes – for “X are playing”)",
-      "meterAuto": "AION 2: the meter picks its mode itself (training dummy → TRAIN, boss → BOSS, else the target)",
-      "meterPause": "AION 2: a new fight after this many seconds without damage (bosses at least 30 s)",
-      "meterPauseS": "{n} s"
-    },
-    "connection": {
-      "autoWaiting": "Automatic: waits for AION 2"
+      "heartbeat": "Anonymous sign of life to loyd.gg (version and game only, every 5 minutes – for “X are playing”)"
     },
     "update": {
       "auto": "Update automatically (a note on the card, one click to install – otherwise when you close the game)",
@@ -135,14 +107,6 @@
       "busy": "Already looking for updates…",
       "noAnswer": "No answer from the update check – try again later.",
       "store": "Updates come through the Microsoft Store."
-    },
-    "npcap": {
-      "title": "For the AION meter you need Npcap once (free).",
-      "download": "Download Npcap",
-      "step1": "Open the downloaded installer and click \"I Agree\".",
-      "step2": "Tick \"Install Npcap in WinPcap API-compatible Mode\", leave the rest as it is, click \"Install\".",
-      "step3": "Click \"Finish\". The meter notices Npcap by itself, no restart needed.",
-      "found": "Npcap found – the meter is running."
     },
     "features": "What can the app do?",
     "featuresBtn": "✨ Features",
@@ -194,9 +158,7 @@
         "gear": "My gear · see what is saved, × removes",
         "logChange": "Pick another folder · “Path of Exile 2” or “logs”",
         "guideBtn": "❓ Guide · plays the first start",
-        "heartbeat": "Sign of life · anonymous, version and game only",
-        "meterAuto": "Dummy, boss or target – the meter switches by itself. Off: you choose the mode by hand.",
-        "meterPause": "This long without damage, then a new fight begins. Bosses hold at least 30 s."
+        "heartbeat": "Sign of life · anonymous, version and game only"
       },
       "poe2Keys": {
         "window": "Card on/off · pick a key",
@@ -221,15 +183,25 @@
     },
     "details": {
       "mob": "Mob #{id}"
-    }
-  },
-  "target": {
-    "identifying": "Change zone once…"
-  },
-  "details": {
-    "mode": {
-      "dmg": "Damage",
-      "heal": "Healing"
+    },
+    "sourceLink": "Source code on GitHub",
+    "settings2": {
+      "title": "Settings",
+      "general": "General",
+      "language": "Language",
+      "languageTip": "The language of every window of the app. The texts in the game itself come from Path of Exile 2.",
+      "autostart": "Start with Windows",
+      "autostartTip": "On: the app starts quietly next to the clock when your PC starts and shows up as soon as you start Path of Exile 2. Off: you start the app yourself.",
+      "updates": "Updates",
+      "sound": "Sound",
+      "loyd": "Loyd and loyd.gg",
+      "windows": "Windows",
+      "filter": "Loot filter",
+      "price": "Price check",
+      "card": "Card and examples",
+      "keys": "Keys",
+      "keysTip": "Click a key, then press the new key or a mouse side button. Esc cancels, × removes the key. Without a key there is the button on the overlay.",
+      "data": "Data"
     }
   }
 }

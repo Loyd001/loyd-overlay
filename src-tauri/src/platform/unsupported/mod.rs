@@ -3,20 +3,9 @@
 //! that are OS-neutral can be built and tested here. A real port (`../linux/`)
 //! replaces this for its target.
 
-pub mod admin;
 pub mod atomic_file;
-pub mod clock;
 pub mod dialog;
-pub mod discord_ipc;
-pub mod fps;
 pub mod hotkeys;
-pub mod pcap;
-pub mod process;
 pub mod screen;
-pub mod secret;
-pub mod shell;
-pub mod updater;
 pub mod window;
 pub mod window_detector;
-pub mod window_rules;
-pub mod window_startup;

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  loyd.gg Overlay — our dark window (guide.rs): ?mode=intro&g=poe2|aion2
+  loyd.gg Overlay — our dark window (guide.rs): ?mode=intro&g=poe2 (2.2.0: Path of Exile 2 only)
   (the first-time introduction, card by card), ?mode=note ("Was ist neu?",
   "Daten wiederhergestellt"), ?mode=features ("Was kann die App?", in the
   start page's window, with a way back).
@@ -69,24 +69,6 @@ body.features footer { display: none; }
   background: linear-gradient(160deg, rgba(240, 200, 105, .12), rgba(111, 90, 224, .12)); }
 .soonbox h3 { font: 700 22px "Cormorant Garamond", serif; color: var(--gold); margin-bottom: 10px; }
 .soonbox .tile { border-color: rgba(240, 200, 105, .35); }
-/* 2.1.53: Aion Season 2 */
-.s2w h2 { font: 700 24px "Cormorant Garamond", serif; margin-bottom: 4px; }
-.s2w .st { font-weight: 700; color: var(--gold); } .s2w .st.on { color: #6ff0a0; }
-.s2w .who { color: var(--mute); font-size: 13px; margin-bottom: 6px; }
-.s2w section { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--glass); }
-.s2w h3 { font: 700 17px "Cormorant Garamond", serif; color: var(--accent); margin-bottom: 6px; }
-.s2w .prov { font: 700 10.5px Inter, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--gold); border: 1px solid rgba(240, 200, 105, .5); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
-.s2l, .lim { list-style: none; display: grid; gap: 5px; margin: 0 0 6px; }
-.s2l li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; font-size: 13.5px; }
-.s2l li.done span { color: var(--mute); text-decoration: line-through; }
-.s2l li.info { color: var(--mute); } .s2l li.info span:first-child { text-align: center; color: var(--accent); }
-.s2l .ck { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--line); background: none; color: #6ff0a0; font-weight: 800; cursor: pointer; }
-.lim li { font-size: 13.5px; } .lim li.ok b { color: #6ff0a0; } .lim em { font-style: normal; color: var(--soft); } .lim li.ok em { color: #6ff0a0; }
-.s2w .cp { font-weight: 700; margin-bottom: 6px; } .s2w .cp small { color: var(--mute); font-weight: 500; }
-.cpin { display: flex; gap: 6px; margin-bottom: 6px; } .cpin input { flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0, 0, 0, .25); color: var(--ink); }
-.s2w .lnk { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: 600 12.5px Inter, sans-serif; text-decoration: underline; }
-.s2w .pt { font-size: 13px; margin-bottom: 4px; } .s2w .mute { color: var(--mute); font-size: 12.5px; margin: 4px 0; }
-.arc { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; } .arc th, .arc td { border-bottom: 1px solid var(--line-soft); padding: 4px 5px; text-align: left; vertical-align: top; } .arc th { color: var(--accent); }
 /* The whole picture, never a scroll bar (TEST-16): as tall as the window lets it be. */
 body.recapMode main { overflow: hidden; display: flex; flex-direction: column; align-items: center; padding-bottom: 4px; }
 .recap { display: flex; flex-direction: column; align-items: center; min-height: 0; flex: 1; width: 100%; }
@@ -243,7 +225,6 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .big .code { font: 700 26px "Cormorant Garamond", serif; color: var(--accent); }
 .big .gm { height: 54px; border-radius: 10px; display: grid; place-items: center; font: 700 19px "Cormorant Garamond", serif; }
 .big .gm.poe2 { color: #f2c86e; background: radial-gradient(120px 50px at 30% 30%, rgba(255, 123, 58, .45), transparent 70%), #17100b; box-shadow: inset 0 0 0 1px rgba(242, 183, 91, .45); }
-.big .gm.aion2 { color: #dff3ff; background: radial-gradient(120px 50px at 70% 30%, rgba(143, 216, 255, .5), transparent 70%), #0c1a30; box-shadow: inset 0 0 0 1px rgba(160, 205, 245, .5); }
 /* A tiny card per look: its boxes. */
 /* 2.1.51: the first start's choice – two large buttons, „Alles anzeigen“ the recommended one. */
 .big.look2 button { font-size: 18px; padding: 16px; position: relative; }
@@ -402,14 +383,14 @@ const filterHtml = (f, L) => {
   return `<div class="fres"><b>${esc(x.done)}</b>${f.simple ? `<div>${esc(x.fSimple)}</div>` : ""}${f.build ? `<div>${esc(x.build.replace("{b}", f.build))}</div>` : ""}<ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol><small>${esc(x.reload)}</small><small class="path">${esc(x.where.replace("{p}", f.path))}</small></div>`;
 };
 const T = {
-  de: { catAll: "Alle", catCampaign: "Kampagne", catTrade: "Handel & Items", catEndgame: "Endgame", catHelp: "Einstellungen & Hilfe", catExtra: "Extras", catMeter: "DPS-Meter", findPh: "Funktion suchen …", findNone: "Nichts gefunden – ein anderes Wort?", setupHi: "Willkommen! Drei kurze Fragen.", qLang: "Welche Sprache?", qGame: "Welches Spiel spielst du?", qLook: "Was soll die App zeigen?", qLookT: "Kannst du jederzeit ändern: ✨ Funktionen.", gPoe2T: "Begleiter: Route, Boss, Build, Item-Check", gAionT: "DPS-Meter: dein Schaden in Kämpfen", lAll: "Alles anzeigen (wie im Video)", lAllT: "Route, Boss, Build, Zeiten und alle Hinweise", lSimple: "Einfach (nur das Wichtigste)", lSimpleT: "Nächster Schritt und Item-Check", lPro: "Profi", lProT: "Alles: alle Schritte, Belohnungen, Build, Zeiten, Tasten", rec: "Empfohlen", folder: "Ordner öffnen", rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen (TikTok)", rShareD: "Teilen (Discord)", rCopied: "Bild kopiert – mit Strg+V z. B. in Discord einfügen.", rSaved: "Gespeichert in: Dokumente\\loyd.gg\\Rückblicke", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", poe2: "Path of Exile 2", aion2: "AION 2", all: "Für beide Spiele", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
-  en: { catAll: "All", catCampaign: "Campaign", catTrade: "Trade & items", catEndgame: "Endgame", catHelp: "Settings & help", catExtra: "Extras", catMeter: "DPS meter", findPh: "Find a feature …", findNone: "Nothing found – another word?", setupHi: "Welcome! Three quick questions.", qLang: "Which language?", qGame: "Which game do you play?", qLook: "What should the app show?", qLookT: "You can change it any time: ✨ Features.", gPoe2T: "Companion: route, boss, build, item check", gAionT: "DPS meter: your damage in fights", lAll: "Show everything (like in the video)", lAllT: "Route, boss, build, times and every note", lSimple: "Simple (only the essentials)", lSimpleT: "Next step and item check", lPro: "Pro", lProT: "Everything: all steps, rewards, build, times, keys", rec: "Recommended", folder: "Open folder", rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share (TikTok)", rShareD: "Share (Discord)", rCopied: "Picture copied – paste it with Ctrl+V, e.g. into Discord.", rSaved: "Saved in: Documents\\loyd.gg\\Rückblicke", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", poe2: "Path of Exile 2", aion2: "AION 2", all: "For both games", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
-  fr: { catAll: "Tout", catCampaign: "Campagne", catTrade: "Commerce & objets", catEndgame: "Fin de jeu", catHelp: "Réglages & aide", catExtra: "Extras", catMeter: "Compteur DPS", findPh: "Chercher une fonction …", findNone: "Rien trouvé – un autre mot ?", setupHi: "Bienvenue ! Trois petites questions.", qLang: "Quelle langue ?", qGame: "À quel jeu joues-tu ?", qLook: "Que doit afficher l’appli ?", qLookT: "Modifiable à tout moment : ✨ Fonctions.", gPoe2T: "Compagnon : route, boss, build, vérif d’objets", gAionT: "Compteur DPS : tes dégâts en combat", lAll: "Tout afficher (comme dans la vidéo)", lAllT: "Route, boss, build, temps et toutes les alertes", lSimple: "Simple (l’essentiel)", lSimpleT: "Prochaine étape et vérif d’objet", lPro: "Pro", lProT: "Tout : toutes les étapes, récompenses, build, temps, touches", rec: "Recommandé", folder: "Ouvrir le dossier", rTitle: "Ton bilan", rTime: "Temps de jeu", rLevel: "Niveau", rAreas: "Zones", rBoss: "Zones de boss", rDeaths: "Morts", rAct: "Acte {n}", rBest: "Record !", rShare: "📷 Partager (TikTok)", rShareD: "Partager (Discord)", rCopied: "Image copiée – colle-la avec Ctrl+V, par ex. dans Discord.", rSaved: "Enregistrée dans : Documents\\loyd.gg\\Rückblicke", rNone: "Pas encore de bilan – joue une partie de PoE2.", rMin: "min", again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", poe2: "Path of Exile 2", aion2: "AION 2", all: "Pour les deux jeux", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
+  de: { catAll: "Alle", catCampaign: "Kampagne", catTrade: "Handel & Items", catEndgame: "Endgame", catHelp: "Einstellungen & Hilfe", catExtra: "Extras", findPh: "Funktion suchen …", findNone: "Nichts gefunden – ein anderes Wort?", setupHi: "Willkommen! Zwei kurze Fragen.", qLang: "Welche Sprache?", qLook: "Was soll die App zeigen?", qLookT: "Kannst du jederzeit ändern: ✨ Funktionen.", lAll: "Alles anzeigen (wie im Video)", lAllT: "Route, Boss, Build, Zeiten und alle Hinweise", lSimple: "Einfach (nur das Wichtigste)", lSimpleT: "Nächster Schritt und Item-Check", lPro: "Profi", lProT: "Alles: alle Schritte, Belohnungen, Build, Zeiten, Tasten", rec: "Empfohlen", folder: "Ordner öffnen", rTitle: "Dein Rückblick", rTime: "Spielzeit", rLevel: "Stufe", rAreas: "Gebiete", rBoss: "Boss-Gebiete", rDeaths: "Tode", rAct: "Akt {n}", rBest: "Bestzeit!", rShare: "📷 Teilen (TikTok)", rShareD: "Teilen (Discord)", rCopied: "Bild kopiert – mit Strg+V z. B. in Discord einfügen.", rSaved: "Gespeichert in: Dokumente\\loyd.gg\\Rückblicke", rNone: "Noch kein Rückblick – spiel eine Runde PoE2.", rMin: "Min", again: "Einführung erneut zeigen", next: "Weiter", skip: "Überspringen", go: "Los geht’s", ok: "Alles klar", back: "← Zurück", soonTitle: "Bald in der App", featTitle: "Was kann die App?", neu: "NEU", bald: "BALD" },
+  en: { catAll: "All", catCampaign: "Campaign", catTrade: "Trade & items", catEndgame: "Endgame", catHelp: "Settings & help", catExtra: "Extras", findPh: "Find a feature …", findNone: "Nothing found – another word?", setupHi: "Welcome! Two quick questions.", qLang: "Which language?", qLook: "What should the app show?", qLookT: "You can change it any time: ✨ Features.", lAll: "Show everything (like in the video)", lAllT: "Route, boss, build, times and every note", lSimple: "Simple (only the essentials)", lSimpleT: "Next step and item check", lPro: "Pro", lProT: "Everything: all steps, rewards, build, times, keys", rec: "Recommended", folder: "Open folder", rTitle: "Your recap", rTime: "Play time", rLevel: "Level", rAreas: "Areas", rBoss: "Boss areas", rDeaths: "Deaths", rAct: "Act {n}", rBest: "Best time!", rShare: "📷 Share (TikTok)", rShareD: "Share (Discord)", rCopied: "Picture copied – paste it with Ctrl+V, e.g. into Discord.", rSaved: "Saved in: Documents\\loyd.gg\\Rückblicke", rNone: "No recap yet – play a round of PoE2.", rMin: "min", again: "Show the introduction again", next: "Next", skip: "Skip", go: "Let’s go", ok: "Got it", back: "← Back", soonTitle: "Coming soon", featTitle: "What can the app do?", neu: "NEW", bald: "SOON" },
+  fr: { catAll: "Tout", catCampaign: "Campagne", catTrade: "Commerce & objets", catEndgame: "Fin de jeu", catHelp: "Réglages & aide", catExtra: "Extras", findPh: "Chercher une fonction …", findNone: "Rien trouvé – un autre mot ?", setupHi: "Bienvenue ! Deux petites questions.", qLang: "Quelle langue ?", qLook: "Que doit afficher l’appli ?", qLookT: "Modifiable à tout moment : ✨ Fonctions.", lAll: "Tout afficher (comme dans la vidéo)", lAllT: "Route, boss, build, temps et toutes les alertes", lSimple: "Simple (l’essentiel)", lSimpleT: "Prochaine étape et vérif d’objet", lPro: "Pro", lProT: "Tout : toutes les étapes, récompenses, build, temps, touches", rec: "Recommandé", folder: "Ouvrir le dossier", rTitle: "Ton bilan", rTime: "Temps de jeu", rLevel: "Niveau", rAreas: "Zones", rBoss: "Zones de boss", rDeaths: "Morts", rAct: "Acte {n}", rBest: "Record !", rShare: "📷 Partager (TikTok)", rShareD: "Partager (Discord)", rCopied: "Image copiée – colle-la avec Ctrl+V, par ex. dans Discord.", rSaved: "Enregistrée dans : Documents\\loyd.gg\\Rückblicke", rNone: "Pas encore de bilan – joue une partie de PoE2.", rMin: "min", again: "Revoir l’introduction", next: "Suivant", skip: "Passer", go: "C’est parti", ok: "Compris", back: "← Retour", soonTitle: "Bientôt dans l’appli", featTitle: "Que sait faire l’appli ?", neu: "NOUVEAU", bald: "BIENTÔT" },
 };
 const q = new URLSearchParams(location.search);
 const mode = q.get("mode") || "note", game = q.get("g") || "poe2";
 // 2.1.36: the window in its game's colours (gold and embers, or sky and silver).
-document.documentElement.dataset.game = game === "aion2" ? "aion2" : "poe2";
+document.documentElement.dataset.game = "poe2";
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const callRaw = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
@@ -501,51 +482,6 @@ async function load() {
     $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
     $("ok").onclick = done;
     requestAnimationFrame(fit);
-  } else if (mode === "aion-s2") {
-    // 2.1.53: Aion 2 Season 2 (aion_s2.rs) – start list, temple combat power check, Arcana for your class.
-    const ST = {
-      de: { title: "✨ Aion 2 · Season 2", live: "✅ Season 2 ist live", soon: "⏳ Season 2 startet am 16.12. um 08:00 – noch {t}", hm: "{h} Std. {m} Min.", who: "Charakter wird nach dem Login erkannt", list: "✅ Startliste", more: "Mehr auf loyd.gg", kk: "⚔️ Kampfkraft-Check", need: "Für {what} fehlen dir noch {x} Kampfkraft.", allOk: "Du hast genug Kampfkraft für alles, was es gerade gibt.", pve: "PvE", pvp: "PvP", slot: "Platz", set: "Set", stats: "Werte", skills: "Skills", mine: "Deine Kampfkraft: {v}", fromGame: "aus dem Spiel", fromHand: "selbst eingetragen", none: "Kampfkraft wird nach dem nächsten Teleport erkannt.", noneLive: "Kampfkraft wird nach dem Patch geprüft – trag sie solange selbst ein.", enter: "Selbst eintragen, z. B. 195K", save: "Merken", stage: "Stufe {n}", ok: "✓ (deine {v}, nötig {need})", miss: "noch {x}", later: "kommt später", prov: "vorläufig", checked: "im Spiel geprüft", provApp: "vorläufig · eingebaute Werte, loyd.gg gerade nicht erreichbar", arcana: "★ Arkana für {c}", noClass: "Klasse wird nach dem ersten Kampf erkannt.", noData: "Daten von loyd.gg werden geladen …", start: "Zum Start verfügbar", laterH: "Später", ok2: "Schließen", k: "K" },
-      en: { title: "✨ Aion 2 · Season 2", live: "✅ Season 2 is live", soon: "⏳ Season 2 starts on Dec 16 at 08:00 CET – {t} left", hm: "{h} h {m} min", who: "Character is recognised after the login", list: "✅ Start list", more: "More on loyd.gg", kk: "⚔️ Combat power check", need: "For {what} you still need {x} combat power.", allOk: "You have enough combat power for everything there is right now.", pve: "PvE", pvp: "PvP", slot: "Slot", set: "Set", stats: "Stats", skills: "Skills", mine: "Your combat power: {v}", fromGame: "from the game", fromHand: "entered by you", none: "Combat power is recognised after the next teleport.", noneLive: "Combat power is checked after the patch – enter it yourself meanwhile.", enter: "Enter it yourself, e.g. 195K", save: "Save", stage: "Stage {n}", ok: "✓ (your {v}, needed {need})", miss: "{x} to go", later: "comes later", prov: "provisional", checked: "checked in game", provApp: "provisional · built-in values, loyd.gg not reachable right now", arcana: "★ Arcana for {c}", noClass: "Class is recognised after the first fight.", noData: "Loading the data from loyd.gg …", start: "Available at the start", laterH: "Later", ok2: "Close", k: "K" },
-      fr: { title: "✨ Aion 2 · Saison 2", live: "✅ La saison 2 est lancée", soon: "⏳ La saison 2 commence le 16/12 à 08:00 – encore {t}", hm: "{h} h {m} min", who: "Le personnage est reconnu après la connexion", list: "✅ Liste de départ", more: "Plus sur loyd.gg", kk: "⚔️ Check puissance de combat", need: "Pour {what}, il te manque encore {x} de puissance de combat.", allOk: "Tu as assez de puissance de combat pour tout ce qui existe en ce moment.", pve: "JcE", pvp: "JcJ", slot: "Emplacement", set: "Set", stats: "Stats", skills: "Compétences", mine: "Ta puissance de combat : {v}", fromGame: "du jeu", fromHand: "saisie par toi", none: "La puissance de combat est reconnue après la prochaine téléportation.", noneLive: "La puissance de combat sera vérifiée après le patch – saisis-la toi-même en attendant.", enter: "La saisir, p. ex. 195K", save: "Retenir", stage: "Niveau {n}", ok: "✓ (ta {v}, requis {need})", miss: "encore {x}", later: "plus tard", prov: "provisoire", checked: "vérifié en jeu", provApp: "provisoire · valeurs intégrées, loyd.gg injoignable pour l’instant", arcana: "★ Arcana pour {c}", noClass: "La classe est reconnue après le premier combat.", noData: "Chargement des données de loyd.gg …", start: "Disponible au lancement", laterH: "Plus tard", ok2: "Fermer", k: "K" },
-    };
-    const x = ST[s.lang] || ST.de;
-    document.body.classList.add("s2");
-    const kf = (n) => (n >= 1000 ? `${(n / 1000).toLocaleString(s.lang || "de", { maximumFractionDigits: 1 })}${x.k}` : String(n));
-    const page = (u) => `<button type="button" class="lnk" data-page="${esc(u)}" data-tip="pnS2Page">${esc(x.more)} ↗</button>`;
-    let st = s;
-    const draw = () => {
-      const s = st;
-      const hm = () => { const m = Math.max(0, Math.round(s.startIn / 60000)); return x.hm.replace("{h}", Math.floor(m / 60)).replace("{m}", m % 60); };
-      const who = s.name ? `${s.name}${s.class ? ` · ${s.class.name}` : ""}` : x.who;
-      const list = (s.list || []).map((p) => p.info ? `<li class="info"><span>ⓘ</span><span>${esc(p.text)}</span></li>` : `<li class="${p.done ? "done" : ""}"><button type="button" class="ck" data-tick="${esc(p.id)}" data-tip="pnS2Tick">${p.done ? "✓" : ""}</button><span>${esc(p.text)}</span></li>`).join("");
-      const cpLine = s.cp ? `${esc(x.mine.replace("{v}", kf(s.cp)))} <small>(${esc(s.cpFrom === "game" ? x.fromGame : x.fromHand)})</small>` : esc(s.live ? x.noneLive : x.none);
-      const full = (n) => Number(n).toLocaleString(s.lang || "de");
-      const nextLine = s.cp && s.next ? `<p class="need">${esc(x.need.replace("{what}", s.next.label || x.stage.replace("{n}", s.next.stage)).replace("{x}", full(s.next.missing)))}</p>` : s.cp && (s.limits || []).length ? `<p class="need ok">${esc(x.allOk)}</p>` : "";
-      const lim = (s.limits || []).map((l) => `<li class="${l.ok ? "ok" : ""}"><b>${esc(l.label || x.stage.replace("{n}", l.stage))}</b> <span>${kf(l.cp)}</span> ${l.later ? `<small>· ${esc(x.later)}</small>` : ""} <em>${s.cp ? esc(l.ok ? x.ok.replace("{v}", kf(s.cp)).replace("{need}", kf(l.cp)) : x.miss.replace("{x}", kf(l.missing))) : ""}</em></li>`).join("");
-      const a = s.arcana;
-      const modes = (a && a.modes) ? a.modes.map((m) => `<h4>${esc(x[m.mode] || m.mode)}${m.goal ? ` · <span class="goal">${esc(m.goal)}</span>` : ""}</h4><table class="arc"><tr><th>${esc(x.slot)}</th><th>${esc(x.set)}</th><th>${esc(x.stats)}</th><th>${esc(x.skills)}</th></tr>${m.rows.map((r) => `<tr><td>${esc(r.slot)}</td><td>${esc(r.set)}</td><td>${esc((r.stats || []).join(", "))}</td><td>${esc((r.skills || []).join(", "))}</td></tr>`).join("")}</table>`).join("") : "";
-      const arc = !s.hasData ? `<p class="mute">${esc(x.noData)}</p>` : !s.class ? `<p class="mute">${esc(x.noClass)}</p>` : !a ? `<p class="mute">${esc(x.noData)}</p>` :
-        modes +
-        `${(a.points || []).slice(0, 4).map((p) => `<p class="pt">${esc(p)}</p>`).join("")}` +
-        (a.rows ? `<table class="arc"><tr>${(a.head || []).map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${a.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : "") +
-        `<p class="mute"><b>${esc(x.start)}:</b> ${esc((a.sets || []).filter((z) => z.start).map((z) => z.set).join(", "))}</p>` +
-        ((a.sets || []).some((z) => !z.start) || (a.later || []).length ? `<p class="mute"><b>${esc(x.laterH)}:</b> ${esc([(a.sets || []).filter((z) => !z.start).map((z) => z.set).join(", "), ...(a.later || [])].filter(Boolean).join(" · "))}</p>` : "");
-      $("main").innerHTML = `<div class="s2w"><h2>${esc(x.title)}</h2><p class="st ${s.live ? "on" : ""}">${esc(s.live ? x.live : x.soon.replace("{t}", hm()))}</p><p class="who">${esc(who)}</p>` +
-        `<section><h3>${esc(x.list)}</h3><ul class="s2l">${list}</ul>${page(s.pages.bereit)}</section>` +
-        `<section><h3>${esc(x.kk)} <span class="prov">${esc(s.limitsChecked ? x.checked : s.limitsLive ? x.prov : x.provApp)}</span></h3><p class="cp">${cpLine}</p>${nextLine}` +
-        `${s.cpFrom !== "game" ? `<div class="cpin"><input id="s2cp" data-tip="pnS2Cp" placeholder="${esc(x.enter)}" value="${s.cpFrom === "hand" && s.cp ? esc(kf(s.cp)) : ""}"><button type="button" class="b" id="s2save" data-tip="pnS2CpSave">${esc(x.save)}</button></div>` : ""}<ul class="lim">${lim}</ul>${page(s.pages.kk)}</section>` +
-        `<section><h3>${esc(x.arcana.replace("{c}", s.class ? s.class.name : "…"))} <span class="prov">${esc(a && a.checked ? x.checked : x.prov)}</span></h3>${arc}${page(s.pages.arcana)}</section></div>`;
-      $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(x.ok2)}</button>`;
-      $("ok").onclick = done;
-      for (const b of document.querySelectorAll("[data-tick]")) b.onclick = async () => { await call(`/aion/s2?do=tick&v=${encodeURIComponent(b.dataset.tick)}`); refresh(); };
-      for (const b of document.querySelectorAll("[data-page]")) b.onclick = () => call(`/aion/s2?do=page&u=${encodeURIComponent(b.dataset.page)}`);
-      if ($("s2save")) $("s2save").onclick = async () => { await call(`/aion/s2?do=cp&v=${encodeURIComponent($("s2cp").value)}`); refresh(); };
-      requestAnimationFrame(() => fit(420));
-    };
-    const refresh = async () => { try { st = await (await fetch(`/panel/state?mode=${mode}&g=${game}`, { cache: "no-store" })).json(); } catch {} if (document.activeElement && document.activeElement.id === "s2cp") return; draw(); };
-    draw();
-    setInterval(refresh, 5000);
-    return;
   } else if (mode === "report") {
     // 2.1.51: report from the app – kind, text, optional name; what the app knows goes along (shown here).
     const RT = {
@@ -690,24 +626,23 @@ async function load() {
     };
     document.body.classList.add("features");
     document.body.style.overflow = "auto";
-    let tab = game === "aion2" ? "aion2" : "poe2";
+    const tab = "poe2";
     const gx = GT[s.lang] || GT.de;
-    // PoE2: "Erster Start nochmal" (2.1.36: the three questions, then the boxes on the card); AION 2: its introduction.
-    const againText = () => (tab === "poe2" ? gx.coachAgain : t.again);
+    // "Erster Start nochmal" (2.1.36: the questions, then the boxes on the card).
+    const againText = () => gx.coachAgain;
     $("again").textContent = againText();
     $("again").onclick = async () => {
       // 2.1.51c (TEST-51b): the questions open – this window goes (it stayed open behind them).
-      if (tab === "poe2") { await call("/panel/setup?do=again"); call("/panel/fclose"); }
-      else call(`/panel/intro?g=${tab}`);
+      await call("/panel/setup?do=again"); call("/panel/fclose");
     };
     // 2.1.36: our own icon per function (the emoji stays in features.json for the other places).
-    const FICO = { aionS2: "flag", whatNow: "quest", cardLook: "settings", altTab: "settings", buildGuide: "build", vendor: "vendor", phone: "phone", bosses: "boss", warnings: "warn", itemCheck: "item", bestTimes: "times",
+    const FICO = { whatNow: "quest", cardLook: "settings", altTab: "settings", buildGuide: "build", vendor: "vendor", phone: "phone", bosses: "boss", warnings: "warn", itemCheck: "item", bestTimes: "times",
       loydRace: "flag", share: "share", glossary: "book", milestones: "star", recap: "recap", sounds: "info", tips: "info", meter: "recap", f9: "key", total: "recap", dummy: "boss", npcap: "globe",
       backup: "folder", updates: "reset", passiveTree: "tree", bestFind: "star", priceCheck: "item", lootFilter: "filter", loydLive: "play", buildFit: "check", wornItem: "pin", tradeNotify: "info",
       waystoneCheck: "endgame", mapTracker: "map", endgamePlan: "flag", craftCoach: "build", searchTexts: "search", discord: "globe", antivirus: "warn", miniInfos: "info", keyBar: "key",
       firstStart: "play", myGear: "gear", reportAnswer: "check", features: "features", baukasten: "settings", areaMap: "map", charProgress: "reset" };
     // 2.1.37: "Extras" last (the race against Loyd at the end of the list).
-    const CATS = { poe2: ["campaign", "trade", "endgame", "help", "extra"], aion2: ["meter", "help"] };
+    const CATS = { poe2: ["campaign", "trade", "endgame", "help", "extra"] };
     const CICO = { campaign: "quest", trade: "item", endgame: "endgame", help: "help", meter: "recap", extra: "flag" };
     const catName = (c) => t["cat" + c[0].toUpperCase() + c.slice(1)] || c;
     let cat = "all", find = "";
@@ -740,7 +675,7 @@ async function load() {
     const FACT = { areaMap: "map", passiveTree: "tree", buildGuide: async () => { await picker(); call("/panel/fclose"); }, recap: "prog", charProgress: "prog", bestTimes: "prog", baukasten: "win", cardLook: "win", cardViews: "win", lootFilter: "filter", itemCheck: "item",
       bestFind: "item", priceCheck: "item", buildFit: "item", wornItem: "item",
       myGear: () => call("/poe2/gear"), searchTexts: () => call("/poe2/searches"), glossary: () => call("/poe2/glossaryToggle"), firstStart: async () => { await call("/poe2/coach?do=again"); call("/panel/fclose"); },
-      aionS2: () => call("/aion/s2?do=open"), waystoneCheck: () => call("/poe2/example?what=waystone"), craftCoach: () => call("/poe2/example?what=craft"), mapTracker: () => call("/poe2/example?what=maps"), endgamePlan: () => call("/poe2/example?what=maps") };
+      waystoneCheck: () => call("/poe2/example?what=waystone"), craftCoach: () => call("/poe2/example?what=craft"), mapTracker: () => call("/poe2/example?what=maps"), endgamePlan: () => call("/poe2/example?what=maps") };
     const HW = {
       de: { supH: "❤️ Loyd unterstützen", sup: "Ich baue die App ganz allein, oft bis 5 Uhr morgens – kostenlos für dich. Wenn du mich tragen willst: ein Klick öffnet PayPal im Browser.", thanks: "Danke dir! ❤️", how: "So geht’s", show: "Zeigen", set: "⚙️ Einstellungen", ok: "✓ Verstanden", recap: "Rückblick öffnen", report: "Meldungen öffnen", copy: "📋 Kopieren", copied: "✓ Kopiert – jetzt beim Händler Strg+F, Strg+V", vendor: "1) „📋 Kopieren“ klicken. 2) Beim Händler Strg+F, dann Strg+V. 3) Alles, was leuchtet, passt zu deinem Build." },
       en: { supH: "❤️ Support Loyd", sup: "I build the app all on my own, often until 5 in the morning – free for you. If you want to support me: one click opens PayPal in the browser.", thanks: "Thank you! ❤️", how: "How it works", show: "Show", set: "⚙️ Settings", ok: "✓ Got it", recap: "Open the recap", report: "Open reports", copy: "📋 Copy", copied: "✓ Copied – now at the vendor Ctrl+F, Ctrl+V", vendor: "1) Click “📋 Copy”. 2) At the vendor Ctrl+F, then Ctrl+V. 3) Everything that lights up fits your build." },
@@ -841,18 +776,17 @@ async function load() {
     const show = () => {
       document.documentElement.dataset.game = tab;
       $("main").innerHTML = `<div class="mrow"><button class="b" type="button" id="mback" data-tip="pnBack">${esc(H.back)}</button><button class="b p" type="button" id="mtour" data-tip="pnTour">${esc(H.tour)}</button></div>` +
-        `<div class="ftop"><div class="tabs"><button data-tab="poe2" class="${tab === "poe2" ? "on" : ""}" data-tip="pnTab">${esc(t.poe2)}</button><button data-tab="aion2" class="${tab === "aion2" ? "on" : ""}" data-tip="pnTab">${esc(t.aion2)}</button></div>` +
+        `<div class="ftop">` +
         `<input class="find" id="find" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(t.findPh)}" value="${esc(find)}" data-tip="pnSearch"></div>` +
         `<div class="chips">${["all", ...CATS[tab]].map((c) => `<button data-cat="${c}" class="${c === cat ? "on" : ""}" data-tip="pnCat">${esc(c === "all" ? t.catAll : catName(c))}</button>`).join("")}</div><div id="flist"></div>`;
       list();
       $("again").textContent = againText();
-      for (const b of document.querySelectorAll("[data-tab]")) b.addEventListener("click", () => { tab = b.dataset.tab; cat = "all"; show(); });
       for (const b of document.querySelectorAll("[data-cat]")) b.addEventListener("click", () => { cat = b.dataset.cat; for (const x of document.querySelectorAll("[data-cat]")) x.classList.toggle("on", x === b); list(); });
       $("find").addEventListener("input", () => { find = $("find").value; list(); });
       $("mback").onclick = home;
       $("mtour").onclick = async () => { await call("/poe2/coach?do=again"); call("/panel/fclose"); };
     };
-    if (game === "aion2" || q.get("focus") || q.get("scroll") || q.get("more")) more(); else home();
+    if (q.get("focus") || q.get("scroll") || q.get("more")) more(); else home();
     if (q.get("focus") === "new") { const n = document.querySelector(".tile.isnew"); if (n) n.scrollIntoView({ block: "start" }); }
     // The end of the list (pictures; "Extras" is last).
     if (q.get("scroll") === "end") setTimeout(() => { const all = document.querySelectorAll(".tile"); if (all.length) all[all.length - 1].scrollIntoView({ block: "end" }); }, 300);
@@ -913,20 +847,19 @@ async function load() {
     $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
     $("ok").onclick = done;
   } else if (mode === "setup") {
-    // 2.1.36: the first start – Sprache · Welches Spiel? · Einfach oder Profi?
-    // (AION 2: the first two; its introduction follows). Then the boxes on the card.
+    // 2.1.36: the first start – Sprache · Einfach oder Profi? (2.2.0: no question for the game – Path of Exile 2
+    // only). Then the boxes on the card.
     // 2.1.51 (TikTok players saw only Quest and Boss): the third question is „Alles anzeigen (wie im
     // Video)“ – the default, also when the questions are skipped – or „Einfach (nur das Wichtigste)“.
-    let i = 0, lang = s.lang || "de", g = s.game === "aion2" ? "aion2" : "poe2", look = "all", tallest = 0;
+    let i = 0, lang = s.lang || "de", look = "all", tallest = 0;
+    const g = "poe2";
     // ?step=2: opens at that question (for pictures of the window).
-    i = Math.max(0, Math.min(2, +(q.get("step") || 0)));
+    i = Math.max(0, Math.min(1, +(q.get("step") || 0)));
     const LANGS = [["de", "Deutsch"], ["en", "English"], ["fr", "Français"]];
-    const steps = () => (g === "aion2" ? ["lang", "game"] : ["lang", "game", "look"]);
+    const steps = () => ["lang", "look"];
     const mini = (n) => `<div class="mini-card"><i class="t"></i>${Array.from({ length: n }, (_, k) => `<i${k % 2 ? ' class="s"' : ""}></i>`).join("")}</div>`;
     const body = (st, x) => st === "lang"
       ? `<h2>${esc(x.qLang)}</h2><div class="big c3">${LANGS.map(([k, n]) => `<button data-sl="${k}" class="${k === lang ? "on" : ""}" data-tip="pnLang"><span class="code">${k.toUpperCase()}</span>${esc(n)}</button>`).join("")}</div>`
-      : st === "game"
-      ? `<h2>${esc(x.qGame)}</h2><div class="big c2">${[["poe2", "Path of Exile 2", x.gPoe2T], ["aion2", "AION 2", x.gAionT]].map(([k, n, d]) => `<button data-sg="${k}" class="${k === g ? "on" : ""}" data-tip="pnGame"><span class="gm ${k}">${esc(n)}</span><small>${esc(d)}</small></button>`).join("")}</div>`
       : `<h2>${esc(x.qLook)}</h2><div class="big c2 look2">${[["all", x.lAll, x.lAllT, 9], ["simple", x.lSimple, x.lSimpleT, 2]].map(([k, n, d, m]) => `<button data-sk="${k}" class="${k === look ? "on" : ""}${k === "all" ? " rec" : ""}" data-tip="pnMode">${k === "all" ? `<span class="recb">${esc(x.rec)}</span>` : ""}${mini(m)}${esc(n)}<small>${esc(d)}</small></button>`).join("")}</div><div class="sub">${esc(x.qLookT)}</div>`;
     const html = (st, x) => `<div class="setup"><div class="hi">${esc(x.setupHi)}</div>${body(st, x)}</div>`;
     const show = () => {
@@ -938,20 +871,19 @@ async function load() {
       $("foot").innerHTML = `<span class="dots">${list.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>` +
         `<button class="b" id="skip" data-tip="pnSkip">${esc(x.skip)}</button><button class="b p" id="next" data-tip="pnNext">${esc(last ? x.go : x.next)}</button>`;
       for (const b of document.querySelectorAll("[data-sl]")) b.onclick = async () => { lang = b.dataset.sl; await call(`/poe2/lang?v=${lang}`); show(); };
-      for (const b of document.querySelectorAll("[data-sg]")) b.onclick = () => { g = b.dataset.sg; show(); };
       // 2.1.51: the choice is set with „Los geht’s“ (a tap only marks it); skipped on a new install: the default.
       const pickLook = () => call(`/poe2/layout?do=firstLook&v=${look === "simple" ? "simple" : "all"}`);
       for (const b of document.querySelectorAll("[data-sk]")) b.onclick = () => { look = b.dataset.sk; show(); };
-      $("skip").onclick = async () => { if (s.fresh && g === "poe2") await pickLook(); call("/panel/setup?do=skip"); };
+      $("skip").onclick = async () => { if (s.fresh) await pickLook(); call("/panel/setup?do=skip"); };
       $("next").onclick = async () => {
         if (!last) { i++; show(); return; }
-        if (g === "poe2") await pickLook();
+        await pickLook();
         call(`/panel/setup?do=done&g=${g}`);
       };
     };
     // As tall as the tallest question, once (the window does not jump).
     $("foot").innerHTML = `<button class="b p" data-tip="pnNext">x</button>`;
-    for (const st of ["lang", "game", "look"]) { $("main").innerHTML = html(st, T[lang] || T.de); tallest = Math.max(tallest, contentHeight()); }
+    for (const st of ["lang", "look"]) { $("main").innerHTML = html(st, T[lang] || T.de); tallest = Math.max(tallest, contentHeight()); }
     show();
     call(`/panel/size?h=${tallest}`);
   } else {

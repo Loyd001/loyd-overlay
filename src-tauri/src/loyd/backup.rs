@@ -73,9 +73,8 @@ pub fn default_root() -> Option<PathBuf> {
     crate::loyd::own_documents_dir().map(|d| d.join("loyd.gg").join("Sicherung"))
 }
 
-/// A settings key that holds a secret (the words A2Tools' supporter
-/// backup uses, `crate::backup::is_secret_key`, built only with `online`).
-fn is_secret(key: &str) -> bool {
+/// A settings key that holds a secret: never in a safety copy, never shown in the settings window.
+pub(crate) fn is_secret(key: &str) -> bool {
     let k = key.to_ascii_lowercase();
     ["overlaykey", "streamerkey", "token", "secret", "password"].iter().any(|w| k.contains(w))
 }

@@ -1,6 +1,6 @@
 //! Mouse side buttons (Mouse4, Mouse5) as keys, for both games: a low-level
 //! mouse hook on a thread of its own that only watches, so the button still
-//! reaches the game. Each owner ("poe2", "aion") sets its buttons; setting
+//! reaches the game. Each owner (2.2.0: "poe2") sets its buttons; setting
 //! none frees them (the games' keys are held only while the game runs).
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
@@ -112,11 +112,11 @@ mod tests {
     /// Both games share the hook; each frees only its own buttons.
     #[test]
     fn each_game_keeps_its_own_buttons() {
-        register("test-aion", vec![(1, Box::new(|| {}))]);
+        register("test-other", vec![(1, Box::new(|| {}))]);
         register("test-poe2", vec![(1, Box::new(|| {})), (2, Box::new(|| {}))]);
         assert_eq!(handlers(1).len(), 2);
-        register("test-aion", Vec::new());
-        assert_eq!(handlers(1).len(), 1, "AION closed: its Mouse4 freed, PoE2's stays");
+        register("test-other", Vec::new());
+        assert_eq!(handlers(1).len(), 1, "the other owner gone: its Mouse4 freed, PoE2's stays");
         assert_eq!(handlers(2).len(), 1);
         register("test-poe2", Vec::new());
         assert!(handlers(1).is_empty() && handlers(2).is_empty());

@@ -86,3 +86,4 @@ mitschnitte/
 Client*.txt
 loyd-diagnose.log*
 /src-tauri/target-store/
+/src-tauri/target-online/

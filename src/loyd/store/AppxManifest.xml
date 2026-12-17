@@ -26,7 +26,7 @@
   </Resources>
   <Applications>
     <Application Id="loydgg" Executable="loyd-overlay.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="loyd.gg" Description="Overlay for Path of Exile 2 and Aion 2: route, build, item check, times."
+      <uap:VisualElements DisplayName="loyd.gg" Description="Overlay for Path of Exile 2: route, build, item check, times."
         BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" />
       </uap:VisualElements>

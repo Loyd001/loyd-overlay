@@ -5,7 +5,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use parking_lot::{Mutex, RwLock};
-use tracing::info;
 
 /// Application settings stored as key-value pairs.
 /// Persists to settings.json in the app data directory.
@@ -105,7 +104,7 @@ impl SettingsInner {
 impl Settings {
     pub fn new(app_data_dir: PathBuf) -> Self {
         let file_path = app_data_dir.join("settings.json");
-        let mut values: HashMap<String, String> = if file_path.exists() {
+        let values: HashMap<String, String> = if file_path.exists() {
             match std::fs::read_to_string(&file_path) {
                 Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
                 Err(_) => HashMap::new(),
@@ -113,14 +112,6 @@ impl Settings {
         } else {
             HashMap::new()
         };
-
-        // Migrate from Kotlin app's settings.properties if our settings are empty
-        if values.is_empty() {
-            if let Some(migrated) = Self::try_migrate_from_kotlin() {
-                values = migrated;
-                info!("Migrated {} settings from Kotlin app", values.len());
-            }
-        }
 
         let missing = !file_path.exists();
         let s = Self {
@@ -207,33 +198,6 @@ impl Settings {
             if self.inner.values.read().generation == attempted {
                 return Ok(());
             }
-        }
-    }
-
-    /// Try to migrate settings from the Kotlin app's settings.properties file.
-    fn try_migrate_from_kotlin() -> Option<HashMap<String, String>> {
-        let appdata = std::env::var("APPDATA").ok()?;
-        let kotlin_file = PathBuf::from(&appdata)
-            .join("AionDPS")
-            .join("settings.properties");
-        if !kotlin_file.exists() {
-            return None;
-        }
-        let text = std::fs::read_to_string(&kotlin_file).ok()?;
-        let mut map = HashMap::new();
-        for line in text.lines() {
-            let line = line.trim();
-            if line.is_empty() || line.starts_with('#') || line.starts_with('!') {
-                continue;
-            }
-            if let Some((key, value)) = line.split_once('=') {
-                map.insert(key.trim().to_string(), value.trim().to_string());
-            }
-        }
-        if map.is_empty() {
-            None
-        } else {
-            Some(map)
         }
     }
 }
@@ -373,9 +337,6 @@ mod tests {
             saved.get("dpsMeter.language").map(String::as_str),
             Some("en")
         );
-        // Exercise the source used by both manual and automatic upload bodies,
-        // without accessing the keyring or sending a log to the service.
-        assert_eq!(crate::share::ui_language(&settings), "ru");
         release_tx.send(()).unwrap();
         settings.flush().unwrap();
         let _ = std::fs::remove_dir_all(dir);

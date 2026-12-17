@@ -1,16 +1,43 @@
 # Änderungen an A2Tools-Dateien
 
-loyd.gg Overlay ist ein Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter)
-von taengu (GPL-3.0-or-later). Diese Datei listet jede Änderung an einer Datei aus A2Tools,
+loyd.gg Overlay begann als Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter)
+von taengu (GPL-3.0-or-later). Diese Datei listet die Änderungen an Dateien aus A2Tools,
 mit Datum und Grund (GPL-3.0 §5a). Im Code sind die Stellen mit `loyd-overlay:` markiert,
 wo die Sprache Kommentare erlaubt.
 
+## 2.2.0 (2026-12-17): AION 2 und der A2Tools-Meter entfernt
+
+Grund: Die App ist ab 2.2.0 eine reine App für Path of Exile 2 (Entscheidung von Loyd, 17.12.2026).
+Der letzte Stand mit AION 2 liegt im Zweig `aion-archiv` (Tag `aion-final-2.1.54c`); dort gilt die Liste
+unten weiter. Ab 2.2.0 werden keine A2Tools-Releases mehr gemergt.
+
+- **Entfernt:** Paketmitschnitt und Parser (`src-tauri/src/capture/`, `combat/`, `entity/`), Kampfverlauf,
+  Detail-Fenster, Plugins, Stream-Overlay, A2Tools-Konto, Uploads und Berichte, Schadenszahlen, Npcap (Abfrage,
+  Installer-Seite im MSI, Prüfung beim Start), Start mit Administratorrechten, Linux-Teile, die Meter-Oberfläche
+  (`index.html` mit `public/`, `src/styles.css`), die AION-2-Spieldaten (`src/data/i18n/{abnormals,dungeons,npcs,skills,specialities,ui}`
+  u. a.), A2Tools-Werkzeuge, -Doku, -Workflows und -Übersetzungen des README, die JS-Tests der Meter-Oberfläche.
+- **Geändert:** `src-tauri/src/app.rs` (neu: nur Einstellungen, Symbol neben der Uhr, Updater, loyd-Module),
+  `src-tauri/src/lib.rs` (Modulliste), `src-tauri/src/logging/logger.rs` (ohne Paket-Log),
+  `src-tauri/src/config/settings.rs` (ohne Übernahme der Einstellungen der alten Kotlin-App `AionDPS`),
+  `src-tauri/src/platform/` (nur noch Fenster, Dialoge, Tasten, Ordnerwahl; ohne Mitschnitt, Bildrate, Admin,
+  A2Tools-Updater, Linux), `src-tauri/Cargo.toml` (ohne Feature `online`, ohne Hilfsprogramme und Meter-Bibliotheken),
+  `src-tauri/tauri.conf.json` (kein Meterfenster, keine Datenordner im Installer, schlichte CSP),
+  `src-tauri/capabilities/default.json`, `src-tauri/wix/main.wxs` (ohne Npcap-Seite), `vite.config.ts`,
+  `index.html` (leerer Platzhalter, Tauri verlangt eine Seite), `README.md` (PoE2, Herkunftshinweis oben).
+- **Neu:** `src-tauri/src/loyd/settings.rs` und `settings.html` (eigenes Einstellungsfenster statt der
+  A2Tools-Einstellungsseite; dieselben Einstellungs-Schlüssel, alte AION-2-Einstellungen bleiben in
+  `settings.json` und werden nicht mehr gelesen).
+- **Bleibt:** `LICENSE` (GPL-3.0, unverändert), die Copyright-Hinweise von taengu und den Mitwirkenden,
+  der Hinweis auf A2Tools in README und unter Einstellungen → Über.
+
+## Bis 2.1.54 (mit AION 2)
+
 Basis: A2Tools v2.1.11 (Commit `ba999b4`).
 
-Regel: Diese Liste kurz halten. Den Parser (`src-tauri/src/capture/`, `combat/`, `entity/`)
+Regel bis 2.1.54: Diese Liste kurz halten. Den Parser (`src-tauri/src/capture/`, `combat/`, `entity/`)
 nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten** für upstream.
 
-## Eigene Dateien (neu, nicht aus A2Tools)
+### Eigene Dateien (neu, nicht aus A2Tools)
 
 | Datei | Inhalt |
 |---|---|
@@ -59,7 +86,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 | `src-tauri/src/loyd/meter_auto.rs` (2.1.54) | AION-2-Meter ohne Umschalten: Modus nach dem, was du triffst (Puppe → TRAIN, Boss → BOSS, sonst Ziel), Pause bis zum neuen Kampf einstellbar (`loyd.meter.newFightS`, `loyd.meter.autoMode`); die Meter-Seite folgt dem Ereignis `loyd-meter-mode` (`loydMeter.js`). Einstellungen in `loydGames.js`. 2 Tests |
 | `PATCHES.md` | diese Liste |
 
-## Geänderte A2Tools-Dateien
+### Geänderte A2Tools-Dateien
 
 | Datei | Datum | Änderung | Grund |
 |---|---|---|---|
@@ -113,7 +140,7 @@ nur ändern, wenn es nicht anders geht; solche Änderungen sind **PR-Kandidaten*
 
 | `src/loyd/theme.css` (Logs senden) | 2026-12-04 | „Logs an Entwickler senden“ ausgeblendet | schickt Paketprotokolle an A2Tools (fremde Namen), weiße Windows-Rückfrage |
 
-## Bewusst nicht geändert
+### Bewusst nicht geändert
 
 - Paket- und Crate-Namen (`a2tools-dps-meter`, `a2tools_dps_meter_lib`): sonst Konflikte bei jedem
   Merge. Die ausgelieferte Datei heißt trotzdem `loyd-overlay.exe` (`mainBinaryName`).

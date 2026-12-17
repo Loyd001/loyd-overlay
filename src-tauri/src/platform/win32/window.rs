@@ -200,19 +200,6 @@ pub fn front_window() -> Option<isize> {
     (!hwnd.0.is_null()).then_some(hwnd.0 as isize)
 }
 
-/// Whether the window in front is the meter's own (any of its windows) or
-/// the game's: what a tool window stays on top for (`keep_on_top_while_ours`).
-pub fn front_is_ours_or_game() -> bool {
-    use windows::Win32::System::Threading::GetCurrentProcessId;
-    let hwnd = unsafe { GetForegroundWindow() };
-    if hwnd.0.is_null() {
-        return true;
-    }
-    let mut pid = 0u32;
-    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
-    pid == unsafe { GetCurrentProcessId() } || crate::platform::window_detector::is_aion2_foreground()
-}
-
 /// If `window` has the front, give it back to `before` (the window in front
 /// when it was made): a widget's page has just loaded, which is when WebView2
 /// can take it.
@@ -555,13 +542,13 @@ pub fn share_process<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
 
 #[cfg(test)]
 mod browser_args_tests {
-    /// The main window's flags (tauri.conf.json) and the other windows' must
-    /// be the same, or WebView2 refuses to make the others.
+    /// Every window gets the same flags, or WebView2 refuses to make the ones after the first. 2.2.0: there is
+    /// no window from tauri.conf.json any more (the A2Tools meter was one); all are built in code with these.
     #[test]
-    fn the_main_window_has_the_same_webview2_flags() {
+    fn every_window_has_the_same_webview2_flags() {
         let conf: serde_json::Value = serde_json::from_str(include_str!("../../../tauri.conf.json")).unwrap();
-        let main = &conf["app"]["windows"][0];
-        assert_eq!(main["additionalBrowserArgs"].as_str(), Some(super::BROWSER_ARGS));
+        assert!(conf["app"]["windows"].as_array().is_some_and(|w| w.is_empty()), "no window from the config");
+        assert!(super::BROWSER_ARGS.contains("--process-per-site"));
     }
 }
 

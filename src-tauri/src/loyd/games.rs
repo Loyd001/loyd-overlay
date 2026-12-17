@@ -1,8 +1,7 @@
 //! Which game's overlay to show, without asking: the overlay looks every
-//! half second which game runs. AION 2 runs → the DPS meter; Path of Exile 2
-//! runs → the "Was jetzt?" card. Both run → the one in front. None runs → a
-//! small start page with one tile per game; a tile opens that game's view by
-//! hand (to set it up before playing). A game can be hidden in Settings
+//! half second whether the game runs. Path of Exile 2 runs → the "Was jetzt?"
+//! card. None runs → a small start page with a tile; the tile opens the view by
+//! hand (to set it up before playing). 2.2.0: Path of Exile 2 only (AION 2 is gone). A game can be hidden in Settings
 //! (`loyd.games.<id>.hidden`): no tile, never shown.
 //!
 //! Another game later: an entry in `GAMES` (how to find it, its tile's
@@ -16,7 +15,6 @@ use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
 
-pub const AION2: &str = "aion2";
 pub const POE2: &str = "poe2";
 
 /// A game the overlay knows.
@@ -32,18 +30,6 @@ pub struct Game {
 }
 
 pub const GAMES: &[Game] = &[
-    Game {
-        id: AION2,
-        name: "AION 2",
-        running: aion2_running,
-        in_front: aion2_in_front,
-        line: [
-            // 2.1.54 (TEST-54, Loyd: the tile named only the meter): Season 2 too.
-            "DPS-Meter (Schaden, DPS, Tode, Trainingspuppe) – neu: Season 2 mit Kampfkraft-Check und Arkana.",
-            "DPS meter (damage, DPS, deaths, training dummy) – new: Season 2 with combat power check and Arcana.",
-            "Compteur de DPS (dégâts, DPS, morts, mannequin) – nouveau : saison 2 avec check de puissance et Arcana.",
-        ],
-    },
     Game {
         id: POE2,
         name: "Path of Exile 2",
@@ -216,11 +202,6 @@ pub fn open(id: &str) {
         n.manual.is_some()
     };
     crate::loyd::diag::line(&format!("games: {} {} by hand", game.name, if opened { "opened" } else { "closed" }));
-    if opened && game.id == AION2 {
-        if let Some(show) = SHOW_METER.get() {
-            show();
-        }
-    }
 }
 
 /// 2.1.37c (TEST-30: after the first start's questions the preview stayed over the
@@ -277,8 +258,7 @@ pub fn show(id: &str) {
 
 const START_LABEL: &str = "loyd-start";
 
-/// "Position zurücksetzen": the start page in the middle, the meter at the
-/// top left (where it starts the first time).
+/// "Position zurücksetzen": the start page in the middle.
 pub fn reset_places(app: &tauri::AppHandle) {
     use tauri::Manager;
     if let Some(w) = app.get_webview_window(START_LABEL) {
@@ -287,21 +267,12 @@ pub fn reset_places(app: &tauri::AppHandle) {
     if let Some(dir) = crate::loyd::poe2::app_dir() {
         let _ = std::fs::remove_file(dir.join("start-window.json"));
     }
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.set_position(tauri::PhysicalPosition::new(200, 150));
-    }
 }
 
-/// The app's Settings window (its own window, also with the meter hidden):
-/// from the gear on the PoE2 card and the start page (TEST-5: who plays
-/// only PoE2 did not find Settings).
+/// The app's Settings window: from the gear on the PoE2 card and the start page
+/// (TEST-5: who plays only PoE2 did not find Settings).
 pub fn open_settings(app: &tauri::AppHandle) {
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        if let Err(e) = crate::app::open_settings_window(app).await {
-            crate::loyd::diag::line(&format!("settings not opened: {e}"));
-        }
-    });
+    crate::loyd::settings::open(app);
 }
 
 /// "Öffnen" (the icon next to the clock): the view of the game shown now,
@@ -309,11 +280,6 @@ pub fn open_settings(app: &tauri::AppHandle) {
 pub fn open_from_tray(app: &tauri::AppHandle) {
     let active = NOW.lock().active;
     match active {
-        Some(AION2) => {
-            if let Some(show) = SHOW_METER.get() {
-                show();
-            }
-        }
         Some(POE2) => crate::loyd::poe2::show_card(),
         _ => {
             NOW.lock().dismissed = false;
@@ -332,10 +298,6 @@ pub fn start_page_op(op: &str) {
         f(op);
     }
 }
-
-/// Brings up the meter (set in `start`; window code stays out of the tests,
-/// which reach `open` through the server).
-static SHOW_METER: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
 
 /// Follow the games, every half second; the start page on `port`.
 pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
@@ -367,18 +329,6 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             _ => {}
         }
     }));
-    let meter_app = app.clone();
-    let _ = SHOW_METER.set(Box::new(move || {
-        // The meter out of sight: brought up now (A2Tools' toggle), not at
-        // its next check.
-        use tauri::Manager;
-        let shown = meter_app
-            .get_webview_window("main")
-            .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
-        if !shown {
-            crate::app::toggle_meter(&meter_app);
-        }
-    }));
     if let Some(port) = port {
         create_start_window(&app, port, &dir);
     }
@@ -387,10 +337,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
         .spawn(move || {
             let mut last_settings = Instant::now() - Duration::from_secs(60);
             let mut shown_start = None;
-            let mut last_meter: Option<bool> = None;
             let mut intro_asked: Vec<&'static str> = Vec::new();
             let mut intro_again: Option<String> = None;
-            let mut open_features_seen: Option<String> = None;
             // 2.1.36: a new install's first start asks three questions first.
             let mut setup_asked = false;
             let mut was_running: Vec<&'static str> = Vec::new();
@@ -411,12 +359,6 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                         start_intro(game);
                     }
                     intro_again = Some(again);
-                    // ✨ in the AION meter: "Was kann die App?" while playing.
-                    let feat = setting_in(&dir, "loyd.openFeatures");
-                    if open_features_seen.is_some() && open_features_seen != Some(feat.clone()) {
-                        crate::loyd::guide::open_features(AION2);
-                    }
-                    open_features_seen = Some(feat);
                 }
                 let hidden = NOW.lock().hidden.clone();
                 let seen: Vec<(&'static str, bool, bool)> = GAMES
@@ -453,10 +395,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                 let manual = { let n = NOW.lock(); n.manual.map(|m| (m, n.manual_at)) };
                 if let Some((m, at)) = manual {
                     use tauri::Manager;
-                    let label = if m == AION2 { "main" } else { crate::loyd::poe2::WINDOW_LABEL };
                     let shown = |l: &str| app.get_webview_window(l).is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
                     // 2.1.37: PoE2 as part windows – the knob shows whenever the overlay does.
-                    let visible = shown(label) || (m != AION2 && shown(&crate::loyd::poe2::parts::label(crate::loyd::poe2::parts::KNOB)));
+                    let visible = shown(crate::loyd::poe2::WINDOW_LABEL) || shown(&crate::loyd::poe2::parts::label(crate::loyd::poe2::parts::KNOB));
                     if !still_open(crate::clock::now_ms() - at, visible) {
                         let mut n = NOW.lock();
                         if n.manual == Some(m) {
@@ -465,7 +406,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                         }
                     }
                 }
-                let (show_start, meter) = {
+                let show_start = {
                     let mut n = NOW.lock();
                     let before = n.active;
                     let show = step(&mut n, &seen);
@@ -475,21 +416,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                             *LAST_GAME.lock() = a;
                         }
                     }
-                    (show, shows(&n, AION2))
+                    show
                 };
-                // The meter out of sight while AION 2 is not the game to show.
-                // A2Tools hides it once, as the rule changes; the page shows it
-                // again as it loads (TEST-3 A, a cold start): kept hidden here.
-                if !meter {
-                    hide_meter(&app);
-                } else if last_meter != Some(true) {
-                    // AION 2 now (or at the start): up, whatever A2Tools' rule last
-                    // did; the meter starts hidden (tauri.conf.json).
-                    if let Some(show) = SHOW_METER.get() {
-                        show();
-                    }
-                }
-                last_meter = Some(meter);
                 if shown_start != Some(show_start) {
                     crate::loyd::diag::line(&format!("games: start page {}", if show_start { "shown" } else { "hidden" }));
                     shown_start = Some(show_start);
@@ -499,17 +427,6 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             }
         })
         .ok();
-}
-
-fn hide_meter(app: &tauri::AppHandle) {
-    use tauri::Manager;
-    let Some(w) = app.get_webview_window("main") else { return };
-    // Hidden for real (no taskbar entry), not minimised (TEST-3: it hung in
-    // the taskbar and came up for a moment when clicked).
-    if w.is_visible().unwrap_or(false) {
-        crate::loyd::diag::line("games: meter hidden (AION 2 not the game to show)");
-        crate::platform::window::hide_in_place(&w);
-    }
 }
 
 fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
@@ -574,14 +491,6 @@ fn show_start_window(app: &tauri::AppHandle, show: bool) {
     } else {
         let _ = w.hide();
     }
-}
-
-fn aion2_running() -> bool {
-    crate::platform::window_detector::find_aion2_window()
-}
-
-fn aion2_in_front() -> bool {
-    crate::platform::window_detector::is_aion2_foreground()
 }
 
 fn poe2_running() -> bool {
@@ -667,6 +576,9 @@ fn front_window() -> (isize, bool) {
 mod tests {
     use super::*;
 
+    /// Another game for the tests of the choice (the app knows only PoE2 since 2.2.0).
+    const OTHER: &str = "other";
+
     /// TEST-30: the preview after the first start's questions ends with another
     /// program in front – not with the front handed over as the questions close.
     #[test]
@@ -684,25 +596,25 @@ mod tests {
     #[test]
     fn the_running_game_shows_by_itself() {
         let none: Vec<String> = Vec::new();
-        assert_eq!(choose(&[(AION2, true, false), (POE2, false, false)], &none, None), Some(AION2));
-        assert_eq!(choose(&[(AION2, false, false), (POE2, true, false)], &none, None), Some(POE2));
-        assert_eq!(choose(&[(AION2, false, false), (POE2, false, false)], &none, Some(AION2)), None, "closed: nothing");
+        assert_eq!(choose(&[(OTHER, true, false), (POE2, false, false)], &none, None), Some(OTHER));
+        assert_eq!(choose(&[(OTHER, false, false), (POE2, true, false)], &none, None), Some(POE2));
+        assert_eq!(choose(&[(OTHER, false, false), (POE2, false, false)], &none, Some(OTHER)), None, "closed: nothing");
     }
 
     #[test]
     fn both_running_the_one_in_front_wins() {
         let none: Vec<String> = Vec::new();
-        assert_eq!(choose(&[(AION2, true, false), (POE2, true, true)], &none, Some(AION2)), Some(POE2));
-        assert_eq!(choose(&[(AION2, true, true), (POE2, true, false)], &none, Some(POE2)), Some(AION2));
+        assert_eq!(choose(&[(OTHER, true, false), (POE2, true, true)], &none, Some(OTHER)), Some(POE2));
+        assert_eq!(choose(&[(OTHER, true, true), (POE2, true, false)], &none, Some(POE2)), Some(OTHER));
         // The overlay or a browser in front: the one shown before stays.
-        assert_eq!(choose(&[(AION2, true, false), (POE2, true, false)], &none, Some(POE2)), Some(POE2));
+        assert_eq!(choose(&[(OTHER, true, false), (POE2, true, false)], &none, Some(POE2)), Some(POE2));
     }
 
     #[test]
     fn a_hidden_game_never_shows() {
-        let hidden = vec![AION2.to_string()];
-        assert_eq!(choose(&[(AION2, true, true), (POE2, false, false)], &hidden, None), None);
-        assert_eq!(choose(&[(AION2, true, true), (POE2, true, false)], &hidden, None), Some(POE2));
+        let hidden = vec![OTHER.to_string()];
+        assert_eq!(choose(&[(OTHER, true, true), (POE2, false, false)], &hidden, None), None);
+        assert_eq!(choose(&[(OTHER, true, true), (POE2, true, false)], &hidden, None), Some(POE2));
     }
 
     #[test]
@@ -714,25 +626,25 @@ mod tests {
     }
 
     /// TEST-3 A: started with no game running, the start page shows and
-    /// neither the meter nor the PoE2 card does.
+    /// the PoE2 card does not.
     #[test]
     fn a_fresh_start_without_a_game_shows_the_start_page() {
         let mut n = Now::default();
-        let none = [(AION2, false, false), (POE2, false, false)];
+        let none = [(OTHER, false, false), (POE2, false, false)];
         assert!(step(&mut n, &none), "start page shown");
-        assert!(!shows(&n, AION2), "meter hidden");
+        assert!(!shows(&n, OTHER));
         assert!(!shows(&n, POE2), "card hidden");
-        // AION 2 starts: the meter, no start page; closed again: back.
-        assert!(!step(&mut n, &[(AION2, true, true), (POE2, false, false)]));
-        assert!(shows(&n, AION2));
+        // A game starts: its view, no start page; closed again: back.
+        assert!(!step(&mut n, &[(OTHER, true, true), (POE2, false, false)]));
+        assert!(shows(&n, OTHER));
         assert!(step(&mut n, &none));
-        assert!(!shows(&n, AION2));
+        assert!(!shows(&n, OTHER));
     }
 
     /// The windows get the flags every window has, or WebView2 refuses to
     /// make them (TEST-3 A: no start page, no PoE2 card).
     #[test]
-    fn the_overlay_windows_share_the_meters_webview_flags() {
+    fn the_overlay_windows_share_the_webview_flags() {
         for (file, text) in [("games.rs", include_str!("games.rs")), ("poe2/mod.rs", include_str!("poe2/mod.rs"))] {
             // Line ends as checked out (CRLF on a Windows runner): one kind.
             let text = text.replace("\r\n", "\n");
@@ -758,13 +670,12 @@ mod tests {
             assert!(g.line.iter().all(|l| !l.is_empty()), "{}", g.id);
         }
         let ids: Vec<_> = GAMES.iter().map(|g| g.id).collect();
-        assert_eq!(ids, [AION2, POE2]);
+        assert_eq!(ids, [POE2], "2.2.0: Path of Exile 2 only");
     }
 }
 
 /// The first start with a game (or "Einführung erneut zeigen"): PoE2 gets
-/// the three boxes on its card (2.1.32, "Erster Start in 20 Sekunden"),
-/// AION 2 its introduction window.
+/// the three boxes on its card (2.1.32, "Erster Start in 20 Sekunden").
 pub fn start_intro(game: &str) {
     if game == POE2 {
         crate::loyd::guide::with(|g| {

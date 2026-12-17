@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay — the settings window (2.2.0; loyd/settings.rs). Until 2.1.54 the settings were a page of the
+  A2Tools meter; the same settings keys, so nothing a player set is lost. Each switch says what it does in a full
+  sentence below it (beginners need the long version).
+
+  Part of loyd-overlay, originally a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+-->
+<html lang="de" data-game="poe2">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loyd.gg Overlay – Einstellungen</title>
+<link rel="stylesheet" href="/poe2/ui.css">
+<style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--page-bg); color: var(--ink); font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif;
+  border: 1px solid var(--line); display: flex; flex-direction: column; user-select: none; overflow: hidden; }
+header { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 16px; cursor: move; flex: none;
+  border-bottom: 1px solid var(--line-soft); }
+header img { width: 28px; height: 28px; border-radius: 7px; }
+header h1 { flex: 1; font: 700 21px "Cormorant Garamond", serif; letter-spacing: .3px; }
+header h1 b { color: var(--accent); }
+#close { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); font: 18px/1 "Segoe UI", sans-serif; }
+#close:hover { background: rgba(255, 61, 110, .85); color: #fff; }
+.wrap { flex: 1; display: flex; min-height: 0; }
+nav { width: 190px; flex: none; padding: 12px 8px; border-right: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 4px; }
+nav button { cursor: pointer; text-align: left; border: 0; border-radius: var(--r-btn); padding: 9px 12px; background: transparent;
+  color: var(--soft); font: 600 14px Inter, "Segoe UI", sans-serif; }
+nav button:hover { background: rgba(var(--accent-rgb), .10); color: var(--ink); }
+nav button.on { background: rgba(var(--accent-rgb), .18); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+nav .ver { margin-top: auto; padding: 8px 12px; color: var(--mute); font-size: 12px; }
+main { flex: 1; overflow-y: auto; padding: 16px 20px 28px; user-select: text; }
+section[hidden] { display: none; }
+h2 { font: 700 20px "Cormorant Garamond", serif; margin: 4px 0 10px; color: var(--accent); }
+h3 { font-size: 14px; margin: 18px 0 6px; }
+.row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.row .txt { flex: 1; min-width: 0; }
+.row .lbl { font-weight: 600; }
+.row .tip { color: var(--mute); font-size: 12.5px; margin-top: 2px; }
+.sw { position: relative; width: 42px; height: 24px; flex: none; margin-top: 2px; }
+.sw input { opacity: 0; width: 0; height: 0; }
+.sw span { position: absolute; inset: 0; border-radius: 12px; background: var(--btn); border: 1px solid var(--line); cursor: pointer; transition: background .15s; }
+.sw span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--mute); transition: transform .15s, background .15s; }
+.sw input:checked + span { background: rgba(var(--accent-rgb), .45); }
+.sw input:checked + span::after { transform: translateX(18px); background: var(--ink); }
+.sw input:focus-visible + span { outline: 2px solid var(--accent); }
+.btn { cursor: pointer; border: 1px solid var(--line); border-radius: var(--r-btn); padding: 7px 12px; background: var(--btn); color: var(--ink);
+  font: 600 13px Inter, "Segoe UI", sans-serif; }
+.btn:hover { background: var(--btn-hi); }
+.btn.prim { border: 0; background: var(--prim); color: var(--prim-ink); }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; }
+select, input[type=text], input[type=password] { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-btn);
+  padding: 6px 8px; font: 13px Inter, "Segoe UI", sans-serif; min-width: 180px; }
+input[type=range] { width: 200px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-btn); overflow: hidden; }
+.seg button { cursor: pointer; border: 0; padding: 6px 14px; background: transparent; color: var(--soft); font: 700 13px Inter, sans-serif; }
+.seg button.on { background: var(--accent); color: var(--prim-ink); }
+.status { color: var(--accent); font-size: 12.5px; min-height: 16px; margin: 2px 0 6px; }
+.key { min-width: 170px; text-align: center; }
+.key.rec { border-color: var(--accent); background: rgba(var(--accent-rgb), .2); }
+.key.unset { color: var(--mute); font-weight: 400; }
+.note { color: var(--gold); font-size: 12.5px; margin-top: 2px; }
+p.about { color: var(--soft); margin: 6px 0; }
+.links { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+code { font: 12px Consolas, monospace; word-break: break-all; }
+</style>
+</head>
+<body>
+<header id="head">
+  <img src="/poe2/logo.png" alt="">
+  <h1><b>loyd.gg</b> Overlay · <span id="title">Einstellungen</span></h1>
+  <button id="close" type="button" aria-label="Schließen">✕</button>
+</header>
+<div class="wrap">
+  <nav id="nav"><div class="ver" id="ver"></div></nav>
+  <main id="main"></main>
+</div>
+<script>
+(() => {
+  const TOKEN = "__LOYD_TOKEN__";
+  const q = (path, params = {}) => fetch(path + "?" + new URLSearchParams({ t: TOKEN, ...params }), { cache: "no-store" });
+  let S = { texts: {}, values: {}, secrets: {}, lang: "de" };
+  // A text from the language file: "loyd.games.itemCheck" → its words; else the fallback.
+  const t = (key, fb = "") => {
+    const v = key.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), S.texts);
+    return typeof v === "string" && v ? v : fb;
+  };
+  const val = (k) => S.values[k];
+  const set = (k, v) => { S.values[k] = String(v); return q("/settings/set", { k, v: String(v) }); };
+  const press = (k) => set(k, Date.now());
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  // [setting, default on, text key, fallback]: what was "Einstellungen → Spiele" until 2.1.54.
+  const GENERAL = [
+    ["loyd.autoUpdate", true, "loyd.update.auto", "Update automatically", "loyd.tips.update.auto"],
+    ["loyd.sound", true, "loyd.sound.on", "Sounds", "loyd.tips.sound.on"],
+    ["loyd.live", true, "loyd.games.live", "Note when Loyd is live on Twitch"],
+    ["loyd.liveAsleyia", true, "loyd.games.liveAsleyia", "Line when Asleyia is live on Twitch"],
+    ["loyd.heartbeat", true, "loyd.games.heartbeat", "Anonymous sign of life to loyd.gg"],
+  ];
+  const POE2 = [
+    ["loyd.poe2.itemCheck", true, "loyd.games.itemCheck", "Item check"],
+    ["loyd.poe2.price", true, "loyd.games.price", "Price check"],
+    ["loyd.poe2.craft", true, "loyd.games.craft", "Crafting tips in the item check"],
+    ["loyd.poe2.build", true, "loyd.games.build", "Build companion"],
+    ["loyd.poe2.bestTimes", true, "loyd.games.bestTimes", "Best times per act"],
+    ["loyd.poe2.callouts", true, "loyd.games.callouts", "Dodge notes"],
+    ["loyd.poe2.missWarn", true, "loyd.games.missWarn", "Miss nothing"],
+    ["loyd.poe2.levelWarn", true, "loyd.games.levelWarn", "Note when you're below the area level"],
+    ["loyd.poe2.hintTrial", true, "loyd.games.hintTrial", "Ascendancy trial reminder"],
+    ["loyd.poe2.hintBoots", true, "loyd.games.hintBoots", "Movement speed boots reminder"],
+    ["loyd.poe2.hintLeague", true, "loyd.games.hintLeague", "League note in act 1"],
+    ["loyd.poe2.hintGold", true, "loyd.games.hintGold", "Pick up gold note"],
+    ["loyd.poe2.loydRace", true, "loyd.games.loydRace", "Race against Loyd"],
+    ["loyd.poe2.onlyInFront", true, "loyd.games.onlyInFront", "Only while PoE2 is in front"],
+    ["loyd.poe2.tips", true, "loyd.games.tips", "Tips at the bottom of the card"],
+    ["loyd.poe2.guideBtn", true, "loyd.games.guideBtn", "Guide button on the card"],
+    ["loyd.poe2.trade", true, "loyd.games.trade", "Buy requests"],
+    ["loyd.poe2.tradeSound", true, "loyd.games.tradeSound", "Sound for a buy request"],
+    ["loyd.poe2.filterSounds", true, "loyd.games.filterSounds", "Loot filter sounds"],
+    ["loyd.poe2.streamerMode", false, "loyd.games.streamerMode", "Streamer mode (only for Loyd)"],
+  ];
+  // [action, default key, text key, fallback] (poe2/keys.rs).
+  const KEYS = [
+    ["window", "F7", "loyd.poe2Keys.window", "Overlay on / off"],
+    ["itemCheck", "Mouse4", "loyd.poe2Keys.itemCheck", "Item check"],
+    ["priceCheck", "Ctrl+D", "loyd.poe2Keys.priceCheck", "Check the price"],
+    ["tree", "F6", "loyd.poe2Keys.tree", "Passive tree window"],
+    ["glossary", "", "loyd.poe2Keys.glossary", "Term search"],
+    ["startPause", "", "loyd.poe2Keys.startPause", "Start / pause"],
+    ["split", "", "loyd.poe2Keys.split", "Act done (split)"],
+    ["reset", "", "loyd.poe2Keys.reset", "Reset (press twice)"],
+  ];
+  const TAKEN = { f1: "takenPoe", f8: "takenPoe", pageup: "takenPoe", pagedown: "takenPoe", space: "takenPoe", tab: "takenPoe",
+    enter: "takenPoe", f12: "takenSteam", "shift+tab": "takenSteam" };
+
+  // The update line of the "Allgemein" section while it shows (one timer for the page, below).
+  let updShow = null;
+  let updAsked = 0;
+  const on = (k, dflt) => { const v = val(k); return v == null || v === "" ? dflt : v === "true"; };
+  const tipOf = (labelKey, tipKey) => {
+    const [, sec, name] = labelKey.split(".");
+    return t(tipKey || `loyd.tips.${sec}.${name}`, "");
+  };
+  const toggle = (box, [k, dflt, labelKey, fb, tipKey]) => {
+    const row = el("label", "row");
+    const txt = el("div", "txt");
+    txt.append(el("div", "lbl", t(labelKey, fb)));
+    const tip = tipOf(labelKey, tipKey);
+    if (tip) txt.append(el("div", "tip", tip));
+    const sw = el("span", "sw");
+    const input = el("input");
+    input.type = "checkbox";
+    input.checked = k === "loyd.liveAsleyia" && (val(k) == null || val(k) === "") ? on("loyd.live", true) : on(k, dflt);
+    input.addEventListener("change", () => set(k, input.checked ? "true" : "false"));
+    sw.append(input, el("span"));
+    row.append(txt, sw);
+    box.append(row);
+    return input;
+  };
+  const line = (box, label, tip, control) => {
+    const row = el("div", "row");
+    const txt = el("div", "txt");
+    txt.append(el("div", "lbl", label));
+    if (tip) txt.append(el("div", "tip", tip));
+    row.append(txt, control);
+    box.append(row);
+    return row;
+  };
+  const button = (text, onClick, prim) => { const b = el("button", "btn" + (prim ? " prim" : ""), text); b.type = "button"; b.addEventListener("click", onClick); return b; };
+  const select = (k, options, now, onChange) => {
+    const s = el("select");
+    for (const [v, key, fb] of options) { const o = el("option", null, t(key, fb)); o.value = v; s.append(o); }
+    s.value = now;
+    s.addEventListener("change", () => (onChange ? onChange(s.value) : set(k, s.value)));
+    return s;
+  };
+
+  const sections = {
+    general(box) {
+      box.append(el("h2", null, t("loyd.settings2.general", "Allgemein")));
+      const seg = el("div", "seg");
+      for (const l of ["de", "en", "fr"]) {
+        const b = button(l.toUpperCase(), async () => { await set("dpsMeter.language", l); await load(); });
+        if (S.lang === l) b.classList.add("on");
+        seg.append(b);
+      }
+      line(box, t("loyd.settings2.language", "Sprache"), t("loyd.settings2.languageTip", ""), seg);
+      const auto = el("span", "sw");
+      const ai = el("input"); ai.type = "checkbox"; ai.checked = !!S.autostart;
+      ai.addEventListener("change", () => q("/settings/op", { do: "autostart" }).then(() => setTimeout(load, 800)));
+      auto.append(ai, el("span"));
+      const ar = line(box, t("loyd.settings2.autostart", "Mit Windows starten"), t("loyd.settings2.autostartTip", ""), auto);
+      ar.style.cursor = "pointer";
+      const d = val("loyd.discord") || "";
+      box.append(el("h3", null, t("loyd.games.discordTitle", "Discord-Status")));
+      line(box, t("loyd.games.discord", "Discord-Status"), t("loyd.games.discordHint", ""), select("loyd.discord", [
+        ["always", "loyd.games.discordAlways", "Always"], ["playing", "loyd.games.discordPlaying", "Only while playing"], ["off", "loyd.games.discordOff", "Off"],
+      ], d === "false" || d === "off" ? "off" : d === "playing" ? "playing" : "always"));
+      box.append(el("h3", null, t("loyd.settings2.updates", "Updates")));
+      if (S.store) {
+        box.append(el("p", "about", t("loyd.update.store", "Updates come through the Microsoft Store.")));
+      } else {
+        toggle(box, GENERAL[0]);
+        const status = el("div", "status");
+        const install = button(t("loyd.update.installNow", "Install now"), () => press("loyd.updateInstallNow"));
+        install.hidden = true;
+        const statusText = (v) => {
+          const [kind, ver = ""] = String(v || "").split(":");
+          const k = { checking: "checking", latest: "latest", found: "found", waiting: "waiting", installing: "installing", offline: "offline", ready: "alreadyReady", busy: "busy", noAnswer: "noAnswer" }[kind];
+          return k ? t(`loyd.update.${k}`, "").replace("{v}", ver) : "";
+        };
+        const show = (v) => { status.textContent = statusText(v); install.hidden = !/^(waiting|ready):/.test(String(v || "")); };
+        const btns = el("div", "btns");
+        btns.append(button(t("loyd.update.checkNow", "Check for updates now"), async () => {
+          updAsked = Date.now(); show("checking");
+          await set("loyd.updateStatus", ""); await press("loyd.updateCheckNow");
+        }, true), install);
+        box.append(btns, status);
+        show(val("loyd.updateStatus"));
+        updShow = () => {
+          const v = val("loyd.updateStatus") || "";
+          if (v) show(v); else if (updAsked && Date.now() - updAsked > 45000) { updAsked = 0; show("noAnswer"); }
+        };
+      }
+      box.append(el("h3", null, t("loyd.settings2.sound", "Ton")));
+      toggle(box, GENERAL[1]);
+      const vol = el("input"); vol.type = "range"; vol.min = "0"; vol.max = "100"; vol.value = val("loyd.soundVolume") || "35";
+      vol.addEventListener("change", () => set("loyd.soundVolume", vol.value));
+      const vr = el("div", "btns"); vr.append(vol, button(t("loyd.sound.test", "Test sound"), () => {
+        try {
+          const ac = new AudioContext();
+          [660, 880].forEach((f, i) => {
+            const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.13;
+            o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.25 * vol.value / 100, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+            o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.14);
+          });
+        } catch {}
+      }));
+      line(box, t("loyd.sound.volume", "Volume"), "", vr);
+      box.append(el("h3", null, t("loyd.settings2.loyd", "Loyd und loyd.gg")));
+      for (const o of GENERAL.slice(2)) toggle(box, o);
+      const more = el("div", "btns");
+      const reset = button(t("loyd.games.resetPositions", "Reset window positions"), async () => {
+        await press("loyd.resetPositions"); reset.textContent = t("loyd.games.resetDone", "Reset");
+        setTimeout(() => { reset.textContent = t("loyd.games.resetPositions", "Reset window positions"); }, 2500);
+      });
+      more.append(reset, button(t("loyd.games.introAgain", "Show the introduction again"), () => press("loyd.introAgain")));
+      box.append(el("h3", null, t("loyd.settings2.windows", "Fenster")), more);
+    },
+    poe2(box) {
+      box.append(el("h2", null, "Path of Exile 2"));
+      for (const o of POE2) {
+        const input = toggle(box, o);
+        if (o[0] === "loyd.poe2.streamerMode") input.addEventListener("change", () => setTimeout(() => render("poe2"), 50));
+      }
+      box.append(el("h3", null, t("loyd.settings2.filter", "Beutefilter")));
+      line(box, t("loyd.games.filterTier", "Loot filter: how strict"), t("loyd.tips.games.filterTier", ""), select("loyd.poe2.filterTier", [
+        ["gentle", "loyd.games.filterGentle", "Gentle"], ["normal", "loyd.games.filterNormal", "Normal"], ["strict", "loyd.games.filterStrict", "Strict"],
+      ], val("loyd.poe2.filterTier") || "normal"));
+      const fb = el("div", "btns"); fb.append(button(t("loyd.games.filterInstall", "Install the leveling filter"), () => press("loyd.poe2.filterInstall"), true));
+      box.append(fb);
+      box.append(el("h3", null, t("loyd.settings2.price", "Preis-Check")));
+      const league = el("input"); league.type = "text"; league.autocomplete = "off"; league.spellcheck = false;
+      league.placeholder = t("loyd.games.leaguePh", "automatic (current league)"); league.value = val("loyd.poe2.league") || "";
+      league.addEventListener("change", () => set("loyd.poe2.league", league.value.trim()));
+      line(box, t("loyd.games.league", "League for the price check"), t("loyd.tips.games.league", ""), league);
+      box.append(el("h3", null, t("loyd.settings2.card", "Karte und Beispiele")));
+      const ex = el("div", "btns");
+      ex.append(
+        button(t("loyd.games.cardLook", "Customize the card"), () => press("loyd.poe2.cardPanel")),
+        button(t("loyd.games.tradeTest", "Show an example buy request"), () => press("loyd.poe2.tradeTest")),
+        button(t("loyd.games.liveTest", "Show the live note (example)"), () => press("loyd.liveTest")),
+        button(t("loyd.games.liveAsleyiaTest", "Show Asleyia's live line (example)"), () => press("loyd.liveAsleyiaTest")),
+        button(t("loyd.games.updateTest", "Show the update note (example)"), () => press("loyd.updateTest")),
+        button(t("loyd.games.openAreas", "Open collected areas"), () => press("loyd.poe2.openAreas")),
+      );
+      box.append(ex);
+      if (val("loyd.poe2.streamerMode") === "true") {
+        const key = el("input"); key.type = "password"; key.autocomplete = "off";
+        key.placeholder = S.secrets["loyd.poe2.streamerKey"] ? "••••••••" : "";
+        key.addEventListener("change", () => set("loyd.poe2.streamerKey", key.value.trim()));
+        line(box, t("loyd.games.streamerKey", "Streamer key"), t("loyd.games.streamerKeyHint", ""), key);
+      }
+    },
+    keys(box) {
+      box.append(el("h2", null, t("loyd.settings2.keys", "Tasten")));
+      box.append(el("p", "about", t("loyd.settings2.keysTip", "")));
+      let recording = null;
+      for (const [action, dflt, labelKey, fb] of KEYS) {
+        const k = `loyd.poe2.key.${action}`;
+        const now = () => { const v = val(k); return v == null ? dflt : v; };
+        const btn = button("", () => {
+          if (recording) recording();
+          btn.textContent = t("loyd.poe2Keys.press", "Press a key or a mouse side button…");
+          btn.classList.add("rec");
+          const done = (v) => {
+            document.removeEventListener("keydown", onKey, true);
+            document.removeEventListener("mousedown", onMouse, true);
+            btn.classList.remove("rec"); recording = null;
+            if (v != null) set(k, v);
+            show();
+          };
+          const onKey = (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (e.key === "Escape") return done(null);
+            if ([16, 17, 18, 91, 92].includes(e.keyCode)) return;
+            const c = e.keyCode;
+            const names = { 9: "Tab", 13: "Enter", 19: "Pause", 32: "Space", 33: "PageUp", 34: "PageDown", 35: "End", 36: "Home",
+              37: "Left", 38: "Up", 39: "Right", 40: "Down", 45: "Insert", 46: "Delete", 145: "ScrollLock" };
+            const name = c >= 65 && c <= 90 ? String.fromCharCode(c) : c >= 48 && c <= 57 ? String(c - 48)
+              : c >= 112 && c <= 123 ? `F${c - 111}` : c >= 96 && c <= 105 ? `Num${c - 96}` : names[c];
+            if (!name) return;
+            done([e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean).concat(name).join("+"));
+          };
+          const onMouse = (e) => {
+            if (e.button !== 3 && e.button !== 4) return;
+            e.preventDefault(); e.stopPropagation();
+            done(e.button === 3 ? "Mouse4" : "Mouse5");
+          };
+          recording = () => done(null);
+          setTimeout(() => {
+            document.addEventListener("keydown", onKey, true);
+            document.addEventListener("mousedown", onMouse, true);
+          }, 0);
+        });
+        btn.classList.add("key");
+        const clear = button("×", () => { if (recording) recording(); set(k, ""); show(); });
+        clear.title = t("loyd.poe2Keys.clear", "No key");
+        const ctl = el("div", "btns"); ctl.style.padding = "0"; ctl.append(btn, clear);
+        const row = line(box, t(labelKey, fb), "", ctl);
+        const note = el("div", "note"); row.querySelector(".txt").append(note);
+        const show = () => {
+          const v = now();
+          btn.textContent = v || t("loyd.poe2Keys.none", "No key (button in the overlay)");
+          btn.classList.toggle("unset", !v); clear.hidden = !v;
+          const taken = TAKEN[String(v).toLowerCase()];
+          note.textContent = taken ? t(`loyd.poe2Keys.${taken}`, "")
+            : /^[A-Z0-9]$/.test(v) ? t("loyd.poe2Keys.takenPoe", "")
+            : v && !v.includes("+") && !v.startsWith("Mouse") ? t("loyd.poe2Keys.single", "")
+            : action === "priceCheck" && v ? t("loyd.poe2Keys.ee2", "") : "";
+        };
+        show();
+      }
+    },
+    data(box) {
+      box.append(el("h2", null, t("loyd.settings2.data", "Daten")));
+      const log = el("p", "about");
+      log.append(S.log ? t("loyd.games.logFile", "PoE2 log: {p}").replace("{p}", "") : t("loyd.games.logNone", "PoE2 log: not found"));
+      if (S.log) log.append(el("code", null, S.log));
+      box.append(log);
+      const b1 = el("div", "btns");
+      b1.append(
+        button(t(S.log ? "loyd.games.logChange" : "loyd.games.logPick", S.log ? "📁 Change the folder" : "📁 Pick the folder"), () => press("loyd.poe2.pickLogAsk")),
+        button(t("loyd.games.gear", "🎒 My gear"), () => press("loyd.poe2.gearOpen")),
+      );
+      box.append(b1, el("h3", null, t("loyd.games.dataTitle", "Data from loyd.gg")));
+      const stand = el("p", "about");
+      const v = val("loyd.poe2.dataStand") || "";
+      stand.textContent = v ? t("loyd.games.dataStand", "Data: {s}").replace("{s}", v) : t("loyd.games.dataNone", "Data: built in (not checked yet)");
+      const b2 = el("div", "btns");
+      b2.append(button(t("loyd.games.dataCheck", "Check data now"), async () => {
+        stand.textContent = t("loyd.games.dataChecking", "Checking …");
+        await press("loyd.poe2.dataCheck");
+        setTimeout(() => load().then(() => render("data")), 6000);
+      }));
+      box.append(stand, b2);
+    },
+    about(box) {
+      box.append(el("h2", null, t("loyd.about", "Über")));
+      for (const k of ["loyd.aboutText", "loyd.credits", "loyd.license", "loyd.notAffiliated"]) box.append(el("p", "about", t(k, "")));
+      const links = el("div", "links");
+      links.append(
+        button(t("loyd.sourceLink", "Quellcode auf GitHub"), () => q("/settings/op", { do: "open:source" })),
+        button(t("loyd.creditsLink", "A2Tools auf GitHub"), () => q("/settings/op", { do: "open:a2tools" })),
+        button(t("loyd.licenseLink", "GPL-3.0"), () => q("/settings/op", { do: "open:gpl" })),
+      );
+      box.append(links, el("h3", null, t("loyd.poe2Title", "Path of Exile 2")));
+      for (const k of ["loyd.poe2Text", "loyd.poe2Ggg", "loyd.poe2Sources"]) box.append(el("p", "about", t(k, "")));
+    },
+  };
+  const ORDER = [["general", "loyd.settings2.general", "Allgemein"], ["poe2", null, "Path of Exile 2"], ["keys", "loyd.settings2.keys", "Tasten"],
+    ["data", "loyd.settings2.data", "Daten"], ["about", "loyd.about", "Über"]];
+  let current = "general";
+  const render = (which) => {
+    current = which || current;
+    const main = document.getElementById("main");
+    main.replaceChildren();
+    updShow = null;
+    const box = el("section");
+    sections[current](box);
+    main.append(box);
+    for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.s === current);
+  };
+  const buildNav = () => {
+    const nav = document.getElementById("nav");
+    for (const b of nav.querySelectorAll("button")) b.remove();
+    const ver = document.getElementById("ver");
+    for (const [id, key, fb] of ORDER) {
+      const b = button(key ? t(key, fb) : fb, () => render(id));
+      b.dataset.s = id;
+      nav.insertBefore(b, ver);
+    }
+    ver.textContent = "Version " + (S.version || "");
+    document.getElementById("title").textContent = t("loyd.settings2.title", "Einstellungen");
+    document.documentElement.lang = S.lang;
+  };
+  // quiet: only the values (the update status), the page stays as it is.
+  async function load(quiet) {
+    try {
+      const r = await q("/settings/state");
+      const next = await r.json();
+      const relang = next.lang !== S.lang;
+      S = next;
+      if (!quiet || relang) { buildNav(); render(); }
+    } catch {}
+  }
+  document.getElementById("close").addEventListener("click", () => q("/settings/op", { do: "close" }));
+  document.getElementById("head").addEventListener("mousedown", (e) => {
+    if (e.button === 0 && !e.target.closest("button")) q("/settings/op", { do: "drag" });
+  });
+  load();
+  setInterval(async () => { if (updShow) { await load(true); if (updShow) updShow(); } }, 1500);
+})();
+</script>
+</body>
+</html>

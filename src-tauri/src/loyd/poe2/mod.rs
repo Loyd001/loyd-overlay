@@ -1,7 +1,7 @@
 //! Game module Path of Exile 2: campaign splits and a death counter for
 //! streamers, from the game's `Client.txt` only. No packet capture, no game
 //! memory, nothing sent to the game, no automation (GGG's rules for
-//! third-party tools). The AION 2 meter knows nothing of it.
+//! third-party tools).
 //!
 //! - `tail`: find `Client.txt`, follow it (read only)
 //! - `parser`: line → event, templates from `src/data/poe2/patterns.json`
@@ -469,15 +469,8 @@ pub fn set_language(lang: &str) {
     if cfg!(test) {
         return;
     }
-    use tauri::Manager;
     let Some(app) = APP.get() else { return };
-    if let Some(state) = app.try_state::<crate::app::AppState>() {
-        if let Some(d) = state.i18n_data_dir.as_ref() {
-            crate::i18n::lookup::load_language(&state.skill_lookup, &state.npc_lookup, d, lang);
-        }
-    }
-    crate::tray::relabel(app);
-    crate::plugins::broadcast(app, "language", serde_json::Value::String(lang.to_string()));
+    crate::loyd::tray::relabel(app);
 }
 /// 2.1.32: "keys", the key bar at the card's foot ("F7 Karte · …").
 pub const CARD_PARTS: [&str; 7] = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
@@ -2989,13 +2982,6 @@ pub fn log_in_use(s: &Poe2) -> Option<String> {
     s.log_path.as_ref().map(|p| p.display().to_string())
 }
 
-/// Settings → Über asks the app itself (the stored setting was not always
-/// there in the Settings window, TEST-23/24).
-#[tauri::command]
-pub fn loyd_poe2_log() -> Option<String> {
-    STATE.get().and_then(|s| log_in_use(&s.lock()))
-}
-
 /// 2.1.32: Settings → Über: the folder picker, "Meine Ausrüstung" (a new value each press).
 pub const PICK_LOG_ASK_KEY: &str = "loyd.poe2.pickLogAsk";
 pub const GEAR_OPEN_KEY: &str = "loyd.poe2.gearOpen";
@@ -3167,6 +3153,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     let port = server::start(state.clone());
     state.lock().port = port;
     if let Some(port) = port {
+        // 2.2.0: the settings window is a page of this server too.
+        crate::loyd::settings::init(&app, port);
         let scale = state.lock().scale;
         create_window(&app, port, &dir, scale);
         create_callout_window(&app, port);
@@ -6121,7 +6109,7 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(include_str!("../../../../src/data/features.json")).unwrap();
         for f in v["features"].as_array().unwrap() {
             let id = f["id"].as_str().unwrap();
-            if f["game"] == "aion2" || id == "vendor" {
+            if id == "vendor" {
                 continue;
             }
             let key = |b: &str| b.contains(&format!(" {id}:")) || b.contains(&format!("{{ {id}:")) || b.contains(&format!("\n      {id}:"));

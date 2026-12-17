@@ -42,7 +42,6 @@ fn files() -> Vec<std::path::PathBuf> {
     let code = |n: &str| n.ends_with(".rs") || n.ends_with(".html") || n.ends_with(".js");
     add("src-tauri/src/loyd", &code);
     add("src-tauri/src/loyd/poe2", &code);
-    add("public/src/js", &|n| n.starts_with("loyd") && n.ends_with(".js"));
     add("src/data/i18n/loyd", &|n| n.ends_with(".json"));
     for f in ["src/data/features.json", "src/loyd/release-notes.json"] {
         out.push(root.join(f));

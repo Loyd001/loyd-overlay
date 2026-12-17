@@ -38,11 +38,10 @@ pub fn source() -> &'static str {
     if crate::loyd::store::is_store() { "store" } else { "github" }
 }
 
-/// The game running now: "poe2", "aion2", else "keins".
+/// The game running now: "poe2", else "keins" (2.2.0: no "aion2" any more).
 pub fn game_now() -> &'static str {
     match crate::loyd::games::running_now() {
         Some(g) if g == crate::loyd::games::POE2 => "poe2",
-        Some(g) if g == crate::loyd::games::AION2 => "aion2",
         _ => "keins",
     }
 }
@@ -210,7 +209,7 @@ mod tests {
         assert_eq!((b["format"].as_str(), b["version"].as_u64()), (Some("loyd-app-lebenszeichen"), Some(1)));
         assert!(b.to_string().len() < 1000);
         assert!(["store", "github"].contains(&source()));
-        assert!(["poe2", "aion2", "keins"].contains(&game_now()));
+        assert!(["poe2", "keins"].contains(&game_now()));
         // 2.1.48: the first of the day – one field more, nothing else.
         let f = body("2.1.48", "store", "keins", "lebenszeichen", true);
         let keys: Vec<&String> = f.as_object().unwrap().keys().collect();
@@ -223,7 +222,6 @@ mod tests {
         keys.sort();
         assert_eq!(keys, ["app", "ereignis", "format", "modus", "quelle", "spiel", "version"]);
         assert_eq!((mode_name("simple"), mode_name("pro"), mode_name("card"), mode_name("x")), (Some("einfach"), Some("profi"), Some("karte"), None));
-        assert!(with_mode(body("2.1.50", "github", "aion2", "lebenszeichen", false), Some("profi")).get("modus").is_none(), "not with AION 2");
         assert!(with_mode(body("2.1.50", "github", "poe2", "update", false), Some("profi")).get("modus").is_none(), "not on an update");
         assert!(with_mode(body("2.1.50", "github", "poe2", "lebenszeichen", false), None).get("modus").is_none());
     }

@@ -1,8 +1,8 @@
 /*
   loyd.gg Overlay: the shared look (2.1.36) – one spacing grid, fixed type
   steps (never below 11 px), glass boxes, our icons, a colour world per game:
-  Path of Exile 2 dark with gold and embers, AION 2 sky blue and silver.
-  <html data-game="poe2|aion2"> picks it. Every window loads this first and
+  Path of Exile 2 dark with gold and embers (2.2.0: the AION 2 colours are gone).
+  <html data-game="poe2"> picks it. Every window loads this first and
   keeps only what is its own.
 
   Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
@@ -28,22 +28,6 @@
   --card-bg: radial-gradient(240px 110px at 100% -20%, rgba(255, 123, 58, .28), transparent 70%), radial-gradient(220px 140px at -10% 115%, rgba(242, 183, 91, .14), transparent 70%);
   --page-bg: radial-gradient(120% 90% at 0% 0%, rgba(255, 123, 58, .16), transparent 60%), radial-gradient(90% 70% at 100% 100%, rgba(242, 183, 91, .10), transparent 60%), #0f0b09;
 }
-html[data-game="aion2"] {
-  /* AION 2: sky, silver, light. */
-  --bg: 10, 19, 36;
-  --ink: #eef5ff; --mute: #9db1ca; --soft: #cfdcec;
-  --accent: #8fd8ff; --accent-rgb: 143, 216, 255; --ember: #c7d6e8;
-  --gold: #e8dca8; --crim: #ff6f86; --good: #7fe8c0;
-  --violet: #5aa8e0;
-  --line: rgba(160, 205, 245, .26); --line-soft: rgba(160, 205, 245, .13);
-  --glass: linear-gradient(180deg, rgba(225, 240, 255, .075), rgba(225, 240, 255, .022));
-  --btn: rgba(22, 38, 66, .92); --btn-hi: rgba(34, 58, 96, .95);
-  --prim: linear-gradient(90deg, #6cc6f5, #4c8fe0); --prim-ink: #061325;
-  --glow: rgba(120, 200, 255, .45);
-  --card-bg: radial-gradient(240px 110px at 100% -20%, rgba(143, 216, 255, .26), transparent 70%), radial-gradient(220px 140px at -10% 115%, rgba(200, 215, 235, .14), transparent 70%);
-  --page-bg: radial-gradient(120% 90% at 0% 0%, rgba(143, 216, 255, .18), transparent 60%), radial-gradient(90% 70% at 100% 100%, rgba(199, 214, 232, .10), transparent 60%), #0a1324;
-}
-
 /* Our icons: the size of the text they stand in. */
 .ico { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
 .ico.big { width: 18px; height: 18px; }

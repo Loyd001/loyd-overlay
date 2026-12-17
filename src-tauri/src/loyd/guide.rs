@@ -491,7 +491,7 @@ pub fn open_setup() -> bool {
     }
 }
 
-/// The introduction for `game` ("poe2" or "aion2").
+/// The introduction for `game` (2.2.0: "poe2" only).
 pub fn open_intro(game: &str) {
     if let Some(open) = PANEL.get() {
         crate::loyd::diag::line(&format!("guide: introduction for {game}"));
@@ -642,8 +642,7 @@ mod tests {
         assert!(cards.iter().any(|c| c["title"] == "🔍 Item-Check mit Preis" && c["choice"] == "filter"), "the item check with price and filter");
         assert!(cards.iter().any(|c| c["choice"] == "look"), "the card's look and Alt-Tab to tap");
         assert!(cards.iter().any(|c| c["title"] == "Wähle deinen Build"), "the build card");
-        let aion = g.intro_json("aion2", "en");
-        assert!(aion["cards"].as_array().unwrap().iter().any(|c| c["title"] == "F9 shows and hides it"));
+        assert!(g.intro_json("aion2", "en")["cards"].as_array().unwrap().is_empty(), "2.2.0: no AION 2 any more");
         for f in &g.features {
             for l in ["de", "en", "fr"] {
                 assert!(f.title.get(l).is_some_and(|t| !t.is_empty()) && f.text.get(l).is_some_and(|t| !t.is_empty()), "{} {l}", f.id);

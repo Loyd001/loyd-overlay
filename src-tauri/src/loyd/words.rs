@@ -1,9 +1,8 @@
-//! 2.1.39: words the app never shows (Loyd's rule: no "Bann" anywhere). The game
-//! data (AION 2's German names, `src/data/i18n`, `public/i18n`) stays as it is;
-//! only what is shown is changed: "Bann" → "Fessel" (it is a root/restraint in the
+//! 2.1.39: words the app never shows (Loyd's rule: no "Bann" anywhere). Game
+//! data stays as it is; only what is shown is changed: "Bann" → "Fessel" (it is a root/restraint in the
 //! game: "Root", "Keen Restraint"), "Verbannte" → "Ausgestoßene" ("Exiled"),
 //! "Gebannte" → "Gefesselte" ("Rooted"). "Banner" (a flag) stays.
-//! The same rule is in `public/src/js/i18n.js` (`loydShown`) for the meter's pages.
+//! 2.2.0: the AION 2 names (where the word came from) are gone with AION 2; the rule and its check stay.
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
@@ -79,14 +78,13 @@ mod tests {
         assert_eq!(shown("Götterstein: Hecates Bann"), "Götterstein: Hecates Fessel");
     }
 
-    /// No shown text of the game data (AION 2 names in every file the app shows) and none
-    /// of our own pages has the word; the meter's pages use the same rule (`loydShown`).
+    /// None of our texts and none of our pages has the word.
     #[test]
     fn bann_is_nowhere_shown() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut checked = 0;
-        for base in ["src/data/i18n", "public/i18n"] {
-            for kind in ["abnormals", "npcs", "skills", "dungeons", "ui", "loyd"] {
+        for base in ["src/data/i18n"] {
+            for kind in ["loyd"] {
                 for lang in ["de", "en", "fr"] {
                     let p = root.join(base).join(kind).join(format!("{lang}.json"));
                     let Ok(text) = std::fs::read_to_string(&p) else { continue };
@@ -100,7 +98,7 @@ mod tests {
                 }
             }
         }
-        assert!(checked > 1000, "the game data was read ({checked})");
+        assert!(checked > 300, "our texts were read ({checked})");
         // Our own pages and texts: not even in the data.
         for (name, src) in [
             ("poe2/page.html", include_str!("poe2/page.html")),
@@ -108,15 +106,11 @@ mod tests {
             ("poe2/tour.html", include_str!("poe2/tour.html")),
             ("panel.html", include_str!("panel.html")),
             ("start.html", include_str!("start.html")),
+            ("settings.html", include_str!("settings.html")),
             ("tips.js", include_str!("tips.js")),
             ("features.json", include_str!("../../../src/data/features.json")),
         ] {
             assert!(!has_bann(src), "{name}");
-        }
-        // The meter's pages: the same rule where the names are loaded.
-        let js = std::fs::read_to_string(root.join("public/src/js/i18n.js")).unwrap();
-        for part in ["loydShown", "/Bann(?!er|i)/g", "/bann(?!er|i)/g", "Ausgestoßen", "Gefesselt", "Scharfe Fessel"] {
-            assert!(js.contains(part), "i18n.js: {part}");
         }
     }
 }

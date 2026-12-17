@@ -1,29 +1,15 @@
 {
-  "header": {
-    "title": "loyd.gg Overlay"
-  },
-  "settings": {
-    "runAsAdminTitle": "loyd.gg Overlay – Exécuter en tant qu’administrateur",
-    "connection": "Jeux & connexion",
-    "meterSettings": "Compteur"
-  },
-  "support": {
-    "button": "Soutenir"
-  },
-  "npcapPrompt": {
-    "ask": "loyd.gg Overlay a besoin de Npcap pour lire le trafic réseau du jeu, et Npcap est absent ou ne fonctionne pas.\n\nL'installer maintenant ? Le meter télécharge l'installateur de Npcap depuis npcap.com et l'ouvre. Une fois Npcap installé, le meter commence la capture tout seul.\n\nChoisis Non pour l'installer toi-même depuis https://npcap.com/#download"
-  },
   "loyd": {
     "site": "loyd.gg",
     "credits": "loyd.gg Overlay est basé sur A2Tools DPS Meter de taengu et ses contributeurs (GPL-3.0). Merci !",
     "creditsLink": "A2Tools sur GitHub",
     "license": "Licence : GPL-3.0",
     "about": "À propos",
-    "aboutText": "loyd.gg Overlay : compagnon pour Path of Exile 2 et DPS-mètre pour Aion 2 – par loyd.gg.",
-    "notAffiliated": "Ni publié ni soutenu par NCSOFT ou A2Tools.",
+    "aboutText": "loyd.gg Overlay : ton compagnon pour Path of Exile 2 – par loyd.gg.",
+    "notAffiliated": "Ni publié ni soutenu par A2Tools.",
     "licenseLink": "Lire la GPL-3.0",
     "poe2Title": "Path of Exile 2",
-    "poe2Text": "Aide de campagne, temps par acte et morts depuis le journal du jeu (Client.txt, lecture seule). Npcap n’est pas nécessaire pour PoE2. Source OBS : http://127.0.0.1:18732/poe2 · F7 : overlay on/off (modifiable dans Raccourcis). Pause, temps et remise à zéro sont des boutons de l’overlay.",
+    "poe2Text": "Aide de campagne, temps par acte et morts depuis le journal du jeu (Client.txt, lecture seule). Source OBS : http://127.0.0.1:18732/poe2 · F7 : overlay on/off (modifiable dans Paramètres → Touches). Pause, temps et remise à zéro sont des boutons de l’overlay.",
     "poe2Ggg": "loyd.gg n’est pas affilié à Grinding Gear Games ni soutenu par GGG.",
     "poe2Sources": "Format des lignes appris des outils libres ExileCompass et Exile-UI (formes des lignes uniquement, aucun code).",
     "poe2Keys": {
@@ -42,15 +28,6 @@
       "tree": "Fenêtre de l’arbre passif on / off",
       "priceCheck": "Vérifier le prix (objet sous la souris)",
       "ee2": "Tu utilises aussi Exiled Exchange 2 ? Alors change l’une des deux touches."
-    },
-    "meter": {
-      "groupDps": "DPS groupe",
-      "attempt": "Essai",
-      "now": "Actuel",
-      "nowTip": "DPS des 8 dernières secondes",
-      "player": "Joueur",
-      "ownDps": "Ton DPS",
-      "damage": "Dégâts"
     },
     "games": {
       "title": "Jeux",
@@ -106,19 +83,13 @@
       "logPick": "📁 Choisir le dossier",
       "gear": "🎒 Mon équipement",
       "discordAlways": "Toujours quand l’appli est ouverte",
-      "discordPlaying": "Seulement en jouant à PoE2 / Aion 2",
+      "discordPlaying": "Seulement en jouant à PoE2",
       "discordOff": "Désactivé",
       "discordTitle": "Statut Discord",
       "discordHint": "Discord affiche d’abord le jeu, p. ex. « Path of Exile 2 · Acte 1 · La Clairière », avec « avec loyd.gg » en petit dessous. Désactivé : aucun statut de l’appli.",
       "logChange": "📁 Changer de dossier",
       "guideBtn": "Path of Exile 2 : bouton « ❓ Guide » sur la carte",
-      "heartbeat": "Signe de vie anonyme à loyd.gg (version et jeu seulement, toutes les 5 minutes – pour « X jouent »)",
-      "meterAuto": "AION 2 : le compteur choisit son mode tout seul (mannequin → TRAIN, boss → BOSS, sinon la cible)",
-      "meterPause": "AION 2 : nouveau combat après autant de secondes sans dégâts (boss : 30 s minimum)",
-      "meterPauseS": "{n} s"
-    },
-    "connection": {
-      "autoWaiting": "Automatique : attend AION 2"
+      "heartbeat": "Signe de vie anonyme à loyd.gg (version et jeu seulement, toutes les 5 minutes – pour « X jouent »)"
     },
     "update": {
       "auto": "Mise à jour automatique (avis sur la carte, un clic pour installer – sinon à la fermeture du jeu)",
@@ -136,14 +107,6 @@
       "busy": "La recherche de mises à jour est déjà en cours…",
       "noAnswer": "Pas de réponse de la recherche – réessaie plus tard.",
       "store": "Les mises à jour arrivent par le Microsoft Store."
-    },
-    "npcap": {
-      "title": "Pour le compteur AION, il te faut Npcap une seule fois (gratuit).",
-      "download": "Télécharger Npcap",
-      "step1": "Ouvre l’installeur téléchargé et clique sur « I Agree ».",
-      "step2": "Coche « Install Npcap in WinPcap API-compatible Mode », laisse le reste tel quel, clique sur « Install ».",
-      "step3": "Clique sur « Finish ». Le compteur détecte Npcap tout seul, sans redémarrage.",
-      "found": "Npcap trouvé – le compteur fonctionne."
     },
     "features": "Que sait faire l’appli ?",
     "featuresBtn": "✨ Fonctions",
@@ -195,9 +158,7 @@
         "gear": "Mon équipement · voir le retenu, × retire",
         "logChange": "Choisir un autre dossier · « Path of Exile 2 » ou « logs »",
         "guideBtn": "❓ Guide · rejoue le premier lancement",
-        "heartbeat": "Signe de vie · anonyme, version et jeu seulement",
-        "meterAuto": "Mannequin, boss ou cible – le compteur change tout seul. Désactivé : tu choisis le mode à la main.",
-        "meterPause": "Autant de temps sans dégâts, puis un nouveau combat commence. Les boss tiennent au moins 30 s."
+        "heartbeat": "Signe de vie · anonyme, version et jeu seulement"
       },
       "poe2Keys": {
         "window": "Carte on/off · choisis une touche",
@@ -222,15 +183,25 @@
     },
     "details": {
       "mob": "Ennemi n°{id}"
-    }
-  },
-  "target": {
-    "identifying": "Change de zone une fois…"
-  },
-  "details": {
-    "mode": {
-      "dmg": "Dégâts",
-      "heal": "Soins"
+    },
+    "sourceLink": "Code source sur GitHub",
+    "settings2": {
+      "title": "Paramètres",
+      "general": "Général",
+      "language": "Langue",
+      "languageTip": "La langue de toutes les fenêtres de l’app. Les textes du jeu lui-même viennent de Path of Exile 2.",
+      "autostart": "Démarrer avec Windows",
+      "autostartTip": "Activé : l’app démarre discrètement près de l’horloge au démarrage du PC et apparaît dès que tu lances Path of Exile 2. Désactivé : tu lances l’app toi-même.",
+      "updates": "Mises à jour",
+      "sound": "Son",
+      "loyd": "Loyd et loyd.gg",
+      "windows": "Fenêtres",
+      "filter": "Filtre de butin",
+      "price": "Prix",
+      "card": "Carte et exemples",
+      "keys": "Touches",
+      "keysTip": "Clique sur une touche, puis appuie sur la nouvelle touche ou un bouton latéral de la souris. Échap annule, × retire la touche. Sans touche, il y a le bouton dans l’overlay.",
+      "data": "Données"
     }
   }
 }

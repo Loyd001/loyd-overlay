@@ -121,31 +121,6 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
         }
         // 2.1.39: "Im Spiel anzeigen" – the chosen build as loydgg-<build>.build in the game's
         // BuildPlanner folder (only on this click; buildfile.rs), or the same file as a download.
-        // 2.1.53: Aion Season 2 window (aion_s2.rs): tick a point, combat power by hand, open it, a loyd.gg page.
-        "/aion/s2" => {
-            let query = target.split_once('?').map_or("", |(_, q)| q);
-            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
-            if param("t").as_deref() != Some(token()) {
-                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
-            }
-            match param("do").as_deref() {
-                Some("open") => {
-                    if let Some(open) = crate::loyd::guide::PANEL.get() {
-                        open(Some("/panel?mode=aion-s2&g=aion2"));
-                    }
-                }
-                // Only loyd.gg's own Season 2 pages.
-                Some("page") => {
-                    let url = param("u").unwrap_or_default();
-                    if [crate::loyd::aion_s2::PAGE_BEREIT, crate::loyd::aion_s2::PAGE_KK, crate::loyd::aion_s2::PAGE_ARCANA].contains(&url.as_str()) {
-                        super::open_in_browser(&url);
-                    }
-                }
-                Some(op) => crate::loyd::aion_s2::act(op, &param("v").unwrap_or_default()),
-                None => {}
-            }
-            respond(&mut stream, "200 OK", "text/plain", b"ok")
-        }
         "/poe2/buildfile" | "/poe2/buildfile.build" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
@@ -258,8 +233,6 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     // 2.1.51: "fresh" – a new install (skipping the questions takes „Alles anzeigen“, the default).
                     Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "game": running, "layout": s.x.layout.json(), "fresh": crate::loyd::new_install() }))
                 }
-                // 2.1.53: Aion Season 2 (aion_s2.rs).
-                Some("aion-s2") => Some(crate::loyd::aion_s2::state_json(&lang, crate::clock::now_ms())),
                 // 2.1.51: the report window – what is sent along.
                 Some("report") => {
                     let mut v = state.lock().report_info(env!("CARGO_PKG_VERSION"));
@@ -326,32 +299,25 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             // 2.1.51: then the three hints (each with ×, „Alle überspringen“).
                             x.set_tour_short();
                             x.set_intro_seen("poe2");
-                            x.set_intro_seen("aion2");
                         });
                         crate::loyd::guide::close_panel();
                     }
                     Some("done") => {
-                        let g = if param("g").as_deref() == Some("aion2") { "aion2" } else { "poe2" };
                         crate::loyd::guide::with(|x| {
                             x.set_setup(false);
                             x.set_tour_short();
                         });
-                        if g == "poe2" {
-                            // Its card with the boxes and arrows ("Anleitung").
-                            crate::loyd::guide::close_panel();
-                            crate::loyd::games::start_intro("poe2");
-                            crate::loyd::games::preview("poe2");
-                        } else {
-                            crate::loyd::games::start_intro("aion2");
-                        }
+                        // Its card with the boxes and arrows ("Anleitung").
+                        crate::loyd::guide::close_panel();
+                        crate::loyd::games::start_intro("poe2");
+                        crate::loyd::games::preview("poe2");
                     }
                     _ => {}
                 },
-                // From the overview: the introduction again (of its tab's game).
+                // From the overview: the introduction again.
                 "/panel/intro" => {
-                    let g = param("g").unwrap_or_else(|| "poe2".into());
                     crate::loyd::guide::with(|x| x.reset_intro());
-                    crate::loyd::guide::open_intro(if g == "aion2" { "aion2" } else { "poe2" });
+                    crate::loyd::guide::open_intro("poe2");
                 }
                 // The overview's own header: move, close.
                 "/panel/fdrag" | "/panel/fclose" => {
@@ -977,6 +943,40 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             let page = START.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
         }
+        // 2.2.0: the settings window (loyd/settings.rs). Everything but the page itself only with the page's token.
+        "/settings" => {
+            let page = crate::loyd::settings::PAGE.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/settings/state" | "/settings/set" | "/settings/op" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            match path {
+                "/settings/set" => {
+                    let (k, v) = (param("k").unwrap_or_default(), param("v").unwrap_or_default());
+                    if k == "dpsMeter.language" {
+                        super::set_language(&v);
+                    } else if crate::loyd::settings::may_set(&k) && v.len() <= 400 {
+                        super::set_setting(&k, &v);
+                    }
+                    respond(&mut stream, "200 OK", "text/plain", b"ok")
+                }
+                "/settings/op" => {
+                    crate::loyd::settings::op(param("do").as_deref().unwrap_or(""));
+                    respond(&mut stream, "200 OK", "text/plain", b"ok")
+                }
+                _ => {
+                    let all = crate::loyd::settings::all_settings();
+                    let lang = all.get("dpsMeter.language").filter(|l| ["de", "en", "fr"].contains(&l.as_str())).cloned().unwrap_or_else(|| "de".into());
+                    let log = super::log_in_use(&state.lock());
+                    let v = crate::loyd::settings::state(&all, &lang, env!("CARGO_PKG_VERSION"), log);
+                    respond(&mut stream, "200 OK", "application/json; charset=utf-8", v.to_string().as_bytes())
+                }
+            }
+        }
         "/start/state" => {
             let lang = super::language(&state.lock().dir_path());
             let mut v = crate::loyd::games::state_json(&lang);
@@ -1184,7 +1184,7 @@ mod tests {
         assert!(get(port, "/elsewhere").starts_with("HTTP/1.1 404"));
         // 2.1.36: the shared look, our icons; the language and the share folder
         // are routes of their own (with the page's token, else 403 – never 404).
-        assert!(get(port, "/poe2/ui.css").contains("data-game=\"aion2\""));
+        assert!(get(port, "/poe2/ui.css").contains("data-game=\"poe2\""));
         assert!(get(port, "/poe2/icons.js").contains("LoydIco"));
         for p in ["/poe2/lang?v=en", "/poe2/shareFolder", "/panel/setup?do=skip"] {
             assert!(get(port, p).starts_with("HTTP/1.1 403"), "{p}");

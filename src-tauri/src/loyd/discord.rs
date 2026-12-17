@@ -1,7 +1,7 @@
 //! Discord-Status (Rich Presence, 2.1.33): "Path of Exile 2 · Akt 2 · Stufe 16"
 //! / "mit der loyd.gg App" in the player's Discord profile, under loyd.gg's
-//! application ("loyd.gg", picture "logo"), with a "loyd.gg" button. AION 2:
-//! "Aion 2 · DPS-Meter"; no game: "Bereit für PoE2 1.0 · loyd.gg". Never a
+//! application ("loyd.gg", picture "logo"), with a "loyd.gg" button. No game:
+//! "Bereit für PoE2 1.0 · loyd.gg". Never a
 //! character name. Only through the Discord app on this computer (its local
 //! pipe `\\.\pipe\discord-ipc-N`); nothing goes over the internet from here,
 //! nothing is read from Discord.
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 /// big picture is the asset "logo".
 pub const APP_ID: &str = "1578804903927611503";
 /// Settings → "Discord-Status": "always" (default: while the app is open),
-/// "playing" (only while PoE2 or AION 2 runs), "off". Before 2.1.33 it was
+/// "playing" (only while PoE2 runs), "off". Before 2.1.33 it was
 /// on/off ("true"/"false").
 pub const KEY: &str = "loyd.discord";
 /// The button on the status.
@@ -73,7 +73,6 @@ impl Mode {
 pub enum Now {
     /// PoE2 runs: its line ("Path of Exile 2 · Akt 2 · Stufe 16").
     Poe2(String),
-    Aion2,
     Nothing,
 }
 
@@ -89,7 +88,6 @@ pub fn lines(mode: Mode, now: &Now, lang: &str) -> Option<(String, String)> {
     match (mode, now) {
         (Mode::Off, _) => None,
         (_, Now::Poe2(line)) => Some((line.clone(), app.into())),
-        (_, Now::Aion2) => Some(("Aion 2 · DPS-Meter".into(), app.into())),
         (Mode::Playing, Now::Nothing) => None,
         (Mode::Always, Now::Nothing) => Some((
             match lang {
@@ -201,13 +199,11 @@ pub fn start(dir: PathBuf) {
                 let mode = if crate::loyd::remote::off("discord") { Mode::Off } else { Mode::from(setting(&dir, KEY).as_deref()) };
                 let now = if crate::loyd::games::running(crate::loyd::games::POE2) {
                     crate::loyd::poe2::presence(&lang).map_or(Now::Nothing, Now::Poe2)
-                } else if crate::loyd::games::running(crate::loyd::games::AION2) {
-                    Now::Aion2
                 } else {
                     Now::Nothing
                 };
                 // The time counts from when this game (or none) started.
-                let g = match now { Now::Poe2(_) => "poe2", Now::Aion2 => "aion2", Now::Nothing => "" };
+                let g = match now { Now::Poe2(_) => "poe2", Now::Nothing => "" };
                 if game != Some(g) {
                     game = Some(g);
                     started = crate::clock::now_ms();
@@ -304,7 +300,6 @@ mod tests {
         let poe = Now::Poe2("Path of Exile 2 · Akt 2 · Stufe 16".into());
         for m in [Mode::Always, Mode::Playing] {
             assert_eq!(lines(m, &poe, "de"), Some(("Path of Exile 2 · Akt 2 · Stufe 16".into(), "mit loyd.gg".into())));
-            assert_eq!(lines(m, &Now::Aion2, "en").unwrap().0, "Aion 2 · DPS-Meter");
         }
         assert_eq!(lines(Mode::Always, &Now::Nothing, "de").unwrap().0, "Bereit für PoE2 1.0 · loyd.gg");
         assert_eq!(lines(Mode::Always, &Now::Nothing, "fr").unwrap().0, "Prêt pour PoE2 1.0 · loyd.gg");

@@ -2,7 +2,7 @@
 //! English button in a German app). Checks
 //! - the overlay's texts (`src/data/i18n/loyd/{de,en,fr}.json`): the same
 //!   keys in all three;
-//! - every `loyd.…` text key the Settings scripts and index.html use: there
+//! - every `loyd.…` text key the settings window uses (2.2.0: settings.html): there
 //!   in all three (settings keys, which are not texts, are listed apart);
 //! - the PoE2 card's and the start page's own texts (`T = { de, en, fr }`):
 //!   the same keys in all three.
@@ -16,21 +16,11 @@ const DE: &str = include_str!("../../../src/data/i18n/loyd/de.json");
 const EN: &str = include_str!("../../../src/data/i18n/loyd/en.json");
 const FR: &str = include_str!("../../../src/data/i18n/loyd/fr.json");
 
-const SOURCES: [(&str, &str); 6] = [
-    ("loydNpcap.js", include_str!("../../../public/src/js/loydNpcap.js")),
-    ("loydGames.js", include_str!("../../../public/src/js/loydGames.js")),
-    ("loydPoe2Keys.js", include_str!("../../../public/src/js/loydPoe2Keys.js")),
-    ("loydMeter.js", include_str!("../../../public/src/js/loydMeter.js")),
-    ("loydLinks.js", include_str!("../../../public/src/js/loydLinks.js")),
-    ("index.html", include_str!("../../../index.html")),
-];
+const SOURCES: [(&str, &str); 1] = [("settings.html", include_str!("settings.html"))];
 
 /// `loyd.…` strings that are settings or stored values, not texts.
-const SETTINGS_KEYS: [&str; 29] = [
+const SETTINGS_KEYS: [&str; 26] = [
     "loyd.heartbeat",
-    // 2.1.54: the AION 2 meter's own settings (meter_auto.rs).
-    "loyd.meter.",
-    "loyd.storeBuild",
     "loyd.poe2.",
     "loyd.sound",
     "loyd.discord",
@@ -41,7 +31,6 @@ const SETTINGS_KEYS: [&str; 29] = [
     "loyd.updateTest",
     "loyd.soundVolume",
     "loyd.poe2.build",
-    "loyd.openFeatures",
     "loyd.poe2.tips",
     "loyd.introAgain",
     "loyd.updateInstallNow",
@@ -187,17 +176,14 @@ fn untranslated_sets(src: &str) -> Vec<String> {
 
 #[test]
 fn every_text_follows_the_language() {
-    for (file, src) in SOURCES.iter().filter(|(f, _)| f.ends_with(".js")) {
-        let left = untranslated_sets(src);
-        assert!(left.is_empty(), "{file}: set once, stays in the language it was drawn in: {left:?}");
-    }
+    // 2.2.0: the settings window draws everything again when the language changes (`load` → `buildNav`, `render`).
+    let page = include_str!("settings.html");
+    assert!(page.contains("if (!quiet || relang) { buildNav(); render(); }"));
     // The checker sees it: the keys' file as it was in 2.1.50 before the fix.
     let old = "const show = (value) => {\n  text.textContent = value || t(\"loyd.poe2Keys.none\", \"No key\");\n};";
     assert_eq!(untranslated_sets(old).len(), 1);
     assert!(untranslated_sets(&format!("{old}\nwindow.i18n?.onChange?.(() => show());")).is_empty());
     assert!(untranslated_sets("b.dataset.i18n = \"loyd.x\";\nb.textContent = t(\"loyd.x\", \"X\");").is_empty());
-    // The keys' notes are shown (A2Tools hides .settingsHint outside its own sections).
-    assert!(include_str!("../../../src/loyd/theme.css").contains(".loydPoe2Keybinds .settingsHint { display: block; max-width: none; }"));
 }
 
 #[test]

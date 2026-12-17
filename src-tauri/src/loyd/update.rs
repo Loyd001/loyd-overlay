@@ -53,7 +53,7 @@ pub fn announce() -> Option<(String, bool)> {
     }
     ready().map(|v| (v, false))
 }
-/// "Jetzt installieren" in the AION meter: a new value each press.
+/// "Jetzt installieren" in the settings: a new value each press.
 pub const INSTALL_NOW_KEY: &str = "loyd.updateInstallNow";
 
 /// The update downloaded and waiting (a game runs): its version, for the

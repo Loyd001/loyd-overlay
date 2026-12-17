@@ -1,16 +1,13 @@
-//! loyd.gg Overlay's own additions to the A2Tools meter. They run beside the
-//! A2Tools code and use only its public interfaces (`DataStorage`,
-//! `NpcLookup`), so the parser stays as upstream has it.
+//! loyd.gg Overlay's own code. Since 2.2.0 the app is for Path of Exile 2 only (AION 2 and the A2Tools meter
+//! are gone; branch `aion-archiv`).
 //!
-//! - `identity`: AION 2, your name and missed dummies when started after login
 //! - `diag`: `loyd-diagnose.log`, what was decided and why
 //! - `poe2`: the Path of Exile 2 module (campaign splits, deaths; Client.txt)
+//! - `settings`: the settings window (2.2.0, was the A2Tools settings page)
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
 
-pub mod aion_keys;
-pub mod aion_s2;
 pub mod backup;
 pub mod diag;
 pub mod discord;
@@ -29,12 +26,9 @@ mod i18n_check;
 mod tips_check;
 #[cfg(test)]
 mod icons_check;
-pub mod identity;
-// 2.1.54: the AION 2 meter picks its mode itself, the pause until a new fight as set.
-pub mod meter_auto;
-pub mod name_gaps;
 pub mod mouse;
-pub mod npcap;
+// 2.2.0: the settings window (loyd/settings.html).
+pub mod settings;
 pub mod tray;
 pub mod update;
 pub mod poe2;
@@ -49,14 +43,10 @@ pub fn new_install() -> bool {
 }
 
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
 
-use crate::combat::data_storage::DataStorage;
-use crate::i18n::lookup::NpcLookup;
-
-/// Started once the storage exists (app.rs).
-pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStorage>, npcs: Arc<NpcLookup>) {
+/// Started once the settings are loaded (app.rs).
+pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf) {
     diag::init(&app_data_dir);
     note_app_dir(&app_data_dir);
     // 2.1.47: an install from before, known before the guide writes its file.
@@ -64,28 +54,6 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
     NEW_INSTALL.store(!existing, std::sync::atomic::Ordering::Relaxed);
     backup::start(app_data_dir.clone());
     guide::init(&app_data_dir, &app.package_info().version.to_string());
-    let dir = app_data_dir.clone();
-    let meter_app = app.clone();
-    std::thread::Builder::new()
-        .name("loyd".into())
-        .spawn(move || {
-            let mut identity = identity::Identity::new(&dir);
-            let mut auto = meter_auto::Auto::default();
-            loop {
-                std::thread::sleep(Duration::from_secs(1));
-                identity.tick(&storage, &npcs);
-                // 2.1.53: Aion Season 2 – your class and combat power as the game said last (never a panic
-                // when a patch changes the packets: only read here).
-                let me = storage.local_profile();
-                aion_s2::note_me(me.name, me.class.map(|c| format!("{c:?}")), me.combat_power);
-                // 2.1.54: the meter's mode by what you hit; the page follows (loydMeter.js).
-                if let Some(mode) = auto.tick(&dir, &storage, crate::clock::now_ms()) {
-                    use tauri::Emitter;
-                    let _ = meter_app.emit("loyd-meter-mode", serde_json::json!({ "mode": mode }));
-                }
-            }
-        })
-        .ok();
     update::start(app.clone());
     // 2.1.34: the Store package next to the loyd.gg version: "eine reicht", once.
     if store::is_store() {
@@ -101,7 +69,6 @@ pub fn start(app: tauri::AppHandle, app_data_dir: PathBuf, storage: Arc<DataStor
         });
     }
     discord::start(app_data_dir.clone());
-    aion_s2::start(app_data_dir.clone());
     live::start(app_data_dir.clone());
     heartbeat::start(app.clone(), app_data_dir.clone(), existing);
     poe2::start(app, app_data_dir);
