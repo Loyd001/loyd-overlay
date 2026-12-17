@@ -94,6 +94,11 @@ pub fn start_shown(active: Option<&str>, dismissed: bool, any_game: bool) -> boo
     active.is_none() && !dismissed && any_game
 }
 
+/// The start page waits while the first start's questions are open.
+pub fn start_after_setup(show: bool, asking: bool) -> bool {
+    show && !asking
+}
+
 /// One look at the games (`seen`: id, running, in front): what to show;
 /// true when the start page shows.
 fn step(n: &mut Now, seen: &[(&'static str, bool, bool)]) -> bool {
@@ -418,6 +423,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                     }
                     show
                 };
+                // 2.2.0b (Loyd: the welcome and the start page came up together): while the first start's questions
+                // are open, only they show; the start page after them.
+                let show_start = start_after_setup(show_start, crate::loyd::guide::with(|g| g.setup_due()).unwrap_or(false));
                 if shown_start != Some(show_start) {
                     crate::loyd::diag::line(&format!("games: start page {}", if show_start { "shown" } else { "hidden" }));
                     shown_start = Some(show_start);
@@ -615,6 +623,14 @@ mod tests {
         let hidden = vec![OTHER.to_string()];
         assert_eq!(choose(&[(OTHER, true, true), (POE2, false, false)], &hidden, None), None);
         assert_eq!(choose(&[(OTHER, true, true), (POE2, true, false)], &hidden, None), Some(POE2));
+    }
+
+    /// 2.2.0b: first the welcome questions, the start page only after them.
+    #[test]
+    fn the_start_page_waits_for_the_welcome() {
+        assert!(!start_after_setup(true, true), "questions open: no start page");
+        assert!(start_after_setup(true, false), "answered or skipped: the start page");
+        assert!(!start_after_setup(false, false));
     }
 
     #[test]
