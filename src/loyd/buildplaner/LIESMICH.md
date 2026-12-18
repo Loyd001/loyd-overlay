@@ -26,3 +26,17 @@ mit `Metadata/Items/Gem/` (Einzahl) – so auch GGGs Beispiel; beides ist echt.
    ohne Übersetzung), stehen in `src/data/poe2/gemmen-namen.json`; das Skript nutzt sie. Meldet es „missing“, dort
    ergänzen (offizieller Name DE/EN/FR aus GGGs Handelslisten, `spieldaten` = Name in Gems.lua).
 4. Tests: `cargo test --lib --no-default-features --features desktop buildfile`.
+
+## Gemmen wie bei loyd.gg (seit 2.2.0)
+Die Fertigkeiten (`skills`) entstehen wie in loyd.gg's `scripts/poe2-builddateien.mjs` (`buildfile.rs`, `skills_of`):
+die Gemmen-Abschnitte (`gruppen`, „ab Stufe X“) werden zu Stufen-Spannen, jede Unterstützung steckt je Abschnitt nur
+einmal (die erste Fertigkeit behält sie), Meta-Gemmen fehlen (GGG: noch nicht unterstützt). Anlass: 2.1.53 schrieb
+Unterstützungen doppelt (z. B. arc-stormweaver: Entfesseln und Zenit ab Stufe 6), das Spiel meldete „Fehler“.
+Abgleich mit loyd.gg am 18.12.2026: 81 von 84 Dateien gleich; Unterschied nur lightning-arrow-deadeye – die App hat
+„Bestie zähmen“ (loyd.gg findet „Companion“ nicht). Die Passivpunkte sind in der App der ganze Weg (loyd.gg: nur
+die benannten Abschnitte).
+
+Prüfen gegen die Spieldaten selbst:
+1. `LOYD_BUILD_OUT=<ordner> cargo test --lib --no-default-features --features desktop,loyd-net write_all_build_files -- --ignored`
+2. GGGs `data.json` (github.com/grindinggear/poe2-skilltree-export, main) und PoBs `src/Data/Gems.lua` (dev) holen.
+3. `node src/loyd/buildplaner/pruefe-builddateien.mjs <ordner> data.json Gems.lua` – keine Gemme doppelt, alle IDs da.

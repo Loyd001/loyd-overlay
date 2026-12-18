@@ -201,55 +201,110 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
     if !passives.is_empty() {
         out["passives"] = json!(passives);
     }
-    // Skills from the level they come, their supports from theirs.
-    let gem_id = |t: &super::route::Text, support: bool| -> Option<String> {
-        // 2.1.40: also by a name 1.0 gave it (gems10.rs).
-        let table = if support { &id["unterstuetzungen"] } else { &id["gemmen"] };
-        let en = t.get("en")?;
-        super::gems10::candidates(en)
-            .iter()
-            .find_map(|en| table[en].as_str().or_else(|| id["gemmen"][en].as_str()).map(str::to_string))
-            // 2.1.52: else the id loyd.gg gives in builds.json (a gem newer than the app's data).
-            .or_else(|| super::builds::live_gem(en, support).or_else(|| super::builds::live_gem(en, !support)).and_then(|g| g.id))
-    };
-    let mut skills: Vec<(String, Value)> = Vec::new();
-    for st in &b.gems {
-        let Some(skill) = gem_id(&st.gem, false) else { continue };
-        let from = st.from.max(1);
-        let pos = match skills.iter().position(|(s, _)| *s == skill) {
-            Some(p) => p,
-            None => {
-                let mut v = json!({ "id": skill, "level_interval": [from, 100] });
-                if st.support.is_none() {
-                    if let Some(w) = st.why.get(lang).map(plain).filter(|w| !w.is_empty()) {
-                        v["additional_text"] = json!(w);
-                    }
-                }
-                skills.push((skill.clone(), v));
-                skills.len() - 1
+    // 2.2.0 (a player on 2.1.53: "dauerhaft Fehler" in the game's planner – a support twice): the
+    // skills as loyd.gg's own files make them (loyd.gg scripts/poe2-builddateien.mjs, `skills_of`).
+    let skills = skills_of(b);
+    if !skills.is_empty() {
+        out["skills"] = json!(skills);
+    }
+    out
+}
+
+/// Meta gems stay out of the file: GGG's docs, "Meta gems are currently not supported." The same
+/// list as loyd.gg's scripts/poe2-builddateien.mjs (`META`).
+pub const META: [&str; 6] = ["Projected Mirage", "Blasphemy", "Pounce", "Mortar Cannon", "Hand of Chayula", "Ferocious Roar"];
+
+/// A gem's game id (`build-ids.json`; also by a name 1.0 gave it, or loyd.gg's id for a newer gem).
+fn gem_game_id(t: &super::route::Text, support: bool) -> Option<String> {
+    let id = ids();
+    let table = if support { &id["unterstuetzungen"] } else { &id["gemmen"] };
+    let en = t.get("en")?;
+    super::gems10::candidates(en)
+        .iter()
+        .find_map(|en| table[en].as_str().or_else(|| id["gemmen"][en].as_str()).or_else(|| id["unterstuetzungen"][en].as_str()).map(str::to_string))
+        .or_else(|| super::builds::live_gem(en, support).or_else(|| super::builds::live_gem(en, !support)).and_then(|g| g.id))
+}
+
+/// One gem section of the build ("ab Stufe X": what is socketed from there): skills `S|id` and
+/// supports `U|skill|support`, in order. Every support only once per section – the first skill
+/// keeps it (the game takes each support gem once).
+fn section_items(groups: &[super::builds::GemGroup]) -> Vec<String> {
+    let mut items: Vec<String> = Vec::new();
+    let mut used = std::collections::HashSet::new();
+    for g in groups {
+        if g.gem.get("en").is_some_and(|en| META.contains(&en)) {
+            continue;
+        }
+        let Some(skill) = gem_game_id(&g.gem, false) else { continue };
+        let k = format!("S|{skill}");
+        if !items.contains(&k) {
+            items.push(k);
+        }
+        for u in &g.supports {
+            if u.get("en").is_some_and(|en| META.contains(&en)) {
+                continue;
             }
-        };
-        // 2.1.47: a support that does not fit its skill in 1.0 is not put into the game's planner.
-        let fits_here = st.support.as_ref().is_none_or(|s| b.support_fit(&st.gem, s) != super::fits::Fit::No);
-        if let Some(sup) = st.support.as_ref().filter(|_| fits_here).and_then(|s| gem_id(s, true)).filter(|s| *s != skill) {
-            let v = &mut skills[pos].1;
-            if v.get("support_skills").is_none() {
-                v["support_skills"] = json!([]);
+            let Some(sup) = gem_game_id(u, true) else { continue };
+            if !used.insert(sup.clone()) {
+                continue;
             }
-            let list = v["support_skills"].as_array_mut().expect("list");
-            if !list.iter().any(|x| x["id"] == sup.as_str()) {
-                let mut s = json!({ "id": sup, "level_interval": [from, 100] });
-                if let Some(w) = st.why.get(lang).map(plain).filter(|w| !w.is_empty()) {
-                    s["additional_text"] = json!(w);
-                }
-                list.push(s);
+            let k = format!("U|{skill}|{sup}");
+            if !items.contains(&k) {
+                items.push(k);
             }
         }
     }
-    if !skills.is_empty() {
-        out["skills"] = json!(skills.into_iter().map(|(_, v)| v).collect::<Vec<_>>());
+    items
+}
+
+/// Sections ("from level", items) to level spans per item: what a later section no longer has
+/// ends a level before it; a section followed by one of the same level gives way to it.
+pub fn spans(snaps: &[(u32, Vec<String>)]) -> Vec<(String, Vec<[u32; 2]>)> {
+    let mut out: Vec<(String, Vec<[u32; 2]>)> = Vec::new();
+    for (i, (ab, items)) in snaps.iter().enumerate() {
+        let later = &snaps[i + 1..];
+        if later.iter().any(|(x, _)| x == ab) {
+            continue;
+        }
+        let bis = later.iter().find(|(x, _)| x > ab).map_or(100, |(x, _)| x - 1);
+        for it in items {
+            let pos = out.iter().position(|(k, _)| k == it).unwrap_or_else(|| {
+                out.push((it.clone(), Vec::new()));
+                out.len() - 1
+            });
+            let list = &mut out[pos].1;
+            match list.last_mut() {
+                Some(last) if last[1] + 1 == *ab => last[1] = bis,
+                _ => list.push([*ab, bis]),
+            }
+        }
     }
     out
+}
+
+/// The file's `skills`: each skill over the levels it is socketed, its supports over theirs.
+pub fn skills_of(b: &Build) -> Vec<Value> {
+    let snaps: Vec<(u32, Vec<String>)> = b.plan.iter().map(|s| (s.from.max(1), section_items(&s.groups))).collect();
+    let sp = spans(&snaps);
+    let mut skills: Vec<Value> = Vec::new();
+    for (k, list) in &sp {
+        let Some(id) = k.strip_prefix("S|") else { continue };
+        for &[von, bis] in list {
+            let mut sup = Vec::new();
+            for (k2, l2) in &sp {
+                let Some(uid) = k2.strip_prefix(&format!("U|{id}|")) else { continue };
+                for &[a, z] in l2 {
+                    let (v, e) = (a.max(von), z.min(bis));
+                    if v <= e {
+                        sup.push(json!({ "id": uid, "level_interval": [v, e] }));
+                    }
+                }
+            }
+            skills.push(json!({ "id": id, "level_interval": [von, bis], "support_skills": sup }));
+        }
+    }
+    skills.sort_by_key(|s| s["level_interval"][0].as_u64().unwrap_or(0));
+    skills
 }
 
 /// PoE2's Build Planner folder (Dokumente\My Games\Path of Exile 2\BuildPlanner).
@@ -351,58 +406,125 @@ mod tests {
         }
     }
 
-    /// 2.1.39 (TEST-38: the game's "loyd.gg" tab was empty for Skelettkrieger): every skill
-    /// a build uses (builds.json, raw – also those loyd.gg calls "inoffiziell") is in the
-    /// file with each of its supports, so the tab is filled for every skill of the build.
+    /// The ids of a file: (passives, ascendancy, skills, supports).
+    fn ids_in(v: &Value) -> (Vec<String>, Option<String>, Vec<String>, Vec<String>) {
+        let passives = v["passives"].as_array().into_iter().flatten().filter_map(|p| p.as_str().or_else(|| p["id"].as_str()).map(str::to_string)).collect();
+        let skills: Vec<&Value> = v["skills"].as_array().into_iter().flatten().collect();
+        let sk = skills.iter().filter_map(|s| s["id"].as_str().map(str::to_string)).collect();
+        let sup = skills.iter().flat_map(|s| s["support_skills"].as_array().into_iter().flatten()).filter_map(|x| x["id"].as_str().map(str::to_string)).collect();
+        (passives, v["ascendancy"].as_str().map(str::to_string), sk, sup)
+    }
+
+    fn active(iv: &Value, level: u64) -> bool {
+        iv.as_array().is_some_and(|a| a.len() == 2 && a[0].as_u64().unwrap() <= level && level <= a[1].as_u64().unwrap())
+    }
+
+    /// 2.2.0 (a player on 2.1.53: "dauerhaft Fehler" with arc-stormweaver – a support in the file twice):
+    /// at no level is a support gem in the file twice (under two skills or twice under one), nor a
+    /// skill twice; no passive twice.
     #[test]
-    fn every_skill_of_a_build_has_its_gems_in_the_file() {
-        let raw: Value = serde_json::from_str(builds::BUILT_IN).unwrap();
-        let names: Value = serde_json::from_str(builds::GEM_NAMES).unwrap();
-        let off = |en: &str| names["namen"][en]["en"].as_str().unwrap_or(en).to_string();
-        let id_of = |en: &str| super::super::gems10::candidates(&off(en)).iter().find_map(|n| ids()["gemmen"][n].as_str().or_else(|| ids()["unterstuetzungen"][n].as_str()).map(str::to_string));
-        let all = all();
-        for rb in raw["builds"].as_array().unwrap() {
-            let slug = rb["slug"].as_str().unwrap();
-            let b = all.get(slug).unwrap();
+    fn no_gem_twice_at_any_level() {
+        for b in &all().builds {
+            for lang in ["de", "en", "fr"] {
+                let v = build_json(b, lang);
+                let skills = v["skills"].as_array().cloned().unwrap_or_default();
+                for level in 1..=100u64 {
+                    let mut seen_s = std::collections::HashSet::new();
+                    let mut seen_u = std::collections::HashSet::new();
+                    for s in skills.iter().filter(|s| active(&s["level_interval"], level)) {
+                        assert!(seen_s.insert(s["id"].as_str().unwrap()), "{} {lang}: skill {} twice at level {level}", b.slug, s["id"]);
+                        for x in s["support_skills"].as_array().into_iter().flatten().filter(|x| active(&x["level_interval"], level)) {
+                            assert!(seen_u.insert(x["id"].as_str().unwrap()), "{} {lang}: support {} twice at level {level}", b.slug, x["id"]);
+                            assert!(active(&s["level_interval"], level), "a support only while its skill is there");
+                        }
+                    }
+                }
+                let (passives, ..) = ids_in(&v);
+                let set: std::collections::HashSet<_> = passives.iter().collect();
+                assert_eq!(set.len(), passives.len(), "{}: a passive twice", b.slug);
+            }
+        }
+    }
+
+    /// 2.2.0: every id in a file is one of the game export (`build-ids.json`, GGG's tree export and
+    /// the game's gem data; `node src/loyd/buildplaner/pruefe-builddateien.mjs` checks it against
+    /// the export itself).
+    #[test]
+    fn every_id_is_from_the_game_export() {
+        let id = ids();
+        let values = |k: &str| -> std::collections::HashSet<String> { id[k].as_object().unwrap().values().filter_map(|v| v.as_str().map(str::to_string)).collect() };
+        let (pas, asc, gems, sups) = (values("passive"), values("aszendenz"), values("gemmen"), values("unterstuetzungen"));
+        for b in &all().builds {
+            for lang in ["de", "en", "fr"] {
+                let (p, a, s, u) = ids_in(&build_json(b, lang));
+                assert!(p.iter().all(|x| pas.contains(x)), "{}: passive", b.slug);
+                assert!(a.as_ref().is_some_and(|x| asc.contains(x)), "{}: ascendancy {a:?}", b.slug);
+                assert!(s.iter().all(|x| gems.contains(x) || sups.contains(x)), "{}: skill", b.slug);
+                assert!(u.iter().all(|x| sups.contains(x) || gems.contains(x)), "{}: support", b.slug);
+            }
+        }
+    }
+
+    /// 2.2.0: like loyd.gg's files (scripts/poe2-builddateien.mjs): sections become level spans, a
+    /// support only once per section (the first skill keeps it), meta gems stay out.
+    #[test]
+    fn sections_become_spans_like_loyd_gg() {
+        let snaps = vec![
+            (1, vec!["S|a".to_string(), "U|a|x".to_string()]),
+            (5, vec!["S|a".to_string(), "S|b".to_string(), "U|b|x".to_string()]),
+            (5, vec!["S|a".to_string(), "S|b".to_string(), "U|a|x".to_string()]),
+            (20, vec!["S|b".to_string()]),
+        ];
+        let sp = spans(&snaps);
+        let get = |k: &str| sp.iter().find(|(x, _)| x == k).map(|(_, l)| l.clone()).unwrap_or_default();
+        assert_eq!(get("S|a"), vec![[1, 19]], "the later section of level 5 counts");
+        assert_eq!(get("U|a|x"), vec![[1, 19]]);
+        assert_eq!(get("U|b|x"), Vec::<[u32; 2]>::new(), "the section given way to is not used");
+        assert_eq!(get("S|b"), vec![[5, 100]]);
+        // Every skill of the plan is in the file, every support (once) under one of them.
+        for b in &all().builds {
             let v = build_json(b, "de");
-            let skills = v["skills"].as_array().unwrap();
-            for step in rb["gemmen"].as_array().into_iter().flatten().flat_map(|s| s["neu"].as_array().cloned().unwrap_or_default()) {
-                let gem = &step["gemme"];
-                if gem["basic"].as_bool() == Some(true) {
+            let (_, _, s, u) = ids_in(&v);
+            for g in b.plan.iter().flat_map(|p| &p.groups) {
+                if g.gem.get("en").is_some_and(|en| META.contains(&en)) {
                     continue;
                 }
-                let en = gem["en"].as_str().unwrap();
-                // 2.1.46: not in 1.0's game data any more (loyd.gg's build still has it – PRUEFLISTE-2.1.46.md).
-                const GONE: [&str; 3] = ["Cold Penetration", "Fire Penetration I", "Projectile Acceleration III"];
-                let gid = id_of(en).unwrap_or_else(|| panic!("{slug}: {en} has no game id"));
-                let s = skills.iter().find(|s| s["id"] == gid.as_str()).unwrap_or_else(|| panic!("{slug}: {en} not in the file"));
-                if step["art"] != "gemme" {
-                    let sup = step["unterstuetzung"]["en"].as_str().unwrap();
-                    if GONE.contains(&sup) {
+                let Some(gid) = gem_game_id(&g.gem, false) else { continue };
+                assert!(s.contains(&gid), "{}: {:?} not in the file", b.slug, g.gem.get("en"));
+                for x in &g.supports {
+                    if x.get("en").is_some_and(|en| META.contains(&en)) {
                         continue;
                     }
-                    // 2.1.47: a support that does not fit its skill in 1.0 stays out of the file (fits.rs).
-                    let st = b.gems.iter().find(|g| g.gem.get("en").is_some_and(|x| super::super::gems10::candidates(x).iter().any(|c| c == en)) && g.support.as_ref().and_then(|s| s.get("en")) == Some(sup));
-                    if st.is_some_and(|st| b.support_fit(&st.gem, st.support.as_ref().unwrap()) == super::super::fits::Fit::No) {
-                        continue;
+                    if let Some(sid) = gem_game_id(x, true) {
+                        assert!(u.contains(&sid), "{}: {:?} not in the file", b.slug, x.get("en"));
                     }
-                    let sid = id_of(sup).unwrap_or_else(|| panic!("{slug}: {sup} has no game id"));
-                    assert!(sid == gid || s["support_skills"].as_array().is_some_and(|l| l.iter().any(|x| x["id"] == sid.as_str())), "{slug}: {sup} for {en}");
                 }
             }
         }
-        // Loyd's build: Skelettkrieger with Letzter Atemzug, Opferlamm I, Fleischschild II.
-        let w = build_json(all.get("minion-army-infernalist").unwrap(), "de");
-        let sw = w["skills"].as_array().unwrap().iter().find(|s| s["id"] == "Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill").expect("Skelettkrieger");
-        assert_eq!(sw["support_skills"].as_array().map(Vec::len), Some(3), "{sw}");
+        // Loyd's build: Skelettkrieger with Letzter Atemzug, Opferlamm I, Fleischschild II (at some level).
+        let w = build_json(all().get("minion-army-infernalist").unwrap(), "de");
+        let sw: Vec<&Value> = w["skills"].as_array().unwrap().iter().filter(|s| s["id"] == "Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill").collect();
+        assert!(!sw.is_empty(), "Skelettkrieger");
         assert!(w["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gems/SkillGemSummonSpectre"), "Schemen unterwerfen");
-        let d = build_json(all.get("lightning-arrow-deadeye").unwrap(), "de");
+        let d = build_json(all().get("lightning-arrow-deadeye").unwrap(), "de");
         assert!(d["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gem/SkillGemTameBeast"), "Bestie zähmen");
     }
 
-    /// Only our own file, only on the click: the folder made only when missing (and only in
-    /// the game's own folder), a file of our name that is not ours never replaced, ours
-    /// written again.
+    /// For the comparison with loyd.gg's own files: `LOYD_BUILD_OUT=<dir>` writes every file
+    /// (`<dir>/<lang>/<slug>.build`). Run by hand: `cargo test … write_all_build_files -- --ignored`.
+    #[test]
+    #[ignore]
+    fn write_all_build_files() {
+        let Some(dir) = std::env::var_os("LOYD_BUILD_OUT") else { return };
+        for b in &all().builds {
+            for lang in ["de", "en", "fr"] {
+                let p = std::path::Path::new(&dir).join(lang);
+                std::fs::create_dir_all(&p).unwrap();
+                std::fs::write(p.join(format!("{}.build", b.slug)), serde_json::to_string_pretty(&build_json(b, lang)).unwrap()).unwrap();
+            }
+        }
+    }
+
     #[test]
     fn writes_only_our_own_file() {
         // A sample to look at (scratch only, when asked): LOYD_BUILDFILE_SAMPLE=<path>.

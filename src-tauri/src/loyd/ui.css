@@ -56,7 +56,8 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
 .bxh { display: flex; align-items: center; gap: 6px; margin: -1px 0 6px; color: var(--accent); font: 800 var(--t-xs)/1.2 Inter, "Segoe UI", sans-serif; letter-spacing: .07em; text-transform: uppercase; }
 .bxh .ico { width: 15px; height: 15px; }
-.bxh .bt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 2.2.0 (Loyd: „QUEST · WAS …“ abgeschnitten): titles wrap at a space instead of ending in "…". */
+.bxh .bt { flex: 1; min-width: 0; white-space: normal; overflow-wrap: break-word; }
 .bxh .rt { color: var(--mute); font-weight: 600; letter-spacing: 0; text-transform: none; font-size: var(--t-xs); white-space: nowrap; }
 .bxh .chev { color: var(--mute); display: inline-flex; }
 .bxh .chev .ico { width: 14px; height: 14px; }

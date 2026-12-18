@@ -358,7 +358,10 @@ x
         b["slug"] = json!("neu-test-build");
         b["gemmen"] = json!([{ "ab": 1, "neu": [
             { "art": "gemme", "gemme": { "en": "Brand New Strike", "de": "Ganz neuer Schlag", "fr": "Frappe nouvelle", "spielId": "Metadata/Items/Gems/SkillGemBrandNewStrike", "stufe": 3, "art": "fertigkeit" } },
-            { "art": "unterstuetzung", "gemme": { "en": "Brand New Strike", "de": "Ganz neuer Schlag", "fr": "Frappe nouvelle" }, "unterstuetzung": { "en": "Brand New Support", "de": "Neue Unterstützung", "fr": "Nouveau soutien", "spielId": "Metadata/Items/Gems/SupportGemBrandNew", "stufe": 2 } } ] }]);
+            { "art": "unterstuetzung", "gemme": { "en": "Brand New Strike", "de": "Ganz neuer Schlag", "fr": "Frappe nouvelle" }, "unterstuetzung": { "en": "Brand New Support", "de": "Neue Unterstützung", "fr": "Nouveau soutien", "spielId": "Metadata/Items/Gems/SupportGemBrandNew", "stufe": 2 } } ],
+            // 2.2.0: the file's skills come from the sections' groups, as in loyd.gg's files.
+            "gruppen": [{ "gemme": { "en": "Brand New Strike", "de": "Ganz neuer Schlag", "fr": "Frappe nouvelle", "spielId": "Metadata/Items/Gems/SkillGemBrandNewStrike", "stufe": 3, "art": "fertigkeit" },
+                "unterstuetzungen": [{ "en": "Brand New Support", "de": "Neue Unterstützung", "fr": "Nouveau soutien", "spielId": "Metadata/Items/Gems/SupportGemBrandNew", "stufe": 2 }] }] }]);
         v["builds"].as_array_mut().unwrap().push(b);
         let fields: builds::Fields = serde_json::from_str(builds::BUILT_IN_FIELDS).unwrap();
         let all = builds::Builds::parse(&v.to_string(), &fields).unwrap();
