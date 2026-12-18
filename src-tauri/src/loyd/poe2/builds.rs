@@ -137,6 +137,9 @@ pub struct GemStep {
 pub struct AscStep {
     pub trial: u32,
     pub node: Text,
+    /// 2.2.0: the point's number in GGG's tree (builds.json `knoten.id`, or 1.0's replacement), for
+    /// the Build Planner file (buildfile.rs `asc_passives`).
+    pub id: Option<u32>,
     /// The node's picture when builds.json names one (2.1.28).
     pub icon: String,
     /// 2.1.43: what to choose there (Lessons in War → "Forge of the Molten One"), the game's name.
@@ -427,8 +430,12 @@ impl Builds {
                         let tree = super::baum::get();
                         let raw = pick(a, &f.asc_node);
                         let mut node = Text::from(raw);
+                        let mut node_id = raw.and_then(|n| n.get("id")).and_then(Value::as_u64).map(|i| i as u32);
                         // 2.1.41: an Ascendancy passive 1.0 removed: its replacement (build-1-0.json).
                         let rep = asc_replacement(&slug, node.get("en").unwrap_or(""));
+                        if let Some(r) = rep {
+                            node_id = r["id"].as_u64().map(|i| i as u32).or(node_id);
+                        }
                         if tree.ready() {
                             let asc_en = Text::from(pick(b, &f.asc)).get("en").unwrap_or("").to_string();
                             let id = rep.and_then(|r| r["id"].as_u64()).or_else(|| raw.and_then(|n| n.get("id")).and_then(Value::as_u64)).map(|i| i as u32);
@@ -456,7 +463,7 @@ impl Builds {
                             let en = raw.and_then(|n| n.get("en")).and_then(Value::as_str).unwrap_or("").to_string();
                             b.get("ascWhy").and_then(Value::as_array).into_iter().flatten().find(|w| !en.is_empty() && w.get("en").and_then(Value::as_str).is_some_and(|s| s.contains(&en))).map(|w| Text::from(Some(w))).unwrap_or_default()
                         });
-                        Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node, icon: icon_of(raw), choice, why })
+                        Some(AscStep { trial: pick(a, &f.trial)?.as_u64()? as u32, node, id: node_id, icon: icon_of(raw), choice, why })
                     })
                     .collect();
                 let for_whom = pick(b, &f.for_whom).or_else(|| ex.get("fuerWen"));

@@ -739,9 +739,9 @@
         "fr": "Barre des touches"
       },
       "text": {
-        "de": "Unten auf der Karte deine Tasten: F7 Karte · Strg+C Item prüfen · F6 Passivbaum. Ausblenden unter ⚙ Karte anpassen.",
-        "en": "Your keys at the card's foot: F7 card · Ctrl+C check item · F6 passive tree. Hide it under ⚙ Customize the card.",
-        "fr": "Tes touches en bas de la carte : F7 carte · Ctrl+C vérifier un objet · F6 arbre passif. À masquer sous ⚙ Personnaliser la carte."
+        "de": "Unten auf der Karte deine Tasten: F7 Overlay ein/aus · Strg+C Item prüfen · F6 Passivbaum. Ausblenden unter ⚙ Karte anpassen.",
+        "en": "Your keys at the card's foot: F7 overlay on/off · Ctrl+C check item · F6 passive tree. Hide it under ⚙ Customize the card.",
+        "fr": "Tes touches en bas de la carte : F7 afficher/masquer l’overlay · Ctrl+C vérifier un objet · F6 arbre passif. À masquer sous ⚙ Personnaliser la carte."
       }
     },
     {

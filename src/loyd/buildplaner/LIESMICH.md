@@ -40,3 +40,10 @@ Prüfen gegen die Spieldaten selbst:
 1. `LOYD_BUILD_OUT=<ordner> cargo test --lib --no-default-features --features desktop,loyd-net write_all_build_files -- --ignored`
 2. GGGs `data.json` (github.com/grindinggear/poe2-skilltree-export, main) und PoBs `src/Data/Gems.lua` (dev) holen.
 3. `node src/loyd/buildplaner/pruefe-builddateien.mjs <ordner> data.json Gems.lua` – keine Gemme doppelt, alle IDs da.
+
+## Aszendenz-Punkte (seit 2.2.0)
+GGGs eigenes Beispiel in der Doku führt Aszendenz-Punkte in `passives` („AscendancyWarrior1Small3“,
+„AscendancyWarrior1Notable4“). Die App schreibt je Prüfung den Weg vom Startpunkt zum Punkt des Builds (kleine Punkte
+dazwischen inklusive), höchstens 8 Punkte. Baum aus GGGs Export: `node make-aszendenz.mjs data.json ../../data/poe2/aszendenz-baum.json`.
+Nennen Build-Daten mehr als 8 Punkte (boneshatter-titan, shield-wall-warbringer, volcano-oracle, duelist-knight-1-0,
+shadow-infiltrator-1-0 am 18.12.2026), fallen die späteren weg.

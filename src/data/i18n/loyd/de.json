@@ -4,7 +4,7 @@
     "licenseLink": "GPL-3.0 lesen",
     "poe2Ggg": "loyd.gg ist nicht mit Grinding Gear Games verbunden und nicht von GGG unterstützt.",
     "poe2Keys": {
-      "window": "Karte ein / aus",
+      "window": "Overlay ein / aus",
       "startPause": "Start / Pause",
       "split": "Akt fertig (Split)",
       "reset": "Zurücksetzen (2× drücken)",
@@ -153,7 +153,7 @@
         "heartbeat": "An: Alle 5 Minuten schicke ich loyd.gg nur App-Version und Spiel, ohne Namen – daraus kommt „X spielen gerade“. Aus: Es geht nichts raus."
       },
       "poe2Keys": {
-        "window": "Karte ein/aus · Taste wählen",
+        "window": "Overlay ein/aus · Taste wählen",
         "startPause": "Uhr starten/pausieren · Taste wählen",
         "split": "Akt fertig · Taste wählen",
         "reset": "Lauf zurücksetzen · zweimal drücken",

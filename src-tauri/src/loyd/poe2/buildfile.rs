@@ -198,6 +198,12 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
             })
         })
         .collect();
+    // 2.2.0 (Loyd: no way in the game's Ascendancy circle): the Ascendancy points too – GGG's own example
+    // lists them in `passives` ("AscendancyWarrior1Small3", "AscendancyWarrior1Notable4").
+    let mut passives = passives;
+    if let Some(a) = asc_id {
+        passives.extend(asc_passives(a, &b.asc_steps).into_iter().map(Value::from));
+    }
     if !passives.is_empty() {
         out["passives"] = json!(passives);
     }
@@ -208,6 +214,67 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
         out["skills"] = json!(skills);
     }
     out
+}
+
+/// 2.2.0: the Ascendancy trees of GGG's export (`make-aszendenz.mjs`): start, points with their ids and links.
+pub const ASC_TREE: &str = include_str!("../../../../src/data/poe2/aszendenz-baum.json");
+
+fn asc_tree() -> &'static Value {
+    static T: OnceLock<Value> = OnceLock::new();
+    T.get_or_init(|| serde_json::from_str(ASC_TREE).unwrap_or_default())
+}
+
+/// 2.2.0: the Ascendancy points of a build for the file, in the order of the trials: for each point
+/// the way to it from what is taken already (the start first), small points included. GGG's ids.
+pub const ASC_POINTS: usize = 8;
+
+pub fn asc_passives(asc: &str, steps: &[super::builds::AscStep]) -> Vec<String> {
+    let tree = &asc_tree()["baum"][asc];
+    let (Some(start), Some(nodes)) = (tree["start"].as_str(), tree["knoten"].as_object()) else { return Vec::new() };
+    let mut steps: Vec<&super::builds::AscStep> = steps.iter().collect();
+    steps.sort_by_key(|s| s.trial);
+    let mut taken: Vec<String> = vec![start.to_string()];
+    for s in steps {
+        // By the number, else by the English name (without a "(1.0: …)" mark).
+        let target = s.id.map(|i| i.to_string()).filter(|k| nodes.contains_key(k)).or_else(|| {
+            let en = s.node.get("en").unwrap_or("");
+            let en = en.split(" (1.0").next().unwrap_or(en).trim();
+            nodes.iter().find(|(_, n)| n["name"].as_str() == Some(en)).map(|(k, _)| k.clone())
+        });
+        let Some(target) = target else { continue };
+        if taken.contains(&target) {
+            continue;
+        }
+        // The shortest way from any taken point (breadth first).
+        let mut prev: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+        let mut queue: std::collections::VecDeque<String> = taken.iter().cloned().collect();
+        let mut seen: std::collections::HashSet<String> = taken.iter().cloned().collect();
+        while let Some(k) = queue.pop_front() {
+            if k == target {
+                break;
+            }
+            for l in nodes[&k]["links"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                if seen.insert(l.to_string()) {
+                    prev.insert(l.to_string(), k.clone());
+                    queue.push_back(l.to_string());
+                }
+            }
+        }
+        if !seen.contains(&target) {
+            continue;
+        }
+        let mut way = vec![target.clone()];
+        while let Some(p) = prev.get(way.last().unwrap()).filter(|p| !taken.contains(p)) {
+            way.push(p.clone());
+        }
+        // The game gives 8 Ascendancy points (4 trials × 2): a point beyond them stays out.
+        if taken.len() - 1 + way.len() > ASC_POINTS {
+            continue;
+        }
+        way.reverse();
+        taken.extend(way);
+    }
+    taken.iter().skip(1).filter_map(|k| nodes[k]["id"].as_str().map(str::to_string)).collect()
 }
 
 /// Meta gems stay out of the file: GGG's docs, "Meta gems are currently not supported." The same
@@ -453,7 +520,11 @@ mod tests {
     fn every_id_is_from_the_game_export() {
         let id = ids();
         let values = |k: &str| -> std::collections::HashSet<String> { id[k].as_object().unwrap().values().filter_map(|v| v.as_str().map(str::to_string)).collect() };
-        let (pas, asc, gems, sups) = (values("passive"), values("aszendenz"), values("gemmen"), values("unterstuetzungen"));
+        let (mut pas, asc, gems, sups) = (values("passive"), values("aszendenz"), values("gemmen"), values("unterstuetzungen"));
+        // 2.2.0: and the Ascendancy points (GGG's export, aszendenz-baum.json).
+        for a in asc_tree()["baum"].as_object().unwrap().values() {
+            pas.extend(a["knoten"].as_object().unwrap().values().filter_map(|n| n["id"].as_str().map(str::to_string)));
+        }
         for b in &all().builds {
             for lang in ["de", "en", "fr"] {
                 let (p, a, s, u) = ids_in(&build_json(b, lang));
@@ -508,6 +579,34 @@ mod tests {
         assert!(w["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gems/SkillGemSummonSpectre"), "Schemen unterwerfen");
         let d = build_json(all().get("lightning-arrow-deadeye").unwrap(), "de");
         assert!(d["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gem/SkillGemTameBeast"), "Bestie zähmen");
+    }
+
+    /// 2.2.0: every build's Ascendancy points are in the file – the way from the start to each point of its
+    /// trials, GGG's ids of its own Ascendancy, at most 8 points (4 trials × 2), the chosen points included.
+    #[test]
+    fn the_ascendancy_way_is_in_the_file() {
+        for b in &all().builds {
+            let v = build_json(b, "de");
+            let asc = v["ascendancy"].as_str().unwrap();
+            let ids: Vec<&str> = v["passives"].as_array().unwrap().iter().filter_map(|p| p.as_str().or_else(|| p["id"].as_str())).filter(|i| i.starts_with("Ascendancy")).collect();
+            assert!(!ids.is_empty(), "{}: no Ascendancy points", b.slug);
+            assert!(ids.iter().all(|i| i.starts_with(&format!("Ascendancy{asc}"))), "{}: {ids:?}", b.slug);
+            assert!(!ids.iter().any(|i| i.contains("Start")), "{}: the start is not a point", b.slug);
+            assert!(ids.len() <= 8, "{}: {} points {ids:?}", b.slug, ids.len());
+            let tree = &asc_tree()["baum"][asc]["knoten"];
+            // Every chosen point is in – unless the build names more than 8 points' worth (then the later ones).
+            let missing: Vec<u32> = b.asc_steps.iter().filter_map(|s| s.id).filter(|s| !tree[s.to_string()]["id"].as_str().is_some_and(|i| ids.contains(&i))).collect();
+            assert!(missing.is_empty() || ids.len() >= 6, "{}: points {missing:?} missing with only {} taken", b.slug, ids.len());
+            if !missing.is_empty() {
+                eprintln!("{}: more than 8 Ascendancy points named, left out {missing:?}", b.slug);
+            }
+        }
+        // Loyd's Infernalist: Vassal of K'Tash, Loyal Hellhound, Altered Flesh, Beidat's Will.
+        let w = build_json(all().get("minion-army-infernalist").unwrap(), "de");
+        let p = w["passives"].to_string();
+        for id in ["AscendancyWitch1Notable7"] {
+            assert!(p.contains(id), "{id}");
+        }
     }
 
     /// For the comparison with loyd.gg's own files: `LOYD_BUILD_OUT=<dir>` writes every file

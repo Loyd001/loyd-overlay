@@ -4,7 +4,7 @@
     "licenseLink": "Read GPL-3.0",
     "poe2Ggg": "loyd.gg isn't affiliated with Grinding Gear Games and isn't endorsed by GGG.",
     "poe2Keys": {
-      "window": "Card on / off",
+      "window": "Overlay on / off",
       "startPause": "Start / pause",
       "split": "Act done (split)",
       "reset": "Reset (press twice)",
@@ -153,7 +153,7 @@
         "heartbeat": "On: every 5 minutes I send loyd.gg only the app version and the game, no names – that makes “X are playing”. Off: nothing is sent."
       },
       "poe2Keys": {
-        "window": "Card on/off · pick a key",
+        "window": "Overlay on/off · pick a key",
         "startPause": "Start/pause the clock · pick a key",
         "split": "Act done · pick a key",
         "reset": "Reset the run · press twice",

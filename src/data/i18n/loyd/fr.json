@@ -4,7 +4,7 @@
     "licenseLink": "Lire la GPL-3.0",
     "poe2Ggg": "loyd.gg n’est pas affilié à Grinding Gear Games ni soutenu par GGG.",
     "poe2Keys": {
-      "window": "Carte on / off",
+      "window": "Afficher / masquer l’overlay",
       "startPause": "Départ / pause",
       "split": "Acte terminé",
       "reset": "Remise à zéro (2 fois)",
@@ -153,7 +153,7 @@
         "heartbeat": "Activé : toutes les 5 minutes, j’envoie à loyd.gg seulement la version et le jeu, sans nom – cela donne « X jouent ». Désactivé : rien n’est envoyé."
       },
       "poe2Keys": {
-        "window": "Carte on/off · choisis une touche",
+        "window": "Afficher/masquer l’overlay · choisis une touche",
         "startPause": "Lancer/pauser le chrono · choisis une touche",
         "split": "Acte fini · choisis une touche",
         "reset": "Remise à zéro · appuyer deux fois",
