@@ -380,6 +380,9 @@ mod tests {
         assert_eq!(parse_line(&p, &l(": Erdenwind (Hexe) hat Stufe 16 erreicht.")), lv("Erdenwind", "Hexe", 16));
         assert_eq!(parse_line(&p, &l(": Erdenwind (Waldläuferin) hat Stufe 9 erreicht.")), lv("Erdenwind", "Waldläuferin", 9));
         assert_eq!(parse_line(&p, &l(": Earthwind (Witch) is now level 16")), lv("Earthwind", "Witch", 16));
+        // 2.2.0: after the first trial the line names the Ascendancy (Loyd's log, 18.12.2026).
+        assert_eq!(parse_line(&p, &l(": Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht.")), lv("Loydtwitchtv", "Infernalistin", 28));
+        assert_eq!(parse_line(&p, &l(": Testheld (Hexe) hat Stufe 9 erreicht.")), lv("Testheld", "Hexe", 9));
         assert_eq!(parse_line(&p, &l(": Ventterre (Sorcière) a atteint le niveau 16.")), lv("Ventterre", "Sorcière", 16));
         // Death.
         assert_eq!(parse_line(&p, &l(": Erdenwind wurde getötet.")), Some(Event::Death { name: "Erdenwind".into() }));

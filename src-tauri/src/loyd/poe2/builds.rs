@@ -573,7 +573,10 @@ impl Builds {
             return Vec::new();
         }
         let mut out: Vec<&Build> = self.builds.iter().filter(|b| id.as_deref().is_none_or(|i| b.cls == i)).collect();
-        out.sort_by_key(|b| (!b.recommended, -b.sum, diff_rank(&b.diff)));
+        // 2.2.0: the log names the Ascendancy („Infernalistin“): its builds first.
+        let asc = ascendancy_en(&c);
+        let mine = |b: &Build| asc.is_some_and(|a| b.asc.get("en").is_some_and(|e| super::baum::same_asc(e, a)));
+        out.sort_by_key(|b| (!mine(b), !b.recommended, -b.sum, diff_rank(&b.diff)));
         out
     }
 
@@ -735,6 +738,17 @@ pub fn class_id(name: &str) -> Option<&'static str> {
     ];
     let n = name.trim().to_lowercase();
     NAMES.iter().find(|(_, ns)| ns.contains(&n.as_str())).map(|(id, _)| *id)
+}
+
+/// 2.2.0: the log names an Ascendancy (official name in German, English or French, e.g. „Infernalistin“,
+/// "Infernalist", « Infernaliste »): after the first trial the level-up line says it instead of the base class.
+pub fn is_ascendancy(name: &str) -> bool {
+    !name.trim().is_empty() && !is_base_class(name) && class_id(name).is_some()
+}
+
+/// 2.2.0: the Ascendancy's English name for a name the log gives (any language).
+pub fn ascendancy_en(name: &str) -> Option<&'static str> {
+    official_of(name).filter(|(_, v)| !v.3).map(|(en, _)| en)
 }
 
 /// The log names a base class (not yet an Ascendancy).
@@ -1879,6 +1893,32 @@ mod tests {
         assert!(card["node"]["point"].as_u64().unwrap() >= 39, "{card}");
         assert_eq!(card["url"], "https://loyd.gg/poe2/starter-builds/boneshatter-titan");
         assert!(card["asc"]["due"].as_bool().unwrap(), "act 3, trial 1 open: reminder");
+    }
+
+    /// 2.2.0 (Loyd's log: „: Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht.“): every Ascendancy's official
+    /// name in German, English and French belongs to its base class; base classes are no Ascendancy.
+    #[test]
+    fn ascendancy_names_belong_to_their_class() {
+        let all = official();
+        assert!(all.len() >= 37, "{}", all.len());
+        for (en, (cls, de, fr, base)) in all {
+            for n in [en.as_str(), de.as_str(), fr.as_str()] {
+                assert_eq!(class_id(n), Some(cls.as_str()), "{n}");
+                assert_eq!(is_ascendancy(n), !base, "{n}");
+                assert_eq!(is_base_class(n), *base, "{n}");
+            }
+        }
+        assert!(is_ascendancy("Infernalistin") && is_ascendancy("Infernaliste") && is_ascendancy("Infernalist"));
+        assert!(!is_ascendancy("Hexe") && !is_ascendancy("") && !is_ascendancy("Unbekannt"));
+        assert_eq!(class_id("Infernalistin"), Some("witch"));
+        assert_eq!(ascendancy_en("Infernalistin"), Some("Infernalist"));
+        // Its builds first in the picker.
+        let bs = builds();
+        let list = bs.for_class("Infernalistin");
+        assert!(list.iter().all(|b| b.cls == "witch") && list.len() > 1);
+        assert_eq!(list[0].asc.get("en"), Some("Infernalist"), "{:?}", list.iter().map(|b| &b.slug).collect::<Vec<_>>());
+        let hexe = bs.for_class("Hexe");
+        assert_eq!(hexe.len(), list.len(), "the same class");
     }
 }
 

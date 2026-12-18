@@ -1769,9 +1769,14 @@ impl Poe2 {
         }
         match (pick, chosen) {
             (Some(p), Some(b)) => {
-                let empty = builds::Progress::default();
-                let prog = p.builds.get(&b.slug).unwrap_or(&empty);
-                let mut v = builds::card_json(&self.builds, b, prog, self.run.level, self.run.act, lang);
+                let mut prog = p.builds.get(&b.slug).cloned().unwrap_or_default();
+                // 2.2.0 (Loyd: „Jetzt Aszendenz holen“ although the log said „(Infernalistin) hat Stufe 28
+                // erreicht.“): the log names an Ascendancy – the first trial is done, also when that line came
+                // before the app started or before the build was chosen.
+                if self.asc_seen() {
+                    prog.trials_done.insert(1);
+                }
+                let mut v = builds::card_json(&self.builds, b, &prog, self.run.level, self.run.act, lang);
                 v["qr"] = json!(self.qr_url());
                 // 2.1.53 (a report: a „Hunter“ with the Deadeye's bow build): a build of another class – said on the card.
                 if let Some(mine) = self.run.class.as_deref().and_then(builds::class_id).filter(|c| *c != b.cls) {
@@ -1781,6 +1786,11 @@ impl Poe2 {
             }
             _ => json!({ "none": true }),
         }
+    }
+
+    /// 2.2.0: the log names the character's Ascendancy, not its base class ("(Infernalistin)").
+    pub fn asc_seen(&self) -> bool {
+        self.run.class.as_deref().is_some_and(builds::is_ascendancy)
     }
 
     /// A level up of the player's character: the build's note for it, a
@@ -5879,6 +5889,35 @@ mod tests {
             p.switch_to(Some("Zweitfigur"));
             assert_eq!(p.run.area_at, at);
         }
+    }
+
+    /// 2.2.0 (Loyd, 18.12.: „Jetzt Aszendenz holen: Prüfung der Sekhemas“ although his log said
+    /// „: Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht.“): the Ascendancy named in the log – no reminder.
+    #[test]
+    fn the_log_naming_the_ascendancy_means_trial_one_is_done() {
+        let mut p = Poe2::for_test();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.x.build_on_now = true;
+        p.switch_to(Some("Loydtwitchtv"));
+        p.run.level = 28;
+        p.run.act = 2;
+        p.picks.insert("Loydtwitchtv".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        p.run.class = Some("Hexe".into());
+        let v = p.build_json("de");
+        assert_eq!(v["asc"]["due"], true, "the base class: the trial is still open: {}", v.to_string().chars().take(400).collect::<String>());
+        assert_eq!(v["asc"]["trial"], 1);
+        for name in ["Infernalistin", "Infernalist", "Infernaliste"] {
+            p.run.class = Some(name.into());
+            let v = p.build_json("de");
+            assert_eq!(v["asc"]["trial"], 2, "{name}: the Sekhemas done, the next is the Trial of Chaos");
+            assert_eq!(v["asc"]["due"], false, "{name}: act 2, level 28 – not yet due");
+        }
+        p.run.act = 3;
+        assert!(p.build_json("de")["asc"]["trialName"].as_str().is_some_and(|n| n.contains("Chaos")), "act 3: the second trial");
+        // Read from the log at the start: the same line, the same result.
+        let pats = Patterns::default_set();
+        let line = "2026/12/18 20:00:00 1 2 [INFO Client 1] : Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht.";
+        assert!(matches!(newest_own(&pats, &[line.to_string()], &Default::default()), Found::Char { ref class, .. } if builds::is_ascendancy(class)));
     }
 
     /// Meldung 2 (14.12., 2.1.46, level 19): „Seit Beginn zeigt mir der Timer Akt 4 an … obwohl ich erst in
