@@ -3,7 +3,7 @@
 //! German, English and French; every setting of ours too (`loyd.tips.…`).
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 use std::collections::BTreeSet;
 
@@ -102,11 +102,11 @@ fn every_setting_of_ours_has_a_mini_info() {
         .map(|j| serde_json::from_str(j).unwrap())
         .collect();
     // Texts that are no control (a status, a hint, a choice inside a list).
-    const NOT: [&str; 33] = [
+    const NOT: [&str; 34] = [
         "discordAlways", "discordPlaying", "discordOff",
         "dataChecking", "dataNone", "dataStand", "dataTitle", "filterGentle", "filterNormal", "filterStrict", "leaguePh", "logFile", "logNone", "resetDone", "streamerKeyHint", "tip",
         "clear", "none", "press", "single", "takenPoe", "takenSteam", "ee2",
-        "alreadyReady", "busy", "checking", "found", "installing", "latest", "noAnswer", "offline", "waiting", "store",
+        "alreadyReady", "busy", "checking", "found", "installing", "latest", "noAnswer", "offline", "unsafe", "waiting", "store",
     ];
     // 2.2.0: the settings window (was loydGames.js and loydPoe2Keys.js in the A2Tools settings).
     let src = include_str!("settings.html").to_string();

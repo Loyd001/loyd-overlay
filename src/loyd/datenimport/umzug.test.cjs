@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 //
 // 2.1.41: umzug.cjs checks every build point by id AND name (GGG's 1.0 export reused old ids for
 // other points). No network:  node umzug.test.cjs   (exit 1 on a failure)

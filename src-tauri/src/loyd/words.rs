@@ -5,7 +5,7 @@
 //! 2.2.0: the AION 2 names (where the word came from) are gone with AION 2; the rule and its check stay.
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 /// A name as it is shown.
 pub fn shown(s: &str) -> String {

@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 //
 // 2.1.41: after the 1.0 launch – the German and French names we still only have in English,
 // and the new base types for the loot filter.

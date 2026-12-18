@@ -1,7 +1,7 @@
 // loyd.gg Overlay — build the installers and the update files.
 //
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 //
 // `npm run build:loyd`: the offline build (no a2tools.app) plus loyd-net
 // (loyd.gg data files, our updater), then plain names:

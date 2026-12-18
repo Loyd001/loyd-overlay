@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 //
 // 2.1.41: the areas of acts 5 and 6 as the game names them – from what the app saw while you
 // played (its poe2-areas.json: area id, level, the names the log gave, the act). Nothing is read

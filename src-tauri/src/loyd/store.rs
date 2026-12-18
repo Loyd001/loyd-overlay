@@ -7,7 +7,7 @@
 //!   (only one runs at a time anyway: the same single-instance lock).
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 /// Built as the Store package.
 pub fn is_store() -> bool {

@@ -6,7 +6,7 @@
 //! - `settings`: the settings window (2.2.0, was the A2Tools settings page)
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 pub mod backup;
 pub mod diag;

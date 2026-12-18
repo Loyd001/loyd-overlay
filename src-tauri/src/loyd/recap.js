@@ -4,7 +4,7 @@
 // (/poe2/img/…, © Grinding Gear Games via loyd.gg).
 //
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 window.LoydRecap = (function () {
   const RT = {
     de: { maps: "{n} Karten gelaufen · Ø {avg}", maps1: "1 Karte gelaufen", now: "Stufe {l} · Akt {a} · {d} von {t} erledigt", nowShort: "Stufe {l} · Akt {a}", perHour: "Ø {n} Stufen pro Stunde", find: "Bester Fund: {n}", findPrice: "meist ~{p}", loyd: "Schneller als Loyd in Akt {n}!", levels: "+{n} Stufen ({a} → {b})", best: "Neue Bestzeit Akt {n}: {t}", act: "Akt {n} geschafft in {t}", beaten: "{b} besiegt", reached: "Boss erreicht: {b}",

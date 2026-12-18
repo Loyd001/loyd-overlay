@@ -20,7 +20,7 @@
 // repository (checked over every tracked file).
 //
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -96,7 +96,7 @@ function releaseBody(version, setupFile) {
     "Installieren: `" + `loyd-overlay_${version}_x64-setup.exe` + "` herunterladen und starten (nur für dich, keine Windows-Abfrage). Npcap wird nicht mehr gebraucht.",
     // 2.1.31: the setup's checksum (antivirus question: is it the real one?).
     "", "SHA-256 (setup.exe): `" + createHash("sha256").update(readFileSync(setupFile)).digest("hex") + "`",
-    "", "Basiert auf [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu, GPL-3.0-or-later. Quellcode: https://github.com/Loyd001/loyd-overlay. Nicht von GGG oder A2Tools herausgegeben."].join("\n");
+    "", "Basiert auf [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu, GPL-3.0-only. Quellcode: https://github.com/Loyd001/loyd-overlay. Nicht von GGG oder A2Tools herausgegeben."].join("\n");
 }
 
 function release() {

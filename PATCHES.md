@@ -1,7 +1,7 @@
 # Änderungen an A2Tools-Dateien
 
 loyd.gg Overlay begann als Fork von [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter)
-von taengu (GPL-3.0-or-later). Diese Datei listet die Änderungen an Dateien aus A2Tools,
+von taengu (GPL-3.0-only). Diese Datei listet die Änderungen an Dateien aus A2Tools,
 mit Datum und Grund (GPL-3.0 §5a). Im Code sind die Stellen mit `loyd-overlay:` markiert,
 wo die Sprache Kommentare erlaubt.
 
@@ -16,6 +16,10 @@ unten weiter. Ab 2.2.0 werden keine A2Tools-Releases mehr gemergt.
   Installer-Seite im MSI, Prüfung beim Start), Start mit Administratorrechten, Linux-Teile, die Meter-Oberfläche
   (`index.html` mit `public/`, `src/styles.css`), die AION-2-Spieldaten (`src/data/i18n/{abnormals,dungeons,npcs,skills,specialities,ui}`
   u. a.), A2Tools-Werkzeuge, -Doku, -Workflows und -Übersetzungen des README, die JS-Tests der Meter-Oberfläche.
+- **Update-Brücke (18.12.2026):** `src-tauri/tauri.conf.json` – Updater fragt zuerst
+  `https://loyd.gg/app/update/latest.json`, danach GitHub (Grund: Repo soll später privat werden können, ohne dass
+  installierte Apps ihre Updates verlieren; Schlüssel unverändert). Lizenzangabe überall `GPL-3.0-only` wie in
+  den Paketangaben von A2Tools (`packaging/arch/PKGBUILD`, `packaging/linux/*.spec`).
 - **Geändert:** `src-tauri/src/app.rs` (neu: nur Einstellungen, Symbol neben der Uhr, Updater, loyd-Module),
   `src-tauri/src/lib.rs` (Modulliste), `src-tauri/src/logging/logger.rs` (ohne Paket-Log),
   `src-tauri/src/config/settings.rs` (ohne Übernahme der Einstellungen der alten Kotlin-App `AionDPS`),

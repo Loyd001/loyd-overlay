@@ -4,7 +4,7 @@
 //! lost; old AION 2 keys stay in settings.json untouched and are simply not read any more.
 //!
 //! Part of loyd-overlay, originally a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 use std::sync::OnceLock;
 

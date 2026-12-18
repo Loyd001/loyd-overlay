@@ -5,7 +5,7 @@
 //! what is needed into a log by itself").
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 use std::io::Write;
 use std::path::PathBuf;

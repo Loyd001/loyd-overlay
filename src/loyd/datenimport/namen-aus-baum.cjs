@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 //
 // 2.1.41: the German and French passive names we already have (passivbaum.json `namen`) as the
 // input make-baum.cjs reads (namen-i18n.json) – a new tree keeps every name that is still there;

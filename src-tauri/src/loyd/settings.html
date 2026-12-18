@@ -5,7 +5,7 @@
   sentence below it (beginners need the long version).
 
   Part of loyd-overlay, originally a fork of A2Tools DPS Meter by taengu.
-  Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 -->
 <html lang="de" data-game="poe2">
 <head>
@@ -213,7 +213,7 @@ code { font: 12px Consolas, monospace; word-break: break-all; }
         install.hidden = true;
         const statusText = (v) => {
           const [kind, ver = ""] = String(v || "").split(":");
-          const k = { checking: "checking", latest: "latest", found: "found", waiting: "waiting", installing: "installing", offline: "offline", ready: "alreadyReady", busy: "busy", noAnswer: "noAnswer" }[kind];
+          const k = { checking: "checking", latest: "latest", found: "found", waiting: "waiting", installing: "installing", offline: "offline", unsafe: "unsafe", ready: "alreadyReady", busy: "busy", noAnswer: "noAnswer" }[kind];
           return k ? t(`loyd.update.${k}`, "").replace("{v}", ver) : "";
         };
         const show = (v) => { status.textContent = statusText(v); install.hidden = !/^(waiting|ready):/.test(String(v || "")); };

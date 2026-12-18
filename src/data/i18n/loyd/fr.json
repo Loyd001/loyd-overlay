@@ -87,6 +87,7 @@
       "checkNow": "Rechercher des mises à jour",
       "latest": "Tu as la version la plus récente ({v}).",
       "offline": "Serveur de mise à jour injoignable, nouvel essai plus tard.",
+      "unsafe": "La mise à jour n’était pas signée correctement – je ne l’installe pas et je réessaierai plus tard.",
       "found": "Mise à jour {v} trouvée – téléchargement…",
       "waiting": "Mise à jour {v} trouvée – installée dès qu’aucun jeu ne tourne.",
       "installing": "Installation de la mise à jour {v}…",

@@ -1,0 +1,93 @@
+# loyd.gg Overlay – update bridge (2.2.0): a release Loyd publishes on GitHub ("Publish release")
+# is copied to loyd.gg (Cloudflare R2), where the app asks first (src-tauri/src/loyd/update.rs).
+#
+# Takes the setup.exe, its .sig and latest.json of the release as they are; only the download
+# address in latest.json becomes loyd.gg's (src/loyd/update-spiegel.mjs checks that the signature
+# is the .sig file). Uploads setup and .sig first, latest.json last.
+#
+# Needs (Loyd enters them himself, never in a file or a log):
+#   secrets  CLOUDFLARE_API_TOKEN   (a token with "R2 Edit" for this bucket only)
+#            CLOUDFLARE_ACCOUNT_ID
+#   variable LOYD_UPDATE_BUCKET     (the R2 bucket's name)
+# Without them it says so and does nothing (the release on GitHub is not touched either way).
+#
+# Starts: a release "overlay-v…" published, or by hand in the "Actions" tab with its tag.
+#
+# Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+# Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
+
+name: loyd.gg Overlay – Update nach loyd.gg kopieren
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag des Releases, z. B. overlay-v2.2.0"
+        required: true
+        type: string
+
+# Reads the release; writes nothing on GitHub.
+permissions:
+  contents: read
+
+concurrency:
+  group: loyd-update-spiegel
+  cancel-in-progress: false
+
+jobs:
+  spiegeln:
+    name: Setup, Signatur und latest.json nach loyd.gg
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'overlay-v') && !github.event.release.prerelease && !github.event.release.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      LOYD_UPDATE_BUCKET: ${{ vars.LOYD_UPDATE_BUCKET }}
+    steps:
+      - name: Zugang zu Cloudflare da?
+        id: zugang
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$LOYD_UPDATE_BUCKET" ]; then
+            echo "::warning::Kein Zugang zu Cloudflare eingetragen (UPDATE-BRUECKE.md) – Release bleibt nur auf GitHub."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Code holen
+        if: steps.zugang.outputs.ok == 'true'
+        uses: actions/checkout@v4
+
+      - name: Node
+        if: steps.zugang.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Dateien des Releases holen
+        if: steps.zugang.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p latest.json -p '*_x64-setup.exe' -p '*_x64-setup.exe.sig' -D spiegel
+
+      - name: Prüfen und hochladen (latest.json zuletzt)
+        if: steps.zugang.outputs.ok == 'true'
+        run: node src/loyd/update-spiegel.mjs spiegel --hochladen
+
+      - name: Kontrolle auf loyd.gg
+        if: steps.zugang.outputs.ok == 'true'
+        run: |
+          want=$(node -p "require('./spiegel/latest.json').version")
+          sleep 5
+          got=$(curl -fsSL -H "Cache-Control: no-cache" https://loyd.gg/app/update/latest.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch{console.log('keine JSON')}})" || echo "nicht erreichbar")
+          if [ "$got" = "$want" ]; then
+            echo "✓ loyd.gg liefert $got"
+            url=$(node -p "require('./spiegel/loyd-latest.json').platforms['windows-x86_64'].url")
+            curl -fsSLI "$url" | grep -i -E "^(HTTP|content-length|content-type)" || echo "::warning::Setup unter $url nicht abrufbar"
+          else
+            echo "::warning::loyd.gg liefert „$got“ statt $want (Weiterleitung/Freigabe auf loyd.gg prüfen, UPDATE-BRUECKE.md)"
+          fi

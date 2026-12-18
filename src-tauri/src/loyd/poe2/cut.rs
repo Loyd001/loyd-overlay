@@ -9,7 +9,7 @@
 //! - Nothing is read from the game but the copied item text (no memory, no screen).
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;

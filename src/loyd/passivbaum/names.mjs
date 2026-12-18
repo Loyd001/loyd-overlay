@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 // Official DE/FR names of passive nodes: poe2db.tw/<lang>/<English_Name> → its <title>.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 const [list, out] = process.argv.slice(2);

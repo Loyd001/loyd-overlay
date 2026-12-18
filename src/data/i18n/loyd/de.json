@@ -87,6 +87,7 @@
       "checkNow": "Jetzt nach Updates suchen",
       "latest": "Du hast die neueste Version ({v}).",
       "offline": "Update-Server nicht erreichbar, neuer Versuch später.",
+      "unsafe": "Das Update war nicht richtig signiert – ich installiere es nicht und versuche es später wieder.",
       "found": "Update {v} gefunden – wird geladen …",
       "waiting": "Update {v} gefunden – wird installiert, sobald kein Spiel läuft.",
       "installing": "Update {v} wird installiert …",

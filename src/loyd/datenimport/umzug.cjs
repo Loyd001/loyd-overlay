@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 //
 // 2.1.41: the passive tree changed (1.0) – what becomes of each build's point, checked by id AND name
 // (GGG's 1.0 export gave some old ids to OTHER points – an id alone is no proof). The name is the

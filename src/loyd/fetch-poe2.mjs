@@ -1,7 +1,7 @@
 // loyd.gg Overlay — fetch the PoE2 build data and its pictures at build time.
 //
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 //
 // `node src/loyd/fetch-poe2.mjs` (also run by build-msi.mjs):
 //   - src/data/poe2/builds.json  ← https://loyd.gg/data/poe2/builds.json
@@ -80,7 +80,7 @@ const rs = `//! The pictures the overlay shows (class and Ascendancy portraits, 
 //! loyd.gg uses them (src/loyd/poe2img/QUELLE.md): not under the GPL.
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 pub const FILES: [(&str, &[u8]); ${files.length}] = [
 ${files.map((f) => `    ("${f}", include_bytes!("../../../../src/loyd/poe2img/${f}")),`).join("\n")}

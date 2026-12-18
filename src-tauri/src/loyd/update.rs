@@ -11,6 +11,12 @@
 //!   from the release notes (`notes` in latest.json: a text, or
 //!   `{"de": …, "en": …, "fr": …}`).
 //! - No internet, no server: nothing is shown, it tries again later.
+//! - 2.2.0 (update bridge): asks loyd.gg first, GitHub after it (`ENDPOINTS`), each with its own
+//!   check: a source that does not answer, answers with no manifest (an HTML page, a 404) or whose
+//!   download fails or is not signed by our key is skipped and the next one asked. A source that
+//!   answers "nothing newer" is believed. Every download is checked against the same key as before
+//!   (the plugin verifies before it installs); a wrong or missing signature is never installed and
+//!   Settings says so ("unsafe"). So the repository can go private later: loyd.gg keeps serving.
 //! - Off with Settings → "Automatisch aktualisieren" (`AUTO_KEY`).
 //! - 2.1.48 (Loyd): while a game runs, it looks every 10 minutes (`check_every`); an update found
 //!   then waits for the game to close – and the overlay says so once over the game, in a safe
@@ -19,7 +25,7 @@
 //!   the Store page.
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 use std::time::{Duration, Instant};
 
@@ -32,6 +38,34 @@ pub const CHECK_NOW_KEY: &str = "loyd.updateCheckNow";
 pub const STATUS_KEY: &str = "loyd.updateStatus";
 /// The update about to be installed: version and notes, for the note after.
 pub const PENDING_KEY: &str = "loyd.updatePending";
+
+/// 2.2.0: where to look for updates, in this order (tauri.conf.json lists the same).
+pub const ENDPOINTS: [&str; 2] = [
+    "https://loyd.gg/app/update/latest.json",
+    "https://github.com/Loyd001/loyd-overlay/releases/latest/download/latest.json",
+];
+
+/// The addresses to ask: `ENDPOINTS`, or for a test build `LOYD_UPDATE_URL` (one address, or
+/// several separated by commas, in order).
+pub fn endpoints(env: Option<&str>) -> Vec<String> {
+    let own: Vec<String> = env.unwrap_or("").split(',').map(str::trim).filter(|u| !u.is_empty()).map(str::to_string).collect();
+    if own.is_empty() { ENDPOINTS.iter().map(|u| u.to_string()).collect() } else { own }
+}
+
+/// What a source came to.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Fail {
+    /// Not reachable, no manifest, download broken: ask the next one.
+    Offline,
+    /// The download is not signed by our key: never installed.
+    Unsafe,
+}
+
+/// The status after every source failed: "unsafe" if one of them offered a badly signed
+/// download (the player should know), else "offline".
+pub fn fail_status(fails: &[Fail]) -> &'static str {
+    if fails.contains(&Fail::Unsafe) { "unsafe" } else { "offline" }
+}
 
 pub const CHECK_EVERY: Duration = Duration::from_secs(4 * 3600);
 /// 2.1.48: while a game runs (Loyd: "alle 10 Minuten").
@@ -255,41 +289,59 @@ fn status(app: &tauri::AppHandle, value: &str) {
 async fn check_and_install(app: &tauri::AppHandle) {
     use tauri::Manager;
     use tauri_plugin_updater::UpdaterExt;
-    // A test build may point elsewhere (a local server); releases use the
-    // address in tauri.conf.json.
-    let builder = app.updater_builder();
-    let builder = match std::env::var("LOYD_UPDATE_URL").ok().and_then(|u| u.parse().ok()) {
-        Some(url) => builder.endpoints(vec![url]).unwrap_or_else(|_| app.updater_builder()),
-        None => builder,
-    };
-    let update = match builder.build() {
-        Ok(updater) => updater.check().await,
-        Err(e) => Err(e),
-    };
-    let update = match update {
-        Ok(Some(u)) => u,
-        Ok(None) => {
-            status(app, &format!("latest:{}", app.package_info().version));
-            return;
+    // 2.2.0: loyd.gg first, GitHub after it; a test build may point elsewhere (LOYD_UPDATE_URL).
+    let mut fails = Vec::new();
+    let mut got = None;
+    for (n, url) in endpoints(std::env::var("LOYD_UPDATE_URL").ok().as_deref()).into_iter().enumerate() {
+        let source = format!("source {}", n + 1);
+        let updater = url
+            .parse::<tauri::Url>()
+            .map_err(|e| e.to_string())
+            .and_then(|u| app.updater_builder().endpoints(vec![u]).map_err(|e| e.to_string()))
+            .and_then(|b| b.timeout(Duration::from_secs(120)).build().map_err(|e| e.to_string()));
+        let updater = match updater {
+            Ok(u) => u,
+            Err(e) => {
+                crate::loyd::diag::line(&format!("update check ({source}): {e}"));
+                fails.push(Fail::Offline);
+                continue;
+            }
+        };
+        let update = match updater.check().await {
+            Ok(Some(u)) => u,
+            Ok(None) => {
+                // The source answered: nothing newer.
+                status(app, &format!("latest:{}", app.package_info().version));
+                return;
+            }
+            Err(e) => {
+                // No internet, no server, no manifest there: the next source, else quietly later.
+                crate::loyd::diag::line(&format!("update check ({source}): {e}"));
+                fails.push(Fail::Offline);
+                continue;
+            }
+        };
+        let version = update.version.clone();
+        crate::loyd::diag::line(&format!("update: {version} found ({source}), downloading"));
+        status(app, &format!("found:{version}"));
+        // download() checks the signature against our key before it hands the bytes over.
+        match update.download(|_, _| {}, || {}).await {
+            Ok(bytes) => {
+                got = Some((update, bytes));
+                break;
+            }
+            Err(e) => {
+                let fail = if is_signature_error(&e) { Fail::Unsafe } else { Fail::Offline };
+                crate::loyd::diag::line(&format!("update download ({source}{}): {e}", if fail == Fail::Unsafe { ", NOT SIGNED BY OUR KEY" } else { "" }));
+                fails.push(fail);
+            }
         }
-        Err(e) => {
-            // No internet, no server, no release yet: quietly later.
-            crate::loyd::diag::line(&format!("update check: {e}"));
-            status(app, "offline");
-            return;
-        }
+    }
+    let Some((update, bytes)) = got else {
+        status(app, fail_status(&fails));
+        return;
     };
     let version = update.version.clone();
-    crate::loyd::diag::line(&format!("update: {version} found, downloading"));
-    status(app, &format!("found:{version}"));
-    let bytes = match update.download(|_, _| {}, || {}).await {
-        Ok(b) => b,
-        Err(e) => {
-            crate::loyd::diag::line(&format!("update download: {e}"));
-            status(app, "offline");
-            return;
-        }
-    };
     // Never while a game runs: wait for none (checked every few seconds).
     let mut told = false;
     let meter_asked = setting(app, INSTALL_NOW_KEY);
@@ -334,6 +386,13 @@ async fn check_and_install(app: &tauri::AppHandle) {
     }
 }
 
+/// A download whose signature does not fit our key (or has none, or a wrong one).
+#[cfg(feature = "loyd-net")]
+fn is_signature_error(e: &tauri_plugin_updater::Error) -> bool {
+    use tauri_plugin_updater::Error as E;
+    matches!(e, E::Minisign(_) | E::Base64(_) | E::SignatureUtf8(_) | E::SignedVersionMismatch { .. } | E::MissingSignedVersion)
+}
+
 #[cfg(not(feature = "loyd-net"))]
 pub fn start(_app: tauri::AppHandle) {}
 
@@ -358,6 +417,23 @@ mod tests {
         assert_eq!(on_press(Some("2.1.20"), true), Press::Answer("ready:2.1.20".into()));
         assert_eq!(on_press(None, true), Press::Answer("busy".into()), "a search runs: say so");
         assert_eq!(on_press(None, false), Press::Check);
+    }
+
+    #[test]
+    fn loyd_gg_first_then_github() {
+        assert_eq!(endpoints(None), vec![ENDPOINTS[0].to_string(), ENDPOINTS[1].to_string()]);
+        assert!(ENDPOINTS[0].starts_with("https://loyd.gg/") && ENDPOINTS[1].starts_with("https://github.com/Loyd001/"));
+        assert_eq!(endpoints(Some("")), endpoints(None), "empty: the real addresses");
+        assert_eq!(endpoints(Some(" http://127.0.0.1:1/a.json , http://127.0.0.1:2/b.json ")), vec!["http://127.0.0.1:1/a.json", "http://127.0.0.1:2/b.json"]);
+        // tauri.conf.json says the same, in the same order.
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+        let listed: Vec<&str> = conf["plugins"]["updater"]["endpoints"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+        assert_eq!(listed, ENDPOINTS.to_vec());
+        assert!(conf["plugins"]["updater"]["pubkey"].as_str().is_some_and(|k| k.len() > 40), "the key stays");
+        assert!(conf["plugins"]["updater"].get("dangerousInsecureTransportProtocol").is_none(), "https only in releases");
+        assert_eq!(fail_status(&[]), "offline");
+        assert_eq!(fail_status(&[Fail::Offline, Fail::Offline]), "offline", "both away: quietly later");
+        assert_eq!(fail_status(&[Fail::Unsafe, Fail::Offline]), "unsafe", "a bad signature is told");
     }
 
     #[test]

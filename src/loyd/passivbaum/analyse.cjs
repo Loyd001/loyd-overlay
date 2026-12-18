@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 // 2.1.38: the builds' passive points against the game's tree (PoB PoE2 export 0.5.5).
 const fs = require('fs');
 const [treeFile, buildsFile, outFile] = process.argv.slice(2);

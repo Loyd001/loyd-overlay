@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 //
 // 2.1.43: builds-1-0-import.cjs against the real 1.0 tree (passivbaum.json), no network.
 //   node builds-1-0-import.test.cjs   (exit 1 on a failure)

@@ -1,7 +1,7 @@
 # loyd.gg Overlay
 
 > **Basiert auf [A2Tools DPS Meter](https://github.com/taengu/A2Tools-DPS-Meter) von taengu**
-> und Mitwirkenden, Lizenz GPL-3.0-or-later. loyd.gg Overlay begann als Fork davon und ist seit
+> und Mitwirkenden, Lizenz GPL-3.0-only. loyd.gg Overlay begann als Fork davon und ist seit
 > Version 2.2.0 eine reine App für Path of Exile 2 von [loyd.gg](https://loyd.gg). Der AION-2-Teil
 > (DPS-Meter, Paketmitschnitt, Parser) ist entfernt; sein letzter Stand liegt im Zweig
 > [`aion-archiv`](https://github.com/Loyd001/loyd-overlay/tree/aion-archiv) (Tag `aion-final-2.1.54c`).
@@ -41,7 +41,7 @@ Tests: `cd src-tauri` und `cargo test --lib`.
 
 ## Lizenz
 
-[GPL-3.0-or-later](LICENSE). Quellcode: <https://github.com/Loyd001/loyd-overlay>.
+[GPL-3.0-only](LICENSE). Quellcode: <https://github.com/Loyd001/loyd-overlay>.
 
 ### Herkunft
 

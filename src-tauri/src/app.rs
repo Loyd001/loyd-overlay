@@ -3,7 +3,7 @@
 //! state: branch `aion-archiv`, tag `aion-final-2.1.54c`); so is Npcap, nothing here reads network traffic.
 //!
 //! Part of loyd-overlay, originally a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 use std::path::PathBuf;
 

@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 // 2.1.43: gebiete-aus-log.cjs, no network:  node gebiete-aus-log.test.cjs
 const assert = require("assert");
 const { run } = require("./gebiete-aus-log.cjs");

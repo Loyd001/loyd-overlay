@@ -12,7 +12,7 @@
 //! made from the game data (`src/loyd/buildplaner/LIESMICH.md`) – for 1.0 that file anew.
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-//! Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+//! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;

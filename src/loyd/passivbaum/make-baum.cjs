@@ -1,5 +1,5 @@
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 // 2.1.38: our passive tree file for the app (src/data/poe2/passivbaum.json):
 // the main tree's nodes (place, kind, English name, links), the names that
 // change by class, the Ascendancy nodes, and the official German/French names.

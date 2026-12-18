@@ -5,7 +5,7 @@
 // Nur für Punkte unseres Passivbaums und Gemmen unserer Builds. Anleitung: LIESMICH.md.
 //
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 const fs = require("fs");
 const [treeFile, luaFile, buildsFile, baumFile, out, stand] = process.argv.slice(2);
 const tree = JSON.parse(fs.readFileSync(treeFile, "utf8"));

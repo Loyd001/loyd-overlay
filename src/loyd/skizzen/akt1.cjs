@@ -6,7 +6,7 @@
 // way roughly. `node akt1.cjs ../../data/poe2/gebietskarten.json` writes them in.
 //
 // Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
-// Copyright (C) 2026 loyd.gg. GPL-3.0-or-later, see LICENSE.
+// Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 const fs = require("fs");
 const r = (v) => Math.round(v * 10) / 10;
 // A corridor of `w` around a line of points, as one closed outline.

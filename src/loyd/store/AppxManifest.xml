@@ -2,7 +2,7 @@
 <!--
   loyd.gg Overlay – the Microsoft Store package (MSIX). The version is filled in
   (the version) by build-msix.mjs. Identity and publisher as reserved in Partner Center.
-  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu. GPL-3.0-or-later.
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu. GPL-3.0-only.
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
