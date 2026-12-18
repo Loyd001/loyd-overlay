@@ -333,6 +333,8 @@ impl Run {
             }
             // 2.1.37b: at the character selection nothing counts.
             Event::CharSelect => self.idle(),
+            // 2.2.0: passive points – not the clock's business (mod.rs `passive_seen`).
+            Event::Passive { .. } => {}
         }
         *self != before
     }

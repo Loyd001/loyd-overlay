@@ -103,6 +103,27 @@ pub enum Event {
     /// 2.1.37b: back to the character selection or the login (the game
     /// connects to its login server again). Nothing of the game shows then.
     CharSelect,
+    /// 2.2.0: a passive point allocated (`on`) or taken back, by its game id (`minion_offence21_`,
+    /// `AscendancyWitch1Notable7`). The game writes it in English whatever its language:
+    /// `Successfully allocated passive skill id: minion_offence21_, name: Unbarmherzige Gefallene`
+    /// `Successfully unallocated passive skill id: mana8, name: …`. The line names no character: it is
+    /// the one logged in.
+    Passive { id: String, on: bool, name: String },
+}
+
+/// 2.2.0: the two lines of a passive point (the game's own words, any game language).
+pub const ALLOCATED: &str = "Successfully allocated passive skill id: ";
+pub const UNALLOCATED: &str = "Successfully unallocated passive skill id: ";
+
+/// The point's id in such a line ("minion_offence21_"): letters, digits and "_" only.
+fn passive_id(rest: &str) -> Option<String> {
+    let id = rest.split(',').next()?.trim();
+    (!id.is_empty() && id.len() <= 80 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).then(|| id.to_string())
+}
+
+/// The point's name as the game wrote it (its language), for a note: no control characters, short.
+fn passive_name(rest: &str) -> String {
+    rest.split_once(", name: ").map(|(_, n)| n.chars().filter(|c| !c.is_control()).take(60).collect::<String>().trim().to_string()).unwrap_or_default()
 }
 
 /// Match `text` against a template, whole. Holes are `{name}`.
@@ -214,6 +235,12 @@ pub fn parse_line(patterns: &Patterns, line: &str) -> Option<Event> {
     }
     if is_char_select(msg) {
         return Some(Event::CharSelect);
+    }
+    if let Some(rest) = msg.strip_prefix(ALLOCATED) {
+        return passive_id(rest).map(|id| Event::Passive { id, on: true, name: passive_name(rest) });
+    }
+    if let Some(rest) = msg.strip_prefix(UNALLOCATED) {
+        return passive_id(rest).map(|id| Event::Passive { id, on: false, name: passive_name(rest) });
     }
     if let Some(m) = match_template(&patterns.area, msg) {
         return Some(Event::Area { id: m.get("area")?.clone(), level: m.get("level")?.parse().ok()? });
@@ -380,6 +407,13 @@ mod tests {
         assert_eq!(parse_line(&p, &l(": Erdenwind (Hexe) hat Stufe 16 erreicht.")), lv("Erdenwind", "Hexe", 16));
         assert_eq!(parse_line(&p, &l(": Erdenwind (Waldläuferin) hat Stufe 9 erreicht.")), lv("Erdenwind", "Waldläuferin", 9));
         assert_eq!(parse_line(&p, &l(": Earthwind (Witch) is now level 16")), lv("Earthwind", "Witch", 16));
+        // 2.2.0: passive points – the lines as the game writes them (Loyd's log, 18.12.2026; our own of 07.12.2024).
+        let raw = |m: &str| format!("2024/12/07 01:11:14 547257078 f4ab40f7 [INFO Client 28932] {m}");
+        assert_eq!(parse_line(&p, &raw("Successfully allocated passive skill id: minion_offence21_, name: Unbarmherzige Gefallene")), Some(Event::Passive { id: "minion_offence21_".into(), on: true, name: "Unbarmherzige Gefallene".into() }));
+        assert_eq!(parse_line(&p, &raw("Successfully unallocated passive skill id: evasion_and_energy_shield1, name: Ausweichen und Energieschild")), Some(Event::Passive { id: "evasion_and_energy_shield1".into(), on: false, name: "Ausweichen und Energieschild".into() }));
+        assert_eq!(parse_line(&p, &raw("Successfully allocated passive skill id: AscendancyWitch1Notable7, name: Vasall von K'Tash")), Some(Event::Passive { id: "AscendancyWitch1Notable7".into(), on: true, name: "Vasall von K'Tash".into() }));
+        assert_eq!(parse_line(&p, &raw("Successfully allocated passive skill id: , name: x")), None, "no id: nothing");
+        assert_eq!(parse_line(&p, &raw("#Spieler: Successfully allocated passive skill id: x1, name: y")), None, "chat never");
         // 2.2.0: after the first trial the line names the Ascendancy (Loyd's log, 18.12.2026).
         assert_eq!(parse_line(&p, &l(": Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht.")), lv("Loydtwitchtv", "Infernalistin", 28));
         assert_eq!(parse_line(&p, &l(": Testheld (Hexe) hat Stufe 9 erreicht.")), lv("Testheld", "Hexe", 9));

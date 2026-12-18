@@ -34,6 +34,7 @@
       "tips": "Tips on the card",
       "introAgain": "First start again (hints on the card)",
       "build": "Build companion",
+      "offBuild": "Warning for points off your build",
       "price": "Price check",
       "missWarn": "Miss nothing",
       "levelWarn": "Level note",
@@ -111,6 +112,7 @@
       "games": {
         "bestTimes": "On: at the end of an act you see your time and whether you beat your best. Off: no times.",
         "build": "On: at every level up I show your next passive point and the gems that fit. Off: no build box.",
+        "offBuild": "On: when you allocate a passive point that isn't part of your build, I tell you right away. Off: no warning.",
         "callouts": "On: when a boss announces a big attack, I tell you in big letters how to dodge. Off: no notes.",
         "cardLook": "Customize the card · size, parts, see-through",
         "craft": "On: the item window says which orb does what to the item. Off: without these tips.",

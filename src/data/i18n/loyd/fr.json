@@ -34,6 +34,7 @@
       "tips": "Conseils sur la carte",
       "introAgain": "Revoir le premier lancement (astuces sur la carte)",
       "build": "Compagnon de build",
+      "offBuild": "Alerte pour les points hors de ton build",
       "price": "Prix",
       "missWarn": "Ne rien oublier",
       "levelWarn": "Note de niveau",
@@ -111,6 +112,7 @@
       "games": {
         "bestTimes": "Activé : à la fin d’un acte, tu vois ton temps et si tu as battu ton record. Désactivé : pas de temps.",
         "build": "Activé : à chaque niveau, je montre ton prochain point passif et les gemmes qui vont avec. Désactivé : pas de cadre build.",
+        "offBuild": "Activé : si tu prends un point passif qui ne fait pas partie de ton build, je te le dis tout de suite. Désactivé : aucune alerte.",
         "callouts": "Activé : quand un boss annonce une grosse attaque, je te dis en grand comment esquiver. Désactivé : pas d’alertes.",
         "cardLook": "Personnaliser la carte · taille, parties, transparence",
         "craft": "Activé : la fenêtre d’objet dit quel orbe fait quoi sur l’objet. Désactivé : sans ces conseils.",

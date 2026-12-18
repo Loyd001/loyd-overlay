@@ -56,6 +56,8 @@ pub mod tour;
 pub mod cut;
 // 2.1.39: the build as a .build file for the game's Build Planner.
 pub mod buildfile;
+// 2.2.0: the passive points a character has, from the log.
+pub mod passives;
 pub mod gems10;
 // loyd-overlay: 2.1.47 – does a support fit its skill in 1.0 (game data).
 pub mod fits;
@@ -114,6 +116,8 @@ pub struct Poe2 {
     pub builds: builds::Builds,
     pub build_fields: builds::Fields,
     pub picks: builds::Picks,
+    /// 2.2.0: per character the passive points seen allocated in the log (passives.rs).
+    pub passives: passives::Points,
     /// Short notes for the note window, one after the other: text, kind
     /// ("build", "milestone"), from, until.
     pub notes: Vec<(String, &'static str, i64, i64)>,
@@ -572,6 +576,7 @@ impl Poe2 {
             builds: builds::Builds::default(),
             build_fields: serde_json::from_str(builds::BUILT_IN_FIELDS).expect("build fields"),
             picks: builds::Picks::default(),
+            passives: passives::Points::default(),
             notes: Vec::new(),
             build_flash: 0,
             session: None,
@@ -1615,6 +1620,38 @@ impl Poe2 {
         let _ = crate::atomic_file::write(&self.dir.join(builds::FILE), serde_json::to_string_pretty(&self.picks).unwrap_or_default().as_bytes());
     }
 
+    pub fn save_passives(&self) {
+        let _ = crate::atomic_file::write(&self.dir.join(passives::FILE), serde_json::to_string(&self.passives).unwrap_or_default().as_bytes());
+    }
+
+    /// 2.2.0 (Loyd: „Passivpunkt frei“ with „Fertigkeitspunkte: 0“; the log writes every point): a passive
+    /// point allocated or taken back by the character logged in – kept, the build's next point moves on
+    /// (or back), and live a point off the build's way is told (Settings: `passives::WARN_KEY`).
+    pub fn passive_seen(&mut self, id: &str, on: bool, name: &str, now: i64, live: bool) -> bool {
+        let Some(who) = self.run.character.clone() else { return false };
+        let set = self.passives.entry(who.clone()).or_default();
+        let changed = if on { set.insert(id.to_string()) } else { set.remove(id) };
+        let set = set.clone();
+        let build = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned()).filter(|_| self.build_on());
+        if let Some(b) = build {
+            let moved = self.picks.get_mut(&who).and_then(builds::Pick::progress).is_some_and(|p| passives::sync(&b, p, id, on, &set));
+            if moved {
+                self.save_picks();
+                if live {
+                    self.build_flash = now + 3_000;
+                }
+            }
+            if live && on && !passives::on_way(&b, id) && setting(&self.dir, passives::WARN_KEY).as_deref() != Some("false") {
+                let lang = language(&self.dir);
+                self.push_note(passives::off_way_note(name, &lang), "build", 8_000, now);
+            }
+        }
+        if live && changed {
+            self.save_passives();
+        }
+        changed
+    }
+
     /// A short note after the ones waiting (`ms` long).
     pub fn push_note(&mut self, text: String, kind: &'static str, ms: i64, now: i64) {
         if kind == "milestone" {
@@ -1777,6 +1814,10 @@ impl Poe2 {
                     prog.trials_done.insert(1);
                 }
                 let mut v = builds::card_json(&self.builds, b, &prog, self.run.level, self.run.act, lang);
+                // 2.2.0: the level's points all seen spent in the log – no „Passivpunkt frei“.
+                if !passives::may_be_free(self.passives.get(who), self.run.level) && v["node"].is_object() {
+                    v["node"]["free"] = json!(false);
+                }
                 v["qr"] = json!(self.qr_url());
                 // 2.1.53 (a report: a „Hunter“ with the Deadeye's bow build): a build of another class – said on the card.
                 if let Some(mine) = self.run.class.as_deref().and_then(builds::class_id).filter(|c| *c != b.cls) {
@@ -2409,6 +2450,9 @@ impl Poe2 {
             // The character picked by hand shows in the log: its clock runs.
             parser::Event::LevelUp { name, .. } | parser::Event::Death { name } if self.run.character.as_deref() == Some(name.as_str()) => {
                 self.x.unconfirmed = false;
+            }
+            parser::Event::Passive { id, on, name } => {
+                changed |= self.passive_seen(id, *on, name, at, live);
             }
             _ => {}
         }
@@ -3091,6 +3135,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
             p.values_mut().for_each(builds::Pick::migrate);
             p
         },
+        passives: read_json(&dir.join(passives::FILE)),
         notes: Vec::new(),
         build_flash: 0,
         session: None,
@@ -3600,6 +3645,18 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     };
                     let history = t.history(HISTORY_BYTES);
                     let found = if known { Found::Nothing } else { who_plays(&patterns, &t, &history) };
+                    // 2.2.0: the passive points since the last login, also when it lies before what is
+                    // replayed (a long session): read back in pieces only to that login (passives.rs).
+                    let older: Vec<String> = if history.iter().any(|l| l.contains("***** LOG FILE OPENING *****") || parser::message(l).is_some_and(parser::is_char_select)) {
+                        Vec::new()
+                    } else {
+                        let mut pieces: Vec<Vec<String>> = Vec::new();
+                        t.scan_back(HISTORY_BYTES, 4 * 1024 * 1024, 64 * 1024 * 1024, |piece| {
+                            pieces.push(piece.to_vec());
+                            passives::since_login(&pieces[pieces.len() - 1..]).1
+                        });
+                        passives::since_login(&pieces).0
+                    };
                     if let Found::Char { name, level, .. } = &found {
                         crate::loyd::diag::line(&format!("poe2: playing from the log: level {level} ({} chars of name)", name.chars().count()));
                     }
@@ -3628,9 +3685,16 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     }
                     // 2.1.37c: windows only once the log shows an area (the replay decides).
                     s.x.in_menu = true;
+                    // 2.2.0: the points of this session from before the replayed part first (file order).
+                    for l in &older {
+                        if let Some(e @ parser::Event::Passive { .. }) = parser::parse_line(&patterns, l) {
+                            s.apply_event(&e, now, false);
+                        }
+                    }
                     for e in &events {
                         s.apply_event(e, now, false);
                     }
+                    s.save_passives();
                     // Found further back than what was replayed: its level and class from that line.
                     if let Found::Char { name, class, level } = &found {
                         if s.run.character.as_deref() == Some(name.as_str()) {
@@ -5889,6 +5953,52 @@ mod tests {
             p.switch_to(Some("Zweitfigur"));
             assert_eq!(p.run.area_at, at);
         }
+    }
+
+    /// 2.2.0 (Loyd, 18.12.: „Passivpunkt frei“ with „Fertigkeitspunkte: 0“): the log's passive lines move the
+    /// build on, a point off the way is told, "free" is not said when the level's points are all spent.
+    #[test]
+    fn passive_lines_move_the_build_on() {
+        let mut p = Poe2::for_test();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.x.build_on_now = true;
+        p.switch_to(Some("Loydtwitchtv"));
+        p.run.class = Some("Infernalistin".into());
+        p.run.level = 3;
+        p.picks.insert("Loydtwitchtv".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let pats = Patterns::default_set();
+        let l = |m: &str| format!("2026/12/18 20:00:00 547257078 f4ab40f7 [INFO Client 28932] {m}");
+        let b = p.builds.get("minion-army-infernalist").unwrap().clone();
+        let next = |p: &Poe2| p.build_json("de")["node"]["key"].as_str().unwrap_or("").to_string();
+        let first = next(&p);
+        let n0 = first.strip_prefix("n:").unwrap().to_string();
+        let id0 = passives::node_game_id(&n0).unwrap();
+        let line = l(&format!("Successfully allocated passive skill id: {id0}, name: Erster Punkt"));
+        let e = parser::parse_line(&pats, &line).unwrap();
+        p.apply_event(&e, 1_000, true);
+        assert_ne!(next(&p), first, "allocated: the next point");
+        assert!(!p.notes.iter().any(|n| n.1 == "build" && n.0.contains("gehört nicht")), "on the way: no warning");
+        let back = l(&format!("Successfully unallocated passive skill id: {id0}, name: Erster Punkt"));
+        p.apply_event(&parser::parse_line(&pats, &back).unwrap(), 2_000, true);
+        assert_eq!(next(&p), first, "taken back: that point again");
+        // Off the way: told (with the game's name of it), not while reading back.
+        let off = l("Successfully allocated passive skill id: minion_offence21_, name: Unbarmherzige Gefallene");
+        let off_on_way = passives::on_way(&b, "minion_offence21_");
+        p.apply_event(&parser::parse_line(&pats, &off).unwrap(), 3_000, true);
+        assert_eq!(p.notes.iter().any(|n| n.0.contains("„Unbarmherzige Gefallene“ gehört nicht zu deinem Build")), !off_on_way);
+        let far = l("Successfully allocated passive skill id: projectile_far_away7, name: Weit weg");
+        p.apply_event(&parser::parse_line(&pats, &far).unwrap(), 3_500, true);
+        assert!(p.notes.iter().any(|n| n.0.contains("„Weit weg“ gehört nicht zu deinem Build")), "{:?}", p.notes);
+        let n = p.notes.len();
+        p.apply_event(&parser::parse_line(&pats, &l("Successfully allocated passive skill id: projectile_far_away8, name: Auch weg")).unwrap(), 3_600, false);
+        assert_eq!(p.notes.len(), n, "read back: no warning");
+        // Level 28 and 27 points seen: no „Passivpunkt frei“.
+        p.run.level = 28;
+        for i in 0..27 {
+            p.apply_event(&parser::Event::Passive { id: format!("seen_point{i}"), on: true, name: String::new() }, 4_000, false);
+        }
+        assert_eq!(p.build_json("de")["node"]["free"], false);
+        assert!(p.passives["Loydtwitchtv"].len() >= 27);
     }
 
     /// 2.2.0 (Loyd, 18.12.: „Jetzt Aszendenz holen: Prüfung der Sekhemas“ although his log said

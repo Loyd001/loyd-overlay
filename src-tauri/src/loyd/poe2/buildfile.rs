@@ -224,6 +224,27 @@ fn asc_tree() -> &'static Value {
     T.get_or_init(|| serde_json::from_str(ASC_TREE).unwrap_or_default())
 }
 
+/// 2.2.0: a passive point's game id by its number (builds.json → GGG's id, build-ids.json).
+pub fn passive_game_id(number: &str) -> Option<String> {
+    ids()["passive"][number].as_str().map(str::to_string)
+}
+
+/// 2.2.0: the build's Ascendancy as the game names it internally ("Witch1").
+pub fn asc_internal(b: &Build) -> Option<&'static str> {
+    let asc_en = b.asc.get("en").unwrap_or("");
+    ids()["aszendenz"].as_object().and_then(|m| m.iter().find(|(k, _)| super::baum::same_asc(k, asc_en))).and_then(|(_, v)| v.as_str())
+}
+
+/// 2.2.0: an Ascendancy point's game id by its number ("13174" → "AscendancyWitch1Notable7").
+pub fn asc_game_id(b: &Build, number: u32) -> Option<String> {
+    asc_tree()["baum"][asc_internal(b)?]["knoten"][number.to_string()]["id"].as_str().map(str::to_string)
+}
+
+/// 2.2.0: the build's way through its Ascendancy (as in the file).
+pub fn asc_way(b: &Build) -> Vec<String> {
+    asc_internal(b).map(|a| asc_passives(a, &b.asc_steps)).unwrap_or_default()
+}
+
 /// 2.2.0: the Ascendancy points of a build for the file, in the order of the trials: for each point
 /// the way to it from what is taken already (the start first), small points included. GGG's ids.
 pub const ASC_POINTS: usize = 8;
