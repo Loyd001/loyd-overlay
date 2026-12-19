@@ -2096,7 +2096,8 @@ mod asc46 {
         // Gem plan: the order to cut, one gem then the next.
         assert!(!c["cutNext"].as_array().unwrap().is_empty(), "{c}");
         let page = include_str!("page.html");
-        assert!(page.contains("ascNowHtml(b, t) + (b.node && b.node.free") && page.contains("k === \"plan\" ? localStorage.getItem(FOLDS[k]) !== \"0\""), "banner on the card, the gem plan open by default");
+        assert!(page.contains("ascNowHtml(b, t) + (b.node && b.node.free") && page.contains("k === \"plan\" && !NEOON ? localStorage.getItem(FOLDS[k]) !== \"0\""), "banner on the card; the gem plan open by default only in the old look (Umbau 2: closed)");
+        assert!(page.contains("${esc(L.approx)} ${esc(x.pct)} % XP"), "Umbau 2: the XP share is an estimate – „ca.“");
         for k in ["bAscPts: \"", "bAscHow: \"", "bAscGot: \"", "bCutNext: \""] {
             assert_eq!(page.matches(k).count(), 3, "{k} DE/EN/FR");
         }

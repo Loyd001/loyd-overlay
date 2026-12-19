@@ -519,6 +519,10 @@ fn usual_height(part: &str) -> f64 {
         "bar" => 70.0,
         "gear" => 220.0,
         "notes" => 110.0,
+        // Umbau 2, Teil C: the XP light, the stopwatch, the Spickzettel.
+        "xp" => 44.0,
+        "watch" => 56.0,
+        "cheat" => 260.0,
         _ => 120.0,
     }
 }
@@ -575,7 +579,9 @@ pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str)
     let col_top = |i: usize| if i == 0 { first_top } else { below_top(xs[i]) };
     // The first column: the mini infos, the quest, the boss (in this order); the rest by best fit.
     let core: Vec<&'static str> = ["info", "quest", "boss"].into_iter().filter(|p| on.contains(p)).collect();
-    let rest_order = ["build", "map", "gear", "times", "keys", "bar"];
+    // Umbau 2 (Loyd: „im Editor liegt nichts übereinander“): the notes overlay has its own place too (it lay on the
+    // mini infos before, a fallback place).
+    let rest_order = ["build", "map", "gear", "times", "notes", "keys", "bar"];
     let rest: Vec<&'static str> = rest_order.into_iter().filter(|p| on.contains(p)).collect();
     let min_t = MIN_TALL * scale;
     // How much each part is made shorter (1 = not at all).
@@ -631,7 +637,7 @@ pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str)
     for (i, col) in best.unwrap_or_default().into_iter().enumerate() {
         // Within a column in a fixed order: core first, then as the menu lists them.
         let mut col = col;
-        col.sort_by_key(|(p, _)| ["info", "quest", "boss", "build", "map", "gear", "times", "keys", "bar"].iter().position(|x| x == p).unwrap_or(99));
+        col.sort_by_key(|(p, _)| ["info", "quest", "boss", "build", "map", "gear", "times", "notes", "keys", "bar"].iter().position(|x| x == p).unwrap_or(99));
         let mut y = col_top(i);
         let n = col.len();
         for (k, (p, t)) in col.iter().enumerate() {
@@ -708,9 +714,20 @@ fn screens(w: &tauri::WebviewWindow) -> Vec<(i32, i32, i32, i32)> {
 /// The parts that are on (their windows), for the layout.
 /// Umbau 2: each overlay's home place on a Full HD screen (logical px) – the main window's small preview draws an
 /// overlay not moved yet there, as the game would show it.
-pub fn homes(lay: &Layout, scale: f64) -> BTreeMap<&'static str, (f64, f64)> {
+/// With each one's height there (logical px): the usual one, never more than the room down to the next window.
+pub fn homes(lay: &Layout, scale: f64) -> BTreeMap<&'static str, (f64, f64, f64)> {
     let on = on_parts(lay);
-    PARTS.iter().filter(|p| lay.is_on(p)).map(|p| (*p, home(p, &on, 1920.0, 1080.0, scale))).collect()
+    let s = scale.clamp(0.5, 2.0);
+    let planned = plan_with(&on, 1920.0, 1080.0, scale, &|p| usual_height(p) * s);
+    PARTS
+        .iter()
+        .filter(|p| lay.is_on(p))
+        .map(|p| {
+            let (x, y) = home(p, &on, 1920.0, 1080.0, scale);
+            let tall = planned.get(p).map_or(usual_height(p) * s, |(_, _, room)| room.min(usual_height(p) * s));
+            (*p, (x, y, tall))
+        })
+        .collect()
 }
 
 fn on_parts(lay: &Layout) -> Vec<&'static str> {
@@ -1840,6 +1857,36 @@ mod hub_tests {
         assert!(include_str!("../settings.html").contains("[\"watch\", \"\", \"loyd.poe2Keys.watch\""));
         assert_eq!(super::super::keys::Action::from_name("watch"), Some(super::super::keys::Action::Watch));
         assert!(include_str!("mod.rs").contains("self.push_note(tools::best_line(&lang, act, done.ms - before), \"milestone\", 8_000, now);"));
+    }
+
+    /// Umbau 2 (Loyd: „Standard-Layout ohne Überlappungen“): every overlay of Profi (and the tools) at its start place on
+    /// Full HD and 1440p, none over another – the endgame shares the quest's place on purpose (never both at once).
+    #[test]
+    fn the_start_layout_has_no_overlaps() {
+        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0)] {
+            let mut l = Layout::default();
+            l.set_preset("pro");
+            l.set_on("cheat", true);
+            l.set_on("watch", true);
+            let on = on_parts(&l);
+            let planned = plan_with(&on, w, h, 1.0, &usual_height);
+            let rect = |p: &str| {
+                let (x, y) = home(p, &on, w, h, 1.0);
+                let t = planned.get(p).map_or(usual_height(p), |(_, _, room)| room.min(usual_height(p)));
+                (x, y, WIDTH, t)
+            };
+            let parts: Vec<&str> = PARTS.iter().copied().filter(|p| l.is_on(p) && *p != "endgame").collect();
+            for (i, a) in parts.iter().enumerate() {
+                for b in &parts[i + 1..] {
+                    let (ax, ay, aw, ah) = rect(a);
+                    let (bx, by, bw, bh) = rect(b);
+                    let over = ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+                    assert!(!over, "{w}x{h}: {a} {:?} over {b} {:?}", rect(a), rect(b));
+                }
+            }
+        }
+        let hub = include_str!("../hub.html");
+        assert!(hub.contains("hm ? (hm[2] / 1080) * g.sh"), "the editor draws them at the same places and heights");
     }
 
     /// Umbau 2 (Loyd: „bei mir lagen sie auf dem Desktop“): the overlays only while PoE2 runs. The main window is a

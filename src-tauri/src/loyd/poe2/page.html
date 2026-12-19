@@ -1673,9 +1673,9 @@ let browseAt = null, browseKey = "", undoTick = null, noteOpen = false;
 /** Umbau 2, Teil C: the XP light (level and area level from Client.txt; without an area level only the level),
  *  the stopwatch (start/stop, reset; its key in the settings) and the Spickzettel (own pictures, ‹ ›). */
 const TT = {
-  de: { lv: "Stufe", area: "Gebiet", full: "volle XP", noArea: "Gebietsstufe noch unbekannt", high: "zu hoch", low: "zu niedrig", empty: "Noch keine Bilder – im Hauptfenster unter „Spickzettel“ hinzufügen." },
-  en: { lv: "Level", area: "Area", full: "full XP", noArea: "area level not known yet", high: "too high", low: "too low", empty: "No pictures yet – add them in the main window under “Cheat sheet”." },
-  fr: { lv: "Niveau", area: "Zone", full: "XP complète", noArea: "niveau de zone encore inconnu", high: "trop haut", low: "trop bas", empty: "Pas encore d’images – ajoute-les dans la fenêtre principale sous « Aide-mémoire »." },
+  de: { approx: "ca.", lv: "Stufe", area: "Gebiet", full: "volle XP", noArea: "Gebietsstufe noch unbekannt", high: "zu hoch", low: "zu niedrig", empty: "Noch keine Bilder – im Hauptfenster unter „Spickzettel“ hinzufügen." },
+  en: { approx: "about", lv: "Level", area: "Area", full: "full XP", noArea: "area level not known yet", high: "too high", low: "too low", empty: "No pictures yet – add them in the main window under “Cheat sheet”." },
+  fr: { approx: "env.", lv: "Niveau", area: "Zone", full: "XP complète", noArea: "niveau de zone encore inconnu", high: "trop haut", low: "trop bas", empty: "Pas encore d’images – ajoute-les dans la fenêtre principale sous « Aide-mémoire »." },
 };
 const clockText = (ms) => { const sec = Math.floor(Math.max(0, ms) / 1000), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(x).padStart(2, "0"); };
 function drawTools() {
@@ -1683,7 +1683,7 @@ function drawTools() {
   const xb = $("xpbar"), x = s.xpbar || {}, xon = PART === "xp" && part("xp");
   xb.hidden = !xon;
   if (xon) setHtml(xb, `<span class="xi">${ico("up")}</span><span>${esc(L.lv)} <b>${esc(x.level || "–")}</b></span>` + (x.area
-    ? `<span>${esc(L.area)} <b>${esc(x.area)}</b></span><span class="xs ${esc(x.side)}" data-tip="xpbar">${x.side === "ok" ? "✓ " + esc(L.full) : `${x.side === "high" ? "▲" : "▼"} ${esc(x.pct)} % XP`}</span>`
+    ? `<span>${esc(L.area)} <b>${esc(x.area)}</b></span><span class="xs ${esc(x.side)}" data-tip="xpbar">${x.side === "ok" ? "✓ " + esc(L.full) : `${x.side === "high" ? "▲" : "▼"} ${esc(L.approx)} ${esc(x.pct)} % XP`}</span>`
     : `<span class="xs none" data-tip="xpbar">${esc(L.noArea)}</span>`));
   const ws = $("watchS"), w = s.watch || { ms: 0 }, won = PART === "watch" && part("watch");
   ws.hidden = !won;
@@ -1803,7 +1803,9 @@ function drawBuild2(t) {
 /** 2.1.43: the gems for this act (skill + supports, Spirit gems) and the Ascendancy in order with
  *  its choices – folded like "Nächste Schritte", so a box of any size keeps its look. */
 const FOLDS = { 1: "loyd.poe2.buildSteps", plan: "loyd.poe2.buildPlan", asc: "loyd.poe2.buildAscAll" };
-const isOpen = (k) => k === "plan" ? localStorage.getItem(FOLDS[k]) !== "0" : localStorage.getItem(FOLDS[k]) === "1";
+// Umbau 2 (Loyd: „Gemmen-Liste standardmäßig zu“): in the new look every fold starts closed (the gem list too – its
+// copy buttons show when opened); the old look kept the gem plan open.
+const isOpen = (k) => k === "plan" && !NEOON ? localStorage.getItem(FOLDS[k]) !== "0" : localStorage.getItem(FOLDS[k]) === "1";
 function planHtml(b, t) {
   const p = b.plan;
   if (!p || !p.groups || !p.groups.length) return "";
