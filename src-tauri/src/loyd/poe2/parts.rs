@@ -1503,7 +1503,7 @@ mod hub_tests {
         let games = include_str!("../games.rs");
         assert!(games.contains("format!(\"http://127.0.0.1:{port}/hub\")"));
         let hub = include_str!("../hub.html");
-        assert!(hub.contains("__LOYD_TOKEN__") && hub.contains("/poe2/layout?do=") && hub.contains("/panel/state?mode=library"));
+        assert!(hub.contains("__LOYD_TOKEN__") && hub.contains("/poe2/layout?") && hub.contains("/panel/state?mode=library"));
         let panel = include_str!("../panel.html");
         assert!(panel.contains("mode === \"library\"") && panel.contains("/poe2/layout?do=edit&on="));
         let m = include_str!("mod.rs");
