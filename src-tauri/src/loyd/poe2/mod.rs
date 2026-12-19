@@ -256,6 +256,10 @@ pub struct Extra {
     /// lines waiting for it (passives.rs).
     pub pass_owner: Option<String>,
     pub pass_waiting: Vec<(String, bool, String)>,
+    /// 2.2.0l: the whole log read back for the character's Ascendancy points (passives.rs `asc_net`): while it runs,
+    /// the Ascendancy words seen meanwhile (put on top after); `asc_scanned` – for whom and which Ascendancy it ran.
+    pub asc_during: Option<Vec<(String, bool)>>,
+    pub asc_scanned: Option<(String, String)>,
     /// 2.1.37b: at the character selection or the login (the log says so): only
     /// the knob shows, until an area is entered.
     pub in_menu: bool,
@@ -1660,6 +1664,19 @@ impl Poe2 {
                 }
                 changed
             }
+            // 2.2.0l: an Ascendancy point of the playing character's own Ascendancy is its own in any session (its id
+            // says which Ascendancy) – no need to wait for a level up or death.
+            parser::Event::Passive { id, on, name }
+                if self.run.character.is_some()
+                    && self.x.pass_owner.as_ref().is_none_or(|o| Some(o) == self.run.character.as_ref())
+                    && self.my_asc_key().is_some_and(|k| passives::of_asc(id, k)) =>
+            {
+                if let Some(d) = self.x.asc_during.as_mut() {
+                    d.push((id.clone(), *on));
+                }
+                let who = self.run.character.clone().unwrap_or_default();
+                self.passive_seen(&who, id, *on, name, at, live)
+            }
             parser::Event::Passive { id, on, name } => match self.x.pass_owner.clone() {
                 Some(who) => self.passive_seen(&who, id, *on, name, at, live),
                 None => {
@@ -1671,6 +1688,35 @@ impl Poe2 {
             },
             _ => false,
         }
+    }
+
+    /// 2.2.0l: the playing character's Ascendancy as the game's internal key ("Infernalistin" → "Witch1").
+    pub fn my_asc_key(&self) -> Option<&'static str> {
+        let en = builds::ascendancy_en(self.run.class.as_deref()?)?;
+        buildfile::asc_internal_en(en)
+    }
+
+    /// 2.2.0l: the whole log's Ascendancy points of `who` (`scan`, read back in another thread) taken in, the words
+    /// seen while it ran on top; the build's progress follows.
+    pub fn asc_scanned(&mut self, who: &str, key: &str, scan: &passives::Seen) -> bool {
+        let during = self.x.asc_during.take().unwrap_or_default();
+        if self.run.character.as_deref() != Some(who) || self.my_asc_key() != Some(key) {
+            return false;
+        }
+        let old = self.passives.get(who).cloned().unwrap_or_default();
+        let new = passives::with_asc(old.clone(), key, scan, &during);
+        if new == old {
+            return false;
+        }
+        self.passives.insert(who.to_string(), new.clone());
+        let build = self.picks.get(who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned()).filter(|_| self.build_on());
+        if let Some(b) = build {
+            if self.picks.get_mut(who).and_then(builds::Pick::progress).is_some_and(|p| passives::refresh(&b, p, &new)) {
+                self.save_picks();
+            }
+        }
+        self.save_passives();
+        true
     }
 
     /// 2.2.0 (Loyd: „Passivpunkt frei“ with „Fertigkeitspunkte: 0“): a passive point of `who` allocated or
@@ -3840,6 +3886,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             last_slow = Instant::now();
             // 2.1.47: the live note and a report's answer, when the moment is safe.
             state.lock().check_attention(crate::clock::now_ms());
+            // 2.2.0l: the character's Ascendancy points from the whole log, once per character and Ascendancy.
+            scan_asc(&state);
             // 2.1.37: windows off every screen (a monitor gone) come back.
             parts::rescue(&app, &state);
             // A map left for 20 minutes is over (Karten-Tracker).
@@ -4215,6 +4263,43 @@ pub fn open_in_browser(url: &str) {
     let url = lexikon::from_app(url);
     if let Some(f) = OPEN_URL.get() {
         f(&url);
+    }
+}
+
+/// 2.2.0l (Loyd: „Loyaler Höllenhund“ allocated on 12.12., the card did not know it): the whole Client.txt read back
+/// in another thread – only lines with the playing character's Ascendancy key, counted net – then taken in. The
+/// overlay never waits for it; the lock is held only to start and to take the result.
+pub fn scan_asc(state: &Arc<Mutex<Poe2>>) {
+    let (who, key, path, patterns, others) = {
+        let mut s = state.lock();
+        let (Some(who), Some(key), Some(path)) = (s.run.character.clone(), s.my_asc_key(), s.log_path.clone()) else { return };
+        // The app's other characters (picked a build or seen playing) – a session of theirs is theirs.
+        let others: std::collections::BTreeSet<String> = s.picks.keys().chain(s.passives.keys()).filter(|n| **n != who).cloned().collect();
+        let patterns = s.patterns.clone();
+        if s.x.asc_during.is_some() || s.x.asc_scanned.as_ref().is_some_and(|(w, k)| *w == who && k == key) {
+            return;
+        }
+        s.x.asc_scanned = Some((who.clone(), key.to_string()));
+        s.x.asc_during = Some(Vec::new());
+        (who, key, path, patterns, others)
+    };
+    let (state, outer) = (state.clone(), state.clone());
+    let spawned = std::thread::Builder::new().name("loyd-poe2-asc".into()).spawn(move || {
+        let mut pieces: Vec<Vec<passives::AscMark>> = Vec::new();
+        if let Ok(t) = tail::Tail::at_end(path) {
+            t.scan_back(0, 8 * 1024 * 1024, u64::MAX, |piece| {
+                pieces.push(piece.iter().filter_map(|l| passives::asc_mark(&patterns, l, key)).collect());
+                false
+            });
+        }
+        let scan = passives::asc_net(&pieces, &who, &others);
+        let mut s = state.lock();
+        if s.asc_scanned(&who, key, &scan) {
+            s.changed();
+        }
+    });
+    if spawned.is_err() {
+        outer.lock().x.asc_during = None;
     }
 }
 
@@ -6205,7 +6290,8 @@ mod tests {
         for name in ["Infernalistin", "Infernalist", "Infernaliste"] {
             p.run.class = Some(name.into());
             let v = p.build_json("de");
-            assert_eq!(v["asc"]["trial"], 2, "{name}: the Sekhemas done, the next is the Trial of Chaos");
+            // 2.2.0l: the reminder and its tick are the Trial of Chaos; the node named is the build's first not taken.
+            assert_eq!(v["asc"]["key"], "a:2", "{name}: the Sekhemas done, the next is the Trial of Chaos");
             assert_eq!(v["asc"]["due"], false, "{name}: act 2, level 28 – not yet due");
         }
         p.run.act = 3;

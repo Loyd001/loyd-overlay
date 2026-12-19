@@ -778,6 +778,13 @@ pub struct Progress {
     pub log_on: BTreeSet<String>,
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub log_off: BTreeSet<String>,
+    /// 2.2.0l: Ascendancy points the log shows spent (net, the whole log) – 0: none seen.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub asc_spent: u32,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// One character: its build and each build's progress.
@@ -1239,10 +1246,17 @@ impl Build {
         }
     }
 
-    /// The next Ascendancy nodes: those of the first trial not done.
+    /// The next Ascendancy node: 2.2.0l (Loyd: „Loyaler Höllenhund“ taken first, the card said „Aszendenz 3“) the
+    /// first of the build's order not taken yet – whatever order the player took them in. With its place in the
+    /// build's order (the trial it belongs to there).
     pub fn next_asc(&self, p: &Progress) -> Option<(u32, Vec<&Text>)> {
-        let trial = self.asc_steps.iter().map(|a| a.trial).filter(|t| !p.trials_done.contains(t)).min()?;
-        Some((trial, self.asc_steps.iter().filter(|a| a.trial == trial).map(|a| &a.node).collect()))
+        let i = (0..self.asc_steps.len()).find(|i| !Self::asc_taken(p, *i))?;
+        Some((self.asc_steps[i].trial, vec![&self.asc_steps[i].node]))
+    }
+
+    /// The first trial not done yet (its reminder and tick).
+    pub fn next_trial(&self, p: &Progress) -> Option<u32> {
+        self.asc_steps.iter().map(|a| a.trial).filter(|t| !p.trials_done.contains(t)).min()
     }
 
     /// 2.1.46 (Loyd live: two Ascendancy points after the Trial of the Sekhemas, the card already said
@@ -1258,6 +1272,13 @@ impl Build {
     pub fn asc_open(&self, p: &Progress) -> (u32, Vec<usize>) {
         let earned = 2 * p.trials_done.len() as u32;
         let taken = (0..self.asc_steps.len()).filter(|i| Self::asc_taken(p, *i)).count() as u32;
+        // 2.2.0l: the log shows the points spent (small ones too): free = the trials' minus those; the nodes to take
+        // are the build's first ones not taken, in its order (any trial – the player may take them in another).
+        if p.asc_spent > 0 {
+            let points = earned.saturating_sub(p.asc_spent.max(taken));
+            let open: Vec<usize> = if points == 0 { Vec::new() } else { (0..self.asc_steps.len()).filter(|i| !Self::asc_taken(p, *i)).collect() };
+            return (points, open);
+        }
         let open: Vec<usize> = self.asc_steps.iter().enumerate().filter(|(i, a)| p.trials_done.contains(&a.trial) && !Self::asc_taken(p, *i)).map(|(i, _)| i).collect();
         let points = if open.is_empty() { 0 } else { earned.saturating_sub(taken).max(1) };
         (points, open)
@@ -1419,16 +1440,19 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
             "after": after,
         })
     });
-    let asc = b.next_asc(p).map(|(trial, _)| {
-        let t = bs.trials.iter().find(|x| x.nr == trial);
+    let asc = b.next_asc(p).map(|(place, _)| {
+        // 2.2.0l: the node is the build's first not taken; the reminder and its tick are the first trial not done.
+        let first = (0..b.asc_steps.len()).find(|i| !Build::asc_taken(p, *i)).unwrap_or(0);
+        let trial = b.next_trial(p).unwrap_or(place);
+        let t = bs.trials.iter().find(|x| x.nr == trial).filter(|_| b.next_trial(p).is_some());
         let due = t.is_some_and(|t| (t.act > 0 && act >= t.act) || level >= t.level);
         json!({
             // 2.1.43: with the choice where the game asks for one.
-            "trial": trial, "key": format!("a:{trial}"), "nodes": b.asc_steps.iter().filter(|a| a.trial == trial).map(|a| asc_label(a, lang)).collect::<Vec<_>>(),
+            "trial": place, "key": format!("a:{trial}"), "nodes": vec![asc_label(&b.asc_steps[first], lang)],
             "due": due, "trialName": t.map(|t| tr(&t.name, lang)), "where": t.map(|t| tr(&t.place, lang)),
             // TEST-19: a real picture, not a diamond: the node's own (when
             // builds.json has one), else the Ascendancy's portrait.
-            "icon": b.asc_steps.iter().find(|s| s.trial == trial).and_then(|s| icon_url(&s.icon))
+            "icon": icon_url(&b.asc_steps[first].icon)
                 .or_else(|| icon_url(&format!("/img/poe2/asc/{}.webp", img_key(b.asc.get("en").unwrap_or(""))))),
         })
     });

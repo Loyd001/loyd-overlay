@@ -198,6 +198,42 @@ mod tests {
         builds::Builds::parse(builds::BUILT_IN, &fields).unwrap().get(slug).unwrap().clone()
     }
 
+    /// 2.2.0l (Loyd, Infernalistin Stufe 28: „Skelett-Scharfschütze … nicht schneidbar“, richtig Stufe 1): a key that
+    /// comes twice in Gems.lua counts with its last entry (make-gemmen.cjs). Skeletal Warrior (from a sceptre) and the
+    /// Ascendancy's hound stay „nicht schneidbar“.
+    #[test]
+    fn gem_tiers_from_the_last_entry_of_the_game_data() {
+        assert_eq!(tier_of("Skeletal Sniper", false).map(|t| t.0), Some(1));
+        assert_eq!(tier_of("Spark", false).map(|t| t.0), Some(1));
+        assert_eq!(tier_of("Skeletal Warrior", false).map(|t| t.0), Some(0));
+        assert_eq!(tier_of("Summon Infernal Hound", false).map(|t| t.0), Some(0));
+        let script = include_str!("../../../../src/loyd/gemmen/make-gemmen.cjs");
+        assert!(script.contains("byKey.set(m[1], m[2]);") && script.contains("if (!(key in gems)) gems[key]"), "last entry per key, first key per name");
+    }
+
+    /// 2.2.0l: every gem tier of ours is the one loyd.gg reads from the 1.0 game data (gemmen-stufen-1-0.json).
+    #[test]
+    fn gem_tiers_match_loyd_gg() {
+        let ours: serde_json::Value = serde_json::from_str(DATA).unwrap();
+        let theirs: serde_json::Value = serde_json::from_str(include_str!("../../../../src/data/poe2/gemmen-stufen-1-0.json")).unwrap();
+        let theirs = &theirs["gemmen"];
+        let alias = [("Upheaval I", "Upheaval"), ("Mark for Death", "Mark for Death I"), ("Blind I", "Surprise Attack"), ("Blind II", "Blinding Potency"),
+            ("Projectile Acceleration I", "Projectile Acceleration"), ("Mark of Siphoning", "Mark of Siphoning I"), ("Mirage Archer", "Projected Mirage"),
+            ("Remnant Potency II", "Remnant Resonance"), ("Remnant Potency I", "Remnant Potency"), ("Crescendo III", "Ancestral Crescendo"), ("Pin I", "Pin"),
+            ("Galvanic Shards", "Shockburst Shards")];
+        let mut checked = 0;
+        for sec in ["gemmen", "unterstuetzungen"] {
+            for (name, v) in ours[sec].as_object().unwrap() {
+                let mut names = super::super::gems10::candidates(name);
+                names.extend(alias.iter().filter(|(a, _)| a == name).map(|(_, b)| b.to_string()));
+                let Some(t) = names.iter().find_map(|n| theirs.get(n.as_str())) else { continue };
+                assert_eq!(v["tier"].as_u64(), t[1].as_u64(), "{name}: ours {v}, loyd.gg {t}");
+                checked += 1;
+            }
+        }
+        assert!(checked > 300, "{checked}");
+    }
+
     #[test]
     fn uncut_gems_in_three_languages() {
         // 2.1.39: the last item text is kept only in the test instance's folder.
