@@ -252,6 +252,10 @@ pub struct Extra {
     pub item_upgraded: Option<String>,
     /// 2.1.37: names seen joining or leaving your area (party members, never yours).
     pub joined: std::collections::BTreeSet<String>,
+    /// 2.2.0: whose passive lines this session's are (a level up or death of a character in it), and the
+    /// lines waiting for it (passives.rs).
+    pub pass_owner: Option<String>,
+    pub pass_waiting: Vec<(String, bool, String)>,
     /// 2.1.37b: at the character selection or the login (the log says so): only
     /// the knob shows, until an area is entered.
     pub in_menu: bool,
@@ -1624,24 +1628,57 @@ impl Poe2 {
         let _ = crate::atomic_file::write(&self.dir.join(passives::FILE), serde_json::to_string(&self.passives).unwrap_or_default().as_bytes());
     }
 
-    /// 2.2.0 (Loyd: „Passivpunkt frei“ with „Fertigkeitspunkte: 0“; the log writes every point): a passive
-    /// point allocated or taken back by the character logged in – kept, the build's next point moves on
-    /// (or back), and live a point off the build's way is told (Settings: `passives::WARN_KEY`).
-    pub fn passive_seen(&mut self, id: &str, on: bool, name: &str, now: i64, live: bool) -> bool {
-        let Some(who) = self.run.character.clone() else { return false };
-        let set = self.passives.entry(who.clone()).or_default();
-        let changed = if on { set.insert(id.to_string()) } else { set.remove(id) };
-        let set = set.clone();
-        let build = self.picks.get(&who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned()).filter(|_| self.build_on());
+    /// 2.2.0: the log's passive lines, per session (login to login, passives.rs): the points wait until a
+    /// level up or death of a character (not a party member) in the same session says whose they are; a
+    /// session that never says it counts for nobody. Read back at the start too (`live` false: no notes).
+    pub fn passive_session(&mut self, e: &parser::Event, at: i64, live: bool) -> bool {
+        match e {
+            parser::Event::CharSelect => {
+                self.x.pass_owner = None;
+                self.x.pass_waiting.clear();
+                false
+            }
+            parser::Event::LevelUp { name, .. } | parser::Event::Death { name } if !self.x.joined.contains(name) && !name.is_empty() => {
+                if self.x.pass_owner.as_deref() == Some(name.as_str()) {
+                    return false;
+                }
+                self.x.pass_owner = Some(name.clone());
+                let waiting = std::mem::take(&mut self.x.pass_waiting);
+                let mut changed = false;
+                for (id, on, n) in waiting {
+                    changed |= self.passive_seen(name, &id, on, &n, at, false);
+                }
+                changed
+            }
+            parser::Event::Passive { id, on, name } => match self.x.pass_owner.clone() {
+                Some(who) => self.passive_seen(&who, id, *on, name, at, live),
+                None => {
+                    if self.x.pass_waiting.len() < 2_000 {
+                        self.x.pass_waiting.push((id.clone(), *on, name.clone()));
+                    }
+                    false
+                }
+            },
+            _ => false,
+        }
+    }
+
+    /// 2.2.0 (Loyd: „Passivpunkt frei“ with „Fertigkeitspunkte: 0“): a passive point of `who` allocated or
+    /// taken back – kept net, the build's next point moves on (or back), and live a point off the build's
+    /// way is told (Settings: `passives::WARN_KEY`).
+    pub fn passive_seen(&mut self, who: &str, id: &str, on: bool, name: &str, now: i64, live: bool) -> bool {
+        let changed = self.passives.entry(who.to_string()).or_default().apply(id, on);
+        let build = self.picks.get(who).and_then(|p| p.slug.clone()).and_then(|s| self.builds.get(&s).cloned()).filter(|_| self.build_on());
         if let Some(b) = build {
-            let moved = self.picks.get_mut(&who).and_then(builds::Pick::progress).is_some_and(|p| passives::sync(&b, p, id, on, &set));
+            let seen = self.passives.get(who).cloned().unwrap_or_default();
+            let moved = self.picks.get_mut(who).and_then(builds::Pick::progress).is_some_and(|p| passives::refresh(&b, p, &seen));
             if moved {
                 self.save_picks();
                 if live {
                     self.build_flash = now + 3_000;
                 }
             }
-            if live && on && !passives::on_way(&b, id) && setting(&self.dir, passives::WARN_KEY).as_deref() != Some("false") {
+            if live && on && self.run.character.as_deref() == Some(who) && !passives::on_way(&b, id) && setting(&self.dir, passives::WARN_KEY).as_deref() != Some("false") {
                 let lang = language(&self.dir);
                 self.push_note(passives::off_way_note(name, &lang), "build", 8_000, now);
             }
@@ -1650,6 +1687,28 @@ impl Poe2 {
             self.save_passives();
         }
         changed
+    }
+
+    /// 2.2.0: 2.2.0i's wrong ticks undone once (its file `passives::OLD_FILE` there, the new one not yet).
+    pub fn undo_old_passives(&mut self) {
+        if self.dir.join(passives::FILE).exists() {
+            return;
+        }
+        let old: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = read_json(&self.dir.join(passives::OLD_FILE));
+        let mut changed = false;
+        for (who, set) in &old {
+            let Some(pick) = self.picks.get_mut(who) else { continue };
+            for (slug, p) in pick.builds.iter_mut() {
+                if let Some(b) = self.builds.get(slug) {
+                    changed |= passives::undo_old(b, p, set);
+                }
+            }
+        }
+        if changed {
+            crate::loyd::diag::line("poe2: 2.2.0i's passive ticks undone");
+            self.save_picks();
+        }
+        self.save_passives();
     }
 
     /// A short note after the ones waiting (`ms` long).
@@ -1807,6 +1866,10 @@ impl Poe2 {
         match (pick, chosen) {
             (Some(p), Some(b)) => {
                 let mut prog = p.builds.get(&b.slug).cloned().unwrap_or_default();
+                // 2.2.0: the log's net points for this build, also for a build chosen after they were seen.
+                if let Some(seen) = self.passives.get(who) {
+                    passives::refresh(b, &mut prog, seen);
+                }
                 // 2.2.0 (Loyd: „Jetzt Aszendenz holen“ although the log said „(Infernalistin) hat Stufe 28
                 // erreicht.“): the log names an Ascendancy – the first trial is done, also when that line came
                 // before the app started or before the build was chosen.
@@ -2451,11 +2514,10 @@ impl Poe2 {
             parser::Event::LevelUp { name, .. } | parser::Event::Death { name } if self.run.character.as_deref() == Some(name.as_str()) => {
                 self.x.unconfirmed = false;
             }
-            parser::Event::Passive { id, on, name } => {
-                changed |= self.passive_seen(id, *on, name, at, live);
-            }
             _ => {}
         }
+        // 2.2.0: passive points and whose they are (per session).
+        changed |= self.passive_session(e, at, live);
         match e {
             // One of your other characters levels up or dies: it is the one
             // played now (names are unique; a party member is never yours).
@@ -3685,10 +3747,14 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     }
                     // 2.1.37c: windows only once the log shows an area (the replay decides).
                     s.x.in_menu = true;
-                    // 2.2.0: the points of this session from before the replayed part first (file order).
+                    // 2.2.0: 2.2.0i's wrong ticks away once; then the points of this session from before the
+                    // replayed part (file order) – only the session logic, the run is the replay's.
+                    s.undo_old_passives();
+                    s.x.pass_owner = None;
+                    s.x.pass_waiting.clear();
                     for l in &older {
-                        if let Some(e @ parser::Event::Passive { .. }) = parser::parse_line(&patterns, l) {
-                            s.apply_event(&e, now, false);
+                        if let Some(e) = parser::parse_line(&patterns, l) {
+                            s.passive_session(&e, now, false);
                         }
                     }
                     for e in &events {
@@ -5970,6 +6036,8 @@ mod tests {
         let l = |m: &str| format!("2026/12/18 20:00:00 547257078 f4ab40f7 [INFO Client 28932] {m}");
         let b = p.builds.get("minion-army-infernalist").unwrap().clone();
         let next = |p: &Poe2| p.build_json("de")["node"]["key"].as_str().unwrap_or("").to_string();
+        // Whose: the session's level up names him (the login names nobody).
+        p.apply_event(&parser::parse_line(&pats, &l(": Loydtwitchtv (Infernalistin) hat Stufe 3 erreicht.")).unwrap(), 500, true);
         let first = next(&p);
         let n0 = first.strip_prefix("n:").unwrap().to_string();
         let id0 = passives::node_game_id(&n0).unwrap();
@@ -5998,7 +6066,71 @@ mod tests {
             p.apply_event(&parser::Event::Passive { id: format!("seen_point{i}"), on: true, name: String::new() }, 4_000, false);
         }
         assert_eq!(p.build_json("de")["node"]["free"], false);
-        assert!(p.passives["Loydtwitchtv"].len() >= 27);
+        assert!(p.passives["Loydtwitchtv"].on.len() >= 27);
+        // „Punkt X von Y“ and „Nächster Punkt“ from the same count: never past the next point.
+        let v = p.build_json("de");
+        assert!(v["progress"]["points"].as_u64().unwrap() <= v["node"]["point"].as_u64().unwrap(), "{} / {}", v["progress"], v["node"]);
+    }
+
+    /// 2.2.0 (Loyd, 19.12.: „Punkt 89 von 99“, „Aszendenz 3“ after 2.2.0i read back): only lines of the
+    /// character's own sessions count – another character's session before, a session that names nobody,
+    /// a respec; and the app started in the middle of a session (the points wait for the name).
+    #[test]
+    fn only_the_characters_own_sessions_count() {
+        let mut p = Poe2::for_test();
+        p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+        p.x.build_on_now = true;
+        p.switch_to(Some("Loydtwitchtv"));
+        p.run.class = Some("Infernalistin".into());
+        p.run.level = 28;
+        p.picks.insert("Loydtwitchtv".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let pats = Patterns::default_set();
+        let l = |m: &str| format!("2026/12/18 20:00:00 547257078 f4ab40f7 [INFO Client 28932] {m}");
+        let login = l("Async connecting to mil.login.pathofexile2.com:21270");
+        let alloc = |id: &str| l(&format!("Successfully allocated passive skill id: {id}, name: x"));
+        let unalloc = |id: &str| l(&format!("Successfully unallocated passive skill id: {id}, name: x"));
+        let b = p.builds.get("minion-army-infernalist").unwrap().clone();
+        let gid = |i: usize| passives::node_game_id(&b.nodes[i].id).unwrap();
+        let asc = buildfile::asc_way(&b);
+        let lines: Vec<String> = vec![
+            // Another character's session: its level up, its points (even ours and Ascendancy ones).
+            login.clone(), l(": Altchar (Hexe) hat Stufe 40 erreicht."), alloc(&gid(80)), alloc(&asc[4]), alloc(&asc[5]),
+            // A session that names nobody: nothing counts.
+            login.clone(), alloc(&gid(85)), alloc(&gid(86)),
+            // His session, the points before his name: they wait, then count; a respec.
+            login.clone(), alloc(&gid(0)), alloc(&gid(1)), alloc(&asc[0]), alloc(&asc[1]),
+            l(": Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht."),
+            unalloc(&gid(1)), alloc(&gid(1)), unalloc(&gid(0)),
+        ];
+        for line in &lines {
+            if let Some(e) = parser::parse_line(&pats, line) {
+                p.apply_event(&e, 1_000, false);
+            }
+        }
+        let seen = &p.passives["Loydtwitchtv"];
+        assert_eq!(seen.on, std::collections::BTreeSet::from([gid(1), asc[0].clone(), asc[1].clone()]), "net, his only");
+        assert!(seen.off.contains(&gid(0)));
+        assert!(!p.passives.get("Altchar").is_some_and(|s| s.on.contains(&gid(85))), "the nameless session counts for nobody");
+        let v = p.build_json("de");
+        assert_eq!(v["asc"]["trial"], 2, "two Ascendancy points: trial 1 done, Aszendenz 2 next – {}", v["asc"]);
+        assert!(v["progress"]["points"].as_u64().unwrap() < 80, "not „Punkt 89“: {}", v["progress"]);
+        assert!(v["progress"]["points"].as_u64().unwrap() <= v["node"]["point"].as_u64().unwrap());
+        // The app started in the middle of his session (first start): read back to the login, the name after.
+        let mut q = Poe2::for_test();
+        q.builds = p.builds.clone();
+        q.x.build_on_now = true;
+        q.switch_to(Some("Loydtwitchtv"));
+        q.picks.insert("Loydtwitchtv".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+        let (older, found) = passives::since_login(&[lines[8..13].to_vec(), lines[..8].to_vec()]);
+        assert!(found && older.len() == 4, "{older:?}");
+        for line in &older {
+            q.passive_session(&parser::parse_line(&pats, line).unwrap(), 1_000, false);
+        }
+        assert!(q.passives.get("Loydtwitchtv").is_none(), "still waiting for his name");
+        for line in &lines[13..] {
+            q.apply_event(&parser::parse_line(&pats, line).unwrap(), 2_000, false);
+        }
+        assert_eq!(q.passives["Loydtwitchtv"], p.passives["Loydtwitchtv"], "the same as read whole");
     }
 
     /// 2.2.0 (Loyd, 18.12.: „Jetzt Aszendenz holen: Prüfung der Sekhemas“ although his log said

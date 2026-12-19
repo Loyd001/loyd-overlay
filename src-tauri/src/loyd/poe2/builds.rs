@@ -772,6 +772,12 @@ pub struct Progress {
     pub told_trials: BTreeSet<u32>,
     /// Trials done (ticked, or seen: the log names the Ascendancy).
     pub trials_done: BTreeSet<u32>,
+    /// 2.2.0: points the log shows allocated (`log_on`) or taken back (`log_off`), keys "n:…"/"x:…" –
+    /// recomputed from the log's net points (passives.rs `refresh`), never by hand. Hand ticks come first.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub log_on: BTreeSet<String>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub log_off: BTreeSet<String>,
 }
 
 /// One character: its build and each build's progress.
@@ -1148,7 +1154,20 @@ impl Build {
     }
 
     pub fn done(&self, p: &Progress, key: &str, level: u32) -> bool {
-        p.ticked.contains(key) || (self.auto_done(key, level) && !p.unticked.contains(key))
+        // By hand first, then the log (2.2.0), then the level.
+        if p.ticked.contains(key) {
+            return true;
+        }
+        if p.unticked.contains(key) {
+            return false;
+        }
+        if p.log_on.contains(key) {
+            return true;
+        }
+        if p.log_off.contains(key) {
+            return false;
+        }
+        self.auto_done(key, level)
     }
 
     pub fn next_nodes(&self, p: &Progress, level: u32) -> Vec<&Node> {
@@ -1213,7 +1232,8 @@ impl Build {
     /// "Aszendenz 2"): a node counts as taken only when ticked ("x:<i>"); the first one not taken of a
     /// trial done is the one to take now.
     pub fn asc_taken(p: &Progress, i: usize) -> bool {
-        p.ticked.contains(&format!("x:{i}"))
+        let k = format!("x:{i}");
+        p.ticked.contains(&k) || (p.log_on.contains(&k) && !p.unticked.contains(&k))
     }
 
     /// The points the trials done gave (two each) and not yet spent on our nodes, and the nodes to take
@@ -1422,7 +1442,9 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         // Points as the game counts them (TEST-15: "bei Punkt 17" but "Punkt 3
         // von 22"): spent ≈ level − 1, or further when ticked ahead.
         "progress": {
-            "points": done_nodes.iter().map(|n| n.point).max().unwrap_or(0).max(level.saturating_sub(1)).min(b.points_total.max(1)),
+            // 2.2.0 (Loyd: „Punkt 89 von 99“ next to „Nächster Punkt … bei Punkt 27“): from the next point,
+            // the same the card names – never past it.
+            "points": nodes.first().map_or(b.points_total, |n| n.point.saturating_sub(1).max(level.saturating_sub(1)).min(n.point)).min(b.points_total.max(1)),
             "pointsTotal": b.points_total.max(b.nodes.last().map_or(0, |n| n.point)),
             "section": sections_begun(b, level), "sections": sections_all(b),
         },
