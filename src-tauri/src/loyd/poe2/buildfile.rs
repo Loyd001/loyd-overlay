@@ -813,7 +813,7 @@ mod tests {
         let page = include_str!("page.html");
         assert_eq!(page.matches("bfCut: \"").count(), 3, "DE/EN/FR");
         assert!(page.contains("Auch beim Gemmenschneiden: oben der Reiter „{n}“"));
-        assert_eq!(page.matches("${bfCut()}").count(), 1, "the done note the first time (Umbau 3: the news card is one short line)");
+        assert!(page.contains("<div class=\"bfhide\">✂️ ${esc(t.bfCut.replace(\"{n}\", n))}</div>"), "the done note the first time (Umbau 3: the news card is one short line)");
         // 2.1.40 (PoE2 1.0): the way and "Im Spiel anzeigen" stay, with the note on top (DE/EN/FR),
         // in the build box and in the passive tree window.
         assert_eq!(page.matches("bPatch: \"").count(), 3);

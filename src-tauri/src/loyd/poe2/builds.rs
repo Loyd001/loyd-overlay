@@ -1744,7 +1744,7 @@ mod tests {
         assert!(plan_for(&spear, 1, 1).is_some_and(|p| p.act == Some(1) && !p.groups.is_empty()));
         // The page: folded like "Nächste Schritte"; the helpers exist once (a second "const folded" broke the page).
         let page = include_str!("page.html");
-        assert!(page.contains("function planHtml(b, t, own)") && page.contains("function ascAllHtml(b, t)"));
+        assert!(page.contains("function planHtml(b, t, own)") && page.contains("function ascAllHtml(b, t, own)"));
         assert!(page.matches("const folded = (id)").count() == 1 && !page.contains("const folded = (k)"));
         // The file's own build and our previews of the class side by side.
         let all: Vec<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();

@@ -14,10 +14,9 @@
 use std::path::Path;
 
 /// What a new install has off (each "true" unless "false"; Einstellungen → Spiele).
-pub const OFF_KEYS: [&str; 12] = [
+pub const OFF_KEYS: [&str; 11] = [
     "loyd.poe2.bestTimes",
     "loyd.poe2.callouts",
-    "loyd.poe2.build",
     "loyd.poe2.missWarn",
     "loyd.poe2.levelWarn",
     "loyd.poe2.hintTrial",
@@ -29,7 +28,8 @@ pub const OFF_KEYS: [&str; 12] = [
     "loyd.poe2.trade",
 ];
 /// The parts of a lean "Einfach": "Was jetzt?" and the item window.
-pub const PARTS: [&str; 2] = ["quest", super::parts::ITEM];
+/// Umbau 4 (Loyd: new users see only the most important ones): the set „Einsteiger“.
+pub const PARTS: [&str; 5] = super::parts::SET_BEGINNER;
 /// When the new install was first started (unix ms): the first hour counts from there.
 pub const FIRST_KEY: &str = "loyd.poe2.firstStartAt";
 /// "Mehr Funktionen? → Funktionen" shown and closed (once).
@@ -118,7 +118,8 @@ mod tests {
         assert!(!build_back_on(true, Some("false"), true), "still lean „Einfach“: stays as it is");
         assert!(!build_back_on(false, Some("false"), false), "an install from before 2.1.50 – switched off by the player");
         assert!(!build_back_on(false, Some("true"), true) && !build_back_on(false, None, true));
-        assert!(OFF_KEYS.contains(&super::super::builds::KEY), "the lean start is what switched it off");
+        // Umbau 4: a new install starts with „Dein Build“ on (the set „Einsteiger“) – the Begleiter is no longer switched off.
+        assert!(!OFF_KEYS.contains(&super::super::builds::KEY));
         let src = include_str!("mod.rs");
         assert!(src.contains("} else if setting(&dir, lean::BUILD_BACK_KEY).is_none() {") && src.contains("set_setting(lean::BUILD_BACK_KEY, \"true\");"), "once per install");
     }
@@ -158,7 +159,7 @@ mod tests {
         assert!(all.is_on("build") && all.is_on("map") && all.is_on("times"));
         let mut simple = fresh();
         assert_eq!(first_look(&mut simple, true), "simple");
-        assert!(simple.is_lean() && simple.is_on("quest") && !simple.is_on("build"), "Einfach: the lean card");
+        assert!(simple.is_lean() && simple.is_on("quest") && simple.is_on("build") && simple.is_on("gems") && !simple.is_on("map"), "Einfach: the set „Einsteiger“");
         // An install from before (asked again): Einfach as it always was.
         let mut before = Layout { preset: "pro".into(), ..Layout::default() };
         first_look(&mut before, true);

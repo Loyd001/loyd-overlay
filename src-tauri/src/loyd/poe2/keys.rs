@@ -48,7 +48,7 @@ pub enum Action {
 }
 
 /// Umbau: the settings keys of the overlays' own keys, in `parts::PARTS`'s order.
-pub const PART_KEYS: [&str; 15] = [
+pub const PART_KEYS: [&str; 20] = [
     "loyd.poe2.key.part.info",
     "loyd.poe2.key.part.quest",
     "loyd.poe2.key.part.boss",
@@ -64,6 +64,11 @@ pub const PART_KEYS: [&str; 15] = [
     "loyd.poe2.key.part.cheat",
     "loyd.poe2.key.part.watch",
     "loyd.poe2.key.part.gems",
+    "loyd.poe2.key.part.plan",
+    "loyd.poe2.key.part.miss",
+    "loyd.poe2.key.part.egplan",
+    "loyd.poe2.key.part.lex",
+    "loyd.poe2.key.part.race",
 ];
 
 /// Umbau: a key PoE2 or Steam uses itself (Settings warns about the same ones): F1, F8, F12, Bild auf/ab, Leertaste,

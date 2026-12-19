@@ -590,6 +590,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             lay.set_on(&p, param("on").as_deref() == Some("1"));
                             lay.collapsed = false;
                         }
+                        // Umbau 4: a ready set („Einsteiger“, „Standard“, „Alles“) – the overlays on/off, places and sizes stay.
+                        Some("set") => {
+                            if lay.apply_set(&param("v").unwrap_or_default()) {
+                                ops.push(super::WindowOp::Parts("relayout"));
+                            }
+                        }
                         Some("opacity") => {
                             let v = param("n").and_then(|n| n.parse::<u8>().ok()).unwrap_or(super::parts::DEFAULT_OPACITY);
                             lay.set_opacity(&param("v").unwrap_or_default(), v);

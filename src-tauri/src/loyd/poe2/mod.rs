@@ -2735,8 +2735,9 @@ impl Poe2 {
                 !endgame && a.is_object() && (a["boss"] == true || a["bossBox"].as_array().is_some_and(|b| !b.is_empty()) || a["bossTips"].as_array().is_some_and(|b| !b.is_empty()))
                     || (a["map"] == true && a["bossBox"].as_array().is_some_and(|b| !b.is_empty()))
             }
-            "endgame" => endgame,
-            "quest" | "map" => !endgame,
+            // Umbau 4: the endgame plan with the map tracker; „Nicht verpassen“ and the race only in the campaign.
+            "endgame" | "egplan" => endgame,
+            "quest" | "map" | "miss" | "race" => !endgame,
             _ => true,
         }
     }
@@ -7533,7 +7534,7 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         let towns: Vec<&str> = r["acts"].as_array().unwrap().iter().flat_map(|a| a["areas"].as_array().unwrap()).filter(|a| a["town"] == true).filter_map(|a| a["id"].as_str()).collect();
         assert!(towns.len() >= 4 && towns.contains(&"G2_town"), "acts 1–4 have their towns (the caravan by the route, 2.1.51 with the game's id): {towns:?}");
         let page = include_str!("page.html");
-        assert!(page.contains("!a.town && !a.hideout ? xpNote(") && page.contains("a.level && !a.town && !a.hideout ?"));
+        assert!(page.contains("!a.town && !a.hideout && !(PART && s.layout && s.layout.on && s.layout.on.xp) ? xpNote(") && page.contains("a.level && !a.town && !a.hideout ?"));
     }
 
     /// 2.1.39 (Loyd's stream: no second weapon in set 1): two one-handed weapons per set,

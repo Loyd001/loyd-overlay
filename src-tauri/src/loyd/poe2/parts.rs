@@ -29,7 +29,26 @@ use super::{Poe2, read_json};
 /// Umbau: "notes" – the notes and tips (Twitch Drops, update, live, tips) as an overlay of their own.
 /// Umbau 2, Teil C: "xp" (the XP light), "cheat" (Spickzettel), "watch" (Stoppuhr) – at the end (the keys keep their index).
 /// Umbau 3 (Loyd, 19.12.: „ein Overlay = eine Aufgabe“): "gems" – the gems out of „Dein Build“, an overlay of its own.
-pub const PARTS: [&str; 15] = ["info", "quest", "boss", "build", "times", "map", "keys", "gear", "endgame", "bar", "notes", "xp", "cheat", "watch", "gems"];
+/// Umbau 4 (Loyd, 19.12., nachts: alle 6 Teilungen): "plan" (Build-Plan), "miss" (Nicht verpassen), "egplan" (Endgame-Plan –
+/// "endgame" ist jetzt der Karten-Tracker), "lex" (Lexikon), "race" (Rennen gegen Loyd).
+pub const PARTS: [&str; 20] = ["info", "quest", "boss", "build", "times", "map", "keys", "gear", "endgame", "bar", "notes", "xp", "cheat", "watch", "gems", "plan", "miss", "egplan", "lex", "race"];
+/// Umbau 3/4 (Loyd: „niemand verliert etwas“): a part that came out of another one follows it until switched by hand.
+pub const FOLLOWS: [(&str, &str); 6] = [("gems", "build"), ("plan", "build"), ("miss", "quest"), ("egplan", "endgame"), ("lex", "bar"), ("race", "times")];
+/// Umbau 4: the ready sets (Alt+E panel and the main window) – one click switches the overlays, places and sizes stay.
+/// „Einsteiger“ is also what a new install starts with.
+pub const SET_BEGINNER: [&str; 5] = ["quest", "build", "gems", "xp", ITEM];
+pub const SET_STANDARD: [&str; 13] = ["info", "quest", "miss", "boss", "build", "gems", "map", "times", "endgame", "egplan", "xp", "bar", ITEM];
+pub const SETS: [&str; 3] = ["beginner", "standard", "all"];
+
+/// The overlays of a set (`SETS`); none for an unknown name.
+pub fn set_parts(name: &str) -> Option<Vec<&'static str>> {
+    match name {
+        "beginner" => Some(SET_BEGINNER.to_vec()),
+        "standard" => Some(SET_STANDARD.to_vec()),
+        "all" => Some(PARTS.iter().copied().chain([ITEM]).collect()),
+        _ => None,
+    }
+}
 /// Switched in the same menu, but no window of its own: the item window (it
 /// comes only after Strg+C, as before).
 pub const ITEM: &str = "item";
@@ -269,10 +288,16 @@ pub const WIDE_MIN: f64 = 200.0;
 /// Umbau 3 (Loyd: narrow, „Dein Build“ broke its words letter by letter, the head showed only „D…“): each overlay's
 /// narrowest width – its longest words and its head's buttons still fit.
 pub fn wide_min(part: &str) -> f64 {
+    // Umbau 4 (Loyd: „die Kopfzeile bleibt lesbar“): wide enough for the overlay's longest name (DE/EN/FR) beside the head's four
+    // buttons in the edit mode (test `every_head_fits_its_name`).
     match part {
+        "egplan" | "race" => 290.0,
+        "quest" | "keys" | "endgame" | "notes" | "miss" => 280.0,
         "build" => 270.0,
-        "gems" | "quest" | "endgame" | "map" | "gear" => 240.0,
-        "boss" | "times" | "notes" | "cheat" => 220.0,
+        "map" | "cheat" | "plan" => 250.0,
+        "gems" | "gear" | "lex" | "watch" => 240.0,
+        "info" | "xp" => 230.0,
+        "boss" | "times" => 220.0,
         _ => WIDE_MIN,
     }
 }
@@ -294,6 +319,7 @@ fn compact_height(part: &str) -> f64 {
         "boss" => 160.0,
         "gear" => 160.0,
         "gems" => 180.0,
+        "plan" | "egplan" | "lex" => 160.0,
         p => usual_height(p),
     }
 }
@@ -324,9 +350,13 @@ impl Layout {
     }
 
     pub fn is_on(&self, part: &str) -> bool {
-        // Umbau 3: the gems were a part of „Dein Build“ – not switched by hand yet, they follow the build (nobody loses them).
-        if part == "gems" && !self.on.contains_key(part) {
-            return self.is_on("build");
+        // Umbau 4: a new install's start (the set „Einsteiger“) exactly – no part follows there.
+        if self.is_lean() && !self.on.contains_key(part) {
+            return super::lean::PARTS.contains(&part);
+        }
+        // Umbau 3/4: a part that came out of another one – not switched by hand yet, it follows that one (nobody loses it).
+        if let Some((_, from)) = FOLLOWS.iter().find(|(p, _)| *p == part).filter(|_| !self.on.contains_key(part)) {
+            return self.is_on(from);
         }
         self.on.get(part).copied().unwrap_or_else(|| if self.is_lean() { super::lean::PARTS.contains(&part) } else { preset_parts(&self.preset).contains(&part) })
     }
@@ -469,6 +499,31 @@ impl Layout {
         ["notes", "info", "quest", "build", "times", "bar", "map", "keys", "boss", "gear", "endgame"].into_iter().find(|p| self.is_on(p))
     }
 
+    /// Umbau 4: a ready set – every overlay on or off by it (own switches, so nothing follows any more); places, sizes,
+    /// see-through stay. The one card becomes single overlays (a set means windows).
+    pub fn apply_set(&mut self, name: &str) -> bool {
+        let Some(want) = set_parts(name) else { return false };
+        if !self.windows() {
+            self.from_card = true;
+        }
+        // „Einsteiger“ in the quiet look (Einfach), „Standard“ and „Alles“ in the full one (Profi).
+        self.preset = if name == "beginner" { "simple" } else { "pro" }.into();
+        self.lean = false;
+        for p in PARTS.iter().chain([ITEM].iter()) {
+            self.on.insert((*p).to_string(), want.contains(p));
+        }
+        self.collapsed = false;
+        true
+    }
+
+    /// Umbau 4: the set the overlays on now match exactly (none: an own choice).
+    pub fn set_now(&self) -> Option<&'static str> {
+        if !self.windows() {
+            return None;
+        }
+        SETS.into_iter().find(|n| set_parts(n).is_some_and(|w| PARTS.iter().chain([ITEM].iter()).all(|p| self.is_on(p) == w.contains(p))))
+    }
+
     pub fn json(&self) -> serde_json::Value {
         let on: BTreeMap<&str, bool> = PARTS.iter().chain([ITEM].iter()).map(|p| (*p, self.is_on(p))).collect();
         let opacity: BTreeMap<&str, u8> = PARTS.iter().map(|p| (*p, self.opacity(p))).collect();
@@ -494,6 +549,8 @@ impl Layout {
             "pinned": self.pinned,
             "gear": self.gear,
             "places": self.places,
+            "set": self.set_now(),
+            "sets": SETS,
         })
     }
 }
@@ -557,8 +614,14 @@ fn usual_height(part: &str) -> f64 {
         "boss" => 230.0,
         // Umbau 2 (Loyd: „Dein Build war beim Start zu niedrig, Text abgeschnitten“): its usual content.
         // Umbau 3: without the gems (their own overlay) – the point, its way, the Ascendancy with its sketch.
-        "build" => 500.0,
+        "build" => 430.0,
         "gems" => 300.0,
+        // Umbau 4: the parts out of the build, the quest, the endgame, the bar and the times.
+        "plan" => 260.0,
+        "miss" => 110.0,
+        "egplan" => 220.0,
+        "lex" => 200.0,
+        "race" => 50.0,
         "map" => 400.0,
         "times" => 110.0,
         "keys" => 90.0,
@@ -577,7 +640,7 @@ fn usual_height(part: &str) -> f64 {
 /// in groups, the first group first (the guide and the build), the quest last.
 /// Umbau 2 (Loyd: „Dein Build“ cut off at the start): the build gives way only after the guide, the gear, the times and
 /// the boss.
-const SHRINKS: [&[&str]; 4] = [&["map", "gear", "gems"], &["times", "boss"], &["build"], &["quest", "endgame"]];
+const SHRINKS: [&[&str]; 4] = [&["map", "gear", "gems", "plan", "egplan", "lex"], &["times", "boss", "miss"], &["build"], &["quest", "endgame"]];
 /// Never shorter than this (logical px at zoom 1).
 const MIN_TALL: f64 = 110.0;
 
@@ -626,10 +689,10 @@ pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str)
     let first_top = below_top(xs[0]).max(top + KNOB_SIZE * scale + gap);
     let col_top = |i: usize| if i == 0 { first_top } else { below_top(xs[i]) };
     // The first column: the mini infos, the quest, the boss (in this order); the rest by best fit.
-    let core: Vec<&'static str> = ["info", "quest", "boss"].into_iter().filter(|p| on.contains(p)).collect();
+    let core: Vec<&'static str> = ["info", "quest", "miss", "boss"].into_iter().filter(|p| on.contains(p)).collect();
     // Umbau 2 (Loyd: „im Editor liegt nichts übereinander“): the notes overlay has its own place too (it lay on the
     // mini infos before, a fallback place).
-    let rest_order = ["build", "gems", "map", "gear", "times", "notes", "keys", "bar"];
+    let rest_order = ["build", "gems", "plan", "map", "gear", "times", "race", "egplan", "notes", "keys", "bar", "lex"];
     let rest: Vec<&'static str> = rest_order.into_iter().filter(|p| on.contains(p)).collect();
     let min_t = MIN_TALL * scale;
     // How much each part is made shorter (1 = not at all).
@@ -685,7 +748,7 @@ pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str)
     for (i, col) in best.unwrap_or_default().into_iter().enumerate() {
         // Within a column in a fixed order: core first, then as the menu lists them.
         let mut col = col;
-        col.sort_by_key(|(p, _)| ["info", "quest", "boss", "build", "gems", "map", "gear", "times", "notes", "keys", "bar"].iter().position(|x| x == p).unwrap_or(99));
+        col.sort_by_key(|(p, _)| ["info", "quest", "miss", "boss", "build", "gems", "plan", "map", "gear", "times", "race", "egplan", "notes", "keys", "bar", "lex"].iter().position(|x| x == p).unwrap_or(99));
         let mut y = col_top(i);
         let n = col.len();
         for (k, (p, t)) in col.iter().enumerate() {
@@ -710,6 +773,7 @@ pub fn home(part: &str, on: &[&str], w: f64, h: f64, scale: f64) -> (f64, f64) {
         "xp" => Some((w * 0.5 + 330.0, h - 66.0 * scale)),
         "watch" => Some((w * 0.5 - 70.0 * scale, 10.0)),
         "cheat" => Some((w - (WIDTH + 24.0) * scale, h * 0.22)),
+
         _ => None,
     };
     let (x, y) = own.unwrap_or_else(|| plan(on, w, h, scale).get(part).copied().unwrap_or((w * 0.012, h * 0.2)));
@@ -1608,7 +1672,14 @@ mod tests {
         for part in ["info", "bar", "keys", "notes", "xp", "cheat", "watch"] {
             assert!(page.contains(&format!("data-p=\"{part}\"")), "{part}: a window without a heading moves anywhere");
         }
-        assert_eq!(PARTS.len(), boxes.len() + 7, "every part is checked");
+        // Umbau 4: the Build-Plan writes its heading itself; „Nicht verpassen“ and the Lexikon get their name from the page
+        // (`splitParts`), the race and the endgame plan their own box – all small, no heading, they move anywhere.
+        assert!(page.contains("const html = `<h3 class=\"bxh\">${boxHead(\"check\", t.secPlan"));
+        assert!(page.contains("[[\"miss\", \"miss\", \"quest\"], [\"actMiss\", \"miss\", \"quest\"], [\"gloss\", \"lex\", \"bar\"]]"));
+        for part in ["race", "egplan", "plan"] {
+            assert!(page.contains(&format!("hidden data-p=\"{part}\"")), "{part}: its own box");
+        }
+        assert_eq!(PARTS.len(), boxes.len() + 7 + 5, "every part is checked");
         // The heading drags; nothing else in a box with one; buttons and fields never.
         let down = &page[page.find("if (PART) document.addEventListener(\"mousedown\"").unwrap()..];
         let down = &down[..down.find("\n});").unwrap()];
@@ -1679,7 +1750,8 @@ mod tests {
         assert!(!Layout::load(&dir, false).lean, "an install from before is never lean");
         // 2.1.50: lean – "Was jetzt?" and the item check; Profi as always; back to Einfach: lean again.
         let mut l = Layout { preset: "simple".into(), lean: true, ..Default::default() };
-        assert!(l.is_on("quest") && l.is_on(ITEM) && !l.is_on("info") && !l.is_on("boss") && !l.is_on("build"));
+        // Umbau 4: a new install starts with the set „Einsteiger“ – quest, build, gems, XP bar, item check.
+        assert!(l.is_on("quest") && l.is_on(ITEM) && l.is_on("build") && l.is_on("gems") && l.is_on("xp") && !l.is_on("info") && !l.is_on("boss"));
         assert_eq!(l.notes_in(), Some("quest"), "notes and live lines go into \"Was jetzt?\"");
         l.set_on("boss", true);
         assert!(l.is_on("boss"), "a window switched on by hand");
@@ -1771,10 +1843,15 @@ mod tests {
         let simple: Vec<&str> = preset_parts("simple").iter().copied().filter(|p| PARTS.contains(p)).collect();
         let pro: Vec<&str> = preset_parts("pro").iter().copied().filter(|p| PARTS.contains(p)).collect();
         let everything: Vec<&str> = PARTS.to_vec();
+        // Umbau 4: the sets „Einsteiger“ and „Standard“ fit everywhere; every one of the 20 overlays at once („Alles“) fits
+        // beside the game's places from WQHD on – on a smaller screen some then start over the game's places (moved by hand).
+        let beginner: Vec<&str> = SET_BEGINNER.iter().copied().filter(|p| PARTS.contains(p)).collect();
+        let standard: Vec<&str> = SET_STANDARD.iter().copied().filter(|p| PARTS.contains(p)).collect();
         for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0), (3840.0, 2160.0), (2048.0, 1152.0), (1920.0, 1200.0)] {
             // Zoom 1.2 (bigger text) from WQHD on.
             for scale in if h >= 1400.0 { vec![1.0, 1.2] } else { vec![1.0] } {
-                for on in [&simple, &pro, &everything] {
+                let sets: Vec<&Vec<&str>> = if h >= 2000.0 || (h >= 1400.0 && scale == 1.0) { vec![&simple, &pro, &beginner, &standard, &everything] } else { vec![&simple, &pro, &beginner, &standard] };
+                for on in sets {
                     check_layout(on, w, h, scale, &|p| usual_height(p) * scale);
                 }
             }
@@ -2390,8 +2467,8 @@ mod gems_split_tests {
     /// bis man sie selbst schaltet).
     #[test]
     fn gems_are_an_overlay_of_their_own() {
-        assert_eq!(PARTS.last(), Some(&"gems"), "at the end – the keys keep their index");
-        assert_eq!(super::super::keys::PART_KEYS[PARTS.len() - 1], "loyd.poe2.key.part.gems");
+        assert_eq!(PARTS[14], "gems", "after the stopwatch – the keys keep their index");
+        assert_eq!(super::super::keys::PART_KEYS[14], "loyd.poe2.key.part.gems");
         let mut l = Layout { preset: "pro".into(), ..Layout::default() };
         assert!(l.is_on("build") && l.is_on("gems"), "Profi: with the build");
         l.set_on("build", false);
@@ -2414,7 +2491,7 @@ mod gems_split_tests {
         for f in [PAGE, HUB, include_str!("../panel.html"), include_str!("../control.html"), include_str!("../stage.html")] {
             assert!(f.contains("gems: \"Gemmen\"") && f.contains("gems: \"Gems\"") && f.contains("gems: \"Gemmes\""));
         }
-        assert!(include_str!("../control.html").contains(r#"["build", ["build", "gems", "gear"]]"#));
+        assert!(include_str!("../control.html").contains(r#"["build", ["build", "gems", "plan", "gear", "item"]]"#));
         assert!(include_str!("../icons.js").contains("gem: '<path"));
     }
 
@@ -2445,7 +2522,9 @@ mod gems_split_tests {
     /// Punkt 3: das ⓘ unten im Build-Kasten so klein wie die anderen Symbole – ein Symbol ohne eigene Größe ist nie riesig.
     #[test]
     fn icons_are_small_by_default() {
-        assert!(PAGE.contains(".ico { width: 14px; height: 14px; flex: none; }"));
+        assert!(PAGE.contains("svg.ico { width: 1.15em; height: 1.15em; flex: none; }"));
+        let neo = include_str!("../neo.css");
+        assert!(neo.contains("svg.ico { width: 100%; height: 100%; }") && PAGE.find("<style>").unwrap() > PAGE.find("/poe2/neo.css").unwrap(), "same weight, after neo.css: ours wins");
         assert!(PAGE.contains(".build .bnotei .mini .ico, .build .mini .ico { width: 13px; height: 13px; }"));
         assert!(PAGE.contains(r#"data-bnoteopen="1" data-tip="bnote">${NEOON ? ico("info") : "ⓘ"}</button>"#));
     }
@@ -2494,7 +2573,7 @@ mod gems_split_tests {
     /// Punkt 8: jeder Eintrag der Seitenleiste eine eigene Seite – Erklärung, Vorschau, Schalter, seine Einstellungen.
     #[test]
     fn every_overlay_has_its_own_page() {
-        assert!(HUB.contains(r#"["build", "build", "part"], ["gems", "gem", "part"], ["item", "item", "part"]"#));
+        assert!(HUB.contains(r#"["build", [["build", "build", "part"], ["gems", "gem", "part"], ["plan", "check", "part"], ["item", "item", "part"]]]"#));
         assert!(HUB.contains("if (d.kind === \"part\") { go(\"part\", d.nav);"));
         assert!(HUB.contains("page === \"part\" ? partPage(open, t)") && HUB.contains("function partPage(p, t) {"));
         let pp = &HUB[HUB.find("function partPage(p, t) {").unwrap()..HUB.find("const pvFrame").unwrap()];
@@ -2515,6 +2594,145 @@ mod gems_split_tests {
         for (f, src) in [("price.rs", include_str!("price.rs")), ("waystone.rs", include_str!("waystone.rs")), ("craft.rs", include_str!("craft.rs")), ("items.rs", include_str!("items.rs")), ("filter.rs", include_str!("filter.rs"))] {
             let prod = src.split("#[cfg(test)]").next().unwrap();
             assert!(!prod.contains("trade-stats.json\")") && !prod.contains("trade-static.json\")"), "{f}: its own copy");
+        }
+    }
+}
+
+/// Loyds Entscheidung (19.12., nachts): alle 6 Teilungen, fertige Sets, eine kleine Startauswahl für neue Nutzer.
+#[cfg(test)]
+mod split_all_tests {
+    use super::*;
+
+    const PAGE: &str = include_str!("page.html");
+    const HUB: &str = include_str!("../hub.html");
+    const CONTROL: &str = include_str!("../control.html");
+
+    /// „Niemand verliert etwas“: wer ein Overlay an hat, bekommt seine neuen Teile mit – bis er sie selbst schaltet.
+    #[test]
+    fn new_parts_follow_their_overlay() {
+        let mut l = Layout { preset: "pro".into(), ..Layout::default() };
+        for (p, from) in FOLLOWS {
+            assert!(PARTS.contains(&p) && PARTS.contains(&from), "{p}");
+            assert_eq!(l.is_on(p), l.is_on(from), "{p} follows {from}");
+        }
+        l.set_on("quest", false);
+        assert!(!l.is_on("miss"));
+        l.set_on("miss", true);
+        assert!(l.is_on("miss") && !l.is_on("quest"), "switched by hand: its own");
+        // Each new one: its key, its narrowest width, its height, its place in the plan or its own.
+        for p in ["plan", "miss", "egplan", "lex", "race"] {
+            let i = PARTS.iter().position(|x| *x == p).unwrap();
+            assert_eq!(super::super::keys::PART_KEYS[i], format!("loyd.poe2.key.part.{p}"));
+            assert!(wide_min(p) >= WIDE_MIN && usual_height(p) >= 50.0, "{p}");
+            let (x, y) = home(p, &PARTS, 2560.0, 1440.0, 1.0);
+            assert!(x >= 0.0 && y >= 0.0, "{p} has a start place");
+        }
+        // Only where they fit: the endgame plan in maps, „Nicht verpassen“ and the race in the campaign.
+        let m = include_str!("mod.rs");
+        assert!(m.contains("\"endgame\" | \"egplan\" => endgame,") && m.contains("\"quest\" | \"map\" | \"miss\" | \"race\" => !endgame,"));
+    }
+
+    /// Die fertigen Sets: ein Klick schaltet die Overlays, Plätze und Größen bleiben.
+    #[test]
+    fn sets_switch_overlays_and_keep_places() {
+        let mut l = Layout { preset: "pro".into(), ..Layout::default() };
+        l.places.insert("build".into(), (100, 200));
+        l.wide.insert("build".into(), 400.0);
+        l.tall.insert("quest".into(), 500.0);
+        assert!(l.apply_set("beginner"));
+        assert_eq!(l.set_now(), Some("beginner"));
+        for p in PARTS.iter().chain([ITEM].iter()) {
+            assert_eq!(l.is_on(p), SET_BEGINNER.contains(p), "{p}");
+        }
+        assert_eq!(l.places["build"], (100, 200));
+        assert_eq!(l.wide["build"], 400.0);
+        assert_eq!(l.tall["quest"], 500.0);
+        assert!(l.apply_set("standard") && l.set_now() == Some("standard"));
+        assert!(l.apply_set("all") && PARTS.iter().all(|p| l.is_on(p)) && l.set_now() == Some("all"));
+        l.set_on("cheat", false);
+        assert_eq!(l.set_now(), None, "an own choice");
+        assert!(!l.apply_set("nope"));
+        let mut card = Layout { preset: "card".into(), ..Layout::default() };
+        assert!(card.apply_set("standard") && card.windows(), "the one card becomes single overlays");
+        assert_eq!(l.json()["sets"], json!(["beginner", "standard", "all"]));
+        // New users: the set „Einsteiger“.
+        let fresh = Layout { preset: "simple".into(), lean: true, ..Layout::default() };
+        assert_eq!(fresh.set_now(), Some("beginner"));
+        assert!(!super::super::lean::OFF_KEYS.contains(&super::super::builds::KEY), "„Dein Build“ works from the start");
+        // The panel and the main window.
+        assert!(CONTROL.contains("data-set=\"${n}\"") && CONTROL.contains("/poe2/layout?do=set&v=${b.dataset.set}"));
+        assert!(HUB.contains("function setsRow()") && HUB.contains("if (d.lset) return layout(`do=set&v="));
+        assert!(include_str!("server.rs").contains("Some(\"set\") => {"));
+        assert_eq!(include_str!("../tips.js").matches("\"ctSet\": \"").count(), 3);
+        for s in [CONTROL, HUB] {
+            assert!(s.contains("beginner: \"Einsteiger\"") && s.contains("beginner: \"Beginner\"") && s.contains("beginner: \"Débutant\""));
+        }
+    }
+
+    /// Die 6 Teilungen auf der Overlay-Seite – im eigenen Fenster der Teil, im alten nur noch, solange der neue aus ist.
+    #[test]
+    fn the_six_splits_on_the_page() {
+        // 1. Build-Plan.
+        assert!(PAGE.contains("function drawPlan(t)") && PAGE.contains("(planApart() ? \"\" : planPartHtml(b, t, false))"));
+        // 2. The build's buttons in the bar.
+        assert!(PAGE.contains("const btns = () => (barHasBuild() ? \"\" : buildBtnsHtml(t, b));") && PAGE.contains("function drawBarBuild(t)"));
+        assert!(PAGE.contains(r#"<div class="barb obs-hide" id="barBuild" hidden data-p="bar"></div>"#));
+        // 3. „Nicht verpassen“ out of the quest; the XP light in the quest only while the XP bar is off.
+        assert!(PAGE.contains("[\"miss\", \"miss\", \"quest\"], [\"actMiss\", \"miss\", \"quest\"]"));
+        // 4. The endgame plan out of the map tracker.
+        assert!(PAGE.contains("[\"eplan\", \"egplan\", \"egplanSec\"]") && PAGE.contains("(showPlan && !apart(\"egplan\"))"));
+        // 5. The Lexikon out of the bar; the bar's search button gone while it is on.
+        assert!(PAGE.contains("[\"gloss\", \"lex\", \"bar\"]") && PAGE.contains("if (PART === \"bar\") $(\"search\").hidden = apart(\"lex\");"));
+        // 6. The race out of the times.
+        assert!(PAGE.contains("[\"loydLine\", \"race\", \"raceSec\"]") && PAGE.contains("if ((timesOn || PART === \"race\") && Object.keys(ly).length) {"));
+        // The one card keeps everything together.
+        assert!(PAGE.contains("const apart = (p) => !!PART && (PART === p ||"));
+        // Names DE/EN/FR in every window; the endgame overlay is now the map tracker.
+        for f in [PAGE, HUB, include_str!("../panel.html"), CONTROL, include_str!("../stage.html")] {
+            for n in ["plan: \"Build-Plan\"", "miss: \"Nicht verpassen\"", "egplan: \"Endgame-Plan\"", "lex: \"Lexikon\"", "race: \"Rennen gegen Loyd\"", "plan: \"Build plan\"", "race: \"Course contre Loyd\"", "endgame: \"Karten-Tracker\""] {
+                assert!(f.contains(n), "{n}");
+            }
+        }
+        // Edit mode: an example for each new one.
+        assert_eq!(PAGE.matches("egplan: \"Im Endgame steht hier").count() + PAGE.matches("egplan: \"In the endgame your").count() + PAGE.matches("egplan: \"En fin de jeu, ton plan").count(), 3);
+    }
+
+    /// Panel und Hauptfenster in Gruppen: Kampagne, Build, Endgame, Werkzeuge – jedes neue Overlay mit eigener Seite.
+    #[test]
+    fn groups_and_pages_for_every_new_overlay() {
+        assert!(CONTROL.contains("const GROUPS = [[\"campaign\", [\"quest\", \"miss\", \"map\", \"boss\", \"times\", \"race\", \"info\", \"xp\"]], [\"build\", [\"build\", \"gems\", \"plan\", \"gear\", \"item\"]], [\"endgame\", [\"endgame\", \"egplan\"]], [\"tools\", [\"bar\", \"lex\", \"keys\", \"notes\", \"cheat\", \"watch\"]]];"));
+        let grouped: Vec<&str> = ["quest", "miss", "map", "boss", "times", "race", "info", "xp", "build", "gems", "plan", "gear", "item", "endgame", "egplan", "bar", "lex", "keys", "notes", "cheat", "watch"].to_vec();
+        assert!(PARTS.iter().all(|p| grouped.contains(p)), "every overlay in a group");
+        for p in ["miss", "race", "plan", "egplan", "lex"] {
+            assert!(HUB.contains(&format!("[\"{p}\", \"")), "{p} in the sidebar");
+            assert!(HUB.matches(&format!("{p}: [\"")).count() >= 3, "{p}: its page's words DE/EN/FR");
+        }
+        let w = &HUB[HUB.find("const WMIN = {").unwrap()..];
+        let w = &w[..w.find('}').unwrap()];
+        for p in PARTS.iter().filter(|p| wide_min(p) > WIDE_MIN) {
+            assert!(w.contains(&format!("{p}: {}", wide_min(p) as i64)), "{p} in WMIN");
+        }
+    }
+}
+
+#[cfg(test)]
+mod head_tests {
+    use super::*;
+
+    /// Umbau 4 (Loyd: „Kopfzeile nur „D…““): at its narrowest width every overlay's name fits beside the four buttons of the
+    /// edit mode's head – in German, English and French (about 7.6 px a letter, 149 px for the buttons and edges).
+    #[test]
+    fn every_head_fits_its_name() {
+        let page = include_str!("page.html");
+        for l in ["de", "en", "fr"] {
+            let at = page.find(&format!("  {l}: {{ info: \"")).expect("the names");
+            let line = &page[at..at + page[at..].find('\n').unwrap()];
+            for p in PARTS {
+                let from = line.find(&format!(" {p}: \"")).unwrap_or_else(|| panic!("{l}: {p}")) + p.len() + 4;
+                let name = &line[from..from + line[from..].find('"').unwrap()];
+                let need = 149.0 + 7.6 * name.chars().count() as f64;
+                assert!(wide_min(p) >= need - 0.5, "{l}: „{name}“ needs {need:.0} px, {p} may be {} px", wide_min(p));
+            }
         }
     }
 }
