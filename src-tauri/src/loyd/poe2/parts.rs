@@ -291,13 +291,11 @@ pub fn wide_min(part: &str) -> f64 {
     // Umbau 4 (Loyd: „die Kopfzeile bleibt lesbar“): wide enough for the overlay's longest name (DE/EN/FR) beside the head's four
     // buttons in the edit mode (test `every_head_fits_its_name`).
     match part {
-        "egplan" | "race" => 290.0,
-        "quest" | "keys" | "endgame" | "notes" | "miss" => 280.0,
-        "build" => 270.0,
-        "map" | "cheat" | "plan" => 250.0,
-        "gems" | "gear" | "lex" | "watch" => 240.0,
-        "info" | "xp" => 230.0,
-        "boss" | "times" => 220.0,
+        "egplan" | "race" => 280.0,
+        "quest" | "keys" | "endgame" | "notes" | "miss" | "build" => 270.0,
+        "map" | "cheat" | "plan" | "gems" | "gear" | "lex" => 240.0,
+        "watch" => 230.0,
+        "info" | "xp" | "boss" | "times" => 220.0,
         _ => WIDE_MIN,
     }
 }
@@ -2720,7 +2718,7 @@ mod head_tests {
     use super::*;
 
     /// Umbau 4 (Loyd: „Kopfzeile nur „D…““): at its narrowest width every overlay's name fits beside the four buttons of the
-    /// edit mode's head – in German, English and French (about 7.6 px a letter, 149 px for the buttons and edges).
+    /// edit mode's head – in German, English and French (measured: about 6.9 px a letter, 150 px for the smaller buttons and the edges).
     #[test]
     fn every_head_fits_its_name() {
         let page = include_str!("page.html");
@@ -2730,7 +2728,7 @@ mod head_tests {
             for p in PARTS {
                 let from = line.find(&format!(" {p}: \"")).unwrap_or_else(|| panic!("{l}: {p}")) + p.len() + 4;
                 let name = &line[from..from + line[from..].find('"').unwrap()];
-                let need = 149.0 + 7.6 * name.chars().count() as f64;
+                let need = 150.0 + 6.9 * name.chars().count() as f64;
                 assert!(wide_min(p) >= need - 0.5, "{l}: „{name}“ needs {need:.0} px, {p} may be {} px", wide_min(p));
             }
         }

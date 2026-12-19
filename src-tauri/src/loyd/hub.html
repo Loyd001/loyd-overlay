@@ -760,7 +760,7 @@ document.addEventListener("mouseup", async () => {
 /** Umbau 3 (Loyd: „wie bei der Vorlage bekommt jeder Eintrag eine eigene Seite“): one overlay – what it is, a live
  *  preview, on/off, and its own settings (see-through, size, its key, „Was zeigen“). */
 // Each overlay's narrowest width (logical px; parts.rs wide_min).
-const WMIN = { egplan: 290, race: 290, quest: 280, keys: 280, endgame: 280, notes: 280, miss: 280, build: 270, map: 250, cheat: 250, plan: 250, gems: 240, gear: 240, lex: 240, watch: 240, info: 230, xp: 230, boss: 220, times: 220 };
+const WMIN = { egplan: 280, race: 280, quest: 270, keys: 270, endgame: 270, notes: 270, miss: 270, build: 270, map: 240, cheat: 240, plan: 240, gems: 240, gear: 240, lex: 240, watch: 230, info: 220, xp: 220, boss: 220, times: 220 };
 /** Umbau 4: the ready sets – one click switches the overlays on/off, places and sizes stay. */
 function setsRow() {
   if (!lib || !lib.layout || !(lib.layout.sets || []).length) return "";

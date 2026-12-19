@@ -469,6 +469,9 @@ body.editing .rgrip { opacity: 1; background: #f2c86e; }
 .ehead button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .ehead button.on { color: #f5a03c; }
 .ehead button .ico { width: 17px; height: 17px; }
+/* Umbau 4 (Loyd: the head showed only „D…“): a narrow overlay's head – smaller buttons, its name whole. */
+.ehead { container-type: inline-size; }
+@container (max-width: 285px) { .ehead button { width: 22px; height: 26px; } .ehead button .ico { width: 15px; height: 15px; } }
 /* Umbau 2: an overlay that shares its place in the game (the quest and the endgame), and an empty one's example. */
 .eshare { margin: 0 0 6px; padding: 5px 8px; border-radius: 6px; background: rgba(245, 160, 60, .12); color: #f5c58a; font: 600 11.5px/1.35 var(--n-font); }
 .eshare[hidden], .esample[hidden] { display: none; }
