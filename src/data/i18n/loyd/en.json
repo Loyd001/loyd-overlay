@@ -199,7 +199,9 @@
       "card": "Card and examples",
       "keys": "Keys",
       "keysTip": "Click a key, then press the new key or a mouse side button. Esc cancels, × removes the key. Without a key there is the button on the overlay.",
-      "data": "Data"
+      "data": "Data",
+      "minOnGame": "Minimize when the game starts",
+      "minOnGameTip": "On: the main window goes to the taskbar as soon as the game starts. Off: it stays open, e.g. on your second screen."
     },
     "legal": "© 2026 loyd.gg. Contains code from A2Tools DPS Meter (© taengu and contributors), modified by loyd.gg. Free software under GPL-3.0: you may share and change it. Without any warranty."
   }

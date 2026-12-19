@@ -1448,6 +1448,8 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
             let after = way[i + 1..].iter().find(|x| x.contains("Notable") && !p.asc_on.contains(*x)).map(|x| nm(x)).filter(|_| !small);
             let a = step.map(|j| &b.asc_steps[j]);
             json!({
+                // Umbau 2: the circle as a small sketch (the game lights no way in it).
+                "sketch": super::buildfile::asc_sketch(b, &p.asc_on, id),
                 "node": nm(id), "small": small, "toward": if small { toward } else { None }, "log": true,
                 "search": nm(id),
                 "choice": a.and_then(|a| a.choice.as_ref().map(|c| name(c, lang))),
@@ -1459,7 +1461,11 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         open.first().map(|&i| {
         let a = &b.asc_steps[i];
         let after = open.get(1).copied().or_else(|| (i + 1..b.asc_steps.len()).find(|j| !Build::asc_taken(p, *j))).map(|j| asc_label(&b.asc_steps[j], lang));
+        // Umbau 2: the sketch – the build's points ticked as taken (no log lines yet).
+        let on: BTreeSet<String> = (0..b.asc_steps.len()).filter(|j| Build::asc_taken(p, *j)).filter_map(|j| b.asc_steps[j].id.and_then(|n| super::buildfile::asc_game_id(b, n))).collect();
+        let sketch = a.id.and_then(|n| super::buildfile::asc_game_id(b, n)).and_then(|id| super::buildfile::asc_sketch(b, &on, &id));
         json!({
+            "sketch": sketch,
             "key": format!("x:{i}"), "trial": a.trial, "node": asc_label(a, lang),
             // What to type into the game's search: the node's name as the game shows it (German names when the game is German).
             "search": asc_name(&a.node, lang).split(" (").next().unwrap_or("").to_string(),

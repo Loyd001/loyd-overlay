@@ -9,7 +9,10 @@
 (() => {
   const TIPS = /*TIPS*/{
     "de": {
-      "partResize": "Größe ändern · Ecke gedrückt halten, nach oben oder unten ziehen",
+      "partResize": "Größe ändern · Ecke ziehen: Breite und Höhe",
+      "partResizeW": "Breite ändern · Rand ziehen",
+      "partResizeH": "Höhe ändern · Rand ziehen",
+      "mgrip": "Verschieben · gedrückt halten und ziehen",
       "pnPartSize": "Größe des Fensters · Kompakt, Normal oder Groß",
       "buildWayFold": "Baum-Vorschau ein- oder ausklappen · Klick",
       "gear": "Karte anpassen · Größe, Teile, Durchsicht",
@@ -125,6 +128,7 @@
       "supPay": "Öffnet PayPal im Browser – sonst wird nichts gesendet",
       "pnPay": "Öffnet PayPal im Browser – sonst wird nichts gesendet",
       "ascInfo": "So findest du den Punkt im Spiel · und was danach kommt",
+      "ascSketch": "Dein Aszendenz-Kreis · hell genommen, orange der nächste Punkt samt Weg",
       "hbShare": "Kopiert einen Code mit diesem Layout · zum Weitergeben",
       "hbImport": "Layout aus einem Code übernehmen",
       "hbSnap": "Overlays am Raster einrasten",
@@ -283,7 +287,10 @@
       "itFit": "Passt das Item zu deinem gewählten Build? · Antwort zuerst"
     },
     "en": {
-      "partResize": "Change the size · hold the corner, pull up or down",
+      "partResize": "Change the size · drag the corner: width and height",
+      "partResizeW": "Change the width · drag the edge",
+      "partResizeH": "Change the height · drag the edge",
+      "mgrip": "Move · hold and drag",
       "pnPartSize": "The window’s size · Compact, Normal or Large",
       "buildWayFold": "Fold the tree preview in or out · click",
       "gear": "Customize the card · size, parts, see-through",
@@ -399,6 +406,7 @@
       "supPay": "Opens PayPal in the browser – nothing else is sent",
       "pnPay": "Opens PayPal in the browser – nothing else is sent",
       "ascInfo": "How to find the point in the game · and what comes next",
+      "ascSketch": "Your Ascendancy circle · bright taken, orange the next point and its way",
       "hbShare": "Copies a code with this layout · to pass on",
       "hbImport": "Take over a layout from a code",
       "hbSnap": "Snap overlays to the grid",
@@ -557,7 +565,10 @@
       "itFit": "Does the item fit your chosen build? · the answer first"
     },
     "fr": {
-      "partResize": "Changer la taille · maintenir le coin, tirer vers le haut ou le bas",
+      "partResize": "Changer la taille · tirer le coin : largeur et hauteur",
+      "partResizeW": "Changer la largeur · tirer le bord",
+      "partResizeH": "Changer la hauteur · tirer le bord",
+      "mgrip": "Déplacer · maintenir et glisser",
       "pnPartSize": "Taille de la fenêtre · Compact, Normal ou Grand",
       "buildWayFold": "Replier ou déplier l’aperçu de l’arbre · clic",
       "gear": "Personnaliser la carte · taille, parties, transparence",
@@ -673,6 +684,7 @@
       "supPay": "Ouvre PayPal dans le navigateur – rien d’autre n’est envoyé",
       "pnPay": "Ouvre PayPal dans le navigateur – rien d’autre n’est envoyé",
       "ascInfo": "Comment trouver le point en jeu · et la suite",
+      "ascSketch": "Ton cercle d’Ascendance · clair pris, orange le prochain point et son chemin",
       "hbShare": "Copie un code de cette disposition · à partager",
       "hbImport": "Reprendre une disposition depuis un code",
       "hbSnap": "Aligner les overlays sur la grille",

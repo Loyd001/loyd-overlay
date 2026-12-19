@@ -296,7 +296,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let labels = super::keys::labels(s.dir_path());
                     let part_keys: serde_json::Map<String, serde_json::Value> = labels.iter().filter_map(|(a, l)| match a { super::keys::Action::Part(i) => super::parts::PARTS.get(*i as usize).map(|p| (p.to_string(), serde_json::json!(l))), _ => None }).collect();
                     let twice: Vec<String> = super::keys::conflicts(&labels).into_iter().map(|(l, _)| l).collect();
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale), "cheat": super::tools::list(s.dir_path()) }))
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale), "homeScreen": super::parts::screen_size(), "cheat": super::tools::list(s.dir_path()) }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
@@ -658,8 +658,24 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             if let (Some(p), (Some(x), Some(y))) = (p, xy) {
                                 if (-20_000..=20_000).contains(&x) && (-20_000..=20_000).contains(&y) {
                                     lay.places.insert(p.to_string(), (x, y));
+                                    // Umbau 2: the others keep their place (nothing moves by itself).
+                                    ops.push(super::WindowOp::Parts("freeze"));
                                     ops.push(super::WindowOp::Parts("places"));
                                 }
+                            }
+                        }
+                        // Umbau 2 (Loyd: „Ecke ändert Breite und Höhe – auch im Overlay-Editor im Hauptfenster“): an overlay's
+                        // size there (logical px at zoom 1); the others keep their place.
+                        Some("box") => {
+                            if let Some(p) = param("v").and_then(|p| super::parts::known(&p)).filter(|p| *p != super::parts::KNOB) {
+                                if let Some(w) = param("w").and_then(|w| w.parse::<f64>().ok()) {
+                                    lay.set_wide(p, w);
+                                }
+                                if let Some(h) = param("h").and_then(|h| h.parse::<f64>().ok()) {
+                                    lay.set_tall(p, h);
+                                }
+                                ops.push(super::WindowOp::Parts("freeze"));
+                                ops.push(super::WindowOp::Parts("relayout"));
                             }
                         }
                         // Umbau: one overlay back to its home place (its ↺).
@@ -1038,10 +1054,13 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 // 2.1.41: a part window's height pulled at its corner (parts.rs resize).
                 "/poe2/partresize" => {
                     if let Some(p) = part {
-                        ops.push(super::WindowOp::PartResize(p));
+                        let axis = match param("axis").as_deref() { Some("w") => "w", Some("h") => "h", _ => "both" };
+                        ops.push(super::WindowOp::PartResize(p, axis));
                     }
                 }
                 "/poe2/drag" => ops.push(match part {
+                    // Umbau 2: the handle outside the edit mode.
+                    Some(p) if param("free").as_deref() == Some("1") => super::WindowOp::PartFree(p),
                     Some(p) => super::WindowOp::PartDrag(p),
                     None => super::WindowOp::Drag,
                 }),

@@ -50,13 +50,15 @@ struct Now {
     /// Opened by hand from the start page.
     manual: Option<&'static str>,
     hidden: Vec<String>,
-    /// The start page closed by the player: not again until a game ran.
+    /// The start page closed by the player: not again until a game ended (Umbau 2: it stays open while one runs).
     dismissed: bool,
+    /// Umbau 2: started by Windows at sign-in – the main window waits for the first game.
+    wait_for_game: bool,
     /// When the view was opened by hand (ms), to give it time to appear.
     manual_at: i64,
 }
 
-static NOW: Mutex<Now> = Mutex::new(Now { running: Vec::new(), active: None, manual: None, hidden: Vec::new(), dismissed: false, manual_at: 0 });
+static NOW: Mutex<Now> = Mutex::new(Now { running: Vec::new(), active: None, manual: None, hidden: Vec::new(), dismissed: false, wait_for_game: false, manual_at: 0 });
 
 /// A view opened by hand is still open: its window is on screen, or it was
 /// opened only just now (it takes a moment to appear). Closed another way
@@ -87,12 +89,15 @@ pub fn choose(
     candidates.first().map(|(id, _)| *id)
 }
 
-/// The start page: while no game runs, unless closed by the player or every
-/// game is hidden. A view opened from it leaves it open: its tile closes
-/// that view again.
-pub fn start_shown(active: Option<&str>, dismissed: bool, any_game: bool) -> bool {
-    active.is_none() && !dismissed && any_game
+/// The start page (the main window): open from the app's start, unless closed by the player or every game is
+/// hidden. Umbau 2 (Loyd, 19.12.: „wie bei der Vorlage schon beim Start offen – minimieren oder auf dem zweiten
+/// Bildschirm lassen, auch während PoE2 läuft“): a game running no longer hides it; the overlays run apart from it.
+pub fn start_shown(_active: Option<&str>, dismissed: bool, any_game: bool) -> bool {
+    !dismissed && any_game
 }
+
+/// Umbau 2: the settings switch „Beim Spielstart minimieren“ (off unless set).
+pub const MIN_ON_GAME_KEY: &str = "loyd.hub.minOnGame";
 
 /// The start page waits while the first start's questions are open.
 pub fn start_after_setup(show: bool, asking: bool) -> bool {
@@ -102,12 +107,16 @@ pub fn start_after_setup(show: bool, asking: bool) -> bool {
 /// One look at the games (`seen`: id, running, in front): what to show;
 /// true when the start page shows.
 fn step(n: &mut Now, seen: &[(&'static str, bool, bool)]) -> bool {
+    let before = n.active;
     let active = choose(seen, &n.hidden, n.active);
     n.active = active;
     n.running = seen.iter().filter(|(_, r, _)| *r).map(|(id, _, _)| *id).collect();
     if active.is_some() {
-        // A game runs: it decides; the start page may come again after.
         n.manual = None;
+    }
+    // Umbau 2: closed while a game runs – it stays closed until the game ends (then it comes back);
+    // started by Windows: it waits for the first game.
+    if (before.is_some() && active.is_none()) || (active.is_some() && std::mem::take(&mut n.wait_for_game)) {
         n.dismissed = false;
     }
     start_shown(n.active, n.dismissed, n.hidden.len() < GAMES.len())
@@ -288,7 +297,7 @@ pub fn open_from_tray(app: &tauri::AppHandle) {
         Some(POE2) => crate::loyd::poe2::show_card(),
         _ => {
             NOW.lock().dismissed = false;
-            show_start_window(app, true);
+            show_start_window(app, true, true);
         }
     }
 }
@@ -309,7 +318,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
     // Started by Windows at sign-in: no window until a game starts or the
     // player opens one from the icon.
     if crate::loyd::tray::started_by_windows() {
-        NOW.lock().dismissed = true;
+        let mut n = NOW.lock();
+        n.dismissed = true;
+        n.wait_for_game = true;
     }
     let ops_app = app.clone();
     let _ = START_OPS.set(Box::new(move |op| {
@@ -347,6 +358,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
         .spawn(move || {
             let mut last_settings = Instant::now() - Duration::from_secs(60);
             let mut shown_start = None;
+            let mut active_was: Option<&'static str> = None;
             let mut intro_asked: Vec<&'static str> = Vec::new();
             let mut intro_again: Option<String> = None;
             // 2.1.36: a new install's first start asks three questions first.
@@ -439,8 +451,18 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                 if shown_start != Some(show_start) {
                     crate::loyd::diag::line(&format!("games: start page {}", if show_start { "shown" } else { "hidden" }));
                     shown_start = Some(show_start);
-                    show_start_window(&app, show_start);
+                    // Umbau 2: with a game running it comes without taking the game's focus.
+                    show_start_window(&app, show_start, !poe2_running());
                 }
+                // Umbau 2: „Beim Spielstart minimieren“ (Settings, off unless set) – once, as a game starts.
+                let active_now = NOW.lock().active;
+                if active_was.is_none() && active_now.is_some() && setting_in(&dir, MIN_ON_GAME_KEY) == "true" {
+                    use tauri::Manager;
+                    if let Some(w) = app.get_webview_window(START_LABEL) {
+                        let _ = w.minimize();
+                    }
+                }
+                active_was = active_now;
                 std::thread::sleep(Duration::from_millis(500));
             }
         })
@@ -455,7 +477,7 @@ pub const HUB_MIN: (f64, f64) = (960.0, 600.0);
 /// Umbau 2: „In der App öffnen“ from the overlay controls – the main window in front (also while PoE2 runs: asked for).
 pub fn open_main(app: &tauri::AppHandle) {
     NOW.lock().dismissed = false;
-    show_start_window(app, true);
+    show_start_window(app, true, true);
 }
 
 fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
@@ -519,14 +541,16 @@ fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
     }
 }
 
-fn show_start_window(app: &tauri::AppHandle, show: bool) {
+fn show_start_window(app: &tauri::AppHandle, show: bool, focus: bool) {
     use tauri::Manager;
     let Some(w) = app.get_webview_window(START_LABEL) else { return };
     if show {
-        // In front: no game runs, nothing to take the focus from.
-        let _ = w.unminimize();
+        // In front when asked for or no game runs; with a game running it only shows (the game keeps the focus).
         let _ = w.show();
-        let _ = w.set_focus();
+        if focus {
+            let _ = w.unminimize();
+            let _ = w.set_focus();
+        }
     } else {
         let _ = w.hide();
     }
@@ -665,9 +689,10 @@ mod tests {
     }
 
     #[test]
-    fn the_start_page_only_without_a_game() {
+    fn the_start_page_also_with_a_game() {
         assert!(start_shown(None, false, true));
-        assert!(!start_shown(Some(POE2), false, true), "a game runs");
+        // Umbau 2 (Loyd: the main window open from the start, also while PoE2 runs).
+        assert!(start_shown(Some(POE2), false, true), "a game runs: it stays");
         assert!(!start_shown(None, true, true), "closed by the player");
         assert!(!start_shown(None, false, false), "every game hidden");
     }
@@ -681,11 +706,27 @@ mod tests {
         assert!(step(&mut n, &none), "start page shown");
         assert!(!shows(&n, OTHER));
         assert!(!shows(&n, POE2), "card hidden");
-        // A game starts: its view, no start page; closed again: back.
-        assert!(!step(&mut n, &[(OTHER, true, true), (POE2, false, false)]));
+        // A game starts: its view, and the start page stays (Umbau 2); the game ends: its view goes.
+        assert!(step(&mut n, &[(OTHER, true, true), (POE2, false, false)]));
         assert!(shows(&n, OTHER));
         assert!(step(&mut n, &none));
         assert!(!shows(&n, OTHER));
+        // Closed while a game runs: it stays closed; the game ends: it comes back.
+        let game = [(OTHER, false, false), (POE2, true, true)];
+        assert!(step(&mut n, &game));
+        n.dismissed = true;
+        assert!(!step(&mut n, &game), "closed by the player");
+        assert!(step(&mut n, &none), "the game ended: back");
+        // Started by Windows at sign-in: none until the first game.
+        let mut w = Now { dismissed: true, wait_for_game: true, ..Now::default() };
+        assert!(!step(&mut w, &none));
+        assert!(step(&mut w, &game), "the first game: it comes");
+        assert!(src_has_min_switch());
+    }
+
+    fn src_has_min_switch() -> bool {
+        let s = include_str!("settings.html");
+        s.contains("[\"loyd.hub.minOnGame\", false,")
     }
 
     /// The windows get the flags every window has, or WebView2 refuses to

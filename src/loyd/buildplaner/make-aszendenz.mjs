@@ -25,7 +25,9 @@ for (const [key, n] of Object.entries(data.nodes)) {
   const a = (baum[n.ascendancyId] ||= { start: null, knoten: {} });
   if (n.isAscendancyStart) a.start = key;
   const links = [...(n.out || []), ...(n.in || [])].map(String).filter((k) => data.nodes[k]?.ascendancyId === n.ascendancyId);
-  a.knoten[key] = { id: n.id, name: n.name, links: [...new Set(links)].sort() };
+  // Umbau 2 (Loyd: „das Spiel lässt im Aszendenz-Kreis keinen Weg leuchten“): where each point sits, for the
+  // overlay's small sketch of the circle (GGG's own coordinates, rounded).
+  a.knoten[key] = { id: n.id, name: n.name, links: [...new Set(links)].sort(), xy: [Math.round(n.x), Math.round(n.y)] };
 }
 for (const [asc, a] of Object.entries(baum)) if (!a.start) throw new Error(`${asc}: kein Startpunkt`);
 const sorted = Object.fromEntries(Object.keys(baum).sort().map((k) => [k, baum[k]]));

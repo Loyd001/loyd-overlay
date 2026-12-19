@@ -19,8 +19,10 @@ const FR: &str = include_str!("../../../src/data/i18n/loyd/fr.json");
 const SOURCES: [(&str, &str); 1] = [("settings.html", include_str!("settings.html"))];
 
 /// `loyd.…` strings that are settings or stored values, not texts.
-const SETTINGS_KEYS: [&str; 26] = [
+const SETTINGS_KEYS: [&str; 27] = [
     "loyd.heartbeat",
+    // Umbau 2: „Beim Spielstart minimieren“.
+    "loyd.hub.minOnGame",
     "loyd.poe2.",
     "loyd.sound",
     "loyd.discord",

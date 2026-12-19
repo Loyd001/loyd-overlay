@@ -73,6 +73,9 @@ pub struct Layout {
     pub size: BTreeMap<String, String>,
     /// 2.1.41: a height pulled at the window's corner (logical px at zoom 1).
     pub tall: BTreeMap<String, f64>,
+    /// Umbau 2 (Loyd, 19.12.: „die Ecke ändert nur die Höhe, nicht die Breite“): a width pulled at the corner or the
+    /// right edge (the window's, logical px at zoom 1); none: `WIDTH`.
+    pub wide: BTreeMap<String, f64>,
     /// 2.1.50: a new install's "Einfach" – only "Was jetzt?" and the item check (lean.rs).
     pub lean: bool,
     /// Umbau: the edit mode – every overlay that is on shows with its frame and name, moves and
@@ -259,6 +262,16 @@ pub const SIZES: [&str; 3] = ["compact", "normal", "large"];
 /// A pulled height (logical px at zoom 1) stays in this range.
 pub const TALL_MIN: f64 = 90.0;
 pub const TALL_MAX: f64 = 1400.0;
+/// Umbau 2: an overlay's width (the window's, logical px at zoom 1) – never narrower than this, never wider than `wide_max`.
+pub const WIDE_MIN: f64 = 200.0;
+
+pub fn wide_max(part: &str) -> f64 {
+    match part {
+        "xp" | "bar" | "keys" => 900.0,
+        "cheat" => 800.0,
+        _ => 640.0,
+    }
+}
 
 /// 2.1.41: how tall a part is at most when "Kompakt" (logical px at zoom 1).
 fn compact_height(part: &str) -> f64 {
@@ -378,6 +391,18 @@ impl Layout {
         }
     }
 
+    /// Umbau 2: a width pulled (logical px at zoom 1), kept in range.
+    pub fn set_wide(&mut self, part: &str, w: f64) {
+        if PARTS.contains(&part) && w.is_finite() {
+            self.wide.insert(part.into(), w.clamp(WIDE_MIN, wide_max(part)));
+        }
+    }
+
+    /// Umbau 2: how wide a part's window is (logical px at zoom 1).
+    pub fn width(&self, part: &str) -> f64 {
+        self.wide.get(part).copied().unwrap_or(WIDTH).clamp(WIDE_MIN, wide_max(part))
+    }
+
     /// How tall a part wants to be (logical px with the zoom `scale`) when its content
     /// needs `need`: a pulled height, else Kompakt (at most its compact height), else the content.
     pub fn want(&self, part: &str, need: f64, scale: f64) -> f64 {
@@ -442,6 +467,7 @@ impl Layout {
             // 2.1.41: Kompakt / Normal / Groß and a pulled height per part.
             "size": PARTS.iter().map(|p| (*p, self.size_of(p))).collect::<BTreeMap<_, _>>(),
             "tall": self.tall,
+            "wide": self.wide,
             "edit": self.edit,
             "cardNote": self.card_note,
             "captureHidden": self.capture_hidden,
@@ -512,7 +538,8 @@ fn usual_height(part: &str) -> f64 {
         "info" => 96.0,
         "quest" | "endgame" => 270.0,
         "boss" => 230.0,
-        "build" => 380.0,
+        // Umbau 2 (Loyd: „Dein Build war beim Start zu niedrig, Text abgeschnitten“): its usual content.
+        "build" => 560.0,
         "map" => 400.0,
         "times" => 110.0,
         "keys" => 90.0,
@@ -529,7 +556,9 @@ fn usual_height(part: &str) -> f64 {
 
 /// Parts that may get shorter (they scroll) when the screen has too little room –
 /// in groups, the first group first (the guide and the build), the quest last.
-const SHRINKS: [&[&str]; 3] = [&["map", "build", "gear"], &["times", "boss"], &["quest", "endgame"]];
+/// Umbau 2 (Loyd: „Dein Build“ cut off at the start): the build gives way only after the guide, the gear, the times and
+/// the boss.
+const SHRINKS: [&[&str]; 4] = [&["map", "gear"], &["times", "boss"], &["build"], &["quest", "endgame"]];
 /// Never shorter than this (logical px at zoom 1).
 const MIN_TALL: f64 = 110.0;
 
@@ -716,14 +745,19 @@ fn screens(w: &tauri::WebviewWindow) -> Vec<(i32, i32, i32, i32)> {
 /// overlay not moved yet there, as the game would show it.
 /// With each one's height there (logical px): the usual one, never more than the room down to the next window.
 pub fn homes(lay: &Layout, scale: f64) -> BTreeMap<&'static str, (f64, f64, f64)> {
+    homes_on(lay, scale, screen_size())
+}
+
+/// Umbau 2: `homes` on a screen of `sw`×`sh` logical px (the game's, as the layout saw it last).
+pub fn homes_on(lay: &Layout, scale: f64, (sw, sh): (f64, f64)) -> BTreeMap<&'static str, (f64, f64, f64)> {
     let on = on_parts(lay);
     let s = scale.clamp(0.5, 2.0);
-    let planned = plan_with(&on, 1920.0, 1080.0, scale, &|p| usual_height(p) * s);
+    let planned = plan_with(&on, sw, sh, scale, &|p| usual_height(p) * s);
     PARTS
         .iter()
         .filter(|p| lay.is_on(p))
         .map(|p| {
-            let (x, y) = home(p, &on, 1920.0, 1080.0, scale);
+            let (x, y) = home(p, &on, sw, sh, scale);
             let tall = planned.get(p).map_or(usual_height(p) * s, |(_, _, room)| room.min(usual_height(p) * s));
             (*p, (x, y, tall))
         })
@@ -771,7 +805,7 @@ fn ensure(app: &tauri::AppHandle, port: u16, part: &str, lay: &Layout, scale: f6
         return Some(w);
     }
     let url = format!("http://127.0.0.1:{port}/poe2?view=overlay&part={part}").parse().ok()?;
-    let (w0, h0) = if part == KNOB { (KNOB_SIZE, KNOB_SIZE) } else { (WIDTH * scale, 120.0) };
+    let (w0, h0) = if part == KNOB { (KNOB_SIZE, KNOB_SIZE) } else { (lay.width(part) * scale, 120.0) };
     let built = crate::platform::window::share_process(
         tauri::WebviewWindowBuilder::new(app, &l, tauri::WebviewUrl::External(url)),
         crate::platform::ProcessGroup::Plugins,
@@ -928,7 +962,9 @@ pub fn size(app: &tauri::AppHandle, part: &str, h: f64, scale: f64, slot: Option
     }
     .min(max);
     if (want - now).abs() > 1.0 {
-        let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, want));
+        // Umbau 2: its width as it is (pulled or not – `relayout` sets it).
+        let wide = w.outer_size().map(|z| z.width as f64 / f).unwrap_or(WIDTH * scale);
+        let _ = w.set_size(tauri::LogicalSize::new(wide, want));
     }
 }
 
@@ -949,7 +985,18 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     let Some(m) = game_monitor(&any) else { return };
     let f = m.scale_factor().max(0.5);
     let (lw, lh) = (m.size().width as f64 / f, m.size().height as f64 / f);
+    *SCREEN.lock() = (lw, lh);
     let s = scale.clamp(0.5, 2.0);
+    // Umbau 2: each window as wide as its part (pulled, or the usual).
+    for p in PARTS {
+        let Some(w) = app.get_webview_window(&label(p)) else { continue };
+        if let Ok(z) = w.outer_size() {
+            let want = lay.width(p) * s;
+            if (z.width as f64 / f - want).abs() > 1.5 {
+                let _ = w.set_size(tauri::LogicalSize::new(want, z.height as f64 / f));
+            }
+        }
+    }
     // What each content needs (its page says it, before it scrolls); not known yet: the usual.
     // Never the window's height now – a window made shorter would stay short.
     let need = state.lock().x.part_need.clone();
@@ -988,17 +1035,131 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
             }
         }
     }
+    // Umbau 2 (Loyd: „im Bearbeiten-Modus lagen Endgame und Quest übereinander“): while editing, the endgame (it
+    // shares the quest's place in the game) stands beside the columns, with a note on its header.
+    let beside = plan.iter().filter(|(p, _)| **p != KNOB).map(|(_, (x, _, _))| *x).fold(0.0_f64, f64::max) + WIDTH * s + 8.0;
     for (part, (x, y, _)) in plan {
         if lay.places.contains_key(part) {
             continue;
         }
         let Some(w) = app.get_webview_window(&label(part)) else { continue };
+        let x = if part == "endgame" && shares_place(&lay) { beside } else { x };
         let at = (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32);
         if let Ok(p) = w.outer_position() {
             if (p.x - at.0).abs() > 2 || (p.y - at.1).abs() > 2 {
                 let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
             }
         }
+    }
+    check_overlaps(app, state);
+}
+
+/// Umbau 2: the endgame and the quest share one place in the game (never both at once) – in the edit mode the endgame
+/// stands apart, its header says it.
+pub fn shares_place(lay: &Layout) -> bool {
+    lay.edit && lay.is_on("quest") && lay.is_on("endgame") && !lay.places.contains_key("endgame")
+}
+
+/// Umbau 2: the game's screen (logical px) as the layout saw it last – the main window's editor draws the overlays
+/// not moved yet where they start on it.
+static SCREEN: Mutex<(f64, f64)> = Mutex::new((1920.0, 1080.0));
+
+pub fn screen_size() -> (f64, f64) {
+    *SCREEN.lock()
+}
+
+/// Umbau 2 (Loyd: „überlappen zwei, nur einen roten Rand zeigen, nichts verschieben“): which shown overlays lie over
+/// another one – by what each shows (its card, `rects`), not its see-through window. Screen rects (x, y, w, h).
+pub fn overlapping(r: &[(String, (i32, i32, i32, i32))]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for (i, (a, ra)) in r.iter().enumerate() {
+        for (b, rb) in &r[i + 1..] {
+            // Edges touching (snapped side by side) are no overlap.
+            let ix = (ra.0 + ra.2).min(rb.0 + rb.2) - ra.0.max(rb.0);
+            let iy = (ra.1 + ra.3).min(rb.1 + rb.3) - ra.1.max(rb.1);
+            if ix > 3 && iy > 3 {
+                out.insert(a.clone());
+                out.insert(b.clone());
+            }
+        }
+    }
+    out
+}
+
+/// `overlapping` for the windows shown now; kept for the pages (`overlap`, the red frame in the edit mode).
+pub fn check_overlaps(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
+    use tauri::Manager;
+    let rects = state.lock().x.rects.clone();
+    let now: Vec<(String, (i32, i32, i32, i32))> = shown_labels()
+        .iter()
+        .filter_map(|l| part_of(l).filter(|p| *p != KNOB).map(|p| (l, p)))
+        .filter_map(|(l, p)| {
+            let w = app.get_webview_window(l)?;
+            let at = w.outer_position().ok()?;
+            let r = rects.get(l).and_then(|v| v.first().copied())?;
+            (r.2 > 0 && r.3 > 0).then(|| (p.to_string(), (at.x + r.0, at.y + r.1, r.2, r.3)))
+        })
+        .collect();
+    let o = overlapping(&now);
+    let mut s = state.lock();
+    if s.x.overlap != o {
+        s.x.overlap = o;
+        s.dirty = true;
+    }
+}
+
+/// Umbau 2 (Loyd, 19.12.: „Größer ziehen/Verschieben schiebt die anderen weg – Gebiets-Guide, Zeiten und Endgame
+/// zusammengequetscht“): as soon as one overlay is moved or resized, every other one keeps the place and size it has
+/// now; nothing moves by itself any more. `now`: each overlay at its home place – its top left (physical px), its
+/// height and what its content needs (logical px; 0: not shown). Made shorter by the layout: it keeps that height.
+pub fn freeze(l: &mut Layout, now: &[(&str, (i32, i32), f64, f64)], scale: f64) -> bool {
+    let s = scale.clamp(0.5, 2.0);
+    let mut changed = false;
+    for (p, at, h, need) in now {
+        if !PARTS.contains(p) || l.places.contains_key(*p) {
+            continue;
+        }
+        l.places.insert(p.to_string(), *at);
+        if *h > 0.0 && *h + 4.0 < *need && !l.tall.contains_key(*p) {
+            l.set_tall(p, h / s);
+        }
+        changed = true;
+    }
+    changed
+}
+
+/// `freeze` with the windows as they are now (not shown: its home place).
+pub fn freeze_now(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
+    use tauri::Manager;
+    let (lay, scale, need) = {
+        let s = state.lock();
+        (s.x.layout.clone(), s.scale, s.x.part_need.clone())
+    };
+    let any = app.webview_windows().into_values().next();
+    let shown = shown_labels();
+    let mut now: Vec<(&str, (i32, i32), f64, f64)> = Vec::new();
+    for p in PARTS.iter().copied().filter(|p| lay.is_on(p) && !lay.places.contains_key(*p)) {
+        let w = app.get_webview_window(&label(p)).filter(|_| shown.contains(&label(p)));
+        match w {
+            Some(w) => {
+                let f = w.scale_factor().unwrap_or(1.0).max(0.5);
+                let (Ok(at), Ok(z)) = (w.outer_position(), w.outer_size()) else { continue };
+                let h = z.height as f64 / f;
+                now.push((p, (at.x, at.y), h, need.get(p).copied().unwrap_or(h)));
+            }
+            None => {
+                if let Some(w) = any.as_ref() {
+                    now.push((p, home_physical(w, p, &lay, scale), 0.0, 0.0));
+                }
+            }
+        }
+    }
+    let mut s = state.lock();
+    if freeze(&mut s.x.layout, &now, scale) {
+        let dir = s.dir_path().to_path_buf();
+        s.x.layout.save(&dir);
+        s.dirty = true;
+        crate::loyd::diag::line(&format!("parts: {} kept in place", now.len()));
     }
 }
 
@@ -1011,12 +1172,18 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
 /// of one every 150 ms; measured in MESSUNG-2.1.41.md.
 pub const PULL_FRAME: std::time::Duration = std::time::Duration::from_millis(15);
 
-/// The page's frame while pulling: its height (logical px), or none when let go.
-pub fn pull_js(h: Option<f64>) -> String {
-    match h {
-        Some(h) => format!("window.__pull && window.__pull({:.0})", h),
+/// The page's frame while pulling: its width and height (logical px), or none when let go.
+pub fn pull_js(wh: Option<(f64, f64)>) -> String {
+    match wh {
+        Some((w, h)) => format!("window.__pull && window.__pull({:.0}, {:.0})", h, w),
         None => "window.__pull && window.__pull(null)".into(),
     }
+}
+
+/// Umbau 2: the new width while pulling: from the window's left edge to the pointer, in range.
+pub fn pulled_width(left: f64, pointer: f64, scale: f64, part: &str) -> f64 {
+    let s = scale.clamp(0.5, 2.0);
+    (pointer - left).clamp(WIDE_MIN * s, wide_max(part) * s)
 }
 
 /// The new height while pulling: from the window's top to the pointer (logical px),
@@ -1027,7 +1194,9 @@ pub fn pulled_height(top: f64, pointer: f64, scale: f64, max: f64) -> f64 {
 }
 
 #[cfg(windows)]
-pub fn resize(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
+/// Umbau 2 (Loyd: „die Ecke ändert nur die Höhe“): `axis` "both" – the corner, width and height like a Windows window;
+/// "w" the right edge, "h" the bottom edge.
+pub fn resize(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str, axis: &str) {
     use tauri::Manager;
     use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
@@ -1036,45 +1205,59 @@ pub fn resize(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
         return;
     }
     let Some(w) = app.get_webview_window(&label(part)) else { return };
-    let (app, state, part) = (app.clone(), state.clone(), part.to_string());
+    // Umbau 2: the others stay where they are (and so does this one).
+    freeze_now(app, state);
+    let (app, state, part, axis) = (app.clone(), state.clone(), part.to_string(), axis.to_string());
     DRAGGING.store(true, std::sync::atomic::Ordering::SeqCst);
     std::thread::spawn(move || {
         let held = || unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } as u16 & 0x8000 != 0;
-        let cursor_y = || {
+        let cursor = || {
             let mut p = POINT::default();
-            unsafe { GetCursorPos(&mut p) }.ok().map(|_| p.y)
+            unsafe { GetCursorPos(&mut p) }.ok().map(|_| (p.x, p.y))
         };
         let scale = state.lock().scale;
         let f = w.scale_factor().unwrap_or(1.0).max(0.5);
         let max = super::max_height(&w);
-        let top = w.outer_position().map(|p| p.y as f64 / f).unwrap_or(0.0);
-        let mut now = w.outer_size().map(|z| z.height as f64 / f).unwrap_or(0.0);
-        let mut want = now;
-        let mut shown = f64::NAN;
+        let (left, top) = w.outer_position().map(|p| (p.x as f64 / f, p.y as f64 / f)).unwrap_or((0.0, 0.0));
+        let (mut now_w, mut now) = w.outer_size().map(|z| (z.width as f64 / f, z.height as f64 / f)).unwrap_or((WIDTH * scale, 0.0));
+        let (mut want_w, mut want) = (now_w, now);
+        let mut shown = (f64::NAN, f64::NAN);
         while held() {
-            if let Some(y) = cursor_y() {
-                want = pulled_height(top, y as f64 / f, scale, max);
-                // Below the window's end: once taller (transparent), so the frame fits.
-                if want > now + 1.0 {
-                    let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, max));
-                    now = max;
+            if let Some((x, y)) = cursor() {
+                if axis != "w" {
+                    want = pulled_height(top, y as f64 / f, scale, max);
                 }
-                if !(want - shown).abs().le(&1.0) {
-                    let _ = w.eval(&pull_js(Some(want)));
-                    shown = want;
+                if axis != "h" {
+                    want_w = pulled_width(left, x as f64 / f, scale, &part);
+                }
+                // Beyond the window's end: once as large as it may get (transparent), so the frame fits.
+                if want > now + 1.0 || want_w > now_w + 1.0 {
+                    now_w = now_w.max(wide_max(&part) * scale);
+                    now = now.max(max);
+                    let _ = w.set_size(tauri::LogicalSize::new(now_w, now));
+                }
+                if !((want - shown.1).abs().le(&1.0) && (want_w - shown.0).abs().le(&1.0)) {
+                    let _ = w.eval(&pull_js(Some((want_w, want))));
+                    shown = (want_w, want);
                 }
             }
             std::thread::sleep(PULL_FRAME);
         }
-        if (want - now).abs() > 1.0 {
-            let _ = w.set_size(tauri::LogicalSize::new(WIDTH * scale, want));
+        if (want - now).abs() > 1.0 || (want_w - now_w).abs() > 1.0 {
+            let _ = w.set_size(tauri::LogicalSize::new(want_w, want));
         }
         let _ = w.eval(&pull_js(None));
         DRAGGING.store(false, std::sync::atomic::Ordering::SeqCst);
         {
             let mut s = state.lock();
             let dir = s.dir_path().to_path_buf();
-            s.x.layout.set_tall(&part, want / scale.clamp(0.5, 2.0));
+            let z = scale.clamp(0.5, 2.0);
+            if axis != "w" {
+                s.x.layout.set_tall(&part, want / z);
+            }
+            if axis != "h" {
+                s.x.layout.set_wide(&part, want_w / z);
+            }
             s.x.layout.save(&dir);
             s.dirty = true;
         }
@@ -1083,7 +1266,7 @@ pub fn resize(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
 }
 
 #[cfg(not(windows))]
-pub fn resize(_app: &tauri::AppHandle, _state: &Arc<Mutex<Poe2>>, _part: &str) {}
+pub fn resize(_app: &tauri::AppHandle, _state: &Arc<Mutex<Poe2>>, _part: &str, _axis: &str) {}
 
 /// Moved with the pointer while the button is held (not while "Fixieren"),
 /// then its place kept.
@@ -1098,11 +1281,20 @@ pub fn movable_part(l: &Layout, part: &str) -> bool {
     movable(l) && !l.pinned.contains(part)
 }
 
-pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
+/// Umbau 2 (Loyd, 19.12.: „auch außerhalb des Panels verschieben – ein Griff oben am Overlay“): `free` – moved by its
+/// handle outside the edit mode (never when pinned).
+pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str, free: bool) {
     use tauri::Manager;
     // The Item-Check window comes only after Strg+C (never in the edit mode): it moves as before.
-    if part != ITEM && !movable_part(&state.lock().x.layout, part) {
+    let ok = {
+        let l = &state.lock().x.layout;
+        movable_part(l, part) || (free && PARTS.contains(&part) && !l.pinned.contains(part))
+    };
+    if part != ITEM && !ok {
         return;
+    }
+    if part != ITEM {
+        freeze_now(app, state);
     }
     let l = if part == ITEM { super::ITEM_LABEL.to_string() } else { label(part) };
     let Some(w) = app.get_webview_window(&l) else { return };
@@ -1126,19 +1318,35 @@ pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
                         .filter_map(|o| Some((o.outer_position().ok()?, o.outer_size().ok()?)))
                         .map(|(a, b)| (a.x, a.y, b.width as i32, b.height as i32))
                         .collect();
-                    let to = snap((p.0, p.1, size.width as i32, size.height as i32), &others, &screens(&w));
+                    let mut to = snap((p.0, p.1, size.width as i32, size.height as i32), &others, &screens(&w));
+                    // Umbau 2 (Loyd: „mit Einrasten am Raster“): no edge near – onto the grid the stage shows.
+                    if to == p {
+                        to = on_grid(p, w.scale_factor().unwrap_or(1.0));
+                    }
                     if to != p {
                         let _ = w.set_position(tauri::PhysicalPosition::new(to.0, to.1));
                         p = to;
                     }
                 }
             }
-            let mut s = state.lock();
-            s.x.layout.places.insert(part, p);
-            let dir = s.dir_path().to_path_buf();
-            s.x.layout.save(&dir);
+            {
+                let mut s = state.lock();
+                s.x.layout.places.insert(part, p);
+                let dir = s.dir_path().to_path_buf();
+                s.x.layout.save(&dir);
+                s.dirty = true;
+            }
+            check_overlaps(w.app_handle(), &state);
         }
     });
+}
+
+/// Umbau 2: the stage's grid (`GRID` logical px) in physical px.
+pub const GRID: f64 = 14.0;
+
+pub fn on_grid(p: (i32, i32), factor: f64) -> (i32, i32) {
+    let g = (GRID * factor.max(0.5)).round().max(1.0);
+    (((p.0 as f64 / g).round() * g) as i32, ((p.1 as f64 / g).round() * g) as i32)
 }
 
 /// Whether a window was really moved (more than a few pixels), not just clicked.
@@ -1168,6 +1376,8 @@ pub fn reset(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     let (lay, scale) = {
         let mut s = state.lock();
         s.x.layout.places.clear();
+        // Umbau 2: home places are laid out for the usual width.
+        s.x.layout.wide.clear();
         let dir = s.dir_path().to_path_buf();
         s.x.layout.save(&dir);
         (s.x.layout.clone(), s.scale)
@@ -1190,6 +1400,7 @@ pub fn reset_one(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
         let mut s = state.lock();
         s.x.layout.places.remove(part);
         s.x.layout.tall.remove(part);
+        s.x.layout.wide.remove(part);
         let dir = s.dir_path().to_path_buf();
         s.x.layout.save(&dir);
         (s.x.layout.clone(), s.scale)
@@ -1655,14 +1866,14 @@ mod tests {
         assert_eq!(pulled_height(100.0, 3000.0, 1.0, 800.0), 800.0, "never taller than the screen allows");
         // TEST-41: while pulling a golden frame follows at once (the page), the window changes
         // at most twice per pull (the resize leak, 2.1.37e).
-        assert_eq!(pull_js(Some(512.4)), "window.__pull && window.__pull(512)");
+        assert_eq!(pull_js(Some((300.2, 512.4))), "window.__pull && window.__pull(512, 300)");
         assert_eq!(pull_js(None), "window.__pull && window.__pull(null)");
         assert!(PULL_FRAME <= std::time::Duration::from_millis(20));
         let src = include_str!("parts.rs");
-        let pull = &src[src.find("let mut shown = f64::NAN;").unwrap()..src.find("let _ = w.eval(&pull_js(None));").unwrap()];
+        let pull = &src[src.find("let mut shown = (f64::NAN, f64::NAN);").unwrap()..src.find("let _ = w.eval(&pull_js(None));").unwrap()];
         assert_eq!(pull.matches("w.set_size(").count(), 2, "taller once while pulling, the new height when let go");
         let page = include_str!("page.html");
-        assert!(page.contains("window.__pull = (h) =>") && page.contains("id=\"pullFrame\""));
+        assert!(page.contains("window.__pull = (h, w) =>") && page.contains("id=\"pullFrame\""));
         // TEST-41: the scroll bar can be grabbed, dragged and clicked (pages) – it never moves the window.
         let bar = page.find("if (e.clientX >= document.documentElement.clientWidth) return;").expect("the bar is not the window");
         assert!(bar < page.rfind("call(\"/poe2/drag\");").unwrap());
@@ -1886,7 +2097,8 @@ mod hub_tests {
             }
         }
         let hub = include_str!("../hub.html");
-        assert!(hub.contains("hm ? (hm[2] / 1080) * g.sh"), "the editor draws them at the same places and heights");
+        // Umbau 2: on the game's own screen as the app saw it (`homeScreen`), the same as in the game.
+        assert!(hub.contains("if (hm) return { x: hm[0] / HW, y: hm[1] / HH, w: wl / HW, h: tl / HH };"), "the editor draws them at the same places and heights");
     }
 
     /// Umbau 2 (Loyd: „bei mir lagen sie auf dem Desktop“): the overlays only while PoE2 runs. The main window is a
@@ -1911,8 +2123,8 @@ mod decisions_tests {
         assert!(super::super::hello_text("en").contains("Alt+E") && super::super::hello_text("fr").contains("Alt+E"));
         let games = include_str!("../games.rs");
         assert!(games.contains("if std::mem::take(&mut first_look) && seen.iter().any(|(_, r, _)| *r) {"));
-        // The main window only without a game (as before).
-        assert!(!crate::loyd::games::start_shown(Some("poe2"), false, true));
+        // Umbau 2 (Loyd, 19.12.: „wie bei der Vorlage schon beim Start offen“): the main window also with a game running.
+        assert!(crate::loyd::games::start_shown(Some("poe2"), false, true));
     }
 }
 
@@ -2015,5 +2227,107 @@ mod sync_tests {
             }
             assert!(page.contains("/poe2/partkey?v=") && page.contains("do=sub&v="));
         }
+    }
+}
+
+#[cfg(test)]
+mod umbau3_tests {
+    use super::*;
+
+    /// Loyd, 19.12.: „Größer ziehen/Verschieben schiebt die anderen Overlays weg – Gebiets-Guide, Zeiten und Endgame
+    /// zusammengequetscht“: the first touch keeps every other overlay where it is, as large as it is; a moved one keeps
+    /// its own place; one made shorter by the layout keeps that height.
+    #[test]
+    fn touching_one_keeps_the_others_in_place() {
+        let mut l = Layout::default();
+        l.set_preset("pro");
+        l.places.insert("build".into(), (900, 300));
+        let now = [("map", (31, 498), 400.0, 400.0), ("times", (331, 908), 100.0, 152.0), ("build", (1, 1), 300.0, 600.0), ("nope", (5, 5), 10.0, 10.0)];
+        assert!(freeze(&mut l, &now, 1.0));
+        assert_eq!(l.places["map"], (31, 498));
+        assert_eq!(l.places["times"], (331, 908));
+        assert_eq!(l.places["build"], (900, 300), "the one moved keeps its own place");
+        assert!(!l.places.contains_key("nope"));
+        assert!(!l.tall.contains_key("map"), "as tall as its content: it follows its content");
+        assert_eq!(l.tall["times"], 100.0, "squeezed by the layout: it keeps that height, nothing else moves");
+        assert!(!freeze(&mut l, &now, 1.0), "once: nothing more to keep");
+        // The runtime calls it before every move and resize, and the editor's place/box too.
+        let src = include_str!("parts.rs");
+        let drag = &src[src.find("pub fn drag(").unwrap()..src.find("/// Whether a window was really moved").unwrap()];
+        assert!(drag.contains("freeze_now(app, state);") && drag.contains("on_grid(p,"));
+        let resize = &src[src.find("pub fn resize(app").unwrap()..src.find("pub fn resize(_app").unwrap()];
+        assert!(resize.contains("freeze_now(app, state);"));
+        let server = include_str!("server.rs");
+        assert_eq!(server.matches("ops.push(super::WindowOp::Parts(\"freeze\"));").count(), 2, "place and box in the editor");
+    }
+
+    /// Loyd: „überlappen zwei, nur einen roten Rand zeigen“ – by what each shows; edges touching are no overlap.
+    #[test]
+    fn overlapping_ones_get_a_red_frame() {
+        let r = |p: &str, x, y, w, h| (p.to_string(), (x, y, w, h));
+        let o = overlapping(&[r("quest", 0, 0, 300, 300), r("boss", 0, 300, 300, 200), r("map", 250, 400, 300, 300), r("times", 900, 0, 200, 100)]);
+        assert_eq!(o, BTreeSet::from(["boss".to_string(), "map".to_string()]));
+        let page = include_str!("page.html");
+        assert!(page.contains("body.editing.overlap .card { outline: 2px solid #e5484d !important; }"));
+        assert!(page.contains("document.body.classList.toggle(\"overlap\", editing && (s.overlap || []).includes(PART));"));
+    }
+
+    /// Loyd: „die Ecke ändert nur die Höhe“ – the corner width and height, the edges one each; in range per overlay.
+    #[test]
+    fn width_and_height_at_the_corner() {
+        let mut l = Layout::default();
+        assert_eq!(l.width("build"), WIDTH);
+        l.set_wide("build", 5000.0);
+        assert_eq!(l.width("build"), 640.0);
+        l.set_wide("build", 10.0);
+        assert_eq!(l.width("build"), WIDE_MIN);
+        l.set_wide("xp", 800.0);
+        assert_eq!(l.width("xp"), 800.0);
+        l.set_wide("nope", 300.0);
+        assert!(!l.wide.contains_key("nope"));
+        assert_eq!(l.json()["wide"]["build"], WIDE_MIN);
+        assert_eq!(pulled_width(100.0, 520.0, 1.0, "build"), 420.0);
+        assert_eq!(pulled_width(100.0, 2000.0, 1.0, "build"), 640.0);
+        assert_eq!(pulled_width(100.0, 120.0, 1.3, "build"), WIDE_MIN * 1.3);
+        // Kept with the profile's other sizes; ↺ and „Anordnung zurücksetzen“ forget it.
+        let src = include_str!("parts.rs");
+        assert!(src.contains("s.x.layout.wide.remove(part);") && src.contains("s.x.layout.wide.clear();"));
+        let page = include_str!("page.html");
+        for s in ["call(\"/poe2/partresize?axis=w\")", "call(\"/poe2/partresize?axis=h\")", "body.part .card { padding: 9px 10px 10px; width: var(--cw, 264px); }", "cursor: nwse-resize"] {
+            assert!(page.contains(s), "{s}");
+        }
+    }
+
+    /// The grid the stage shows (14 px), in physical px.
+    #[test]
+    fn moved_ones_snap_to_the_grid() {
+        assert_eq!(on_grid((20, 34), 1.0), (14, 28));
+        assert_eq!(on_grid((100, 100), 1.5), (105, 105));
+    }
+
+    /// Loyd: „Griff erst nach kurzem Drüberfahren (ca. 0,4 s), angeheftet keiner, alle anderen Klicks gehen durch“;
+    /// the header's buttons large enough on 2560×1440 (24 px or more at UI size 3), the shared place and empty ones in the
+    /// edit mode.
+    #[test]
+    fn the_handle_the_header_and_the_examples() {
+        let page = include_str!("page.html");
+        assert!(page.contains("const GRIP_MS = 400;"));
+        assert!(page.contains("!l.edit && !(l.pinned || []).includes(PART)"), "never pinned, never in the edit mode");
+        assert!(page.contains("call(\"/poe2/drag?free=1\")"));
+        let w: f64 = page.split(".ehead button { width: ").nth(1).unwrap().split("px").next().unwrap().parse().unwrap();
+        assert!(w >= 24.0, "{w} px, at least 24");
+        for lang in ["de", "en", "fr"] {
+            let block = page.split(&format!("\n  {lang}: {{ ex: ")).nth(1).unwrap_or_else(|| panic!("{lang}"));
+            assert!(block.contains("share: ") && block.contains("boss: "), "{lang}");
+        }
+        let server = include_str!("server.rs");
+        assert!(server.contains("Some(p) if param(\"free\").as_deref() == Some(\"1\") => super::WindowOp::PartFree(p),"));
+        let mut l = Layout::default();
+        l.set_preset("pro");
+        assert!(!shares_place(&l), "outside the edit mode: one place");
+        l.edit = true;
+        assert!(shares_place(&l), "editing: the endgame apart");
+        l.places.insert("endgame".into(), (1, 1));
+        assert!(!shares_place(&l));
     }
 }

@@ -293,6 +293,8 @@ pub struct Extra {
     pub part_max: std::collections::BTreeMap<String, f64>,
     /// 2.1.37c: how tall each part's content is (before it scrolls), as its page says.
     pub part_need: std::collections::BTreeMap<String, f64>,
+    /// Umbau 2: the shown overlays lying over another one (parts::check_overlaps) – a red frame in the edit mode.
+    pub overlap: std::collections::BTreeSet<String>,
     /// 2.1.37f (the WebView2 memory growth with area changes, UEBERGABE.md): the
     /// overlay pages load anew at an area change (the game's loading screen) once
     /// `RELOAD_EVERY_MS` have passed – the pages see `reloadSeq` grow.
@@ -721,11 +723,12 @@ impl Poe2 {
         // 2.1.37 Baukasten: the layout, and the worn items for the "Ausrüstung" window.
         v["layout"] = self.x.layout.json();
         // Umbau 2, Teil C: the XP light (both levels from Client.txt), the stopwatch, the Spickzettel's pictures.
-        v["xpbar"] = tools::xp_json(self.run.level, Some(self.run.area_level).filter(|_| self.run.area_id.is_some()));
+        v["xpbar"] = tools::xp_json(self.run.level, Some(self.run.area_level).filter(|_| self.run.area_id.is_some()), self.run.area_id.as_deref().is_some_and(is_town_id));
         v["watch"] = self.x.watch.json(now);
         let pics = tools::list(&self.dir);
         v["cheat"] = json!({ "files": pics, "i": self.x.cheat_i.min(pics.len().saturating_sub(1)) });
         v["partMax"] = json!(self.x.part_max);
+        v["overlap"] = json!(self.x.overlap);
         if self.x.layout.windows() && self.x.layout.is_on("map") {
             v["areaMap"] = self.area_map_json();
         }
@@ -3427,8 +3430,11 @@ pub enum WindowOp {
     /// menu ("menu"), all back home ("reset").
     PartSize(&'static str, f64),
     PartDrag(&'static str),
+    /// Umbau 2: moved by its handle outside the edit mode.
+    PartFree(&'static str),
     /// 2.1.41: a part's height pulled at its corner.
-    PartResize(&'static str),
+    /// Umbau 2: "both" (the corner), "w" (the right edge), "h" (the bottom edge).
+    PartResize(&'static str, &'static str),
     Parts(&'static str),
     /// Umbau: one overlay back home (its ↺).
     PartReset(&'static str),
@@ -3489,12 +3495,23 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         }
         WindowOp::PartDrag(p) => {
             if let Some(state) = STATE.get() {
-                parts::drag(app, state, p);
+                parts::drag(app, state, p, false);
             }
         }
-        WindowOp::PartResize(p) => {
+        WindowOp::PartFree(p) => {
             if let Some(state) = STATE.get() {
-                parts::resize(app, state, p);
+                parts::drag(app, state, p, true);
+            }
+        }
+        WindowOp::PartResize(p, axis) => {
+            if let Some(state) = STATE.get() {
+                parts::resize(app, state, p, axis);
+            }
+        }
+        // Umbau 2: the main window's editor moved or resized one – the others keep their place.
+        WindowOp::Parts("freeze") => {
+            if let Some(state) = STATE.get() {
+                parts::freeze_now(app, state);
             }
         }
         WindowOp::Parts("relayout") => {
@@ -8396,7 +8413,7 @@ fn item_op(app: &tauri::AppHandle, op: WindowOp) {
         // 2.1.37: with part windows its place is kept (not while "Fixieren").
         WindowOp::ItemDrag if STATE.get().is_some_and(|s| s.lock().x.layout.windows()) => {
             if let Some(state) = STATE.get() {
-                parts::drag(app, state, parts::ITEM);
+                parts::drag(app, state, parts::ITEM, false);
             }
         }
         WindowOp::ItemDrag => {

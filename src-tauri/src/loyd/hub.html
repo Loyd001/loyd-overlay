@@ -245,6 +245,11 @@ main > .inner { max-width: 1120px; margin: 0 auto; }
 .edov:hover, .edov.drag { background: rgba(var(--n-acc-rgb), .2); border-style: solid; }
 .edov b { display: flex; align-items: center; gap: 5px; padding: 4px 6px; font: 600 11px var(--n-font); color: #fff; white-space: nowrap; }
 .edov .ico { width: 12px; height: 12px; color: var(--n-acc); }
+/* Umbau 2 (Loyd: „Ecke ändert Breite und Höhe – auch im Overlay-Editor“; „überlappen zwei: ein roter Rand“). */
+.edov .edrs { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; border-radius: 4px 0 4px 0;
+  background: linear-gradient(135deg, transparent 50%, rgba(var(--n-acc-rgb), .9) 50%); }
+.edov.ovl { border: 2px solid #e5484d; background: rgba(229, 72, 77, .14); }
+.edov small { display: block; padding: 0 6px 4px; font: 500 10.5px/1.3 var(--n-font); color: #f5c58a; white-space: normal; }
 .edcard { position: absolute; inset: 0; display: grid; place-items: center; color: var(--n-mute); padding: 20px; text-align: center; }
 .edbar { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--n-soft); font-size: 12.5px; }
 .edbar label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
@@ -387,7 +392,7 @@ const withLib = () => page === "home" || page === "overlays" || page === "cheat"
 const $ = (id) => document.getElementById(id);
 // Umbau 2: the words of the new main window (DE/EN/FR).
 const NT = {
-  de: { cheat: { title: "Spickzettel", add: "Bilder hinzufügen", lead: "Eigene Bilder (z. B. Route, Boss-Taktik) – im Spiel blätterst du sie im Overlay „Spickzettel“ durch. Sie bleiben nur auf diesem PC.", none: "Noch keine Bilder.", bad: "{n} Datei(en) gingen nicht – nur PNG, JPG, WebP oder GIF bis 8 MB, höchstens 40 Bilder." }, ed: { share: "Layout teilen", importBtn: "Code einfügen", apply: "Übernehmen", copied: "Code kopiert – schick ihn einfach weiter.", copyFail: "Kopieren ging nicht – hier ist der Code:", bad: "Dieser Code passt nicht – prüf ihn bitte nochmal.", done: "Layout übernommen.", snap: "Am Raster ausrichten", drag: "Zieh die Overlays an ihren Platz – so stehen sie dann im Spiel.", inLayout: "In diesem Layout", count: "{n} Overlays an", all: "Alle Overlays", scale: "Skalierung", opacity: "Deckkraft", game: "Im Spiel", openKey: "Steuerung öffnen", stream: "Im Stream ausblenden", per: "Einstellungen je Overlay", card: "Gerade ist „Eine Karte“ an – die einzelnen Overlays schaltest du unten ein." }, morning: "Guten Morgen", day: "Guten Tag", evening: "Guten Abend", newsLine: "Neu in {v} – ansehen", g: { start: "Start", game: "Im Spiel", feat: "Funktionen" }, editor: "Overlay-Editor", search: "Suchen …", none: "Dazu finde ich nichts.", run: "PoE2 läuft", noRun: "PoE2 läuft nicht",
+  de: { cheat: { title: "Spickzettel", add: "Bilder hinzufügen", lead: "Eigene Bilder (z. B. Route, Boss-Taktik) – im Spiel blätterst du sie im Overlay „Spickzettel“ durch. Sie bleiben nur auf diesem PC.", none: "Noch keine Bilder.", bad: "{n} Datei(en) gingen nicht – nur PNG, JPG, WebP oder GIF bis 8 MB, höchstens 40 Bilder." }, ed: { share: "Layout teilen", importBtn: "Code einfügen", apply: "Übernehmen", copied: "Code kopiert – schick ihn einfach weiter.", copyFail: "Kopieren ging nicht – hier ist der Code:", bad: "Dieser Code passt nicht – prüf ihn bitte nochmal.", done: "Layout übernommen.", snap: "Am Raster ausrichten", drag: "Zieh die Overlays an ihren Platz – so stehen sie dann im Spiel.", inLayout: "In diesem Layout", count: "{n} Overlays an", all: "Alle Overlays", scale: "Skalierung", opacity: "Deckkraft", game: "Im Spiel", openKey: "Steuerung öffnen", stream: "Im Stream ausblenden", per: "Einstellungen je Overlay", shared: "Endgame teilt sich diesen Platz – nie beide gleichzeitig.", card: "Gerade ist „Eine Karte“ an – die einzelnen Overlays schaltest du unten ein." }, morning: "Guten Morgen", day: "Guten Tag", evening: "Guten Abend", newsLine: "Neu in {v} – ansehen", g: { start: "Start", game: "Im Spiel", feat: "Funktionen" }, editor: "Overlay-Editor", search: "Suchen …", none: "Dazu finde ich nichts.", run: "PoE2 läuft", noRun: "PoE2 läuft nicht",
     hello: "Willkommen bei loyd.gg", lead: "Starte einfach PoE2 – ich komme dann von selbst. Hier stellst du vorher alles ein.",
     of: "{a} von {b} Overlays an", more: "weitere", edit: "Overlays bearbeiten", how: "Im Spiel: Alt+E oder das loyd.gg-Symbol öffnet die Steuerung.", layout: "Dein Layout",
     gameSec: "Im Spiel", featSec: "Funktionen", bug: "Fehler melden", settings: "Einstellungen", back: "Zurück", fwd: "Vor",
@@ -395,7 +400,7 @@ const NT = {
     tiles: { cheat: ["Spickzettel", "Eigene Bilder im Spiel durchblättern."], quest: ["Quest & Ziel", "Dein nächster Schritt in der Kampagne, Bosse und Belohnungen."], map: ["Gebiets-Guide", "Ziel, Weg und was sich lohnt – für jedes Gebiet."], build: ["Dein Build", "Nächster Passivpunkt, Gemmen und Aszendenz für deinen Charakter."],
       item: ["Item-Check", "Maus auf ein Item, Strg+C: passt es zu dir, was ist es wert?"], times: ["Akt-Zeiten", "Uhr, Bestzeiten und das Rennen gegen Loyd."], endgame: ["Endgame", "Karten-Tracker, Wegstein-Check und dein Endgame-Plan."],
       features: ["Was kann die App?", "Alle Funktionen kurz erklärt, mit Beispielen zum Ausprobieren."], news: ["Neuigkeiten", "Was gerade los ist und was neu ist."], help: ["Hilfe", "So bedienst du die App im Spiel."], check: ["Build-Check", "Ist mein Build tot? – auf loyd.gg."] } },
-  en: { cheat: { title: "Cheat sheet", add: "Add pictures", lead: "Your own pictures (e.g. a route, boss tactics) – in the game you flip through them in the “Cheat sheet” overlay. They stay on this PC only.", none: "No pictures yet.", bad: "{n} file(s) didn’t work – only PNG, JPG, WebP or GIF up to 8 MB, at most 40 pictures." }, ed: { share: "Share layout", importBtn: "Paste code", apply: "Apply", copied: "Code copied – just pass it on.", copyFail: "Copying didn’t work – here is the code:", bad: "This code doesn’t fit – please check it again.", done: "Layout applied.", snap: "Snap to grid", drag: "Drag the overlays into place – that’s where they’ll be in the game.", inLayout: "In this layout", count: "{n} overlays on", all: "All overlays", scale: "Scale", opacity: "Opacity", game: "In the game", openKey: "Open the controls", stream: "Hide in the stream", per: "Settings per overlay", card: "“One card” is on right now – turn on single overlays below." }, morning: "Good morning", day: "Good afternoon", evening: "Good evening", newsLine: "New in {v} – have a look", g: { start: "Start", game: "In the game", feat: "Features" }, editor: "Overlay editor", search: "Search …", none: "I can’t find anything for that.", run: "PoE2 is running", noRun: "PoE2 isn’t running",
+  en: { cheat: { title: "Cheat sheet", add: "Add pictures", lead: "Your own pictures (e.g. a route, boss tactics) – in the game you flip through them in the “Cheat sheet” overlay. They stay on this PC only.", none: "No pictures yet.", bad: "{n} file(s) didn’t work – only PNG, JPG, WebP or GIF up to 8 MB, at most 40 pictures." }, ed: { share: "Share layout", importBtn: "Paste code", apply: "Apply", copied: "Code copied – just pass it on.", copyFail: "Copying didn’t work – here is the code:", bad: "This code doesn’t fit – please check it again.", done: "Layout applied.", snap: "Snap to grid", drag: "Drag the overlays into place – that’s where they’ll be in the game.", inLayout: "In this layout", count: "{n} overlays on", all: "All overlays", scale: "Scale", opacity: "Opacity", game: "In the game", openKey: "Open the controls", stream: "Hide in the stream", per: "Settings per overlay", shared: "Endgame shares this place – never both at once.", card: "“One card” is on right now – turn on single overlays below." }, morning: "Good morning", day: "Good afternoon", evening: "Good evening", newsLine: "New in {v} – have a look", g: { start: "Start", game: "In the game", feat: "Features" }, editor: "Overlay editor", search: "Search …", none: "I can’t find anything for that.", run: "PoE2 is running", noRun: "PoE2 isn’t running",
     hello: "Welcome to loyd.gg", lead: "Just start PoE2 – I’ll show up by myself. Set everything up here beforehand.",
     of: "{a} of {b} overlays on", more: "more", edit: "Edit overlays", how: "In the game: Alt+E or the loyd.gg icon opens the controls.", layout: "Your layout",
     gameSec: "In the game", featSec: "Features", bug: "Report a bug", settings: "Settings", back: "Back", fwd: "Forward",
@@ -403,7 +408,7 @@ const NT = {
     tiles: { cheat: ["Cheat sheet", "Flip through your own pictures in the game."], quest: ["Quest & goal", "Your next step in the campaign, bosses and rewards."], map: ["Area guide", "Goal, way and what’s worth it – for every area."], build: ["Your build", "Next passive point, gems and Ascendancy for your character."],
       item: ["Item check", "Mouse over an item, Ctrl+C: does it fit you, what is it worth?"], times: ["Act times", "Clock, best times and the race against Loyd."], endgame: ["Endgame", "Map tracker, waystone check and your endgame plan."],
       features: ["What can the app do?", "Every feature in short, with examples to try."], news: ["News", "What’s going on and what’s new."], help: ["Help", "How to use the app in the game."], check: ["Build check", "Is my build dead? – on loyd.gg."] } },
-  fr: { cheat: { title: "Aide-mémoire", add: "Ajouter des images", lead: "Tes propres images (p. ex. une route, une tactique de boss) – en jeu, tu les feuillettes dans l’overlay « Aide-mémoire ». Elles restent sur ce PC.", none: "Pas encore d’images.", bad: "{n} fichier(s) n’ont pas marché – seulement PNG, JPG, WebP ou GIF jusqu’à 8 Mo, 40 images au plus." }, ed: { share: "Partager la disposition", importBtn: "Coller un code", apply: "Appliquer", copied: "Code copié – transmets-le simplement.", copyFail: "La copie n’a pas marché – voici le code :", bad: "Ce code ne convient pas – vérifie-le encore.", done: "Disposition appliquée.", snap: "Aligner sur la grille", drag: "Glisse les overlays à leur place – ils seront là en jeu.", inLayout: "Dans cette disposition", count: "{n} overlays actifs", all: "Tous les overlays", scale: "Échelle", opacity: "Opacité", game: "En jeu", openKey: "Ouvrir le contrôle", stream: "Cacher dans le stream", per: "Réglages par overlay", card: "« Une carte » est active – active les overlays séparés plus bas." }, morning: "Bonjour", day: "Bonjour", evening: "Bonsoir", newsLine: "Nouveau dans {v} – voir", g: { start: "Début", game: "En jeu", feat: "Fonctions" }, editor: "Éditeur d’overlays", search: "Rechercher …", none: "Je ne trouve rien pour ça.", run: "PoE2 tourne", noRun: "PoE2 ne tourne pas",
+  fr: { cheat: { title: "Aide-mémoire", add: "Ajouter des images", lead: "Tes propres images (p. ex. une route, une tactique de boss) – en jeu, tu les feuillettes dans l’overlay « Aide-mémoire ». Elles restent sur ce PC.", none: "Pas encore d’images.", bad: "{n} fichier(s) n’ont pas marché – seulement PNG, JPG, WebP ou GIF jusqu’à 8 Mo, 40 images au plus." }, ed: { share: "Partager la disposition", importBtn: "Coller un code", apply: "Appliquer", copied: "Code copié – transmets-le simplement.", copyFail: "La copie n’a pas marché – voici le code :", bad: "Ce code ne convient pas – vérifie-le encore.", done: "Disposition appliquée.", snap: "Aligner sur la grille", drag: "Glisse les overlays à leur place – ils seront là en jeu.", inLayout: "Dans cette disposition", count: "{n} overlays actifs", all: "Tous les overlays", scale: "Échelle", opacity: "Opacité", game: "En jeu", openKey: "Ouvrir le contrôle", stream: "Cacher dans le stream", per: "Réglages par overlay", shared: "Fin de jeu partage cette place – jamais les deux à la fois.", card: "« Une carte » est active – active les overlays séparés plus bas." }, morning: "Bonjour", day: "Bonjour", evening: "Bonsoir", newsLine: "Nouveau dans {v} – voir", g: { start: "Début", game: "En jeu", feat: "Fonctions" }, editor: "Éditeur d’overlays", search: "Rechercher …", none: "Je ne trouve rien pour ça.", run: "PoE2 tourne", noRun: "PoE2 ne tourne pas",
     hello: "Bienvenue sur loyd.gg", lead: "Lance simplement PoE2 – j’arrive tout seul. Règle tout ici avant.",
     of: "{a} overlays sur {b} actifs", more: "autres", edit: "Modifier les overlays", how: "En jeu : Alt+E ou l’icône loyd.gg ouvre le contrôle.", layout: "Ta disposition",
     gameSec: "En jeu", featSec: "Fonctions", bug: "Signaler un bug", settings: "Paramètres", back: "Retour", fwd: "Suivant",
@@ -446,18 +451,14 @@ function sidebar() {
 const MINI_H = { xp: 34, cheat: 260, watch: 46, info: 60, quest: 190, boss: 120, build: 330, times: 120, map: 170, keys: 50, gear: 160, endgame: 160, bar: 40, notes: 90 };
 function miniPreview() {
   if (!lib || !lib.layout) return `<div class="mini"></div>`;
-  const lay = lib.layout, d = window.devicePixelRatio || 1, sw = screen.width * d, sh = screen.height * d, sc = (lib.scale || 1) * d;
-  let y = 0.18, out = "";
+  const lay = lib.layout;
+  let out = "";
   for (const p of lib.parts) {
     if (!lay.on[p] || !lay.windows) continue;
     // The endgame shares the quest’s place (never both at once): drawn once.
     if (p === "endgame" && lay.on.quest && !(lay.places && lay.places.endgame)) continue;
-    const pl = lay.places && lay.places[p];
-    // Not moved yet: its home place and height (as the game shows it, Full HD logical px).
-    const hm = lib.home && lib.home[p];
-    const w = pl ? (290 * sc) / sw : (290 * (lib.scale || 1)) / 1920, h = pl ? ((MINI_H[p] || 120) * sc) / sh : hm ? hm[2] / 1080 : ((MINI_H[p] || 120) * (lib.scale || 1)) / 1080;
-    let x = pl ? pl[0] / sw : hm ? hm[0] / 1920 : 0.02, yy = pl ? pl[1] / sh : hm ? hm[1] / 1080 : y;
-    if (!pl && !hm) y += h + 0.02;
+    const r = ovRect(p), w = r.w, h = r.h;
+    let x = r.x, yy = r.y;
     x = Math.min(Math.max(x, 0), 1 - w); yy = Math.min(Math.max(yy, 0), 1 - h);
     out += `<span style="left:${(x * 100).toFixed(2)}%;top:${(yy * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;height:${(h * 100).toFixed(2)}%"></span>`;
   }
@@ -608,11 +609,21 @@ async function setKey(p, label) {
 // stream; at the top „Layout teilen“ (a code to copy) and „Code einfügen“. Below it every overlay's own settings.
 let edSnap = localStorage.getItem("loyd.ed.snap") !== "0", edMsg = "", edImport = false, edDrag = null;
 function edGeom() { const d = window.devicePixelRatio || 1; return { sw: Math.round(screen.width * d), sh: Math.round(screen.height * d), d }; }
-function edRect(p) {
-  const lay = lib.layout, g = edGeom(), sc = lib.scale || 1;
+// Umbau 2: one overlay on the game's screen as shares (0–1). Moved: its place and its own size (a pulled width and
+// height, else its start height). Not moved: its start place on the game's screen as the app saw it last
+// (`homeScreen`, logical px) – the same as in the game, so nothing jumps once one is moved.
+function ovRect(p) {
+  const lay = lib.layout, d = window.devicePixelRatio || 1, sw = screen.width * d, sh = screen.height * d, sc = lib.scale || 1;
+  const [HW, HH] = lib.homeScreen || [1920, 1080];
   const pl = lay.places && lay.places[p], hm = lib.home && lib.home[p];
-  // Not moved yet: the app’s own start place and height (Full HD logical px), so nothing lies over another.
-  return { x: pl ? pl[0] : hm ? (hm[0] / 1920) * g.sw : 20, y: pl ? pl[1] : hm ? (hm[1] / 1080) * g.sh : 20, w: pl ? 290 * sc * g.d : ((290 * sc) / 1920) * g.sw, h: pl ? (MINI_H[p] || 120) * sc * g.d : hm ? (hm[2] / 1080) * g.sh : (MINI_H[p] || 120) * sc * g.d };
+  const wl = ((lay.wide && lay.wide[p]) || 290) * sc, tl = lay.tall && lay.tall[p] ? lay.tall[p] * sc : hm ? hm[2] : (MINI_H[p] || 120) * sc;
+  if (pl) return { x: pl[0] / sw, y: pl[1] / sh, w: (wl * d) / sw, h: (tl * d) / sh };
+  if (hm) return { x: hm[0] / HW, y: hm[1] / HH, w: wl / HW, h: tl / HH };
+  return { x: 0.02, y: 0.2, w: wl / HW, h: tl / HH };
+}
+function edRect(p) {
+  const r = ovRect(p), g = edGeom();
+  return { x: r.x * g.sw, y: r.y * g.sh, w: r.w * g.sw, h: r.h * g.sh };
 }
 function edCode() {
   const lay = lib.layout, g = edGeom(), pl = {};
@@ -648,7 +659,14 @@ function editor(t) {
   if (!lib || !lib.layout) return `<h2>${esc(n.editor)}</h2><p class="hint">${esc(t.libWait)}</p>`;
   const lay = lib.layout, g = edGeom(), on = lib.parts.filter((p) => lay.on[p]);
   const pct = (v, of) => ((100 * v) / of).toFixed(3) + "%";
-  const rects = lay.windows ? on.filter((p) => !(p === "endgame" && lay.on.quest && !(lay.places && lay.places.endgame))).map((p) => { const r = edRect(p); return `<div class="edov" data-edov="${p}" style="left:${pct(r.x, g.sw)};top:${pct(r.y, g.sh)};width:${pct(r.w, g.sw)};height:${pct(r.h, g.sh)}"><b>${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</b></div>`; }).join("") : "";
+  // Umbau 2 (Loyd: „Endgame und Quest übereinander“): the two share one place in the game – one frame, said in it.
+  const shared = lay.on.quest && lay.on.endgame && !(lay.places && lay.places.endgame);
+  const shown = on.filter((p) => !(p === "endgame" && shared)), rs = Object.fromEntries(shown.map((p) => [p, edRect(p)]));
+  // Overlapping ones: a red frame (nothing is moved by itself).
+  const hit = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 3 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 3;
+  const ovl = new Set();
+  shown.forEach((a, i) => shown.slice(i + 1).forEach((b) => { if (hit(rs[a], rs[b])) { ovl.add(a); ovl.add(b); } }));
+  const rects = lay.windows ? shown.map((p) => { const r = rs[p]; return `<div class="edov${ovl.has(p) ? " ovl" : ""}" data-edov="${p}" style="left:${pct(r.x, g.sw)};top:${pct(r.y, g.sh)};width:${pct(r.w, g.sw)};height:${pct(r.h, g.sh)}"><b>${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</b>${p === "quest" && shared ? `<small>${esc(E.shared)}</small>` : ""}<i class="edrs" data-edrs="${p}" data-tip="partResize"></i></div>`; }).join("") : "";
   const fontPct = Math.round((lib.scale || 1) * 100), ops = Object.values(lay.opacity || {}), opAll = ops.length ? Math.round(ops.reduce((a, b) => a + b, 0) / ops.length) : 92;
   let h = `<div class="edhead"><h2>${esc(n.editor)}</h2><span class="sp"></span><button type="button" class="n-btn" data-tip="hbShare" data-edshare="1">${ico("share")}<span>${esc(E.share)}</span></button><button type="button" class="n-btn" data-tip="hbImport" data-edimport="1">${ico("copy")}<span>${esc(E.importBtn)}</span></button></div>`;
   if (edMsg) h += `<div class="edmsg">${esc(edMsg)}</div>`;
@@ -667,9 +685,37 @@ function editor(t) {
   return h + `<div class="sec n-cap">${esc(E.per)}</div>` + overlays(t);
 }
 // Dragging an overlay on the editor's screen: its place in screen pixels, snapped to the grid (14 px) when set.
+// Umbau 2: its corner – width and height (snapped to the grid when set); the others keep their place.
+let edSize = null;
+document.addEventListener("mousedown", (e) => {
+  const k = e.target.closest("[data-edrs]");
+  if (!k || e.button !== 0) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const el = k.closest("[data-edov]"), can = $("edcan").getBoundingClientRect(), g = edGeom(), r = edRect(k.dataset.edrs);
+  edSize = { el, p: k.dataset.edrs, k: g.sw / can.width, x0: e.clientX, y0: e.clientY, w: r.w, h: r.h, nw: r.w, nh: r.h, g, z: (lib.scale || 1) * g.d };
+  sliding = true;
+  el.classList.add("drag");
+}, true);
+document.addEventListener("mousemove", (e) => {
+  if (!edSize) return;
+  const d = edSize, grid = 14 * d.g.d, wmax = { xp: 900, bar: 900, keys: 900, cheat: 800 }[d.p] || 640;
+  let w = d.w + (e.clientX - d.x0) * d.k, h = d.h + (e.clientY - d.y0) * d.k;
+  if (edSnap) { w = Math.round(w / grid) * grid; h = Math.round(h / grid) * grid; }
+  d.nw = Math.round(Math.max(200 * d.z, Math.min(wmax * d.z, w))); d.nh = Math.round(Math.max(90 * d.z, Math.min(1400 * d.z, h)));
+  d.el.style.width = ((100 * d.nw) / d.g.sw).toFixed(3) + "%"; d.el.style.height = ((100 * d.nh) / d.g.sh).toFixed(3) + "%";
+});
+document.addEventListener("mouseup", async () => {
+  if (!edSize) return;
+  const d = edSize;
+  edSize = null;
+  sliding = false;
+  if (d.nw !== d.w || d.nh !== d.h) await call(`/poe2/layout?do=box&v=${d.p}&w=${(d.nw / d.z).toFixed(1)}&h=${(d.nh / d.z).toFixed(1)}`);
+  await loadLib();
+  render(true);
+});
 document.addEventListener("mousedown", (e) => {
   const el = e.target.closest("[data-edov]");
-  if (!el || e.button !== 0) return;
+  if (!el || e.button !== 0 || e.target.closest("[data-edrs]")) return;
   e.preventDefault();
   const can = $("edcan").getBoundingClientRect(), g = edGeom(), r = edRect(el.dataset.edov);
   edDrag = { el, p: el.dataset.edov, k: g.sw / can.width, x0: e.clientX, y0: e.clientY, x: r.x, y: r.y, nx: r.x, ny: r.y, g };

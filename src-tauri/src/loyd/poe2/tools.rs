@@ -173,7 +173,12 @@ pub fn xp_share(level: u32, area: u32) -> f64 {
 }
 
 /// For the XP overlay: level, area level (when the log said it), the share, and whether too high or too low.
-pub fn xp_json(level: u32, area: Option<u32>) -> Value {
+/// Umbau 2 (Loyd, 19.12.: „Ardura-Karawane: Gebiet 32 bei Stufe 28“ – the game itself writes `Generating level 32 area
+/// "G2_town"`): in a town or hideout no XP is won, so the light says „Stadt“, no level and no share.
+pub fn xp_json(level: u32, area: Option<u32>, town: bool) -> Value {
+    if town {
+        return json!({ "level": level, "area": Value::Null, "town": true });
+    }
     match area.filter(|a| *a > 0) {
         Some(a) if level > 0 => {
             let share = xp_share(level, a);
@@ -245,10 +250,14 @@ mod tests {
         // 8 levels off at 28: 4 beyond the safe range – about a third of the experience ((33/(33+32))^1.5 ≈ 0.36).
         assert!((xp_share(28, 36) - 0.36).abs() < 0.01, "{}", xp_share(28, 36));
         assert!(xp_share(28, 18) < xp_share(28, 23), "further off: less");
-        let j = xp_json(28, Some(40));
+        let j = xp_json(28, Some(40), false);
         assert_eq!(j["side"], "low");
-        assert_eq!(xp_json(40, Some(28))["side"], "high");
-        assert_eq!(xp_json(28, Some(30))["pct"], 100);
-        assert!(xp_json(28, None)["area"].is_null(), "no area level in the log: none shown");
+        assert_eq!(xp_json(40, Some(28), false)["side"], "high");
+        assert_eq!(xp_json(28, Some(30), false)["pct"], 100);
+        assert!(xp_json(28, None, false)["area"].is_null(), "no area level in the log: none shown");
+        // Loyd's Client.txt: „Generating level 32 area "G2_town"“ at level 28 – a town: „Stadt“, no share.
+        let t = xp_json(28, Some(32), true);
+        assert_eq!(t["town"], true);
+        assert!(t["area"].is_null() && t.get("pct").is_none(), "{t}");
     }
 }

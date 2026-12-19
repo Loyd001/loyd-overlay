@@ -267,6 +267,77 @@ pub fn asc_game_id(b: &Build, number: u32) -> Option<String> {
     asc_tree()["baum"][asc_internal(b)?]["knoten"][number.to_string()]["id"].as_str().map(str::to_string)
 }
 
+/// Umbau 2 (Loyd, 19.12.: „das Spiel lässt im Aszendenz-Kreis keinen Weg leuchten, nur im großen Baum“): a small sketch of
+/// the build's Ascendancy circle by GGG's own coordinates (aszendenz-baum.json `xy`) – the points taken bright, the next
+/// one orange, the shortest way to it from what is taken (or the start) marked, the build's later points outlined.
+/// `on`: GGG ids taken; `next`: the next point's id. Box `SKETCH` px on its longer side.
+pub const SKETCH: f64 = 150.0;
+
+pub fn asc_sketch(b: &Build, on: &std::collections::BTreeSet<String>, next: &str) -> Option<Value> {
+    use std::collections::{BTreeMap, BTreeSet, VecDeque};
+    let tree = &asc_tree()["baum"][asc_internal(b)?];
+    let (nodes, start) = (tree["knoten"].as_object()?, tree["start"].as_str()?);
+    let id_of = |k: &str| nodes.get(k).and_then(|n| n["id"].as_str()).unwrap_or("");
+    let xy = |k: &str| -> Option<(f64, f64)> {
+        let a = nodes.get(k)?["xy"].as_array()?;
+        Some((a.first()?.as_f64()?, a.get(1)?.as_f64()?))
+    };
+    let links = |k: &str| -> Vec<String> { nodes.get(k).and_then(|n| n["links"].as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default() };
+    let target = nodes.iter().find(|(_, n)| n["id"].as_str() == Some(next)).map(|(k, _)| k.clone())?;
+    let taken = |k: &str| k == start || on.contains(id_of(k));
+    // The shortest way from the start or a point taken (one search from all of them).
+    let mut prev: BTreeMap<String, String> = BTreeMap::new();
+    let mut seen: BTreeSet<String> = nodes.keys().filter(|k| taken(k)).cloned().collect();
+    let mut queue: VecDeque<String> = seen.iter().cloned().collect();
+    while let Some(k) = queue.pop_front() {
+        if k == target {
+            break;
+        }
+        for l in links(&k) {
+            if nodes.contains_key(&l) && seen.insert(l.clone()) {
+                prev.insert(l.clone(), k.clone());
+                queue.push_back(l);
+            }
+        }
+    }
+    let mut way: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut at = target.clone();
+    while let Some(p) = prev.get(&at) {
+        way.insert((p.clone().min(at.clone()), p.clone().max(at.clone())));
+        at = p.clone();
+    }
+    let on_way: BTreeSet<&String> = way.iter().flat_map(|(a, c)| [a, c]).collect();
+    let plan: BTreeSet<String> = asc_way(b).into_iter().collect();
+    let pts: Vec<(f64, f64)> = nodes.keys().filter_map(|k| xy(k)).collect();
+    if pts.len() < 2 {
+        return None;
+    }
+    let (x0, x1) = pts.iter().fold((f64::MAX, f64::MIN), |(a, c), p| (a.min(p.0), c.max(p.0)));
+    let (y0, y1) = pts.iter().fold((f64::MAX, f64::MIN), |(a, c), p| (a.min(p.1), c.max(p.1)));
+    let pad = 9.0;
+    let k = (SKETCH - 2.0 * pad) / (x1 - x0).max(y1 - y0).max(1.0);
+    let pos = |n: &str| xy(n).map(|(x, y)| (((x - x0) * k + pad).round(), ((y - y0) * k + pad).round()));
+    let mut lines = Vec::new();
+    for (a, n) in nodes {
+        for l in links(a).into_iter().filter(|l| a < l) {
+            let (Some(p), Some(q)) = (pos(a), pos(&l)) else { continue };
+            let kind = if way.contains(&(a.clone(), l.clone())) { "way" } else if taken(a) && taken(&l) { "on" } else { "off" };
+            lines.push(json!([p.0, p.1, q.0, q.1, kind]));
+        }
+        let _ = n;
+    }
+    let dots: Vec<Value> = nodes
+        .iter()
+        .filter_map(|(a, n)| {
+            let (x, y) = pos(a)?;
+            let id = n["id"].as_str().unwrap_or("");
+            let kind = if *a == target { "next" } else if taken(a) { "on" } else if on_way.contains(a) { "way" } else if plan.contains(id) { "plan" } else { "off" };
+            Some(json!({ "x": x, "y": y, "k": kind, "big": id.contains("Notable") || a == start }))
+        })
+        .collect();
+    Some(json!({ "w": ((x1 - x0) * k + 2.0 * pad).round(), "h": ((y1 - y0) * k + 2.0 * pad).round(), "links": lines, "dots": dots }))
+}
+
 /// 2.2.0: the build's way through its Ascendancy (as in the file).
 pub fn asc_way(b: &Build) -> Vec<String> {
     asc_internal(b).map(|a| asc_passives(a, &b.asc_steps)).unwrap_or_default()
@@ -734,5 +805,45 @@ mod tests {
         assert!(tree.contains("$(\"pn\").hidden = !s.buildNote"));
         assert!(page.contains("Path of Exile 2 1.0 ist da – der Passivbaum wurde überarbeitet. Der Weg wird gerade auf 1.0 aktualisiert und kann bis dahin abweichen."));
         assert!(page.contains("Blaues Symbol oben links → „{n}“ wählen") && page.matches("<li>${bfName(x)}</li>").count() == 2, "the name to pick, as in the game");
+    }
+}
+
+#[cfg(test)]
+mod sketch_tests {
+    use super::*;
+
+    /// Umbau 2 (Loyd, 19.12.: „im Aszendenz-Kreis leuchtet kein Weg – eine kleine Skizze: genommene Punkte hell, nächster
+    /// orange, Weg dorthin markiert“). Loyd's case: Zauberschaden, Kreaturenleben and the hound taken; next Kreaturenschaden
+    /// (Small7, right at the start) – its way from the start is marked.
+    #[test]
+    fn the_circle_sketch_for_loyds_case() {
+        let fields: super::super::builds::Fields = serde_json::from_str(super::super::builds::BUILT_IN_FIELDS).unwrap();
+        let bs = super::super::builds::Builds::parse(super::super::builds::BUILT_IN, &fields).unwrap();
+        let b = bs.builds.iter().find(|b| b.slug == "minion-army-infernalist").unwrap();
+        let on: std::collections::BTreeSet<String> = ["AscendancyWitch1Small5", "AscendancyWitch1Small10", "AscendancyWitch1Notable10"].iter().map(|s| s.to_string()).collect();
+        let k = asc_sketch(b, &on, "AscendancyWitch1Small7").expect("a sketch");
+        assert!(k["w"].as_f64().unwrap() <= SKETCH + 1.0 && k["h"].as_f64().unwrap() <= SKETCH + 1.0);
+        let dots = k["dots"].as_array().unwrap();
+        assert_eq!(dots.len(), 23, "every point of the Infernalist's circle");
+        let count = |kind: &str| dots.iter().filter(|d| d["k"] == kind).count();
+        assert_eq!(count("next"), 1);
+        assert_eq!(count("on"), 4, "the start and the three taken");
+        assert!(count("plan") >= 4, "the build's later points outlined");
+        let lines = k["links"].as_array().unwrap().len();
+        assert!(lines >= 22, "the circle's links");
+        let way: Vec<&Value> = k["links"].as_array().unwrap().iter().filter(|l| l[4] == "way").collect();
+        assert_eq!(way.len(), 1, "Small7 hangs right on the start: one step");
+        // Next the vassal (Small7 taken): one step, from Small7.
+        let mut on2 = on.clone();
+        on2.insert("AscendancyWitch1Small7".into());
+        let k2 = asc_sketch(b, &on2, "AscendancyWitch1Notable7").unwrap();
+        assert_eq!(k2["links"].as_array().unwrap().iter().filter(|l| l[4] == "way").count(), 1);
+        // Verändertes Fleisch from the start: via Small4 – two steps.
+        let k3 = asc_sketch(b, &on2, "AscendancyWitch1Notable4").unwrap();
+        assert_eq!(k3["links"].as_array().unwrap().iter().filter(|l| l[4] == "way").count(), 2);
+        let k4 = asc_sketch(b, &on, "AscendancyNope");
+        assert!(k4.is_none(), "an unknown point: no sketch");
+        let page = include_str!("page.html");
+        assert!(page.contains("ascSketchHtml(a.sketch, t)") && page.contains("Sobald du nach der nächsten Prüfung neue Punkte hast"));
     }
 }
