@@ -82,6 +82,8 @@ pub struct Layout {
     pub from_card: bool,
     /// Umbau (Loyd: no question, a note once): „Deine Kästen sind jetzt einzelne Overlays“ with „Rückgängig“.
     pub card_note: bool,
+    /// Umbau: „Was zeigen“ – per overlay the lines hidden (`SUBS` ids).
+    pub hide: BTreeMap<String, Vec<String>>,
 }
 
 /// Umbau: profiles – a whole layout per name, switched with one click ("Kampagne", "Endgame", "Stream").
@@ -128,6 +130,39 @@ impl Profiles {
         *lay = next;
         self.active = to.into();
         true
+    }
+}
+
+/// Umbau: „Was zeigen“ – the lines of each overlay that can be hidden (the page's element ids).
+pub const SUBS: [(&str, &[&str]); 7] = [
+    ("info", &["actBar", "infoLine", "who"]),
+    ("quest", &["xp", "next", "way", "legend", "restartRow", "miss", "actMiss"]),
+    ("boss", &["bossNext", "tips"]),
+    ("times", &["splits", "loydLine", "runRow", "share"]),
+    ("endgame", &["emap", "etoday", "ehist", "eplan"]),
+    ("bar", &["feat", "search", "langSeg", "guide", "phone", "bug"]),
+    ("notes", &["dropsl", "livel", "tip", "foldtip", "strip"]),
+];
+
+/// The lines of `part` that can be hidden.
+pub fn subs_of(part: &str) -> &'static [&'static str] {
+    SUBS.iter().find(|(p, _)| *p == part).map(|(_, l)| *l).unwrap_or(&[])
+}
+
+impl Layout {
+    /// Umbau: a line of an overlay shown or hidden (only the known ones).
+    pub fn set_sub(&mut self, part: &str, sub: &str, show: bool) {
+        if !subs_of(part).contains(&sub) {
+            return;
+        }
+        let list = self.hide.entry(part.to_string()).or_default();
+        list.retain(|x| x != sub);
+        if !show {
+            list.push(sub.to_string());
+        }
+        if list.is_empty() {
+            self.hide.remove(part);
+        }
     }
 }
 
@@ -377,6 +412,8 @@ impl Layout {
             "tall": self.tall,
             "edit": self.edit,
             "cardNote": self.card_note,
+            "hide": self.hide,
+            "subs": SUBS.iter().map(|(p, l)| (*p, *l)).collect::<BTreeMap<_, _>>(),
         })
     }
 }
@@ -1564,5 +1601,29 @@ mod notes_tests {
         assert!(!s.is_on("notes"));
         let page = include_str!("page.html");
         assert!(page.contains("(PART === \"notes\" && el.id === \"tip\")"), "the tip line too");
+    }
+}
+
+#[cfg(test)]
+mod subs_tests {
+    use super::*;
+
+    /// Umbau: „Was zeigen“ – a line hidden and shown again; only the known lines; every line is on the page.
+    #[test]
+    fn lines_of_an_overlay_can_be_hidden() {
+        let mut l = Layout::default();
+        l.set_sub("quest", "xp", false);
+        l.set_sub("quest", "nope", false);
+        assert_eq!(l.hide["quest"], vec!["xp".to_string()]);
+        l.set_sub("quest", "xp", true);
+        assert!(l.hide.is_empty());
+        let page = include_str!("page.html");
+        for (p, list) in SUBS {
+            assert!(PARTS.contains(&p), "{p}");
+            for id in list {
+                assert!(page.contains(&format!("id=\"{id}\"")), "{p}: {id} on the page");
+            }
+        }
+        assert!(page.contains("classList.toggle(\"uhide\""));
     }
 }

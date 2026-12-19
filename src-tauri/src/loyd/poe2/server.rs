@@ -596,6 +596,11 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             ops.push(super::WindowOp::Parts("relayout"));
                         }
                         Some("cardNoteSeen") => lay.card_note = false,
+                        // Umbau: „Was zeigen“ – a line of an overlay on or off.
+                        Some("sub") => {
+                            let (p, sub) = (param("v").unwrap_or_default(), param("s").unwrap_or_default());
+                            lay.set_sub(&p, &sub, param("on").as_deref() == Some("1"));
+                        }
                         // Umbau: a profile (Kampagne / Endgame / Stream).
                         Some("profile") => {
                             let mut ps = super::parts::Profiles::load(&dir);

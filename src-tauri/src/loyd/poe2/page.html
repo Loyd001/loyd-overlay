@@ -459,6 +459,7 @@ body.editing .card { outline: 2px dashed #f2c86e; outline-offset: -3px; min-heig
 body.editing .rgrip { opacity: 1; background: #f2c86e; }
 .editTag { position: fixed; left: 8px; top: 6px; z-index: 41; padding: 1px 8px; border-radius: 7px; background: #f2c86e; color: #1b1208; font: 700 11px/1.6 Inter, "Segoe UI", sans-serif; pointer-events: none; }
 .editTag[hidden] { display: none; }
+.uhide { display: none !important; }
 /* TEST-41: the new size while pulling the corner – a golden frame that follows the pointer. */
 .pullFrame { position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--accent); border-radius: 14px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 14px rgba(240, 200, 105, .45); }
 .pullFrame[hidden] { display: none; }
@@ -1451,6 +1452,9 @@ function draw() {
     // Nothing to show (a boss gone, a quest in the hideout): no frame, no place that takes the mouse.
     // Umbau: in the edit mode it shows anyway (its frame, its name), to be placed.
     document.body.classList.toggle("empty", !document.body.classList.contains("editing") && !els.some((el) => el.classList.contains("pon") && !el.hidden));
+    // Umbau: „Was zeigen“ – the lines hidden in this overlay's ⚙.
+    const subs = (lay.subs && lay.subs[PART]) || [], off = (lay.hide && lay.hide[PART]) || [];
+    for (const id of subs) { const el = $(id); if (el) el.classList.toggle("uhide", off.includes(id)); }
     // 2.1.51b: a box with a heading moves by it (the mousedown below) – the cursor says so.
     document.body.classList.toggle("headed", [...document.querySelectorAll(".bxh")].some((h) => h.offsetParent));
   }
