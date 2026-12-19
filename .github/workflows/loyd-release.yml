@@ -8,9 +8,11 @@
 # release"), also from his phone. The Microsoft Store package (MSIX) is built
 # too and kept as this run's download ("Artifacts"); the Store stays manual.
 #
-# Starts: a pushed tag "overlay-v<version>" (a release), or by hand in the
-# "Actions" tab ("Run workflow"; "probe" on: a test draft "probe-…" that is
-# never published). A2Tools' tags "v*" never start it.
+# Starts: only by hand in the "Actions" tab ("Run workflow"; "probe" on: a test
+# draft "probe-…" that is never published), or `gh workflow run loyd-release.yml
+# --ref <branch> -f probe=false`. 2.2.0 (19.12.): no longer on a pushed tag
+# "overlay-v*" – "Publish release" creates that tag itself, and the build it
+# started (run #29) was a second, needless build of a release already out.
 #
 # The key never appears in the repository or a log: it comes only from the
 # secrets TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD
@@ -23,8 +25,6 @@
 name: loyd.gg Overlay – Update bauen (Entwurf)
 
 on:
-  push:
-    tags: ["overlay-v*"]
   workflow_dispatch:
     inputs:
       probe:
