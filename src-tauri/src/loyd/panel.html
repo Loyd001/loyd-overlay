@@ -23,7 +23,7 @@ body { background: var(--page-bg); color: var(--ink);
   font: 14px/1.45 Inter, "Segoe UI", system-ui, sans-serif; border: 1px solid var(--line); display: flex; flex-direction: column; user-select: none; overflow: hidden; }
 header { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 8px 0 18px; flex: none; }
 header img { width: 28px; height: 28px; border-radius: 7px; }
-header h1 { flex: 1; font: 700 21px "Cormorant Garamond", serif; }
+header h1 { flex: 1; font: 700 21px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 header h1 b { color: var(--accent); }
 #x { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); font: 18px/1 "Segoe UI", sans-serif; }
 #x:hover { background: rgba(255, 61, 110, .85); color: #fff; }
@@ -32,7 +32,7 @@ main { flex: 1; padding: 6px 26px 10px; overflow: auto; }
 .pic { width: 108px; height: 108px; margin: 4px auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 54px;
   background: radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), .35), rgba(var(--bg), .9) 70%);
   box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .45), 0 10px 30px var(--glow); }
-.card h2 { font: 700 26px/1.15 "Cormorant Garamond", serif; margin-bottom: 8px; }
+.card h2 { font: 700 26px/1.15 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; margin-bottom: 8px; }
 .card p { color: var(--soft); font-size: 15px; max-width: 430px; margin: 0 auto; }
 .soon { text-align: left; max-width: 440px; margin: 6px auto 0; display: grid; gap: 8px; }
 .soon div { display: grid; grid-template-columns: 30px 1fr; gap: 2px 10px; }
@@ -46,8 +46,8 @@ button.b { cursor: pointer; border: 1px solid var(--line); border-radius: 8px; p
 button.p { border: 0; background: var(--prim); color: var(--prim-ink); }
 button.b:hover { filter: brightness(1.15); }
 .note { white-space: pre-wrap; color: var(--soft); font-size: 14.5px; }
-.note h2 { color: var(--ink); font: 700 24px "Cormorant Garamond", serif; margin-bottom: 10px; white-space: normal; }
-.feat h3 { font: 700 19px "Cormorant Garamond", serif; color: var(--accent); margin: 12px 0 6px; }
+.note h2 { color: var(--ink); font: 700 24px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; margin-bottom: 10px; white-space: normal; }
+.feat h3 { font: 700 19px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--accent); margin: 12px 0 6px; }
 .feat .f { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
 .feat .f i { font-style: normal; font-size: 22px; grid-row: span 2; }
 .feat .f b { font-size: 14px; } .feat .f span { color: var(--mute); font-size: 12.5px; }
@@ -63,11 +63,11 @@ body.features footer { display: none; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--glass); }
 .tile .ic { font-size: 34px; line-height: 1; margin-bottom: 8px; }
-.tile h4 { font: 700 18px/1.2 "Cormorant Garamond", serif; margin-bottom: 4px; }
+.tile h4 { font: 700 18px/1.2 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; margin-bottom: 4px; }
 .tile p { color: var(--mute); font-size: 13px; }
 .soonbox { margin-top: 18px; padding: 14px 16px 16px; border-radius: 16px; border: 1px solid rgba(240, 200, 105, .55);
   background: linear-gradient(160deg, rgba(240, 200, 105, .12), rgba(111, 90, 224, .12)); }
-.soonbox h3 { font: 700 22px "Cormorant Garamond", serif; color: var(--gold); margin-bottom: 10px; }
+.soonbox h3 { font: 700 22px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--gold); margin-bottom: 10px; }
 .soonbox .tile { border-color: rgba(240, 200, 105, .35); }
 /* The whole picture, never a scroll bar (TEST-16): as tall as the window lets it be. */
 body.recapMode main { overflow: hidden; display: flex; flex-direction: column; align-items: center; padding-bottom: 4px; }
@@ -114,7 +114,7 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 470px; margin: 14px auto 0; }
 .parts label { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 13.5px; cursor: pointer; }
 .parts input { width: 16px; height: 16px; accent-color: var(--accent); }
-.cl h3 { font: 700 17px "Cormorant Garamond", serif; color: var(--accent); margin: 8px 0 4px; }
+.cl h3 { font: 700 17px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--accent); margin: 8px 0 4px; }
 .cl .hint { font-size: 12px; color: var(--mute); margin-top: 6px; }
 .cl input[type=range] { width: 100%; accent-color: var(--accent); }
 .pv { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; height: 430px; background: repeating-linear-gradient(45deg, #1a2238 0 12px, #141b2e 12px 24px); position: relative; }
@@ -127,17 +127,17 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .srch b { display: block; font-size: 14px; color: var(--ink); }
 .srch code { display: block; font: 12.5px Consolas, monospace; color: #e9dcae; overflow-wrap: anywhere; }
 .note ul { list-style: none; margin-top: 4px; } .note li { padding: 5px 0; font-size: 15px; color: var(--ink); }
-.recap h2 { font: 700 26px "Cormorant Garamond", serif; margin-bottom: 10px; }
+.recap h2 { font: 700 26px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; margin-bottom: 10px; }
 .recap .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .recap .st { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--btn); }
-.recap .st b { display: block; font: 700 22px "Cormorant Garamond", serif; color: var(--accent); }
+.recap .st b { display: block; font: 700 22px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--accent); }
 .recap .st span { font-size: 12px; color: var(--mute); }
 .recap ul { list-style: none; margin-top: 10px; font-size: 13.5px; }
 .recap .msg { margin-top: 8px; color: var(--accent); font-size: 13px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font: 800 11px/1.6 Inter, sans-serif; letter-spacing: .04em; vertical-align: 2px; }
 .badge.neu { background: var(--accent); color: var(--prim-ink); } .badge.bald { background: rgba(240, 200, 105, .2); color: var(--gold); border: 1px solid rgba(240, 200, 105, .5); }
 /* 2.1.32: "Meine Ausrüstung" – every kept piece with ×, "Alles leeren". */
-.gear h3 { font: 700 18px "Cormorant Garamond", serif; color: var(--accent); margin: 12px 0 4px; }
+.gear h3 { font: 700 18px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--accent); margin: 12px 0 4px; }
 .gear .g { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
 .gear .g span { flex: 1; min-width: 0; } .gear .g small { display: block; color: var(--mute); font-size: 11.5px; }
 .gear .g button { padding: 3px 10px; }
@@ -157,7 +157,7 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .features .tile .how .pays { display: flex; gap: 6px; flex-wrap: wrap; }
 /* 2.1.53: the support box under the tiles – the tiles' look, loyd.gg's words. */
 .features .supbox { grid-column: 1 / -1; border: 1px solid rgba(255, 120, 140, .45); border-radius: 18px; background: var(--glass); padding: 14px 18px 12px; color: var(--ink); }
-.features .supbox .suph { display: block; font: 700 20px "Cormorant Garamond", serif; color: var(--accent); margin-bottom: 6px; }
+.features .supbox .suph { display: block; font: 700 20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--accent); margin-bottom: 6px; }
 .features .supbox p { margin: 0 0 6px; font-size: 14px; color: var(--soft); }
 .features .supbox p b { color: var(--ink); }
 .features .supks { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 6px; }
@@ -205,7 +205,7 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; }
 .chips button { cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; font: 700 12.5px Inter, "Segoe UI", sans-serif; color: var(--soft); background: transparent; }
 .chips button.on { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb), .1); }
-.fsec { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font: 700 20px "Cormorant Garamond", serif; color: var(--accent); }
+.fsec { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font: 700 20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--accent); }
 .fsec .ico { width: 20px; height: 20px; }
 .fsec small { font: 600 12px Inter, sans-serif; color: var(--mute); }
 .tile .ic2 { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 9px; color: var(--accent); background: rgba(var(--accent-rgb), .12); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .3); }
@@ -214,7 +214,7 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 /* 2.1.36: the first start – three questions with large tiles. */
 .setup { text-align: center; padding-top: 4px; }
 .setup .hi { color: var(--mute); font-size: 13px; margin-bottom: 4px; }
-.setup h2 { font: 700 27px/1.15 "Cormorant Garamond", serif; margin-bottom: 14px; }
+.setup h2 { font: 700 27px/1.15 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; margin-bottom: 14px; }
 .setup .sub { color: var(--mute); font-size: 12.5px; margin-top: 10px; }
 .big { display: grid; gap: 10px; }
 .big.c3 { grid-template-columns: repeat(3, 1fr); } .big.c2 { grid-template-columns: repeat(2, 1fr); }
@@ -222,8 +222,8 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 .big button:hover { border-color: var(--accent); }
 .big button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 18px var(--glow); }
 .big button small { font: 500 12px/1.35 Inter, sans-serif; color: var(--mute); }
-.big .code { font: 700 26px "Cormorant Garamond", serif; color: var(--accent); }
-.big .gm { height: 54px; border-radius: 10px; display: grid; place-items: center; font: 700 19px "Cormorant Garamond", serif; }
+.big .code { font: 700 26px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--accent); }
+.big .gm { height: 54px; border-radius: 10px; display: grid; place-items: center; font: 700 19px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 .big .gm.poe2 { color: #f2c86e; background: radial-gradient(120px 50px at 30% 30%, rgba(255, 123, 58, .45), transparent 70%), #17100b; box-shadow: inset 0 0 0 1px rgba(242, 183, 91, .45); }
 /* A tiny card per look: its boxes. */
 /* 2.1.51: the first start's choice – two large buttons, „Alles anzeigen“ the recommended one. */
@@ -592,7 +592,7 @@ async function load() {
     const c = CT[s.lang] || CT.de;
     const show = (st) => {
       const card = st.card;
-      $("main").innerHTML = `<h2 style="font:700 24px 'Cormorant Garamond',serif;margin-bottom:10px">${esc(c.title)}</h2><div class="cl"><div>` +
+      $("main").innerHTML = `<h2 style="font:700 24px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;margin-bottom:10px">${esc(c.title)}</h2><div class="cl"><div>` +
         `<div class="modes" style="grid-template-columns:1fr 1fr">${LOOKS.map((m) => `<button data-mode="${m}" class="${lookOf(card.mode) === m ? "on" : ""}" data-tip="pnMode">${esc(c[m])}<small>${esc(c[m + "T"])}</small></button>`).join("")}</div>` +
         `<h3>${esc(c.parts)}</h3><div class="parts">${PARTS.map((p) => `<label><input type="checkbox" data-part="${p}" ${card.off.includes(p) ? "" : "checked"} data-tip="pnPart">${esc(c[p])}</label>`).join("")}</div>` +
         `<h3>${esc(c.see)}</h3><input type="range" id="op" min="40" max="100" value="${card.opacity}" data-tip="pnOpacity">` +
@@ -838,7 +838,7 @@ async function load() {
         `.lt .th{display:flex;align-items:center;gap:7px}.lt .th b{flex:1;font-size:14px}.lt small{display:block;color:var(--mute,#a99);font-size:12px;margin-top:3px;min-height:15px}.lt .cog{background:none;border:0;color:inherit;cursor:pointer;opacity:.75;padding:2px}.lt .cog:hover{opacity:1}` +
         `.lt .set{margin-top:8px;display:grid;gap:6px;font-size:12px}.lt .set .lsz button{padding:2px 7px}.sw{position:relative;width:38px;height:22px;border-radius:11px;border:0;background:#555;cursor:pointer;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:linear-gradient(180deg,#ffd98a,#f2b24e)}.sw.on::after{left:19px}` +
         `.prof{display:flex;gap:6px;margin:6px 0 10px}.prof button{flex:1}.prof button.on{border-color:var(--accent,#f2c86e);color:var(--accent,#f2c86e)}.editbar{margin:0 0 10px;padding:9px 11px;border-radius:10px;border:1.5px dashed #f2c86e;background:rgba(242,200,110,.1);font-size:13px}</style>`;
-      h += `<h2 style="font:700 24px 'Cormorant Garamond',serif;margin-bottom:2px">${esc(X.title)}</h2><div class="hint" style="margin-bottom:8px">${esc(X.sub)}</div>`;
+      h += `<h2 style="font:700 24px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;margin-bottom:2px">${esc(X.title)}</h2><div class="hint" style="margin-bottom:8px">${esc(X.sub)}</div>`;
       h += `<div class="prof">${(st.profiles || []).map((p) => `<button class="b${st.profile === p ? " on" : ""}" data-prof="${p}" data-tip="libProfile">${esc(X.prof[p] || p)}</button>`).join("")}</div>`;
       // Umbau (Stream-Profil): the overlays out of recordings and streams – only you see them.
       if (st.profile === "stream") h += `<div class="lrow"><label class="fopt"><input type="checkbox" id="lcapture" ${lay.captureHidden ? "checked" : ""} data-tip="libCapture">${esc(X.capture)}</label></div><div class="hint" style="margin:-4px 0 8px">${esc(X.captureT)}</div>`;
@@ -910,7 +910,7 @@ async function load() {
     const show = (st) => {
       const lay = st.layout, win = lay.windows;
       const tiles = [["simple", L.pSimple, L.pSimpleT], ["pro", L.pPro, L.pProT], ["card", L.pCard, L.pCardT]];
-      let h = `<h2 style="font:700 24px 'Cormorant Garamond',serif;margin-bottom:8px">${esc(L.title)}</h2>` +
+      let h = `<h2 style="font:700 24px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;margin-bottom:8px">${esc(L.title)}</h2>` +
         `<div class="modes" style="grid-template-columns:1fr 1fr 1fr">${tiles.map(([k, n, d]) => `<button data-preset="${k}" class="${lay.preset === k ? "on" : ""}" data-tip="pnPreset">${esc(n)}<small>${esc(d)}</small></button>`).join("")}</div>`;
       // 2.1.51b „Lesbarkeit“: the whole overlay's text size and every window's see-through, as sliders, on top.
       const fontPct = Math.round((st.scale || 1) * 100), ops = Object.values(lay.opacity || {}), opAll = ops.length ? Math.round(ops.reduce((a, b) => a + b, 0) / ops.length) : 90;

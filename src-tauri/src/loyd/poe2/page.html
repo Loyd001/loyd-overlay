@@ -37,7 +37,7 @@ html.scrolls::-webkit-scrollbar-thumb:hover { background-color: var(--accent); }
   box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .6), 0 0 8px var(--glow); }
 .drag { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; align-self: stretch; }
 body.overlay .drag, body.overlay .hero { cursor: move; }
-.brand { font: 700 17px/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .2px; }
+.brand { font: 700 17px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; letter-spacing: .2px; }
 .brand b { color: var(--accent); font-weight: 700; }
 .tools { display: none; gap: 3px; align-items: center; }
 body.overlay .tools { display: flex; }
@@ -49,7 +49,7 @@ body.overlay .tools { display: flex; }
 body.overlay #modeSeg { display: inline-flex; }
 /* Where you are: the area large, act and area level under it, the act's progress. */
 .hero { margin-top: 9px; padding: 0 2px; }
-.hero .aname { font: 700 var(--t-xl)/1.1 "Cormorant Garamond", Georgia, serif; letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero .aname { font: 700 var(--t-xl)/1.1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero .asub { display: flex; align-items: baseline; gap: 8px; margin-top: 3px; font-size: var(--t-s); color: var(--soft); }
 .hero .asub .am { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero .who { color: var(--mute); font-size: var(--t-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; }
@@ -287,7 +287,7 @@ body.lean1 #doneSteps .step .tx { white-space: nowrap; overflow: hidden; text-ov
 .build.flash { animation: bglow 1s ease-in-out 3; }
 @keyframes bglow { 50% { box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--glow); } }
 .build .bh { display: flex; gap: 8px; align-items: center; }
-.build .bh b { flex: 1; color: var(--ink); font: 700 var(--t-l)/1.15 "Cormorant Garamond", Georgia, serif; }
+.build .bh b { flex: 1; color: var(--ink); font: 700 var(--t-l)/1.15 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 .build .cls { width: 40px; height: 40px; border-radius: 50%; flex: none; object-fit: cover; box-shadow: 0 0 0 2px var(--gold) !important; background: rgba(0, 0, 0, .4); }
 .build .row { display: flex; gap: 9px; align-items: center; margin-top: 8px; }
 .build .row .tx { flex: 1; min-width: 0; }
@@ -373,7 +373,7 @@ body.lean1 #doneSteps .step .tx { white-space: nowrap; overflow: hidden; text-ov
 .row .tx.tn { cursor: pointer; } .row .tx.tn .nm { text-decoration: underline dotted rgba(var(--accent-rgb), .6); text-underline-offset: 3px; }
 /* Zeiten */
 .run { display: flex; align-items: baseline; gap: 10px; }
-.timer { font: 700 24px/1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.timer { font: 700 24px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-variant-numeric: lining-nums tabular-nums; }
 .timer.paused, .timer.idle { color: var(--mute); }
 .timer.idle { font-size: var(--t-m); font-family: Inter, sans-serif; font-weight: 500; flex: 1; min-width: 0; }
 .level { color: var(--gold); font-weight: 600; font-size: var(--t-m); white-space: nowrap; }
@@ -489,6 +489,29 @@ body.neo .bfnew .bfbig { background: var(--accent) !important; color: #1b1006 !i
 body.neo .card .row .nm, body.neo .card a { color: var(--accent); }
 body.neo .ascnow, body.neo .pfree { border: 1px solid rgba(var(--accent-rgb), .35) !important; background: rgba(var(--accent-rgb), .06) !important; border-radius: 8px !important; box-shadow: none !important; }
 body.neo .ascnow .ah { color: var(--accent); font-weight: 600; }
+/* Umbau 2, Schritt 2 (Loyd: „kompakt wie die Vorlage – kleine Zeilen, Icons, Zahlen, kaum Fließtext“): a smaller type scale
+   for every overlay, one-line explanations, icon buttons, the how and why behind ⓘ. */
+body.neo { --t-xs: 10.5px; --t-s: 11.5px; --t-m: 12px; --t-b: 12.5px; --t-l: 13.5px; --t-xl: 15px; --r-box: 8px; --r-btn: 6px; }
+body.neo .card { font-size: 12.5px; line-height: 1.38; }
+body.neo .card .why, body.neo .card .bway .wsay { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.neo .bway.folded .wsay { display: none; }
+body.neo .bb.icons { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+body.neo .bb.icons .btn { width: 30px; height: 28px; min-width: 0; padding: 0; display: grid; place-items: center; }
+body.neo .bb.icons .btn .ico { width: 15px; height: 15px; margin: 0; }
+body.neo .ascnow.c { padding: 7px 9px; margin: 6px 0; }
+body.neo .ascnow .ah { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+body.neo .ascnow .arow { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+body.neo .ascnow .arow .an { flex: 1; min-width: 0; }
+body.neo .ascnow .mini.on { color: var(--accent); border-color: rgba(var(--accent-rgb), .5); }
+body.neo .ascnow .ainfo { margin-top: 6px; display: grid; gap: 3px; font-size: 11.5px; color: var(--soft); }
+body.neo .hero .aname { font-weight: 650; font-size: 15px; letter-spacing: 0; }
+body.neo.lean1 #now .step { font: 600 13.5px/1.35 var(--n-font); padding: 3px 4px; }
+body.neo.lean1 #now .step .ck { width: 17px; height: 17px; margin-top: 1px; }
+body.neo.lean1 #now .next, body.neo.lean1 #now .way, body.neo.lean1 #now .doneTog { font-size: 12px; }
+body.neo .note, body.neo .strip, body.neo .drops { border-radius: 7px !important; font-size: 11.5px !important; }
+body.neo .actbar i { background: var(--accent); box-shadow: none; }
+body.neo .card .tag { border-radius: 5px; font-size: 10.5px; }
+body.neo .steps li { padding-top: 1px; padding-bottom: 1px; }
 .uhide { display: none !important; }
 #knob.editing { box-shadow: 0 0 0 3px #f2c86e, 0 0 14px rgba(242, 200, 110, .8); }
 /* TEST-41: the new size while pulling the corner – a golden frame that follows the pointer. */
@@ -749,8 +772,12 @@ const PNAME = {
 };
 document.body.classList.toggle("part", !!PART && PART !== "knob");
 // Umbau 2: the new look – first „Dein Build“ (the others follow after Loyd's OK).
-const NEO = ["build"];
-document.body.classList.toggle("neo", !!PART && NEO.includes(PART));
+// Umbau 2, Schritt 2: every overlay (and the card) in the new look; compact – the essentials as short lines, the
+// explanations behind ⓘ or folded.
+const NEOON = true;
+document.body.classList.toggle("neo", NEOON);
+const NEOT = { de: { free: "frei – P drücken", more: "Mehr dazu" }, en: { free: "free – press P", more: "More" }, fr: { free: "libre – appuie sur P", more: "Plus" } };
+let ascInfo = false;
 document.body.classList.toggle("knob", PART === "knob");
 if (PART) document.body.classList.add("part-" + PART);
 // Text, language and look per part (DE/EN/FR).
@@ -1644,7 +1671,9 @@ function drawBuild2(t) {
     (s.live && s.live.asleyia && s.live.asleyia.live ? `<button class="livel livetop hit" id="livelBA" type="button" data-tip="live">${esc(t.liveAsleyia)}</button>` : "");
   // The real icon when bundled (builds.json "icon"), else a shape.
   const icon = (cls, src) => src ? `<span class="ic ${cls} has"><img src="${esc(src)}" alt="" onerror="this.parentNode.classList.remove('has');this.remove()"></span>` : `<span class="ic ${cls}"></span>`;
-  const btns = () => `<div class="bb"><button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${esc(t.bTree)}</button><button class="btn hit" id="vendor" data-tip="vendor">${ico("vendor")}${esc(t.bVendor)}</button><button class="btn hit" id="searches" data-tip="searches">${ico("search")}${esc(t.bSearches)}</button><button class="btn hit" id="bfile" data-tip="buildFile">🎮 ${esc(t.bFile)}</button><button class="btn hit" id="bshare" data-tip="buildShare">📤 ${esc(t.bShare)}</button></div>` +
+  // Umbau 2: compact – the buttons as small icons (their Mini-Info says what they do).
+  const bl = (x) => (NEOON ? "" : esc(x));
+  const btns = () => `<div class="bb${NEOON ? " icons" : ""}"><button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${bl(t.bTree)}</button><button class="btn hit" id="vendor" data-tip="vendor">${ico("vendor")}${bl(t.bVendor)}</button><button class="btn hit" id="searches" data-tip="searches">${ico("search")}${bl(t.bSearches)}</button><button class="btn hit" id="bfile" data-tip="buildFile">${NEOON ? ico("play") : "🎮 " + esc(t.bFile)}</button><button class="btn hit" id="bshare" data-tip="buildShare">${NEOON ? ico("share") : "📤 " + esc(t.bShare)}</button></div>` +
     // 2.1.47: "Build teilen" – what happened with the picture, for a while.
     (shareMsg && shareMsg.build && Date.now() - shareMsg.at < 12000 ? `<div class="bmsg">${esc(shareMsg.text)}${shareMsg.dir ? " · " + esc(t.shareWhere.replace("{p}", shareMsg.dir)) : ""}</div>` : "") +
     (Date.now() - vendorMsgAt < 6000 ? `<div class="bmsg">${esc(t.bVendorDone)}</div>` : "") +
@@ -1695,7 +1724,7 @@ function drawBuild2(t) {
       // 2.1.53: a build of another class than yours.
       (b.otherClass ? `<div class="bmsg">⚠️ ${esc(t.bOtherClass.replace("{b}", b.otherClass.build).replace("{m}", b.otherClass.mine))}</div>` : "") +
       (b.asc && b.asc.due ? `<div class="due"><span>${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span><button class="mini hit" data-btick="${esc(b.asc.key)}" data-tip="tick">✓</button></div>` : "") +
-      ascNowHtml(b, t) + (b.node && b.node.free && !browsing ? `<div class="pfree" data-tip="pfree">🟡 ${esc((s.bfUsed ? t.bFreeWay : t.bFree).replace("{n}", b.node.name))}</div>` : "") + (pn ? row(pn.keystone ? "key" : "node", pn.icon, browsing ? (pn.done ? t.bBrowseDone : t.bBrowse).replace("{p}", pn.point) : t.bPoint, pn.name, pn.why, t.bAtPoint.replace("{p}", pn.point) + (pn.unofficial ? " · inoffizielle Übersetzung" : ""), pn.key, nodeBtns) : "") + undoHtml +
+      ascNowHtml(b, t) + (b.node && b.node.free && !browsing && !NEOON ? `<div class="pfree" data-tip="pfree">🟡 ${esc((s.bfUsed ? t.bFreeWay : t.bFree).replace("{n}", b.node.name))}</div>` : "") + (pn ? row(pn.keystone ? "key" : "node", pn.icon, browsing ? (pn.done ? t.bBrowseDone : t.bBrowse).replace("{p}", pn.point) : t.bPoint + (NEOON && b.node && b.node.free ? " · " + (NEOT[s.lang] || NEOT.de).free : ""), pn.name, pn.why, t.bAtPoint.replace("{p}", pn.point) + (pn.unofficial ? " · inoffizielle Übersetzung" : ""), pn.key, nodeBtns) : "") + undoHtml +
       wayHtml(b.way) +
       (b.gem ? row(b.gem.support ? "sup" : "gem", b.gem.icon, t.bGem, b.gem.text, b.gem.why, t.bFrom.replace("{l}", b.gem.from), b.gem.key) : "") +
       (b.marks && b.marks.length ? `<div class="bmarks">${b.marks.map((m) => `<span class="tag gold">${esc(m)}</span>`).join("")}</div>` : "") +
@@ -1741,6 +1770,13 @@ function planLists(p, t) {
 function ascNowHtml(b, t) {
   const a = b.ascNow;
   if (!a) return "";
+  // Umbau 2 (Loyd: „sichtbar bleibt nur das Wichtigste“): „Nimm jetzt: …“ and ✓; the how and why behind ⓘ.
+  if (NEOON) {
+    const more = [a.why, a.choice ? t.bAscChoice.replace("{c}", a.choice) : "", t.bAscHow.replace("{s}", a.search), a.after ? t.bAscAfter.replace("{x}", a.after) : ""].filter(Boolean);
+    return `<div class="ascnow c" data-tip="asc"><div class="ah">${esc((a.points === 1 ? t.bAscPt1 : t.bAscPts).replace("{n}", a.points).replace(/^🎉\s*/, ""))}</div>` +
+      `<div class="arow"><span class="an">${esc(t.bAscTake)} <b>${esc(a.node)}</b></span><button class="mini hit" data-btick="${esc(a.key)}" data-tip="tick">✓</button><button class="mini hit${ascInfo ? " on" : ""}" data-ascinfo="1" data-tip="ascInfo">ⓘ</button></div>` +
+      (ascInfo ? `<div class="ainfo">${more.map((x) => `<div>${esc(x)}</div>`).join("")}${b.ascPage ? `<button class="lgg hit" data-lgg="${esc(b.ascPage)}" data-tip="lgg">${esc(t.lggAsc)}</button>` : ""}</div>` : "") + `</div>`;
+  }
   return `<div class="ascnow" data-tip="asc"><div class="ah">${esc((a.points === 1 ? t.bAscPt1 : t.bAscPts).replace("{n}", a.points))}</div>` +
     `<div class="an">${esc(t.bAscTake)} <b>${esc(a.node)}</b></div>` + (a.why ? `<div class="aw">${esc(a.why)}</div>` : "") +
     (a.choice ? `<div class="aw">${esc(t.bAscChoice.replace("{c}", a.choice))}</div>` : "") +
@@ -1771,7 +1807,8 @@ function wayHtml(w) {
     : `<g class="${p.next ? "wn" : ""}"><circle class="wc${p.big ? " big" : ""}" cx="${n(p.x)}" cy="${n(p.y)}" r="${p.big ? 10 : 8.5}"/><text class="wt" x="${n(p.x)}" y="${n(p.y)}">${n(p.nr)}</text></g>`).join("");
   // 2.1.41: the tree preview folds (kept); Kompakt starts folded – the sentence stays.
   const ls = localStorage.getItem("loyd.poe2.buildWay"), compact = document.body.classList.contains("size-compact");
-  const folded = ls === "0" || (compact && ls !== "1");
+  // Umbau 2: compact – folded unless opened by hand.
+  const folded = ls === "0" || ((compact || NEOON) && ls !== "1");
   return `<div class="bway${folded ? " folded" : ""}" data-tip="buildWay"><button class="wtog hit" type="button" data-wayfold="1" data-tip="buildWayFold">${folded ? "▸" : "▾"}</button><svg viewBox="0 0 ${n(w.w)} ${n(w.h)}" role="img" aria-hidden="true">${g}</svg>${w.say ? `<div class="wsay">🧭 ${esc(w.say)}</div>` : ""}</div>`;
 }
 
@@ -1922,10 +1959,10 @@ async function shareCard(d, t) {
   try { await logo.decode(); g.save(); g.beginPath(); g.roundRect(440, 170, 200, 200, 44); g.clip(); g.drawImage(logo, 440, 170, 200, 200); g.restore(); } catch {}
   const l = cardSpec(d, t);
   g.textAlign = "center";
-  g.fillStyle = "#eef1ff"; g.font = '700 128px "Cormorant Garamond", Georgia, serif';
+  g.fillStyle = "#eef1ff"; g.font = '700 128px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
   g.fillText(l.title, 540, 600);
   if (l.sub) { g.fillStyle = "#c9cff5"; g.font = "600 54px Inter, 'Segoe UI', sans-serif"; g.fillText(l.sub, 540, 690); }
-  g.fillStyle = "#5ee7ff"; g.font = '700 210px "Cormorant Garamond", Georgia, serif';
+  g.fillStyle = "#5ee7ff"; g.font = '700 210px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
   g.fillText(l.big, 540, 900);
   if (l.bigNote) { g.fillStyle = "#8d96c4"; g.font = "500 46px Inter, 'Segoe UI', sans-serif"; g.fillText(l.bigNote, 540, 1010); }
   const who = [s.run.class, s.run.level ? `${t.cardLevel} ${s.run.level}` : ""].filter(Boolean).join(" · ");
@@ -1962,9 +1999,9 @@ async function shareCard(d, t) {
     g.fillText(`${t.act} ${n}`, x + bw / 2, byy + 84);
   }
   // An invitation to try.
-  g.fillStyle = "#f0c869"; g.font = '700 64px "Cormorant Garamond", Georgia, serif'; g.textAlign = "center";
+  g.fillStyle = "#f0c869"; g.font = '700 64px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'; g.textAlign = "center";
   g.fillText(t.cardInvite, 540, 1490);
-  g.fillStyle = "#eef1ff"; g.font = '700 190px "Cormorant Garamond", Georgia, serif';
+  g.fillStyle = "#eef1ff"; g.font = '700 190px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
   g.textAlign = "left";
   const w1 = g.measureText("loyd").width, w2 = g.measureText(".gg").width, x0 = 540 - (w1 + w2) / 2;
   g.fillText("loyd", x0, 1690); g.fillStyle = "#5ee7ff"; g.fillText(".gg", x0 + w1, 1690);
@@ -1987,7 +2024,7 @@ async function buildCard(b, t) {
   try { await img.decode(); g.save(); g.beginPath(); g.arc(150, 170, 90, 0, Math.PI * 2); g.clip(); g.drawImage(img, 60, 80, 180, 180); g.restore(); } catch {}
   const fit = (text, max, font) => { g.font = font; let x = String(text || ""); while (x.length > 4 && g.measureText(x).width > max) x = x.slice(0, -2); return x === String(text || "") ? x : x + "…"; };
   g.textAlign = "left";
-  g.fillStyle = "#eef1ff"; g.fillText(fit(b.title, 760, '700 76px "Cormorant Garamond", Georgia, serif'), 270, 160);
+  g.fillStyle = "#eef1ff"; g.fillText(fit(b.title, 760, '700 76px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'), 270, 160);
   g.fillStyle = "#c9cff5"; g.fillText(fit([b.asc, s.run && s.run.level ? `${t.cardLevel} ${s.run.level}` : ""].filter(Boolean).join(" · "), 760, "600 42px Inter, 'Segoe UI', sans-serif"), 270, 225);
   const p = b.progress || {};
   const pct = p.pointsTotal ? Math.min(1, p.points / p.pointsTotal) : 0;
@@ -1997,7 +2034,7 @@ async function buildCard(b, t) {
   g.fillText(t.bProgress.replace("{a}", p.points).replace("{b}", p.pointsTotal).replace("{c}", p.section).replace("{d}", p.sections), 90, 380);
   let y = 470;
   if (b.plan && b.plan.groups) {
-    g.fillStyle = "#f0c869"; g.font = '700 50px "Cormorant Garamond", Georgia, serif'; g.fillText(fit(t.bPlan.replace("{t}", b.plan.title || ""), 900, g.font), 90, y); y += 70;
+    g.fillStyle = "#f0c869"; g.font = '700 50px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'; g.fillText(fit(t.bPlan.replace("{t}", b.plan.title || ""), 900, g.font), 90, y); y += 70;
     for (const gr of b.plan.groups.slice(0, 6)) {
       g.fillStyle = "#eef1ff"; g.fillText(fit("💎 " + gr.gem, 900, "700 38px Inter, 'Segoe UI', sans-serif"), 90, y);
       if (gr.supports && gr.supports.length) { y += 46; g.fillStyle = "#c9cff5"; g.fillText(fit(gr.supports.join(" · "), 860, "500 32px Inter, 'Segoe UI', sans-serif"), 130, y); }
@@ -2006,7 +2043,7 @@ async function buildCard(b, t) {
   }
   const next = (b.browse || []).filter((x) => !x.done).slice(0, 3);
   if (next.length && y < 1080) {
-    g.fillStyle = "#f0c869"; g.font = '700 50px "Cormorant Garamond", Georgia, serif'; g.fillText(t.bSteps, 90, y + 10); y += 76;
+    g.fillStyle = "#f0c869"; g.font = '700 50px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'; g.fillText(t.bSteps, 90, y + 10); y += 76;
     for (const n of next) { g.fillStyle = "#eef1ff"; g.fillText(fit(`${n.point}. ${n.name}`, 900, "600 36px Inter, 'Segoe UI', sans-serif"), 90, y); y += 52; if (y > 1150) break; }
   }
   // The link: where the build is explained.
@@ -2233,6 +2270,7 @@ document.addEventListener("click", async (e) => {
   }
   else if (b.dataset.lgg) { await call(`/poe2/link?to=${encodeURIComponent(b.dataset.lgg)}`); return; }
   else if (b.dataset.bnoteopen) { noteOpen = !noteOpen; draw(); return; }
+  else if (b.dataset.ascinfo) { ascInfo = !ascInfo; lastBuild = ""; draw(); return; }
   else if (b.dataset.bundo && undoTick) { await call(`/poe2/build?do=tick&arg=${encodeURIComponent(undoTick.key)}`); undoTick = null; }
   else if (b.dataset.bnav) { const br = (s && s.build && s.build.browse) || []; const cur = br.findIndex((x) => s.build.node && x.key === s.build.node.key); browseAt = b.dataset.bnav === "0" ? null : Math.max(0, Math.min(br.length - 1, (browseAt == null ? cur : browseAt) + +b.dataset.bnav)); draw(); return; }
   else if (b.dataset.bdo) await call(`/poe2/build?do=${b.dataset.bdo}`);

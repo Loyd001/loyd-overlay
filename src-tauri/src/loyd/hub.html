@@ -24,7 +24,7 @@ body { background: var(--page-bg); color: var(--ink); font: 14px/1.4 Inter, "Seg
   display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); }
 header { flex: none; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--line-soft); cursor: move; }
 header img { width: 28px; height: 28px; border-radius: 7px; }
-header h1 { flex: 1; font: 700 21px "Cormorant Garamond", serif; letter-spacing: .3px; }
+header h1 { flex: 1; font: 700 21px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; letter-spacing: .3px; }
 header h1 b { color: var(--accent); }
 #close { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); display: grid; place-items: center; }
 #close:hover { background: rgba(255, 61, 110, .85); color: #fff; }
@@ -44,7 +44,7 @@ nav .sp { flex: 1; }
 .dot { flex: none; width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; background: #6b5f50; }
 .dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); }
 main { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px 22px; }
-h2 { font: 700 27px/1.1 "Cormorant Garamond", serif; }
+h2 { font: 700 27px/1.1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 .lead { color: var(--mute); font-size: var(--t-m); margin: 4px 0 14px; }
 .btn { font-size: var(--t-m); padding: 7px 12px; }
 .btn.prim { box-shadow: 0 6px 18px var(--glow); font-weight: 700; }
@@ -57,7 +57,7 @@ h2 { font: 700 27px/1.1 "Cormorant Garamond", serif; }
 .gtile.open { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .gtile .band { display: block; height: 92px; margin: -16px -16px 6px; border-radius: 14px 14px 0 0; overflow: hidden; background: #140d09; }
 .gtile .band svg { display: block; width: 100%; height: 100%; }
-.gtile h3 { font: 700 26px "Cormorant Garamond", serif; }
+.gtile h3 { font: 700 26px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 .gtile p { color: var(--mute); font-size: var(--t-m); }
 .gtile em { font-style: normal; color: #f0c869; font-size: var(--t-s); font-weight: 700; }
 .gtile span { color: var(--accent); font-size: var(--t-m); font-weight: 700; }
@@ -190,7 +190,14 @@ main { padding: 28px 36px 40px; }
 main > .inner { max-width: 1120px; margin: 0 auto; }
 .hello { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
 .hello h2 { font-size: 28px; }
-.hello .lead { margin: 6px 0 0; color: var(--n-soft); font-size: 14px; }
+.hello .lead { margin: 10px 0 0; color: var(--n-soft); font-size: 14px; }
+.hstat { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 12px; border: 1px solid var(--n-line); border-radius: 14px; color: var(--n-soft); font-size: 12.5px; }
+.hstat .dot { width: 8px; height: 8px; margin: 0; border-radius: 50%; background: #55555e; box-shadow: none; }
+.hstat .dot.on { background: var(--n-good); box-shadow: 0 0 8px rgba(95, 212, 143, .6); }
+.newsline { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 16px; padding: 10px 14px; border: 1px solid var(--n-line); border-radius: 10px; background: #111114; color: var(--n-soft); font: 13px var(--n-font); cursor: pointer; text-align: left; }
+.newsline:hover { border-color: var(--n-line2); color: var(--n-ink); }
+.newsline span { flex: 1; }
+.newsline .ico { width: 15px; height: 15px; color: var(--n-acc); }
 .editor { display: grid; grid-template-columns: 1fr 380px; gap: 28px; padding: 24px; border: 1px solid var(--n-line); border-radius: 14px; background: linear-gradient(180deg, #131316, #0f0f12); }
 .editor .eh { display: flex; align-items: center; gap: 14px; }
 .editor .eh i { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: rgba(var(--n-acc-rgb), .12); color: var(--n-acc); }
@@ -221,6 +228,46 @@ main > .inner { max-width: 1120px; margin: 0 auto; }
 .note { border-radius: 10px !important; border-color: var(--n-line) !important; background: #121215 !important; }
 .btn { border-radius: 8px !important; box-shadow: none !important; }
 .btn.prim { background: var(--n-acc) !important; color: var(--n-acc-ink) !important; border-color: var(--n-acc) !important; }
+/* Umbau 2: the overlay editor. */
+.edhead { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.edhead .sp { flex: 1; }
+.edmsg { margin-bottom: 10px; padding: 8px 12px; border: 1px solid var(--n-line); border-radius: 8px; color: var(--n-soft); font-size: 12.5px; word-break: break-all; }
+.edimp { display: flex; gap: 8px; margin-bottom: 12px; }
+.edimp input { flex: 1; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--n-line2); background: #141417; color: var(--n-ink); font: 12.5px var(--n-font); outline: none; }
+.ed { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+.edcan { position: relative; width: 100%; border: 1px solid var(--n-line); border-radius: 10px; background: #09090b; overflow: hidden;
+  background-image: linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px);
+  background-size: calc(var(--gx) * 5) calc(var(--gy) * 5); }
+.edcan.snap { background-image: linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px),
+  linear-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .06) 1px, transparent 1px);
+  background-size: var(--gx) var(--gy), var(--gx) var(--gy), calc(var(--gx) * 5) calc(var(--gy) * 5), calc(var(--gx) * 5) calc(var(--gy) * 5); }
+.edov { position: absolute; border: 1px dashed rgba(var(--n-acc-rgb), .75); border-radius: 5px; background: rgba(var(--n-acc-rgb), .1); cursor: move; overflow: hidden; }
+.edov:hover, .edov.drag { background: rgba(var(--n-acc-rgb), .2); border-style: solid; }
+.edov b { display: flex; align-items: center; gap: 5px; padding: 4px 6px; font: 600 11px var(--n-font); color: #fff; white-space: nowrap; }
+.edov .ico { width: 12px; height: 12px; color: var(--n-acc); }
+.edcard { position: absolute; inset: 0; display: grid; place-items: center; color: var(--n-mute); padding: 20px; text-align: center; }
+.edbar { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--n-soft); font-size: 12.5px; }
+.edbar label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.edbar .sp { flex: 1; }
+.edside { display: grid; gap: 12px; }
+.edbox { padding: 14px; border: 1px solid var(--n-line); border-radius: 12px; background: #111114; }
+.edbh { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.edbh b { flex: 1; font-weight: 600; }
+.edbh small { color: var(--n-mute); }
+.edlist { display: grid; gap: 2px; margin-top: 10px; }
+.edli { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 4px 0 8px; border-radius: 6px; color: var(--n-mute); }
+.edli.on { color: var(--n-ink); }
+.edli .ico { width: 14px; height: 14px; }
+.edli.on > .ico { color: var(--n-acc); }
+.edli span { flex: 1; }
+.edli .eye { width: 26px; height: 24px; border: 0; border-radius: 5px; background: transparent; color: var(--n-mute); cursor: pointer; display: grid; place-items: center; }
+.edli .eye:hover { background: rgba(255, 255, 255, .06); color: var(--n-ink); }
+.edli.on .eye { color: var(--n-acc); }
+.edrow { display: flex; align-items: center; gap: 10px; min-height: 32px; color: var(--n-soft); }
+.edrow span { flex: 1; }
+.edrow input[type=range] { width: 110px; }
+.edrow b { width: 42px; text-align: right; color: var(--n-ink); font-weight: 600; }
+.edrow kbd { padding: 3px 8px; border: 1px solid var(--n-line2); border-radius: 5px; font: 12px var(--n-font); color: var(--n-ink); }
 </style>
 </head>
 <body>
@@ -333,7 +380,7 @@ const withLib = () => page === "home" || page === "overlays";
 const $ = (id) => document.getElementById(id);
 // Umbau 2: the words of the new main window (DE/EN/FR).
 const NT = {
-  de: { g: { start: "Start", game: "Im Spiel", feat: "Funktionen" }, editor: "Overlay-Editor", search: "Suchen …", none: "Dazu finde ich nichts.", run: "PoE2 läuft", noRun: "PoE2 läuft nicht",
+  de: { ed: { share: "Layout teilen", importBtn: "Code einfügen", apply: "Übernehmen", copied: "Code kopiert – schick ihn einfach weiter.", copyFail: "Kopieren ging nicht – hier ist der Code:", bad: "Dieser Code passt nicht – prüf ihn bitte nochmal.", done: "Layout übernommen.", snap: "Am Raster ausrichten", drag: "Zieh die Overlays an ihren Platz – so stehen sie dann im Spiel.", inLayout: "In diesem Layout", count: "{n} Overlays an", all: "Alle Overlays", scale: "Skalierung", opacity: "Deckkraft", game: "Im Spiel", openKey: "Steuerung öffnen", stream: "Im Stream ausblenden", per: "Einstellungen je Overlay", card: "Gerade ist „Eine Karte“ an – die einzelnen Overlays schaltest du unten ein." }, morning: "Guten Morgen", day: "Guten Tag", evening: "Guten Abend", newsLine: "Neu in {v} – ansehen", g: { start: "Start", game: "Im Spiel", feat: "Funktionen" }, editor: "Overlay-Editor", search: "Suchen …", none: "Dazu finde ich nichts.", run: "PoE2 läuft", noRun: "PoE2 läuft nicht",
     hello: "Willkommen bei loyd.gg", lead: "Starte einfach PoE2 – ich komme dann von selbst. Hier stellst du vorher alles ein.",
     of: "{a} von {b} Overlays an", more: "weitere", edit: "Overlays bearbeiten", how: "Im Spiel: Alt+E oder das loyd.gg-Symbol öffnet die Steuerung.", layout: "Dein Layout",
     gameSec: "Im Spiel", featSec: "Funktionen", bug: "Fehler melden", settings: "Einstellungen", back: "Zurück", fwd: "Vor",
@@ -341,7 +388,7 @@ const NT = {
     tiles: { quest: ["Quest & Ziel", "Dein nächster Schritt in der Kampagne, Bosse und Belohnungen."], map: ["Gebiets-Guide", "Ziel, Weg und was sich lohnt – für jedes Gebiet."], build: ["Dein Build", "Nächster Passivpunkt, Gemmen und Aszendenz für deinen Charakter."],
       item: ["Item-Check", "Maus auf ein Item, Strg+C: passt es zu dir, was ist es wert?"], times: ["Akt-Zeiten", "Uhr, Bestzeiten und das Rennen gegen Loyd."], endgame: ["Endgame", "Karten-Tracker, Wegstein-Check und dein Endgame-Plan."],
       features: ["Was kann die App?", "Alle Funktionen kurz erklärt, mit Beispielen zum Ausprobieren."], news: ["Neuigkeiten", "Was gerade los ist und was neu ist."], help: ["Hilfe", "So bedienst du die App im Spiel."], check: ["Build-Check", "Ist mein Build tot? – auf loyd.gg."] } },
-  en: { g: { start: "Start", game: "In the game", feat: "Features" }, editor: "Overlay editor", search: "Search …", none: "I can’t find anything for that.", run: "PoE2 is running", noRun: "PoE2 isn’t running",
+  en: { ed: { share: "Share layout", importBtn: "Paste code", apply: "Apply", copied: "Code copied – just pass it on.", copyFail: "Copying didn’t work – here is the code:", bad: "This code doesn’t fit – please check it again.", done: "Layout applied.", snap: "Snap to grid", drag: "Drag the overlays into place – that’s where they’ll be in the game.", inLayout: "In this layout", count: "{n} overlays on", all: "All overlays", scale: "Scale", opacity: "Opacity", game: "In the game", openKey: "Open the controls", stream: "Hide in the stream", per: "Settings per overlay", card: "“One card” is on right now – turn on single overlays below." }, morning: "Good morning", day: "Good afternoon", evening: "Good evening", newsLine: "New in {v} – have a look", g: { start: "Start", game: "In the game", feat: "Features" }, editor: "Overlay editor", search: "Search …", none: "I can’t find anything for that.", run: "PoE2 is running", noRun: "PoE2 isn’t running",
     hello: "Welcome to loyd.gg", lead: "Just start PoE2 – I’ll show up by myself. Set everything up here beforehand.",
     of: "{a} of {b} overlays on", more: "more", edit: "Edit overlays", how: "In the game: Alt+E or the loyd.gg icon opens the controls.", layout: "Your layout",
     gameSec: "In the game", featSec: "Features", bug: "Report a bug", settings: "Settings", back: "Back", fwd: "Forward",
@@ -349,7 +396,7 @@ const NT = {
     tiles: { quest: ["Quest & goal", "Your next step in the campaign, bosses and rewards."], map: ["Area guide", "Goal, way and what’s worth it – for every area."], build: ["Your build", "Next passive point, gems and Ascendancy for your character."],
       item: ["Item check", "Mouse over an item, Ctrl+C: does it fit you, what is it worth?"], times: ["Act times", "Clock, best times and the race against Loyd."], endgame: ["Endgame", "Map tracker, waystone check and your endgame plan."],
       features: ["What can the app do?", "Every feature in short, with examples to try."], news: ["News", "What’s going on and what’s new."], help: ["Help", "How to use the app in the game."], check: ["Build check", "Is my build dead? – on loyd.gg."] } },
-  fr: { g: { start: "Début", game: "En jeu", feat: "Fonctions" }, editor: "Éditeur d’overlays", search: "Rechercher …", none: "Je ne trouve rien pour ça.", run: "PoE2 tourne", noRun: "PoE2 ne tourne pas",
+  fr: { ed: { share: "Partager la disposition", importBtn: "Coller un code", apply: "Appliquer", copied: "Code copié – transmets-le simplement.", copyFail: "La copie n’a pas marché – voici le code :", bad: "Ce code ne convient pas – vérifie-le encore.", done: "Disposition appliquée.", snap: "Aligner sur la grille", drag: "Glisse les overlays à leur place – ils seront là en jeu.", inLayout: "Dans cette disposition", count: "{n} overlays actifs", all: "Tous les overlays", scale: "Échelle", opacity: "Opacité", game: "En jeu", openKey: "Ouvrir le contrôle", stream: "Cacher dans le stream", per: "Réglages par overlay", card: "« Une carte » est active – active les overlays séparés plus bas." }, morning: "Bonjour", day: "Bonjour", evening: "Bonsoir", newsLine: "Nouveau dans {v} – voir", g: { start: "Début", game: "En jeu", feat: "Fonctions" }, editor: "Éditeur d’overlays", search: "Rechercher …", none: "Je ne trouve rien pour ça.", run: "PoE2 tourne", noRun: "PoE2 ne tourne pas",
     hello: "Bienvenue sur loyd.gg", lead: "Lance simplement PoE2 – j’arrive tout seul. Règle tout ici avant.",
     of: "{a} overlays sur {b} actifs", more: "autres", edit: "Modifier les overlays", how: "En jeu : Alt+E ou l’icône loyd.gg ouvre le contrôle.", layout: "Ta disposition",
     gameSec: "En jeu", featSec: "Fonctions", bug: "Signaler un bug", settings: "Paramètres", back: "Retour", fwd: "Suivant",
@@ -456,6 +503,18 @@ function whatsNew(t) {
   return `<div class="whatsnew"><b>${esc(t.newsT.replace("{v}", news.version || ""))}</b><p>${esc(news.text)}</p></div>`;
 }
 
+function greeting() {
+  // Umbau 2, Schritt 2 (Loyd: „Guten Abend, <Charaktername>“ wie die Vorlage; ohne Charakter neutral).
+  const h = new Date().getHours(), n = nt();
+  const part = h >= 5 && h < 11 ? n.morning : h >= 11 && h < 18 ? n.day : n.evening;
+  const who = st && st.character ? st.character : "";
+  return who ? `${part}, ${who}` : part;
+}
+function newsLine() {
+  // „Was ist neu“ as one small line – the whole text on the page „Neuigkeiten“.
+  if (!news || !news.text) return "";
+  return `<button type="button" class="newsline" data-tip="hbTile" data-nav="news" data-kind="page">${ico("star")}<span>${esc(nt().newsLine.replace("{v}", news.version || ""))}</span>${ico("right")}</button>`;
+}
 function home(s, t) {
   // Umbau 2: the start page – a greeting, the overlay editor's card with its small preview, the notes, the tiles.
   const n = nt(), lay = lib && lib.layout;
@@ -464,10 +523,10 @@ function home(s, t) {
   const prof = lib ? (t.prof[lib.profile] || lib.profile) : "";
   const chips = on.slice(0, 4).map((p) => `<span class="chip">${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</span>`).join("") + (on.length > 4 ? `<span class="chip more">+${on.length - 4} ${esc(n.more)}</span>` : "");
   const tiles = (list) => `<div class="tiles">${list.map(([id, i, data]) => tile(id, i, data)).join("")}</div>`;
-  return `<div class="hello"><div><h2>${esc(n.hello)}</h2><p class="lead">${esc(n.lead)}</p></div></div>` +
+  return `<div class="hello"><div><h2>${esc(greeting())}</h2><div class="hstat"><span class="dot${s.gameRunning ? " on" : ""}"></span>${esc(s.gameRunning ? n.run : n.noRun)}</div><p class="lead">${esc(n.lead)}</p></div></div>` +
     `<section class="editor"><div><div class="eh"><i>${ico("box")}</i><div><h3>${esc(n.editor)}</h3><div class="sub">${esc(prof)} · ${esc(n.of.replace("{a}", on.length).replace("{b}", total))}</div></div></div>` +
     `<div class="chips">${chips}</div><button type="button" data-tip="hbEdit" class="n-btn p" data-nav="overlays" data-kind="page">${ico("settings")}<span>${esc(n.edit)}</span></button><div class="how">${esc(n.how)}</div></div>${miniPreview()}</section>` +
-    whatsNew(t) + notes(s, t) +
+    newsLine() + notes(s, t) +
     `<div class="sec n-cap">${esc(n.gameSec)}</div>` + tiles([["quest", "quest", 'data-nav="quest" data-kind="part"'], ["map", "map", 'data-nav="map" data-kind="part"'], ["build", "build", 'data-nav="build" data-kind="part"'],
       ["item", "item", 'data-nav="item" data-kind="part"'], ["times", "times", 'data-nav="times" data-kind="part"'], ["endgame", "endgame", 'data-nav="endgame" data-kind="part"']]) +
     `<div class="sec n-cap">${esc(n.featSec)}</div>` + tiles([["features", "features", 'data-nav="features" data-kind="act"'], ["news", "star", 'data-nav="news" data-kind="page"'],
@@ -533,6 +592,95 @@ async function setKey(p, label) {
 }
 
 /** The overlay library – as the panel's mode "library": profiles, a tile per overlay (switch, cog), edit mode. */
+// Umbau 2, Schritt 2: the overlay editor (Vorlage hub-03) – a screen with the grid, the overlays put on their place
+// before the game; on the right the overlays of this layout (eye = on/off), the profile, size, see-through, the
+// stream; at the top „Layout teilen“ (a code to copy) and „Code einfügen“. Below it every overlay's own settings.
+let edSnap = localStorage.getItem("loyd.ed.snap") !== "0", edMsg = "", edImport = false, edDrag = null;
+function edGeom() { const d = window.devicePixelRatio || 1; return { sw: Math.round(screen.width * d), sh: Math.round(screen.height * d), d }; }
+function edRect(p) {
+  const lay = lib.layout, g = edGeom(), sc = lib.scale || 1;
+  const pl = lay.places && lay.places[p], hm = lib.home && lib.home[p];
+  return { x: pl ? pl[0] : hm ? (hm[0] / 1920) * g.sw : 20, y: pl ? pl[1] : hm ? (hm[1] / 1080) * g.sh : 20, w: 290 * sc * g.d, h: (MINI_H[p] || 120) * sc * g.d };
+}
+function edCode() {
+  const lay = lib.layout, g = edGeom(), pl = {};
+  for (const p of lib.parts) if (lay.on[p]) { const r = edRect(p); pl[p] = [+(r.x / g.sw).toFixed(4), +(r.y / g.sh).toFixed(4)]; }
+  const o = { v: 1, on: lib.parts.concat(["item"]).filter((p) => lay.on[p]), pl, op: lay.opacity || {}, sz: lay.size || {}, hide: lay.hide || {}, sc: lib.scale || 1 };
+  return "LOYD1-" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function edParse(code) {
+  const m = /^LOYD1-([A-Za-z0-9_-]+)$/.exec(String(code || "").trim());
+  if (!m) return null;
+  let o;
+  try { o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); } catch { return null; }
+  const known = new Set(lib.parts.concat(["item"]));
+  if (!o || o.v !== 1 || !Array.isArray(o.on) || !o.on.every((p) => known.has(p))) return null;
+  const pl = {};
+  for (const [p, v] of Object.entries(o.pl || {})) if (known.has(p) && Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === "number" && x >= -0.5 && x <= 1.5)) pl[p] = v;
+  const num = (x, a, b) => typeof x === "number" && x >= a && x <= b;
+  return { on: o.on, pl, op: Object.fromEntries(Object.entries(o.op || {}).filter(([p, v]) => known.has(p) && num(v, 40, 100))),
+    sz: Object.fromEntries(Object.entries(o.sz || {}).filter(([p, v]) => known.has(p) && ["compact", "normal", "large"].includes(v))),
+    hide: Object.fromEntries(Object.entries(o.hide || {}).filter(([p, v]) => known.has(p) && Array.isArray(v))), sc: num(o.sc, 0.7, 1.6) ? o.sc : null };
+}
+async function edApply(o) {
+  const g = edGeom(), lay = lib.layout, all = lib.parts.concat(["item"]);
+  for (const p of all) { const want = o.on.includes(p); if (!!lay.on[p] !== want) await call(`/poe2/layout?do=part&v=${p}&on=${want ? 1 : 0}`); }
+  for (const [p, [fx, fy]] of Object.entries(o.pl)) await call(`/poe2/layout?do=place&v=${p}&x=${Math.round(fx * g.sw)}&y=${Math.round(fy * g.sh)}`);
+  for (const [p, v] of Object.entries(o.op)) await call(`/poe2/layout?do=opacity&v=${p}&n=${v}`);
+  for (const [p, v] of Object.entries(o.sz)) await call(`/poe2/layout?do=size&v=${p}&n=${v}`);
+  for (const [p, ids] of Object.entries(o.hide)) for (const id of (lay.subs && lay.subs[p]) || []) await call(`/poe2/layout?do=sub&v=${p}&s=${encodeURIComponent(id)}&on=${ids.includes(id) ? 0 : 1}`);
+  if (o.sc) await call(`/poe2/scale?v=${o.sc}`);
+}
+function editor(t) {
+  const n = nt(), E = n.ed;
+  if (!lib || !lib.layout) return `<h2>${esc(n.editor)}</h2><p class="hint">${esc(t.libWait)}</p>`;
+  const lay = lib.layout, g = edGeom(), on = lib.parts.filter((p) => lay.on[p]);
+  const pct = (v, of) => ((100 * v) / of).toFixed(3) + "%";
+  const rects = lay.windows ? on.map((p) => { const r = edRect(p); return `<div class="edov" data-edov="${p}" style="left:${pct(r.x, g.sw)};top:${pct(r.y, g.sh)};width:${pct(r.w, g.sw)};height:${pct(r.h, g.sh)}"><b>${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</b></div>`; }).join("") : "";
+  const fontPct = Math.round((lib.scale || 1) * 100), ops = Object.values(lay.opacity || {}), opAll = ops.length ? Math.round(ops.reduce((a, b) => a + b, 0) / ops.length) : 92;
+  let h = `<div class="edhead"><h2>${esc(n.editor)}</h2><span class="sp"></span><button type="button" class="n-btn" data-tip="hbShare" data-edshare="1">${ico("share")}<span>${esc(E.share)}</span></button><button type="button" class="n-btn" data-tip="hbImport" data-edimport="1">${ico("copy")}<span>${esc(E.importBtn)}</span></button></div>`;
+  if (edMsg) h += `<div class="edmsg">${esc(edMsg)}</div>`;
+  if (edImport) h += `<div class="edimp"><input id="edcode" data-tip="hbImport" placeholder="LOYD1-…" spellcheck="false"><button type="button" class="n-btn p" data-tip="hbImport" data-edapply="1">${esc(E.apply)}</button></div>`;
+  h += `<div class="ed"><div class="edcanw"><div class="edcan${edSnap ? " snap" : ""}" id="edcan" style="aspect-ratio:${g.sw} / ${g.sh};--gx:${pct(14 * g.d, g.sw)};--gy:${pct(14 * g.d, g.sh)}">${rects}` +
+    (lay.windows ? "" : `<div class="edcard">${esc(E.card)}</div>`) + `</div>` +
+    `<div class="edbar"><label><button type="button" class="n-sw${edSnap ? " on" : ""}" data-tip="hbSnap" data-edsnap="1"></button><span>${esc(E.snap)}</span></label><span class="sp"></span><span class="hint">${esc(E.drag)}</span></div></div>` +
+    `<aside class="edside"><div class="edbox"><div class="edbh"><b>${esc(E.inLayout)}</b><small>${esc(E.count.replace("{n}", on.length))}</small></div>` +
+    `<div class="n-seg">${(lib.profiles || []).map((p) => `<button type="button" data-tip="libProfile" data-prof="${esc(p)}" class="${lib.profile === p ? "on" : ""}">${esc(t.prof[p] || p)}</button>`).join("")}</div>` +
+    `<div class="edlist">${lib.parts.concat(["item"]).map((p) => `<div class="edli${lay.on[p] ? " on" : ""}">${ico(PICO[p] || "box")}<span>${esc(n.n[p] || p)}</span><button type="button" class="eye" data-tip="hbEye" data-lpart="${p}" data-on="${lay.on[p] ? 0 : 1}">${ico(lay.on[p] ? "sun" : "close")}</button></div>`).join("")}</div></div>` +
+    `<div class="edbox"><div class="n-cap">${esc(E.all)}</div>` +
+    `<div class="edrow"><span>${esc(E.scale)}</span><input class="n-range" type="range" data-tip="ctScale" data-lfont="1" min="70" max="160" step="5" value="${fontPct}"><b>${fontPct} %</b></div>` +
+    (lay.windows ? `<div class="edrow"><span>${esc(E.opacity)}</span><input class="n-range" type="range" data-tip="ctOp" data-lopall="1" min="40" max="100" value="${opAll}"><b>${opAll} %</b></div>` : "") +
+    `<div class="n-cap" style="margin-top:14px">${esc(E.game)}</div><div class="edrow"><span>${esc(E.openKey)}</span><kbd>Alt+E</kbd></div>` +
+    (lib.profile === "stream" ? `<label class="edrow"><span>${esc(E.stream)}</span><input type="checkbox" data-tip="libCapture" data-capture="1"${lay.captureHidden ? " checked" : ""}></label>` : "") + `</div></aside></div>`;
+  return h + `<div class="sec n-cap">${esc(E.per)}</div>` + overlays(t);
+}
+// Dragging an overlay on the editor's screen: its place in screen pixels, snapped to the grid (14 px) when set.
+document.addEventListener("mousedown", (e) => {
+  const el = e.target.closest("[data-edov]");
+  if (!el || e.button !== 0) return;
+  e.preventDefault();
+  const can = $("edcan").getBoundingClientRect(), g = edGeom(), r = edRect(el.dataset.edov);
+  edDrag = { el, p: el.dataset.edov, k: g.sw / can.width, x0: e.clientX, y0: e.clientY, x: r.x, y: r.y, nx: r.x, ny: r.y, g };
+  sliding = true;
+  el.classList.add("drag");
+});
+document.addEventListener("mousemove", (e) => {
+  if (!edDrag) return;
+  const d = edDrag, grid = 14 * d.g.d;
+  let x = d.x + (e.clientX - d.x0) * d.k, y = d.y + (e.clientY - d.y0) * d.k;
+  if (edSnap) { x = Math.round(x / grid) * grid; y = Math.round(y / grid) * grid; }
+  d.nx = Math.round(Math.max(0, Math.min(d.g.sw - 40, x))); d.ny = Math.round(Math.max(0, Math.min(d.g.sh - 40, y)));
+  d.el.style.left = ((100 * d.nx) / d.g.sw).toFixed(3) + "%"; d.el.style.top = ((100 * d.ny) / d.g.sh).toFixed(3) + "%";
+});
+document.addEventListener("mouseup", async () => {
+  if (!edDrag) return;
+  const d = edDrag;
+  edDrag = null;
+  sliding = false;
+  if (d.nx !== d.x || d.ny !== d.y) await call(`/poe2/layout?do=place&v=${d.p}&x=${d.nx}&y=${d.ny}`);
+  await loadLib();
+  render(true);
+});
 function overlays(t) {
   let h = `<h2>${esc(t.title)}</h2><p class="lead">${esc(t.sub)}</p>`;
   if (!lib || !lib.layout) return h + `<p class="hint">${esc(t.libWait)}</p>`;
@@ -595,7 +743,7 @@ function render(force) {
   $("back").title = n.back; $("fwd").title = n.fwd;
   $("back").disabled = hi <= 0; $("fwd").disabled = hi >= hist.length - 1;
   const top = $("main").scrollTop;
-  $("main").innerHTML = `<div class="inner">${page === "overlays" ? overlays(t) : page === "news" ? newsPage(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t)}</div>`;
+  $("main").innerHTML = `<div class="inner">${page === "overlays" ? editor(t) : page === "news" ? newsPage(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t)}</div>`;
   $("main").scrollTop = top;
 }
 
@@ -674,6 +822,20 @@ document.addEventListener("click", async (e) => {
   if (d.pkset) { capturing = capturing === d.pkset ? "" : d.pkset; keyMsg = null; render(true); return; }
   if (d.pkclr) { keyMsg = null; return setKey(d.pkclr, ""); }
   if (d.page) { page = d.page; open = ""; keyMsg = null; $("main").scrollTop = 0; if (withLib()) await loadLib(); render(true); return; }
+  // Umbau 2: the editor – share the layout as a code, paste one, snap to the grid.
+  if (d.edshare) {
+    const code = edCode();
+    let ok = false;
+    try { await navigator.clipboard.writeText(code); ok = true; } catch {}
+    edMsg = ok ? nt().ed.copied : nt().ed.copyFail + " " + code; edImport = false; render(true); return;
+  }
+  if (d.edimport) { edImport = !edImport; edMsg = ""; render(true); setTimeout(() => $("edcode") && $("edcode").focus(), 30); return; }
+  if (d.edapply) {
+    const o = edParse($("edcode") && $("edcode").value);
+    if (!o) { edMsg = nt().ed.bad; render(true); return; }
+    await edApply(o); edImport = false; edMsg = nt().ed.done; await loadLib(); render(true); return;
+  }
+  if (d.edsnap) { edSnap = !edSnap; localStorage.setItem("loyd.ed.snap", edSnap ? "1" : "0"); render(true); return; }
   if (d.prof) return layout(`do=profile&v=${encodeURIComponent(d.prof)}`);
   if (d.preset) return layout(`do=preset&v=${encodeURIComponent(d.preset)}`);
   if (d.lpart) return layout(`do=part&v=${encodeURIComponent(d.lpart)}&on=${d.on}`);

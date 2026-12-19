@@ -617,6 +617,18 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                                 }
                             }
                         }
+                        // Umbau 2: the overlay editor in the main window – an overlay put on its place before the game
+                        // (physical px on the screen, as the windows keep them); also a shared layout's places.
+                        Some("place") => {
+                            let p = param("v").and_then(|p| super::parts::known(&p)).filter(|p| *p != super::parts::KNOB);
+                            let xy = (param("x").and_then(|x| x.parse::<i32>().ok()), param("y").and_then(|y| y.parse::<i32>().ok()));
+                            if let (Some(p), (Some(x), Some(y))) = (p, xy) {
+                                if (-20_000..=20_000).contains(&x) && (-20_000..=20_000).contains(&y) {
+                                    lay.places.insert(p.to_string(), (x, y));
+                                    ops.push(super::WindowOp::Parts("places"));
+                                }
+                            }
+                        }
                         // Umbau: one overlay back to its home place (its ↺).
                         Some("resetPart") => {
                             if let Some(p) = param("v").and_then(|p| super::parts::known(&p)).filter(|p| *p != super::parts::KNOB) {
@@ -1111,6 +1123,11 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             v["marks"] = serde_json::json!(crate::loyd::guide::with(|g| g.marks()).unwrap_or_default());
             v["updateReady"] = serde_json::json!(crate::loyd::update::ready());
             v["gameRunning"] = serde_json::json!(crate::loyd::games::any_running());
+            // Umbau 2: the main window greets the character playing (its name from Client.txt, shown only here on the PC).
+            {
+                let s = state.lock();
+                v["character"] = serde_json::json!(s.run.character.clone().unwrap_or_default());
+            }
             // 2.1.27: "🔴 Loyd ist live" and the launch countdown.
             let dir = state.lock().dir_path().to_path_buf();
             v["live"] = crate::loyd::live::status(&dir, crate::clock::now_ms());

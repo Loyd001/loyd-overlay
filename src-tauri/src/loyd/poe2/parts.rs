@@ -1790,9 +1790,27 @@ mod hub_tests {
         for b in ["gear", "pin", "reset", "x"] {
             assert!(page.contains(&format!("data-eh=\"{b}\"")), "{b}");
         }
-        assert!(page.contains("const NEO = [\"build\"];"));
+        assert!(page.contains("const NEOON = true;"), "every overlay in the new look");
         let src = include_str!("parts.rs");
         assert!(src.contains("stage(app, port, all && lay.windows() && lay.edit && !in_menu, lay.gear.is_some());"));
+    }
+
+    /// Umbau 2, Schritt 2 (Loyd's corrections): compact overlays (the how behind ⓘ, icon buttons), calm switches,
+    /// one font everywhere, the greeting with the character's name, the overlay editor with the grid and the layout code.
+    #[test]
+    fn step_two_compact_one_font_editor() {
+        let page = include_str!("page.html");
+        assert!(page.contains("data-ascinfo=\"1\"") && page.contains("const bl = (x) => (NEOON ? \"\" : esc(x));"));
+        for (name, src) in [("page", page), ("hub", include_str!("../hub.html")), ("panel", include_str!("../panel.html")), ("settings", include_str!("../settings.html")), ("item", include_str!("item.html")), ("start", include_str!("../start.html"))] {
+            assert!(!src.contains("\"Cormorant Garamond\", serif") && !src.contains("\"Cormorant Garamond\", Georgia, serif"), "{name}: one font");
+        }
+        let c = include_str!("../control.html");
+        assert!(c.contains("background: transparent; color: var(--n-mute);"), "switches dark unless on");
+        let hub = include_str!("../hub.html");
+        assert!(hub.contains("function greeting()") && hub.contains("st.character") && hub.contains("function newsLine()"));
+        assert!(hub.contains("function editor(t)") && hub.contains("\"LOYD1-\"") && hub.contains("do=place&v="));
+        let srv = include_str!("server.rs");
+        assert!(srv.contains("Some(\"place\") =>") && srv.contains("v[\"character\"]"));
     }
 
     /// Umbau 2 (Loyd: „bei mir lagen sie auf dem Desktop“): the overlays only while PoE2 runs. The main window is a

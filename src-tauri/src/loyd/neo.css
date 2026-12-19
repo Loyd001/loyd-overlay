@@ -23,9 +23,9 @@
 .n-btn.p { background: var(--n-acc); border-color: var(--n-acc); color: var(--n-acc-ink); font-weight: 600; }
 .n-btn.p:hover { filter: brightness(1.08); }
 .n-seg { display: flex; gap: 4px; }
-.n-seg button { flex: 1; height: 28px; border: 1px solid var(--n-line); border-radius: 7px; background: transparent; color: var(--n-soft); font: 500 12px var(--n-font); cursor: pointer; }
+.n-seg button { flex: 1; height: 28px; border: 1px solid rgba(255, 255, 255, .07); border-radius: 7px; background: transparent; color: var(--n-soft); font: 500 12px var(--n-font); cursor: pointer; }
 .n-seg button:hover { border-color: var(--n-line2); color: var(--n-ink); }
-.n-seg button.on { background: rgba(var(--n-acc-rgb), .14); border-color: rgba(var(--n-acc-rgb), .55); color: #fff; }
+.n-seg button.on { background: rgba(var(--n-acc-rgb), .07); border-color: rgba(var(--n-acc-rgb), .75); color: #fff; }
 .n-sw { position: relative; width: 32px; height: 18px; border-radius: 9px; border: 0; background: #3a3a42; cursor: pointer; flex: none; }
 .n-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #d8d8de; transition: left .12s; }
 .n-sw.on { background: var(--n-acc); } .n-sw.on::after { left: 17px; background: #fff; }
