@@ -123,6 +123,17 @@ button.note { cursor: pointer; }
 .set .subs { display: flex; flex-wrap: wrap; gap: 3px 10px; }
 .set .subs label { gap: 4px; cursor: pointer; }
 .set .subs input { accent-color: var(--accent); }
+/* The whole overlay at once (as the knob's old menu): text size, see-through of all, Discord. */
+.tune { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--glass); font-size: var(--t-m); color: var(--soft); }
+.tune label { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; }
+.tune input[type="range"] { flex: 1; min-width: 90px; accent-color: var(--accent); }
+.tune b { min-width: 44px; color: var(--ink); }
+.tune .disc { flex: none; display: flex; align-items: center; gap: 8px; }
+.capture { margin: 0 0 12px; font-size: var(--t-m); color: var(--soft); }
+.capture label { display: flex; align-items: center; gap: 7px; cursor: pointer; color: var(--ink); }
+.capture input { accent-color: var(--accent); }
+.capture .hint { margin-top: 3px; }
+.row .btn.on { border-color: var(--accent); color: var(--accent); }
 .hint { color: var(--mute); font-size: var(--t-m); }
 .tipline { margin-top: 12px; padding: 9px 12px; border-radius: 10px; border: 1px dashed rgba(var(--accent-rgb), .45); color: var(--soft); font-size: var(--t-m); display: flex; gap: 8px; align-items: center; }
 .tipline .ico { color: var(--accent); }
@@ -153,9 +164,12 @@ const T = {
         gear: "Einstellungen", opacity: "Deckkraft", size: "Größe", on: "Einschalten", off: "Ausschalten", itemKey: "Taste für den Item-Check:", keys: "Tasten",
         cardNow: "Gerade ist alles in einer Karte.", toSingle: "Als einzelne Overlays", simple: "Einfach", pro: "Profi", reset: "Anordnung zurücksetzen", libWait: "Ich lade die Overlays …",
         sz: { compact: "Kompakt", normal: "Normal", large: "Groß" },
-        key: "Taste", noKey: "keine", setKey: "Festlegen", press: "Taste drücken … (Esc: abbrechen)", taken: "Diese Taste hat schon: {x}", badKey: "Diese Taste geht nicht – nimm eine andere.", twice: "Diese Taste ist doppelt belegt.",
+        gameKey: "Diese Taste braucht PoE2 (oder Steam) – nimm eine andere, z. B. mit Strg oder Alt.", key: "Taste", noKey: "keine", setKey: "Festlegen", press: "Taste drücken … (Esc: abbrechen)", taken: "Diese Taste hat schon: {x}", badKey: "Diese Taste geht nicht – nimm eine andere.", twice: "Diese Taste ist doppelt belegt.",
         what: { window: "Overlay ein/aus", itemCheck: "Item-Check", priceCheck: "Preis prüfen", tree: "Passivbaum", glossary: "Begriffe-Suche", startPause: "Start/Pause", split: "Akt fertig", reset: "Zurücksetzen", library: "Overlay-Bibliothek" },
         show: "Was zeigen", subN: { kbWin: "Zeile Overlay ein/aus", kbItem: "Zeile Item-Check", kbTree: "Zeile Passivbaum", gearH: "Überschrift", gcls: "Platz-Namen (Helm, Ring …)", gl: "Ziel und Weg", skw: "Gebietsform", amleg: "Legende", amnote: "Hinweis unter der Form", actBar: "Akt-Fortschritt", infoLine: "Uhr-Zeile", who: "Charakter", xp: "XP-Ampel", next: "Danach", way: "Weg", legend: "Legende", restartRow: "Neu starten", miss: "Nicht verpassen (Gebiet)", actMiss: "Nicht verpassen (Akt)", bossNext: "Boss im nächsten Gebiet", tips: "Boss-Tipps", splits: "Akt-Zeiten", loydLine: "Rennen gegen Loyd", runRow: "Uhr, Stufe, Tode", share: "Teilen", emap: "Karte jetzt", etoday: "Heute", ehist: "Verlauf", eplan: "Endgame-Plan", feat: "Funktionen", search: "Begriffe-Suche", langSeg: "Sprache", guide: "Anleitung", phone: "Handy", bug: "Fehler melden", dropsl: "Twitch Drops", livel: "Live-Hinweis", tip: "Tipps", foldtip: "Klapp-Tipp", strip: "Neue Funktionen" },
+        font: "Schriftgröße", opAll: "Deckkraft (alle)", discord: "Discord-Status", card: "Eine Karte", cardLook: "Karte anpassen", allSet: "Alle Einstellungen", guideB: "Anleitung", bugB: "Fehler melden",
+        capture: "Overlays nicht im Stream und in Aufnahmen zeigen", captureT: "Ein: Deine Zuschauer sehen die Overlays nicht. Aus: Sie sehen sie – gut, wenn du die App zeigen willst.",
+        knob: "Im Spiel: Klick auf den loyd.gg-Knopf klappt die Overlays ein und aus, Rechtsklick öffnet die Bibliothek.",
         n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", item: "Item-Check" },
         w: { info: "Gebiet, Akt, Stufe, Uhr", quest: "Was jetzt? – dein nächster Schritt", boss: "nur wenn hier ein Boss kommt", build: "Nächster Punkt und Gemmen", times: "Akt-Zeiten und Bestzeiten", map: "Ziel, Weg, was sich lohnt", keys: "Deine Tasten auf einen Blick", gear: "Was du trägst", endgame: "nur im Endgame", bar: "Funktionen, Lexikon, Sprache, Hilfe", notes: "Twitch Drops, Live, Updates, Tipps", item: "nach Strg+C, wie bisher" } },
   en: { menu: { home: "Home", overlays: "Overlays", news: "News", settings: "Settings", help: "Help" },
@@ -172,9 +186,12 @@ const T = {
         gear: "Settings", opacity: "Opacity", size: "Size", on: "Turn on", off: "Turn off", itemKey: "Key for the item check:", keys: "Keys",
         cardNow: "Right now everything is in one card.", toSingle: "As single overlays", simple: "Simple", pro: "Pro", reset: "Reset layout", libWait: "I'm loading the overlays …",
         sz: { compact: "Compact", normal: "Normal", large: "Large" },
-        key: "Key", noKey: "none", setKey: "Set", press: "Press a key … (Esc: cancel)", taken: "That key is already used for: {x}", badKey: "That key doesn’t work – pick another one.", twice: "This key is set twice.",
+        gameKey: "PoE2 (or Steam) needs that key – pick another one, e.g. with Ctrl or Alt.", key: "Key", noKey: "none", setKey: "Set", press: "Press a key … (Esc: cancel)", taken: "That key is already used for: {x}", badKey: "That key doesn’t work – pick another one.", twice: "This key is set twice.",
         what: { window: "Overlay on/off", itemCheck: "Item check", priceCheck: "Price check", tree: "Passive tree", glossary: "Term search", startPause: "Start/pause", split: "Act done", reset: "Reset", library: "Overlay library" },
         show: "What to show", subN: { kbWin: "Line overlay on/off", kbItem: "Line item check", kbTree: "Line passive tree", gearH: "Heading", gcls: "Slot names (helmet, ring …)", gl: "Goal and way", skw: "Area shape", amleg: "Legend", amnote: "Note below the shape", actBar: "Act progress", infoLine: "Clock line", who: "Character", xp: "XP light", next: "Next", way: "Way", legend: "Legend", restartRow: "Start over", miss: "Don't miss (area)", actMiss: "Don't miss (act)", bossNext: "Boss in the next area", tips: "Boss tips", splits: "Act times", loydLine: "Race against Loyd", runRow: "Clock, level, deaths", share: "Share", emap: "Map now", etoday: "Today", ehist: "History", eplan: "Endgame plan", feat: "Features", search: "Term search", langSeg: "Language", guide: "Guide", phone: "Phone", bug: "Report a bug", dropsl: "Twitch Drops", livel: "Live note", tip: "Tips", foldtip: "Fold tip", strip: "New features" },
+        font: "Text size", opAll: "Opacity (all)", discord: "Discord status", card: "One card", cardLook: "Customize the card", allSet: "All settings", guideB: "Guide", bugB: "Report a bug",
+        capture: "Keep overlays out of streams and recordings", captureT: "On: your viewers don’t see the overlays. Off: they see them – good when you want to show the app.",
+        knob: "In the game: clicking the loyd.gg knob folds the overlays in and out, right click opens the library.",
         n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", item: "Item check" },
         w: { info: "area, act, level, clock", quest: "What now? – your next step", boss: "only when a boss is here", build: "Next point and gems", times: "Act times and best times", map: "goal, way, what's worth it", keys: "Your keys at a glance", gear: "What you wear", endgame: "only in the endgame", bar: "features, glossary, language, help", notes: "Twitch Drops, live, updates, tips", item: "after Ctrl+C, as before" } },
   fr: { menu: { home: "Accueil", overlays: "Overlays", news: "Actualités", settings: "Paramètres", help: "Aide" },
@@ -191,9 +208,12 @@ const T = {
         gear: "Réglages", opacity: "Opacité", size: "Taille", on: "Activer", off: "Désactiver", itemKey: "Touche de la vérification d’objet :", keys: "Touches",
         cardNow: "Pour l’instant, tout est dans une seule carte.", toSingle: "En overlays séparés", simple: "Simple", pro: "Pro", reset: "Réinitialiser la disposition", libWait: "Je charge les overlays …",
         sz: { compact: "Compact", normal: "Normal", large: "Grand" },
-        key: "Touche", noKey: "aucune", setKey: "Choisir", press: "Appuie sur une touche … (Échap : annuler)", taken: "Cette touche sert déjà à : {x}", badKey: "Cette touche ne marche pas – prends-en une autre.", twice: "Cette touche est utilisée deux fois.",
+        gameKey: "PoE2 (ou Steam) utilise cette touche – prends-en une autre, par ex. avec Ctrl ou Alt.", key: "Touche", noKey: "aucune", setKey: "Choisir", press: "Appuie sur une touche … (Échap : annuler)", taken: "Cette touche sert déjà à : {x}", badKey: "Cette touche ne marche pas – prends-en une autre.", twice: "Cette touche est utilisée deux fois.",
         what: { window: "Overlay on/off", itemCheck: "Vérification d’objet", priceCheck: "Vérifier le prix", tree: "Arbre passif", glossary: "Recherche de termes", startPause: "Départ/pause", split: "Acte fini", reset: "Réinitialiser", library: "Bibliothèque d’overlays" },
         show: "Quoi afficher", subN: { kbWin: "Ligne overlay on/off", kbItem: "Ligne vérification d’objet", kbTree: "Ligne arbre passif", gearH: "Titre", gcls: "Noms des emplacements (casque, anneau …)", gl: "Objectif et chemin", skw: "Forme de la zone", amleg: "Légende", amnote: "Note sous la forme", actBar: "Progression de l’acte", infoLine: "Ligne du chrono", who: "Personnage", xp: "Feu XP", next: "Ensuite", way: "Chemin", legend: "Légende", restartRow: "Recommencer", miss: "À ne pas rater (zone)", actMiss: "À ne pas rater (acte)", bossNext: "Boss de la zone suivante", tips: "Conseils de boss", splits: "Temps par acte", loydLine: "Course contre Loyd", runRow: "Chrono, niveau, morts", share: "Partager", emap: "Carte en cours", etoday: "Aujourd’hui", ehist: "Historique", eplan: "Plan de fin de jeu", feat: "Fonctions", search: "Recherche de termes", langSeg: "Langue", guide: "Guide", phone: "Mobile", bug: "Signaler un bug", dropsl: "Drops Twitch", livel: "Info live", tip: "Astuces", foldtip: "Astuce repli", strip: "Nouvelles fonctions" },
+        font: "Taille du texte", opAll: "Opacité (toutes)", discord: "Statut Discord", card: "Une carte", cardLook: "Personnaliser la carte", allSet: "Tous les paramètres", guideB: "Guide", bugB: "Signaler un bug",
+        capture: "Cacher les overlays du stream et des enregistrements", captureT: "Activé : tes spectateurs ne voient pas les overlays. Désactivé : ils les voient – bien si tu veux montrer l’appli.",
+        knob: "Dans le jeu : un clic sur le bouton loyd.gg replie ou déplie les overlays, clic droit ouvre la bibliothèque.",
         n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", item: "Vérification d’objet" },
         w: { info: "zone, acte, niveau, chrono", quest: "Et maintenant ? – ta prochaine étape", boss: "seulement quand un boss est là", build: "Prochain point et gemmes", times: "Temps par acte et records", map: "objectif, chemin, ce qui vaut le coup", keys: "Tes touches d’un coup d’œil", gear: "Ce que tu portes", endgame: "seulement en fin de jeu", bar: "fonctions, lexique, langue, aide", notes: "Drops Twitch, live, mises à jour, astuces", item: "après Ctrl+C, comme avant" } },
 };
@@ -275,7 +295,7 @@ function home(s, t) {
   return `<h2>${esc(t.menu.home)}</h2><p class="lead">${esc(t.lead)}</p>` +
     `<button data-tip="hubGame" class="gtile${g.open ? " open" : ""}" type="button" data-act="open"><i class="band">${BAND}</i><h3>${esc(g.name)}</h3><p>${esc(g.line)}</p>${soon}<span>${esc(g.open ? t.close : t.open)} →</span></button>` +
     `<div class="gstate">${runLine(s, t)}<span class="sp"></span>${chips ? `<span>${esc(t.profL)}</span>${chips}` : ""}</div>` +
-    whatsNew(t) + notes(s, t);
+    `<div style="margin-bottom:12px">${featBtn(s, t)}</div>` + whatsNew(t) + notes(s, t);
 }
 
 function newsPage(s, t) {
@@ -288,8 +308,11 @@ function settings(s, t) {
 }
 
 function help(s, t) {
-  return `<h2>${esc(t.menu.help)}</h2><p class="lead">${esc(t.helpLead)}</p>${featBtn(s, t)}` +
-    `<div class="line">${ico("key")}<span>${esc(t.altE)}</span></div><div class="line">${ico("item")}<span>${esc(t.ctrlC)}</span></div>`;
+  return `<h2>${esc(t.menu.help)}</h2><p class="lead">${esc(t.helpLead)}</p>` +
+    `<div class="row" style="margin-top:0">${featBtn(s, t)}<button data-tip="guide" class="btn" type="button" data-act="guide">${ico("help")}<span>${esc(t.guideB)}</span></button>` +
+    `<button data-tip="bug" class="btn" type="button" data-act="bug">${ico("bug")}<span>${esc(t.bugB)}</span></button></div>` +
+    `<div class="line">${ico("key")}<span>${esc(t.altE)}</span></div><div class="line">${ico("item")}<span>${esc(t.ctrlC)}</span></div>` +
+    `<div class="line">${ico("pin")}<span>${esc(t.knob)}</span></div>`;
 }
 
 /** An overlay's own key (as in the in-game library): the key now, "Festlegen" (the next key
@@ -300,7 +323,7 @@ function keyRow(p, t) {
   let why = "";
   if (keyMsg && keyMsg.p === p) {
     const w = keyMsg.with || "";
-    why = keyMsg.why === "taken" ? t.taken.replace("{x}", w.startsWith("part.") ? (t.n[w.slice(5)] || w.slice(5)) : (t.what[w] || w)) : t.badKey;
+    why = keyMsg.why === "taken" ? t.taken.replace("{x}", w.startsWith("part.") ? (t.n[w.slice(5)] || w.slice(5)) : (t.what[w] || w)) : keyMsg.why === "game" ? t.gameKey : t.badKey;
   }
   return `<span class="key">${esc(t.key)}: <b class="${cap ? "cap" : ""}">${esc(cap ? t.press : k || t.noKey)}</b>` +
     (dup && !cap ? `<span class="dup" title="${esc(t.twice)}">⚠</span>` : "") +
@@ -338,7 +361,14 @@ function overlays(t) {
   let h = `<h2>${esc(t.title)}</h2><p class="lead">${esc(t.sub)}</p>`;
   if (!lib || !lib.layout) return h + `<p class="hint">${esc(t.libWait)}</p>`;
   const lay = lib.layout, win = lay.windows;
+  // The whole overlay at once (as the knob's old menu): text size, see-through of all windows, Discord.
+  const fontPct = Math.round((lib.scale || 1) * 100), ops = Object.values(lay.opacity || {}), opAll = ops.length ? Math.round(ops.reduce((a, b) => a + b, 0) / ops.length) : 90;
+  h += `<div class="tune"><label>${esc(t.font)} <input data-tip="pnFont" type="range" min="70" max="160" step="10" value="${fontPct}" data-lfont="1"> <b>${fontPct} %</b></label>` +
+    (win ? `<label>${esc(t.opAll)} <input data-tip="pnOpacityAll" type="range" min="40" max="100" value="${opAll}" data-lopall="1"> <b>${opAll} %</b></label>` : "") +
+    `<span class="disc">${ico("globe")}<span>${esc(t.discord)}</span><button data-tip="pnDiscord" class="sw${lib.discord ? " on" : ""}" type="button" data-disc="${lib.discord ? 0 : 1}" aria-label="${esc(lib.discord ? t.off : t.on)}"></button></span></div>`;
   h += profChips(t);
+  // Stream profile: the overlays out of streams and recordings (as the in-game library).
+  if (lib.profile === "stream") h += `<div class="capture"><label><input data-tip="libCapture" type="checkbox" data-capture="1"${lay.captureHidden ? " checked" : ""}>${esc(t.capture)}</label><p class="hint">${esc(t.captureT)}</p></div>`;
   if (lay.edit) h += `<div class="editbar">${esc(t.editOn)}</div>`;
   if (!win) {
     h += `<p class="hint">${esc(t.cardNow)}</p><div class="row"><button data-tip="pnPreset" class="btn prim" type="button" data-preset="pro">${esc(t.toSingle)}</button></div>`;
@@ -364,8 +394,12 @@ function overlays(t) {
     (lay.edit ? `<button data-tip="libDone" class="btn prim" type="button" data-edit="0">${esc(t.done)}</button>` : `<button data-tip="libEdit" class="btn prim" type="button" data-edit="1">${esc(t.edit)}</button>`) +
     `<span class="sp"></span><button data-tip="pnPreset" class="btn${lay.preset === "simple" ? " on" : ""}" type="button" data-preset="simple">${esc(t.simple)}</button>` +
     `<button data-tip="pnPreset" class="btn${lay.preset === "pro" ? " on" : ""}" type="button" data-preset="pro">${esc(t.pro)}</button>` +
+    `<button data-tip="pnPreset" class="btn${lay.preset === "card" ? " on" : ""}" type="button" data-preset="card">${esc(t.card)}</button>` +
     `<button data-tip="pnReset" class="btn" type="button" data-act="reset">${ico("reset")} ${esc(t.reset)}</button></div>`;
+  if (lay.preset === "card" || !win) h += `<div class="row"><span class="sp"></span><button data-tip="gear" class="btn" type="button" data-act="cardLook">${ico("settings")} ${esc(t.cardLook)}</button></div>`;
   h += `<div class="tipline">${ico("hand")}<span>${esc(t.editHint)}</span></div>`;
+  h += `<div class="row"><button data-tip="pnAll" class="btn" type="button" data-act="settings">${ico("settings")} ${esc(t.allSet)}</button>` +
+    `<button data-tip="feat" class="btn" type="button" data-act="features">${ico("features")} ${esc(t.feat)}</button></div>`;
   return h;
 }
 
@@ -402,11 +436,13 @@ let newsLang = "";
 async function loadNews() {
   try { news = await (await call("/hub/news")).json(); newsLang = lang; } catch {}
 }
-async function layout(p) {
-  await call("/poe2/layout?" + p);
+// A call that changes the library's state, then the page anew.
+async function act(p) {
+  await call(p);
   await loadLib();
   render(true);
 }
+const layout = (p) => act("/poe2/layout?" + p);
 
 // Our own header: drag to move, the close button hides the window (the overlay runs on).
 $("head").addEventListener("mousedown", (e) => {
@@ -429,12 +465,16 @@ document.addEventListener("click", async (e) => {
   if (d.lpart) return layout(`do=part&v=${encodeURIComponent(d.lpart)}&on=${d.on}`);
   if (d.lsz) { const [p, z] = d.lsz.split(":"); return layout(`do=size&v=${encodeURIComponent(p)}&n=${z}`); }
   if (d.edit) return layout(`do=edit&on=${d.edit}`);
+  if (d.disc) return act(`/poe2/discord?on=${d.disc}`);
   if (d.open) { open = open === d.open ? "" : d.open; keyMsg = null; render(true); return; }
   switch (d.act) {
     case "open": await call("/start/open?g=poe2"); poll(); break;
     case "features": call("/start/features"); setTimeout(poll, 400); break;
     case "settings": call("/start/settings"); break;
     case "reset": layout("do=reset"); break;
+    case "cardLook": call("/poe2/cardpanel"); break;
+    case "guide": call("/poe2/coach?do=again"); break;
+    case "bug": call("/poe2/report"); break;
     case "live": call("/start/live"); break;
     case "check": call("/start/check"); break;
     case "leagueX": await call("/start/leagueseen"); poll(); break;
@@ -446,8 +486,10 @@ document.addEventListener("click", async (e) => {
   }
 });
 // The see-through slider: the number follows while pulling, the value is kept on letting go.
+// The same for the text size and the see-through of all windows.
+const SLIDERS = "[data-lop], [data-lfont], [data-lopall]";
 document.addEventListener("input", (e) => {
-  const r = e.target.closest("[data-lop]");
+  const r = e.target.closest(SLIDERS);
   if (!r) return;
   sliding = true;
   r.nextElementSibling.textContent = `${r.value} %`;
@@ -460,10 +502,14 @@ document.addEventListener("change", (e) => {
     layout(`do=sub&v=${encodeURIComponent(p)}&s=${encodeURIComponent(id)}&on=${c.checked ? 1 : 0}`);
     return;
   }
-  const r = e.target.closest("[data-lop]");
+  // Stream profile: the overlays out of streams and recordings.
+  if (e.target.closest("[data-capture]")) { layout(`do=capture&on=${e.target.checked ? 1 : 0}`); return; }
+  const r = e.target.closest(SLIDERS);
   if (!r) return;
   sliding = false;
-  layout(`do=opacity&v=${encodeURIComponent(r.dataset.lop)}&n=${r.value}`);
+  if (r.dataset.lfont) act(`/poe2/scale?v=${+r.value / 100}`);
+  else if (r.dataset.lopall) layout(`do=opacityAll&n=${r.value}`);
+  else layout(`do=opacity&v=${encodeURIComponent(r.dataset.lop)}&n=${r.value}`);
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 // Catching an overlay's key: the next key press (Esc cancels) or a side mouse button. The
