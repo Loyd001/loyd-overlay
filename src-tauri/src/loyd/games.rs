@@ -324,7 +324,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             o if o.starts_with("size:") => {
                 let mut it = o["size:".len()..].split(':');
                 let h = it.next().and_then(|h| h.parse::<f64>().ok());
-                let width = it.next().and_then(|v| v.parse::<f64>().ok()).map_or(560.0, |v| v.clamp(480.0, 1400.0));
+                // Umbau: never wider than the screen (a small or high-scaled one).
+                let screen_w = w.current_monitor().ok().flatten().map(|m| m.size().width as f64 / m.scale_factor().max(0.5) - 40.0).unwrap_or(1400.0);
+                let width = it.next().and_then(|v| v.parse::<f64>().ok()).map_or(560.0, |v| v.clamp(480.0, 1400.0).min(screen_w.max(480.0)));
                 if let Some(h) = h {
                     let _ = w.set_size(tauri::LogicalSize::new(width, h.clamp(240.0, crate::loyd::poe2::max_height(&w))));
                 }
