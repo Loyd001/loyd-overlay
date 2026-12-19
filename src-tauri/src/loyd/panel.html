@@ -298,6 +298,21 @@ const CT = {
 };
 const PARTS = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
 // 2.1.37 Baukasten: the knob's menu.
+// Umbau: the overlay library's words (DE/EN/FR).
+const LIB = {
+  de: { title: "Overlay-Bibliothek", sub: "Jedes Overlay an oder aus – ⚙ für seine Einstellungen.", prof: { campaign: "Kampagne", endgame: "Endgame", stream: "Stream" },
+    edit: "Bearbeiten", done: "✓ Fertig", editOn: "Bearbeiten an: Zieh die Overlays, wohin du willst – Ecke unten rechts = Größe. Sie rasten an Rändern ein. „Fertig“ sperrt sie wieder.",
+    gear: "Einstellungen", opacity: "Deckkraft", size: "Größe", on: "Einschalten", off: "Ausschalten", itemKey: "Taste für den Item-Check:", keys: "Tasten",
+    cardNow: "Gerade ist alles in einer Karte.", toSingle: "Als einzelne Overlays", w: { quest: "Was jetzt? – dein nächster Schritt", build: "Nächster Punkt und Gemmen", times: "Akt-Zeiten und Bestzeiten", keys: "Deine Tasten auf einen Blick", gear: "Was du trägst" } },
+  en: { title: "Overlay library", sub: "Each overlay on or off – ⚙ for its settings.", prof: { campaign: "Campaign", endgame: "Endgame", stream: "Stream" },
+    edit: "Edit", done: "✓ Done", editOn: "Editing: drag the overlays wherever you like – bottom right corner = size. They snap to edges. “Done” locks them again.",
+    gear: "Settings", opacity: "Opacity", size: "Size", on: "Turn on", off: "Turn off", itemKey: "Key for the item check:", keys: "Keys",
+    cardNow: "Right now everything is in one card.", toSingle: "As single overlays", w: { quest: "What now? – your next step", build: "Next point and gems", times: "Act times and best times", keys: "Your keys at a glance", gear: "What you wear" } },
+  fr: { title: "Bibliothèque d’overlays", sub: "Chaque overlay on ou off – ⚙ pour ses réglages.", prof: { campaign: "Campagne", endgame: "Fin de jeu", stream: "Stream" },
+    edit: "Modifier", done: "✓ Terminé", editOn: "Modification : fais glisser les overlays où tu veux – coin en bas à droite = taille. Ils s’alignent sur les bords. « Terminé » les verrouille.",
+    gear: "Réglages", opacity: "Opacité", size: "Taille", on: "Activer", off: "Désactiver", itemKey: "Touche de la vérification d’objet :", keys: "Touches",
+    cardNow: "Pour l’instant, tout est dans une seule carte.", toSingle: "En overlays séparés", w: { quest: "Et maintenant ? – ta prochaine étape", build: "Prochain point et gemmes", times: "Temps par acte et records", keys: "Tes touches d’un coup d’œil", gear: "Ce que tu portes" } },
+};
 const LT = {
   de: { sz: { compact: "Kompakt", normal: "Normal", large: "Groß" }, title: "Deine Fenster", pSimple: "Einfach", pSimpleT: "Ort, Quest, Boss – je ein kleines Fenster", pPro: "Profi", pProT: "Alle Teile als eigene Fenster", pCard: "Alles in einer Karte", pCardT: "Eine Karte wie bisher", parts: "Was du siehst (Regler: Durchsichtigkeit)", see: "Durchsichtigkeit",
     n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", item: "Item-Fenster" },
@@ -790,6 +805,58 @@ async function load() {
     if (q.get("focus") === "new") { const n = document.querySelector(".tile.isnew"); if (n) n.scrollIntoView({ block: "start" }); }
     // The end of the list (pictures; "Extras" is last).
     if (q.get("scroll") === "end") setTimeout(() => { const all = document.querySelectorAll(".tile"); if (all.length) all[all.length - 1].scrollIntoView({ block: "end" }); }, 300);
+  } else if (mode === "library") {
+    // Umbau: the overlay library – every overlay a tile: on/off, ⚙ its settings; profiles; the edit mode.
+    const L = LT[s.lang] || LT.de, X = LIB[s.lang] || LIB.de;
+    const PICO = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", item: "item" };
+    let open = q.get("open") || "";
+    const show = (st) => {
+      const lay = st.layout, win = lay.windows;
+      let h = `<style>.lib{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lt{border:1px solid var(--line,#3a3328);border-radius:12px;padding:9px 10px;background:rgba(255,255,255,.03)}.lt.on{border-color:var(--accent,#f2c86e);background:rgba(242,200,110,.08)}` +
+        `.lt .th{display:flex;align-items:center;gap:7px}.lt .th b{flex:1;font-size:14px}.lt small{display:block;color:var(--mute,#a99);font-size:12px;margin-top:3px;min-height:15px}.lt .cog{background:none;border:0;color:inherit;cursor:pointer;opacity:.75;padding:2px}.lt .cog:hover{opacity:1}` +
+        `.lt .set{margin-top:8px;display:grid;gap:6px;font-size:12px}.lt .set .lsz button{padding:2px 7px}.sw{position:relative;width:38px;height:22px;border-radius:11px;border:0;background:#555;cursor:pointer;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:#3fae6a}.sw.on::after{left:19px}` +
+        `.prof{display:flex;gap:6px;margin:6px 0 10px}.prof button{flex:1}.prof button.on{border-color:var(--accent,#f2c86e);color:var(--accent,#f2c86e)}.editbar{margin:0 0 10px;padding:9px 11px;border-radius:10px;border:1.5px dashed #f2c86e;background:rgba(242,200,110,.1);font-size:13px}</style>`;
+      h += `<h2 style="font:700 24px 'Cormorant Garamond',serif;margin-bottom:2px">${esc(X.title)}</h2><div class="hint" style="margin-bottom:8px">${esc(X.sub)}</div>`;
+      h += `<div class="prof">${(st.profiles || []).map((p) => `<button class="b${st.profile === p ? " on" : ""}" data-prof="${p}" data-tip="libProfile">${esc(X.prof[p] || p)}</button>`).join("")}</div>`;
+      if (lay.edit) h += `<div class="editbar">${esc(X.editOn)}</div>`;
+      if (!win) {
+        h += `<div class="hint">${esc(X.cardNow)}</div><div style="margin:8px 0"><button class="b p" data-preset="pro" data-tip="pnPreset">${esc(X.toSingle)}</button></div>`;
+      } else {
+        h += `<div class="lib">` + [...st.parts, "item"].map((p) => {
+          const on = !!lay.on[p], o = open === p;
+          let set = "";
+          if (o && p !== "item") {
+            set = `<div class="set"><label>${esc(X.opacity)} <input type="range" min="40" max="100" value="${lay.opacity[p]}" data-lop="${p}" data-tip="pnOpacity"> <b>${lay.opacity[p]} %</b></label>` +
+              `<span class="lsz">${esc(X.size)}: ${["compact", "normal", "large"].map((z) => `<button type="button" class="b${!(lay.tall && lay.tall[p]) && (lay.size && lay.size[p] || "normal") === z ? " on" : ""}" data-lsz="${p}:${z}" data-tip="pnPartSize">${esc(L.sz[z])}</button>`).join(" ")}</span></div>`;
+          } else if (o) {
+            set = `<div class="set"><span>${esc(X.itemKey)}</span><button class="b" data-go="settings" data-tip="pnAll">${esc(X.keys)}</button></div>`;
+          }
+          return `<div class="lt${on ? " on" : ""}"><div class="th">${ico(PICO[p] || "features")}<b>${esc(L.n[p] || p)}</b>` +
+            `<button class="cog" data-open="${p}" title="${esc(X.gear)}" data-tip="libGear">${ico("settings")}</button><button class="sw${on ? " on" : ""}" data-lpart="${p}" data-on="${on ? 0 : 1}" aria-label="${esc(on ? X.off : X.on)}" data-tip="libSwitch"></button></div>` +
+            `<small>${esc(L.w[p] || X.w[p] || "")}</small>${set}</div>`;
+        }).join("") + `</div>`;
+      }
+      h += `<div class="lrow" style="margin-top:10px">` +
+        (lay.edit ? `<button class="b p" data-edit="0" data-tip="libDone">${esc(X.done)}</button>` : `<button class="b p" data-edit="1" data-tip="libEdit">${esc(X.edit)}</button>`) +
+        `<span class="sp"></span><button class="b" data-preset="simple" data-tip="pnPreset">${esc(L.pSimple)}</button><button class="b" data-preset="pro" data-tip="pnPreset">${esc(L.pPro)}</button>` +
+        `<button class="b" id="lreset" data-tip="pnReset">${ico("reset")} ${esc(L.reset)}</button></div>` +
+        `<div class="lrow"><button class="b" data-go="settings" data-tip="pnAll">${ico("settings")} ${esc(L.allSettings)}</button><button class="b" data-go="features" data-tip="feat">${ico("features")} ${esc(L.feat)}</button></div>`;
+      $("main").innerHTML = h;
+      for (const b of document.querySelectorAll("[data-prof]")) b.onclick = () => act(`/poe2/layout?do=profile&v=${b.dataset.prof}`);
+      for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => act(`/poe2/layout?do=preset&v=${b.dataset.preset}`);
+      for (const b of document.querySelectorAll("[data-lpart]")) b.onclick = () => act(`/poe2/layout?do=part&v=${b.dataset.lpart}&on=${b.dataset.on}`);
+      for (const b of document.querySelectorAll("[data-open]")) b.onclick = () => { open = open === b.dataset.open ? "" : b.dataset.open; show(st); };
+      for (const b of document.querySelectorAll("[data-lsz]")) b.onclick = () => { const [p, z] = b.dataset.lsz.split(":"); act(`/poe2/layout?do=size&v=${p}&n=${z}`); };
+      for (const r of document.querySelectorAll("[data-lop]")) { r.oninput = () => { r.nextElementSibling.textContent = `${r.value} %`; }; r.onchange = () => act(`/poe2/layout?do=opacity&v=${r.dataset.lop}&n=${r.value}`); }
+      for (const b of document.querySelectorAll("[data-edit]")) b.onclick = () => act(`/poe2/layout?do=edit&on=${b.dataset.edit}`);
+      $("lreset").onclick = () => act("/poe2/layout?do=reset");
+      for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => call({ features: "/poe2/features", settings: "/poe2/settings" }[b.dataset.go]);
+      requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 6)}&w=620`));
+    };
+    const act = async (p) => { await call(p); show(await (await fetch("/panel/state?mode=library", { cache: "no-store" })).json()); };
+    show(s);
+    $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
+    $("ok").onclick = done;
   } else if (mode === "layout") {
     // 2.1.37 Baukasten: the knob's menu – a preset, each part on/off with its
     // see-through, "Fixieren", "Anordnung zurücksetzen", the size, quick links.

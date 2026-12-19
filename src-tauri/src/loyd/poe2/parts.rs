@@ -1110,7 +1110,7 @@ mod tests {
         let down = &page[page.find("if (PART) document.addEventListener(\"mousedown\"").unwrap()..];
         let down = &down[..down.find("\n});").unwrap()];
         assert!(down.contains("const head = e.target.closest(\".bxh\");") && down.contains("call(\"/poe2/drag\");"));
-        assert!(down.contains("if (e.button !== 0 || preview || (s && s.layout && s.layout.locked)) return;"), "„Fixieren“ stops it");
+        assert!(down.contains("if (e.button !== 0 || preview || (s && s.layout && s.layout.locked && !s.layout.edit)) return;"), "„Fixieren“ stops it (not the edit mode)");
         // It stays on top while the box scrolls; the move cursor only where dragging works.
         assert!(page.contains("body.part .box > .bxh { position: sticky; top: 0;"));
         assert!(page.contains("body.part.headed:not(.locked) .card { cursor: default; }") && page.contains("body.part.headed:not(.locked) .card .bxh { cursor: move; }"));

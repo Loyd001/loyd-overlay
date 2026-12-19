@@ -454,6 +454,11 @@ body.part:hover .partx { opacity: .9; }
 .rgrip { position: fixed; width: 16px; height: 16px; z-index: 40; cursor: ns-resize; opacity: .6; border-radius: 0 0 7px 0;
   background: linear-gradient(135deg, transparent 50%, rgba(240, 200, 105, .85) 50%, rgba(240, 200, 105, .85) 60%, transparent 60%, transparent 70%, rgba(240, 200, 105, .85) 70%, rgba(240, 200, 105, .85) 80%, transparent 80%); }
 .rgrip:hover { opacity: 1; }
+/* Umbau: the edit mode – a dashed frame and the overlay's name; an empty one still has room to grab. */
+body.editing .card { outline: 2px dashed #f2c86e; outline-offset: -3px; min-height: 56px; cursor: move !important; }
+body.editing .rgrip { opacity: 1; background: #f2c86e; }
+.editTag { position: fixed; left: 8px; top: 6px; z-index: 41; padding: 1px 8px; border-radius: 7px; background: #f2c86e; color: #1b1208; font: 700 11px/1.6 Inter, "Segoe UI", sans-serif; pointer-events: none; }
+.editTag[hidden] { display: none; }
 /* TEST-41: the new size while pulling the corner – a golden frame that follows the pointer. */
 .pullFrame { position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--accent); border-radius: 14px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 14px rgba(240, 200, 105, .45); }
 .pullFrame[hidden] { display: none; }
@@ -657,6 +662,7 @@ body.overlay .ctxl[hidden], body.overlay .gearl1[hidden] { display: none; }
 <div class="moreInd obs-hide" id="moreUp" hidden data-tip="moreUp">▲</div>
 <div class="rgrip obs-hide" id="rgrip" hidden data-tip="partResize"></div>
 <button class="partx hit" id="partX" type="button" hidden data-tip="partHide">×</button>
+<div class="editTag" id="editTag" hidden></div>
 <div class="pullFrame" id="pullFrame" hidden></div>
 <div class="moreInd obs-hide" id="moreDown" hidden data-tip="moreDown">▼</div>
 <script src="/poe2/icons.js"></script>
@@ -702,6 +708,12 @@ const CRUEL = 10, ACTS = 6;
 const overlay = new URLSearchParams(location.search).get("view") === "overlay";
 // 2.1.37 Baukasten: this window shows one part ("quest", "map" …) or the knob.
 const PART = overlay ? new URLSearchParams(location.search).get("part") : null;
+// Umbau: the overlays' names on their frame in the edit mode.
+const PNAME = {
+  de: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste" },
+  en: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar" },
+  fr: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre" },
+};
 document.body.classList.toggle("part", !!PART && PART !== "knob");
 document.body.classList.toggle("knob", PART === "knob");
 if (PART) document.body.classList.add("part-" + PART);
@@ -1183,12 +1195,17 @@ function draw() {
   // 2.1.37: a part window by its own slider (the knob's menu), the card by its own.
   const lay = s.layout || {};
   document.documentElement.style.setProperty("--op", ((PART && lay.opacity && lay.opacity[PART]) || L.opacity || 88) / 100);
-  document.body.classList.toggle("locked", !!lay.locked);
+  // Umbau: the edit mode – every overlay framed with its name, movable even when locked.
+  const editing = !!(overlay && !preview && PART && PART !== "knob" && lay.edit);
+  document.body.classList.toggle("editing", editing);
+  document.body.classList.toggle("locked", !!lay.locked && !editing);
   // 2.1.41: Kompakt / Normal / Groß of this part (the knob's menu); the corner to pull it.
   const psize = (PART && lay.size && lay.size[PART]) || "normal";
   document.body.classList.toggle("size-compact", psize === "compact");
   document.body.classList.toggle("size-large", psize === "large");
-  $("rgrip").hidden = !(overlay && !preview && PART && PART !== "knob" && lay.windows && !lay.locked);
+  $("rgrip").hidden = !(overlay && !preview && PART && PART !== "knob" && lay.windows && (!lay.locked || editing));
+  $("editTag").hidden = !editing;
+  if (editing) $("editTag").textContent = ((PNAME[s.lang] || PNAME.de)[PART] || PART);
   if (PART === "knob") { drawKnob(t); return; }
   if (window.LoydTips) LoydTips.setLang(s.lang);
   const run = s.run;
@@ -1426,7 +1443,8 @@ function draw() {
     const els = [...document.querySelectorAll(".card > [data-p]")];
     for (const el of els) el.classList.toggle("pon", el.dataset.p === PART || (el.dataset.p === "notes" && lay.notesIn === PART) || (el.dataset.p === "tour" && !!s.tour && s.tour.at === PART));
     // Nothing to show (a boss gone, a quest in the hideout): no frame, no place that takes the mouse.
-    document.body.classList.toggle("empty", !els.some((el) => el.classList.contains("pon") && !el.hidden));
+    // Umbau: in the edit mode it shows anyway (its frame, its name), to be placed.
+    document.body.classList.toggle("empty", !document.body.classList.contains("editing") && !els.some((el) => el.classList.contains("pon") && !el.hidden));
     // 2.1.51b: a box with a heading moves by it (the mousedown below) – the cursor says so.
     document.body.classList.toggle("headed", [...document.querySelectorAll(".bxh")].some((h) => h.offsetParent));
   }
@@ -2190,7 +2208,7 @@ for (const id of ["moreUp", "moreDown"]) $(id).addEventListener("click", (e) => 
   document.scrollingElement.scrollBy({ top: (id === "moreUp" ? -1 : 1) * Math.round(innerHeight * 0.7), behavior: "smooth" });
 });
 if (PART) document.addEventListener("mousedown", (e) => {
-  if (e.button !== 0 || preview || (s && s.layout && s.layout.locked)) return;
+  if (e.button !== 0 || preview || (s && s.layout && s.layout.locked && !s.layout.edit)) return;
   if (e.target.closest(".moreInd")) { e.preventDefault(); return; }
   // TEST-41: the scroll bar (right of the content): grab, drag, click to page – never move the window.
   if (e.clientX >= document.documentElement.clientWidth) return;
