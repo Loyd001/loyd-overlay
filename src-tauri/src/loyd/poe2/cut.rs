@@ -59,7 +59,7 @@ fn tiers() -> &'static (Tiers, Tiers) {
 /// another's support – among skills) or a skill.
 /// 2.1.40 (PoE2 1.0): found by the old or the new name (gems10.rs); from the launch on with the
 /// tier the patch notes give.
-fn tier_of(en: &str, support: bool) -> Option<(u32, &'static str)> {
+pub fn tier_of(en: &str, support: bool) -> Option<(u32, &'static str)> {
     let (gems, sups) = tiers();
     // 2.1.46: by every name the game data may have it under (gems10::candidates).
     super::gems10::candidates(en)

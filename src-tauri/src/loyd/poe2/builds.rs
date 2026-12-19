@@ -906,6 +906,23 @@ fn gem_plan(sections: &[&Value], f: &Fields) -> Vec<GemPlan> {
         .collect()
 }
 
+/// 2.2.0: a plan section's supports, each once: its name, the skill it goes into, its uncut gem's level.
+fn plan_supports(b: &Build, s: &GemPlan, lang: &str) -> Vec<Value> {
+    let mut seen: Vec<String> = Vec::new();
+    let mut out = Vec::new();
+    for g in &s.groups {
+        for u in &g.supports {
+            let en = u.get("en").unwrap_or("").to_string();
+            if seen.contains(&en) {
+                continue;
+            }
+            seen.push(en.clone());
+            out.push(json!({ "name": b.support_shown(&g.gem, u, lang), "into": super::gems10::shown(&g.gem, lang), "tier": super::cut::tier_of(&en, true).map(|t| t.0) }));
+        }
+    }
+    out
+}
+
 /// 2.1.43: the plan for where the player is: the last section of this act or before (by act, else by level).
 pub fn plan_for(b: &Build, act: u32, level: u32) -> Option<&GemPlan> {
     b.plan.iter().filter(|s| !s.groups.is_empty()).filter(|s| s.act.map_or(s.from <= level.max(1), |a| a <= act.max(1))).last().or_else(|| b.plan.iter().find(|s| !s.groups.is_empty()))
@@ -1422,6 +1439,10 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "plan": plan_for(b, act, level).map(|s| json!({
             "title": s.title.get(lang), "main": s.main,
             "groups": s.groups.iter().map(|g| json!({ "gem": super::gems10::shown(&g.gem, lang), "supports": g.supports.iter().map(|u| b.support_shown(&g.gem, u, lang)).collect::<Vec<_>>(), "spirit": g.spirit })).collect::<Vec<_>>(),
+            // 2.2.0 (a player, for beginners: skill and support gems apart – which uncut gem gives which): skills and
+            // supports in two lists, each with the level of the uncut gem to cut it from (0: not cut – a weapon or item).
+            "skills": s.groups.iter().map(|g| json!({ "name": super::gems10::shown(&g.gem, lang), "tier": super::cut::tier_of(g.gem.get("en").unwrap_or(""), false).map(|t| t.0), "spirit": g.spirit })).collect::<Vec<_>>(),
+            "supports": plan_supports(b, s, lang),
             // A later switch to the main skill: from which section.
             "mainAt": b.plan.iter().find(|x| x.main && x.from > s.from).map(|x| x.title.get(lang)),
         })),
@@ -1915,6 +1936,29 @@ mod tests {
         assert!(card["node"]["point"].as_u64().unwrap() >= 39, "{card}");
         assert_eq!(card["url"], "https://loyd.gg/poe2/starter-builds/boneshatter-titan");
         assert!(card["asc"]["due"].as_bool().unwrap(), "act 3, trial 1 open: reminder");
+    }
+
+    /// 2.2.0 (a player, arc-stormweaver, level 8: skills and uncut supports apart, for beginners): the plan's
+    /// skills and supports in two lists with their uncut gem's level; Lightning Bolt (Schleuderblitz) comes from
+    /// a staff, not an uncut gem (tier 0: „nicht schneidbar“).
+    #[test]
+    fn skills_and_supports_apart_with_their_uncut_gem() {
+        let bs = builds();
+        let b = bs.get("arc-stormweaver").unwrap();
+        let card = card_json(&bs, b, &Progress::default(), 8, 1, "de");
+        let plan = &card["plan"];
+        let skills = plan["skills"].as_array().unwrap();
+        let sups = plan["supports"].as_array().unwrap();
+        assert!(!skills.is_empty() && !sups.is_empty(), "{plan}");
+        let bolt = skills.iter().find(|g| g["name"] == "Schleuderblitz").expect("Schleuderblitz at level 8");
+        assert_eq!(bolt["tier"], 0, "not cut: from the staff");
+        assert!(sups.iter().all(|u| u["into"].is_string() && u["name"].is_string()));
+        let names: Vec<&str> = sups.iter().filter_map(|u| u["name"].as_str()).collect();
+        let mut uniq = names.clone();
+        uniq.sort();
+        uniq.dedup();
+        assert_eq!(uniq.len(), names.len(), "each support once");
+        assert!(sups.iter().any(|u| u["tier"].as_u64().is_some_and(|t| t >= 1)), "{sups:?}");
     }
 
     /// 2.2.0 (Loyd's log: „: Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht.“): every Ascendancy's official
