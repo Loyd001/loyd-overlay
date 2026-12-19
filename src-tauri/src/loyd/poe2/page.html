@@ -486,11 +486,11 @@ body.editing .rgrip { width: 20px; height: 20px; cursor: nwse-resize; }
 #rgripB { height: 8px; cursor: ns-resize; }
 .rgrip-e:hover { background: rgba(245, 160, 60, .35); border-radius: 4px; }
 /* Umbau 2 (Loyd: „verschieben auch außerhalb des Panels – ein kleiner Griff oben am Overlay, erst nach ~0,4 s“). */
-.mgrip { position: fixed; z-index: 44; width: 46px; height: 14px; display: none; place-items: center; border-radius: 7px; cursor: move;
+body .mgrip { position: fixed; z-index: 44; width: 46px; height: 14px; display: none; place-items: center; border-radius: 7px; cursor: move;
   background: rgba(20, 20, 24, .94); border: 1px solid rgba(245, 160, 60, .6); box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 .mgrip::before { content: ""; width: 22px; height: 4px; border-top: 1px solid #f5a03c; border-bottom: 1px solid #f5a03c; }
-body.grip .mgrip { display: grid; }
-body.editing .card { outline-color: rgba(245, 160, 60, .75) !important; padding-top: 46px !important; }
+body.grip:not(.editing) .mgrip { display: grid; }
+body.editing .card { outline-color: rgba(245, 160, 60, .75) !important; padding-top: 54px !important; }
 body.editing.pinned .card { outline-style: solid !important; cursor: default !important; }
 /* Umbau 2: the new look (Loyd: „schlicht, fast schwarz, eine Akzentfarbe, klare moderne Schrift, dünne Rahmen, viel Luft“) –
    first for „Dein Build“, the others follow. The colours by the shared variables, the type and lines here. */
@@ -504,7 +504,7 @@ body.neo .card .bxh .ico { color: var(--accent); }
 body.neo .card b, body.neo .card strong { font-weight: 600; }
 body.neo .card button, body.neo .card .b { border-radius: 6px !important; box-shadow: none !important; }
 body.neo .card .box { border-color: var(--line-soft) !important; }
-body.neo.editing .card { padding-top: 36px !important; }
+body.neo.editing .card { padding-top: 50px !important; }
 body.neo .bfnew, body.neo .bfok, body.neo .pnote { border: 1px solid rgba(var(--accent-rgb), .35); background: rgba(var(--accent-rgb), .07); border-radius: 8px; }
 body.neo .bfnew .bfh { font-size: 13px; font-weight: 600; color: var(--ink); }
 body.neo .bfnew .bfbig { background: var(--accent) !important; color: #1b1006 !important; font-weight: 600; font-size: 13px; border-radius: 6px !important; }
@@ -565,8 +565,8 @@ body.overlay .card > .watch, .watch { display: flex; align-items: center; gap: 6
 /* Umbau 2: the Ascendancy circle's sketch in the build box. */
 .asksk { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px 0 2px; }
 .asksk svg { display: block; max-width: 100%; height: auto; }
-.asklg { display: flex; gap: 10px; font-size: 11px; color: var(--mute); }
-.asklg span { display: inline-flex; align-items: center; gap: 4px; }
+.asklg { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 11px; color: var(--mute); }
+.asklg span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .asklg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .asklg i.w { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed #f5a03c; }
 .rgrip[hidden], body.knob .rgrip { display: none !important; }
@@ -774,7 +774,7 @@ body.overlay .ctxl[hidden], body.overlay .gearl1[hidden] { display: none; }
 <div class="rgrip obs-hide" id="rgrip" hidden data-tip="partResize"></div>
 <div class="rgrip-e obs-hide" id="rgripR" hidden data-tip="partResizeW"></div>
 <div class="rgrip-e obs-hide" id="rgripB" hidden data-tip="partResizeH"></div>
-<div class="mgrip obs-hide" id="mgrip" data-tip="mgrip"></div>
+<div class="mgrip" id="mgrip" data-tip="mgrip"></div>
 <div class="eshare" id="eShare" hidden></div>
 <div class="esample" id="eSample" hidden></div>
 <button class="partx hit" id="partX" type="button" hidden data-tip="partHide">×</button>

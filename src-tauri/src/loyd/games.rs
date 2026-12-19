@@ -372,6 +372,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                 }
                 if last_settings.elapsed() >= Duration::from_secs(2) {
                     last_settings = Instant::now();
+                    // Umbau 2: the game's screen, for the main window's overlay editor (no lock held here).
+                    crate::loyd::poe2::parts::screen_now();
                     NOW.lock().hidden = hidden_in(&dir);
                     // Settings → "Einführung erneut zeigen" (a new value each press).
                     let again = setting_in(&dir, crate::loyd::guide::INTRO_AGAIN_KEY);

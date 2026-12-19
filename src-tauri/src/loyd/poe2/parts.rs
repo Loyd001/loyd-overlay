@@ -748,6 +748,18 @@ pub fn homes(lay: &Layout, scale: f64) -> BTreeMap<&'static str, (f64, f64, f64)
     homes_on(lay, scale, screen_size())
 }
 
+/// Umbau 2: the game's screen now (also before the game ran: the screen it will be on), kept for `screen_size`.
+/// Asks Windows through the window system – never while the module's state is locked (games.rs calls it).
+pub fn screen_now() -> (f64, f64) {
+    use tauri::Manager;
+    let m = super::app_handle().and_then(|a| a.webview_windows().into_values().next()).and_then(|w| game_monitor(&w));
+    if let Some(m) = m {
+        let f = m.scale_factor().max(0.5);
+        *SCREEN.lock() = (m.size().width as f64 / f, m.size().height as f64 / f);
+    }
+    screen_size()
+}
+
 /// Umbau 2: `homes` on a screen of `sw`×`sh` logical px (the game's, as the layout saw it last).
 pub fn homes_on(lay: &Layout, scale: f64, (sw, sh): (f64, f64)) -> BTreeMap<&'static str, (f64, f64, f64)> {
     let on = on_parts(lay);
@@ -1044,7 +1056,13 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         }
         let Some(w) = app.get_webview_window(&label(part)) else { continue };
         let x = if part == "endgame" && shares_place(&lay) { beside } else { x };
-        let at = (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32);
+        let mut at = (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32);
+        // Umbau 2: the endgame follows the quest to where it was put (they share one place).
+        if part == "endgame" && !lay.edit && lay.is_on("quest") {
+            if let Some(q) = lay.places.get("quest") {
+                at = *q;
+            }
+        }
         if let Ok(p) = w.outer_position() {
             if (p.x - at.0).abs() > 2 || (p.y - at.1).abs() > 2 {
                 let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
@@ -1115,8 +1133,10 @@ pub fn check_overlaps(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
 pub fn freeze(l: &mut Layout, now: &[(&str, (i32, i32), f64, f64)], scale: f64) -> bool {
     let s = scale.clamp(0.5, 2.0);
     let mut changed = false;
+    // The endgame shares the quest's place (never both at once): it keeps following the quest.
+    let follows = l.is_on("quest") && !l.places.contains_key("endgame");
     for (p, at, h, need) in now {
-        if !PARTS.contains(p) || l.places.contains_key(*p) {
+        if !PARTS.contains(p) || l.places.contains_key(*p) || (*p == "endgame" && follows) {
             continue;
         }
         l.places.insert(p.to_string(), *at);
@@ -2251,6 +2271,11 @@ mod umbau3_tests {
         assert!(!l.tall.contains_key("map"), "as tall as its content: it follows its content");
         assert_eq!(l.tall["times"], 100.0, "squeezed by the layout: it keeps that height, nothing else moves");
         assert!(!freeze(&mut l, &now, 1.0), "once: nothing more to keep");
+        // The endgame shares the quest's place: it is not kept apart, it follows the quest.
+        let mut e = Layout::default();
+        e.set_preset("pro");
+        freeze(&mut e, &[("quest", (31, 288), 270.0, 270.0), ("endgame", (31, 288), 0.0, 0.0)], 1.0);
+        assert!(e.places.contains_key("quest") && !e.places.contains_key("endgame"));
         // The runtime calls it before every move and resize, and the editor's place/box too.
         let src = include_str!("parts.rs");
         let drag = &src[src.find("pub fn drag(").unwrap()..src.find("/// Whether a window was really moved").unwrap()];
