@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay – the stage over the game (Umbau 2), shown while the overlay controls are open:
+  - a fine grid over the whole screen (clicks go through to the game and the overlays);
+  - an overlay's ⚙: the game dimmed, in the middle its settings on the left and a live preview on the right
+    (the overlay itself, as it shows now – it changes with every setting); a click beside it, Esc or ⚙ again closes it.
+  Same calls as the library (/poe2/layout …, /poe2/partkey).
+
+  Part of loyd-overlay. Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loyd.gg Overlay – Bühne</title>
+<link rel="stylesheet" href="/poe2/neo.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; }
+body { font: 13px/1.4 var(--n-font); color: var(--n-ink); user-select: none; }
+/* The grid: fine lines every 14 px (the overlays snap to it), a stronger one every 70 px, the screen's middle. */
+.grid { position: fixed; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px);
+  background-size: 14px 14px, 14px 14px, 70px 70px, 70px 70px; }
+.grid::before, .grid::after { content: ""; position: fixed; background: rgba(var(--n-acc-rgb), .28); }
+.grid::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+.grid::after { top: 50%; left: 0; right: 0; height: 1px; }
+.dim { position: fixed; inset: 0; background: rgba(0, 0, 0, .62); }
+.dlg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: 14px; align-items: stretch; }
+.set, .prev { background: rgba(14, 14, 17, .97); border: 1px solid var(--n-line2); border-radius: var(--n-r2); box-shadow: 0 16px 48px rgba(0, 0, 0, .6); }
+.set { width: 340px; max-height: 76vh; display: flex; flex-direction: column; }
+.set header { display: flex; align-items: center; gap: 9px; height: 46px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--n-line); }
+.set header .ico { width: 16px; height: 16px; color: var(--n-acc); }
+.set header h2 { flex: 1; font: 600 13.5px var(--n-font); }
+.set .body { padding: 6px 14px 16px; overflow-y: auto; }
+.n-cap { display: block; margin: 16px 0 8px; }
+.row { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.row > span:first-child { flex: 1; color: var(--n-soft); }
+.row input[type=range] { width: 130px; }
+.val { width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.subs { display: grid; gap: 2px; }
+.sub { display: flex; align-items: center; gap: 10px; min-height: 28px; color: var(--n-soft); cursor: pointer; }
+.sub span { flex: 1; }
+.key { display: flex; align-items: center; gap: 8px; }
+.key b { flex: 1; font-weight: 600; }
+.msg { margin-top: 6px; color: var(--n-bad); font-size: 11.5px; }
+.prev { width: 360px; display: flex; flex-direction: column; }
+.prev header { display: flex; align-items: center; height: 46px; padding: 0 14px; border-bottom: 1px solid var(--n-line); }
+.prev header .n-cap { margin: 0; }
+.prev .frame { flex: 1; min-height: 360px; display: flex; justify-content: center; align-items: flex-start; padding: 14px;
+  background-image: linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px); background-size: 14px 14px; }
+.prev iframe { width: 300px; height: 100%; min-height: 330px; border: 0; background: transparent; pointer-events: none; }
+.prev small { display: block; padding: 10px 14px 12px; color: var(--n-mute); font-size: 11.5px; border-top: 1px solid var(--n-line); }
+.x { width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--n-mute); cursor: pointer; display: grid; place-items: center; }
+.x:hover { background: rgba(255, 255, 255, .07); color: var(--n-ink); }
+.x .ico { width: 15px; height: 15px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<div id="gear" hidden><div class="dim" id="dim"></div><div class="dlg" id="dlg"></div></div>
+<script src="/poe2/icons.js"></script>
+<script src="/poe2/tips.js"></script>
+<script>
+"use strict";
+const TOKEN = "__LOYD_TOKEN__";
+const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const ico = (n) => (window.LoydIco ? LoydIco(n) : "");
+const T = {
+  de: { n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps" },
+    look: "Aussehen", opacity: "Deckkraft", size: "Größe", sz: { compact: "Kompakt", normal: "Normal", large: "Groß" }, show: "Was zeigen", key: "Taste ein/aus", none: "keine", set: "Festlegen", press: "Taste drücken …",
+    taken: "Diese Taste hat schon etwas anderes.", bad: "Diese Taste geht nicht – nimm eine andere.", game: "Diese Taste braucht PoE2 – nimm eine mit Strg oder Alt.", preview: "Vorschau",
+    live: "So sieht das Overlay gerade aus – jede Änderung siehst du hier sofort.", sub: { gearH: "Überschrift", gcls: "Platz-Namen", gl: "Ziel und Weg", skw: "Gebietsform", amleg: "Legende", amnote: "Hinweis unter der Form", actBar: "Akt-Fortschritt", infoLine: "Uhr-Zeile", who: "Charakter", xp: "XP-Ampel", next: "Danach", way: "Weg", legend: "Legende", restartRow: "Neu starten", miss: "Nicht verpassen (Gebiet)", actMiss: "Nicht verpassen (Akt)", bossNext: "Boss im nächsten Gebiet", tips: "Boss-Tipps", splits: "Akt-Zeiten", loydLine: "Rennen gegen Loyd", runRow: "Uhr, Stufe, Tode", share: "Teilen", emap: "Karte jetzt", etoday: "Heute", ehist: "Verlauf", eplan: "Endgame-Plan", feat: "Funktionen", search: "Begriffe-Suche", langSeg: "Sprache", guide: "Anleitung", phone: "Handy", bug: "Fehler melden", dropsl: "Twitch Drops", livel: "Live-Hinweis", tip: "Tipps", foldtip: "Klapp-Tipp", strip: "Neue Funktionen", kbWin: "Zeile Overlay ein/aus", kbItem: "Zeile Item-Check", kbTree: "Zeile Passivbaum" } },
+  en: { n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips" },
+    look: "Look", opacity: "Opacity", size: "Size", sz: { compact: "Compact", normal: "Normal", large: "Large" }, show: "What to show", key: "Key on/off", none: "none", set: "Set", press: "Press a key …",
+    taken: "That key already does something else.", bad: "That key doesn’t work – pick another one.", game: "PoE2 needs that key – pick one with Ctrl or Alt.", preview: "Preview",
+    live: "This is how the overlay looks right now – you see every change here at once.", sub: { gearH: "Heading", gcls: "Slot names", gl: "Goal and way", skw: "Area shape", amleg: "Legend", amnote: "Note below the shape", actBar: "Act progress", infoLine: "Clock line", who: "Character", xp: "XP light", next: "Next", way: "Way", legend: "Legend", restartRow: "Start over", miss: "Don't miss (area)", actMiss: "Don't miss (act)", bossNext: "Boss in the next area", tips: "Boss tips", splits: "Act times", loydLine: "Race against Loyd", runRow: "Clock, level, deaths", share: "Share", emap: "Map now", etoday: "Today", ehist: "History", eplan: "Endgame plan", feat: "Features", search: "Term search", langSeg: "Language", guide: "Guide", phone: "Phone", bug: "Report a bug", dropsl: "Twitch Drops", livel: "Live note", tip: "Tips", foldtip: "Fold tip", strip: "New features", kbWin: "Line overlay on/off", kbItem: "Line item check", kbTree: "Line passive tree" } },
+  fr: { n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces" },
+    look: "Apparence", opacity: "Opacité", size: "Taille", sz: { compact: "Compact", normal: "Normal", large: "Grand" }, show: "Quoi afficher", key: "Touche on/off", none: "aucune", set: "Choisir", press: "Appuie sur une touche …",
+    taken: "Cette touche sert déjà à autre chose.", bad: "Cette touche ne marche pas – prends-en une autre.", game: "PoE2 utilise cette touche – prends-en une avec Ctrl ou Alt.", preview: "Aperçu",
+    live: "Voici l’overlay tel qu’il est maintenant – chaque changement s’y voit tout de suite.", sub: { gearH: "Titre", gcls: "Noms des emplacements", gl: "Objectif et chemin", skw: "Forme de la zone", amleg: "Légende", amnote: "Note sous la forme", actBar: "Progression de l’acte", infoLine: "Ligne du chrono", who: "Personnage", xp: "Feu XP", next: "Ensuite", way: "Chemin", legend: "Légende", restartRow: "Recommencer", miss: "À ne pas rater (zone)", actMiss: "À ne pas rater (acte)", bossNext: "Boss de la zone suivante", tips: "Conseils de boss", splits: "Temps par acte", loydLine: "Course contre Loyd", runRow: "Chrono, niveau, morts", share: "Partager", emap: "Carte en cours", etoday: "Aujourd’hui", ehist: "Historique", eplan: "Plan de fin de jeu", feat: "Fonctions", search: "Recherche de termes", langSeg: "Langue", guide: "Guide", phone: "Mobile", bug: "Signaler un bug", dropsl: "Drops Twitch", livel: "Info live", tip: "Astuces", foldtip: "Astuce repli", strip: "Nouvelles fonctions", kbWin: "Ligne overlay on/off", kbItem: "Ligne vérif. d’objet", kbTree: "Ligne arbre passif" } },
+};
+const ICON = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", notes: "info" };
+let lastJ = "", st = null, shownPart = "", capturing = false, msg = "", sliding = false;
+const x = () => T[(st && st.lang) || "de"] || T.de;
+async function load() {
+  if (sliding) return;
+  let j = "";
+  try { j = await (await fetch("/panel/state?mode=library", { cache: "no-store" })).text(); } catch { return; }
+  if (j === lastJ) return;
+  lastJ = j;
+  try { st = JSON.parse(j); } catch { return; }
+  draw();
+}
+const act = async (p) => { await call(p); await load(); };
+const close = () => act("/poe2/layout?do=gear&v=");
+function draw() {
+  const lay = st.layout, p = lay.gear || "";
+  if (window.LoydTips) LoydTips.setLang(st.lang || "de");
+  $("gear").hidden = !p;
+  $("grid").hidden = !!p;
+  if (!p) { shownPart = ""; return; }
+  const t = x(), size = (lay.size && lay.size[p]) || "normal", op = (lay.opacity && lay.opacity[p]) || 92;
+  const subs = (lay.subs && lay.subs[p]) || [], hidden = (lay.hide && lay.hide[p]) || [];
+  const key = (st.partKeys && st.partKeys[p]) || "";
+  const set = `<div class="set"><header>${ico(ICON[p] || "box")}<h2>${esc(t.n[p] || p)}</h2><button class="x" id="gx" type="button" data-tip="stX">${ico("close")}</button></header><div class="body">` +
+    `<span class="n-cap">${esc(t.look)}</span>` +
+    `<div class="row"><span>${esc(t.opacity)}</span><input class="n-range" data-tip="stOp" type="range" id="op" min="40" max="100" value="${op}"><b class="val" id="opV">${op} %</b></div>` +
+    `<div class="row"><span>${esc(t.size)}</span></div><div class="n-seg">${["compact", "normal", "large"].map((z) => `<button type="button" data-tip="stSize" data-sz="${z}" class="${!(lay.tall && lay.tall[p]) && size === z ? "on" : ""}">${esc(t.sz[z])}</button>`).join("")}</div>` +
+    (subs.length ? `<span class="n-cap">${esc(t.show)}</span><div class="subs">${subs.map((id) => `<label class="sub"><span>${esc(t.sub[id] || id)}</span><button type="button" data-tip="stSub" class="n-sw${hidden.includes(id) ? "" : " on"}" data-sub="${id}" data-on="${hidden.includes(id) ? 1 : 0}"></button></label>`).join("")}</div>` : "") +
+    `<span class="n-cap">${esc(t.key)}</span><div class="key"><b>${esc(capturing ? t.press : key || t.none)}</b><button class="n-btn" type="button" id="kset" data-tip="stKey">${esc(t.set)}</button>${key ? `<button class="x" type="button" id="kclr" data-tip="stKeyClr">${ico("close")}</button>` : ""}</div>` +
+    (msg ? `<div class="msg">${esc(msg)}</div>` : "") + `</div></div>`;
+  // The live preview: the overlay itself (its real page, clicks off), as it shows with these settings.
+  const prev = `<div class="prev"><header><span class="n-cap">${esc(t.preview)}</span></header><div class="frame"><iframe id="pf" title=""></iframe></div><small>${esc(t.live)}</small></div>`;
+  const keepFrame = shownPart === p && $("pf");
+  if (keepFrame) {
+    const old = $("pf");
+    $("dlg").innerHTML = set + prev;
+    $("pf").replaceWith(old);
+  } else {
+    $("dlg").innerHTML = set + prev;
+    $("pf").src = `/poe2?view=overlay&part=${encodeURIComponent(p)}&preview=1`;
+  }
+  shownPart = p;
+  $("gx").onclick = close;
+  for (const b of document.querySelectorAll("[data-sz]")) b.onclick = () => act(`/poe2/layout?do=size&v=${p}&n=${b.dataset.sz}`);
+  for (const b of document.querySelectorAll("[data-sub]")) b.onclick = (e) => { e.preventDefault(); act(`/poe2/layout?do=sub&v=${p}&s=${b.dataset.sub}&on=${b.dataset.on}`); };
+  const r = $("op");
+  r.oninput = () => { sliding = true; $("opV").textContent = `${r.value} %`; };
+  r.onchange = async () => { sliding = false; await act(`/poe2/layout?do=opacity&v=${p}&n=${r.value}`); };
+  $("kset").onclick = () => { capturing = true; msg = ""; draw(); };
+  if ($("kclr")) $("kclr").onclick = () => setKey("");
+}
+async function setKey(label) {
+  capturing = false;
+  const p = st.layout.gear;
+  const r = await (await call(`/poe2/partkey?v=${p}&k=${encodeURIComponent(label)}`)).json().catch(() => ({ ok: false }));
+  msg = r.ok ? "" : r.why === "taken" ? x().taken : r.why === "game" ? x().game : x().bad;
+  await load();
+  draw();
+}
+const keyLabel = (e) => {
+  const k = e.key.length === 1 ? e.key.toUpperCase() : /^F\d{1,2}$/.test(e.key) ? e.key : ({ ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown" })[e.key];
+  if (!k || ["Control", "Alt", "Shift", "Meta"].includes(e.key)) return null;
+  return [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", k].filter(Boolean).join("+");
+};
+addEventListener("keydown", (e) => {
+  if (capturing) {
+    e.preventDefault();
+    if (e.key === "Escape") { capturing = false; draw(); return; }
+    const l = keyLabel(e);
+    if (l) setKey(l);
+    return;
+  }
+  if (e.key === "Escape" && st && st.layout.gear) close();
+});
+// A click beside the settings closes them.
+$("dim").onclick = close;
+load();
+setInterval(load, 400);
+</script>
+</body>
+</html>

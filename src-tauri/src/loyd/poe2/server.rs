@@ -30,11 +30,15 @@ const RECAP_JS: &str = include_str!("../recap.js");
 const TIPS_JS: &str = include_str!("../tips.js");
 /// 2.1.36: the shared look (spacing, type steps, a colour world per game) and our icons.
 const UI_CSS: &str = include_str!("../ui.css");
+const NEO_CSS: &str = include_str!("../neo.css");
 const ICONS_JS: &str = include_str!("../icons.js");
 /// The start page without a game (`crate::loyd::games`).
 const START: &str = include_str!("../start.html");
 /// Umbau: the hub – the main window at the app's start (start.html stays for old links).
 pub const HUB: &str = include_str!("../hub.html");
+/// Umbau (Steuerung wie die Vorlage): the overlay controls at the right edge, and the stage over the game.
+pub const CONTROL: &str = include_str!("../control.html");
+pub const STAGE: &str = include_str!("../stage.html");
 const RELEASE_NOTES: &str = include_str!("../../../../src/loyd/release-notes.json");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
 const FONT: &[u8] = include_bytes!("../../../../src/loyd/fonts/CormorantGaramond-var-latin.woff2");
@@ -207,6 +211,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
         // 2.1.32: the Mini-Infos (tooltips) of every window, one file.
         "/poe2/tips.js" => respond(&mut stream, "200 OK", "text/javascript; charset=utf-8", TIPS_JS.as_bytes()),
         "/poe2/ui.css" => respond(&mut stream, "200 OK", "text/css; charset=utf-8", UI_CSS.as_bytes()),
+        // Umbau 2: the new look (controls, stage, main window, overlays in the new look).
+        "/poe2/neo.css" => respond(&mut stream, "200 OK", "text/css; charset=utf-8", NEO_CSS.as_bytes()),
         "/poe2/icons.js" => respond(&mut stream, "200 OK", "text/javascript; charset=utf-8", ICONS_JS.as_bytes()),
         "/panel" => {
             let page = PANEL.replace("__LOYD_TOKEN__", token());
@@ -257,7 +263,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let labels = super::keys::labels(s.dir_path());
                     let part_keys: serde_json::Map<String, serde_json::Value> = labels.iter().filter_map(|(a, l)| match a { super::keys::Action::Part(i) => super::parts::PARTS.get(*i as usize).map(|p| (p.to_string(), serde_json::json!(l))), _ => None }).collect();
                     let twice: Vec<String> = super::keys::conflicts(&labels).into_iter().map(|(l, _)| l).collect();
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice }))
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale) }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
@@ -493,7 +499,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -587,6 +593,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         Some("edit") => {
                             let on = param("on").as_deref() == Some("1");
                             lay.edit = on;
+                            lay.gear = None;
                             if on {
                                 lay.collapsed = false;
                             } else {
@@ -600,6 +607,22 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             ops.push(super::WindowOp::Parts("relayout"));
                         }
                         Some("cardNoteSeen") => lay.card_note = false,
+                        // Umbau: an overlay's ⚙ (the stage: game dimmed, its settings, a live preview) – or closed.
+                        Some("gear") => lay.gear = param("v").and_then(|p| super::parts::known(&p)).filter(|p| *p != super::parts::KNOB).map(str::to_string),
+                        // Umbau: pinned – it stays where it is, also in the edit mode.
+                        Some("pin") => {
+                            if let Some(p) = param("v").and_then(|p| super::parts::known(&p)) {
+                                if !lay.pinned.remove(p) {
+                                    lay.pinned.insert(p.to_string());
+                                }
+                            }
+                        }
+                        // Umbau: one overlay back to its home place (its ↺).
+                        Some("resetPart") => {
+                            if let Some(p) = param("v").and_then(|p| super::parts::known(&p)).filter(|p| *p != super::parts::KNOB) {
+                                ops.push(super::WindowOp::PartReset(p));
+                            }
+                        }
                         // Umbau (Stream-Profil): the overlays out of recordings and streams (on the screen they stay).
                         Some("capture") => lay.capture_hidden = param("on").as_deref() == Some("1"),
                         // Umbau: „Was zeigen“ – a line of an overlay on or off.
@@ -633,6 +656,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     _ => {}
                 },
                 "/poe2/restart" => s.restart_progress(),
+                // Umbau: „In der App öffnen“ – the main window (the controls stay open until „Fertig“).
+                "/poe2/openapp" => {
+                    if let Some(app) = super::app_handle() {
+                        std::thread::spawn(move || crate::loyd::games::open_main(&app));
+                    }
+                }
                 // 2.1.37e: Discord-Status on/off from the knob's menu (the mode from Settings kept).
                 "/poe2/discord" => {
                     let now = super::setting(s.dir_path(), crate::loyd::discord::KEY);
@@ -1010,6 +1039,14 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
         }
         "/hub" => {
             let page = HUB.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/control" => {
+            let page = CONTROL.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        "/stage" => {
+            let page = STAGE.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
         }
         // Umbau: an overlay's own key – set (checked: a real key, not taken by another action) or cleared.

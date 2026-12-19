@@ -15,6 +15,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>loyd.gg Overlay</title>
 <link rel="stylesheet" href="/poe2/ui.css">
+<link rel="stylesheet" href="/poe2/neo.css">
 <style>
 @font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -137,13 +138,103 @@ button.note { cursor: pointer; }
 .hint { color: var(--mute); font-size: var(--t-m); }
 .tipline { margin-top: 12px; padding: 9px 12px; border-radius: 10px; border: 1px dashed rgba(var(--accent-rgb), .45); color: var(--soft); font-size: var(--t-m); display: flex; gap: 8px; align-items: center; }
 .tipline .ico { color: var(--accent); }
+/* Umbau 2 (Loyd: der echte Umbau): a normal Windows window – the sidebar with groups, the search (Strg+K) and the
+   game's state on top, the start page with the overlay editor's card and the features as tiles. The new look:
+   almost black, one accent, a clear modern type, thin lines, much air. The other pages take it by the variables. */
+body { --bg: 11, 11, 13; --ink: #ededf0; --mute: #84848e; --soft: #bdbdc5; --accent: #f5a03c; --accent-rgb: 245, 160, 60; --ember: #f5a03c; --gold: #f5a03c;
+  --line: rgba(255, 255, 255, .09); --line-soft: rgba(255, 255, 255, .06); --glass: rgba(255, 255, 255, .025); --glow: transparent; --card-bg: none;
+  --btn: rgba(255, 255, 255, .045); --btn-hi: rgba(255, 255, 255, .09); --prim: #f5a03c; --prim-ink: #1b1006; --violet: #f5a03c;
+  --page-bg: #0b0b0d; background: #0b0b0d; border: 0; font: 13.5px/1.45 var(--n-font); }
+body, body * { font-family: var(--n-font); }
+h2 { font: 650 24px/1.2 var(--n-font); letter-spacing: -.01em; }
+.app { flex: 1; display: flex; min-height: 0; }
+aside { width: 232px; flex: none; display: flex; flex-direction: column; padding: 14px 10px 12px; border-right: 1px solid var(--n-line); background: #0e0e11; overflow-y: auto; }
+aside .brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px 14px; font: 650 15px var(--n-font); }
+aside .brand img { width: 22px; height: 22px; border-radius: 6px; }
+aside .brand b { color: var(--n-acc); font-weight: 650; }
+aside .brand span { display: inline; }
+.n-btn { white-space: nowrap; }
+.n-btn .ico { width: 15px; height: 15px; }
+aside .gh { margin: 14px 10px 6px; }
+aside a { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 7px; color: var(--n-soft); font: 500 13px var(--n-font); text-decoration: none; cursor: pointer; -webkit-user-drag: none; position: relative; }
+aside a .ico { width: 16px; height: 16px; opacity: .8; }
+aside a:hover { background: rgba(255, 255, 255, .05); color: var(--n-ink); }
+aside a.on { background: rgba(255, 255, 255, .07); color: #fff; }
+aside a.on::before { content: ""; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--n-acc); }
+aside a.on .ico { color: var(--n-acc); opacity: 1; }
+aside .sp { flex: 1; min-height: 16px; }
+aside .ver { padding: 8px 10px 0; color: var(--n-mute); font-size: 11.5px; }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.top { flex: none; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--n-line); }
+.top .nav2 { display: flex; gap: 2px; }
+.top .nav2 button { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--n-mute); cursor: pointer; display: grid; place-items: center; }
+.top .nav2 button:hover:not(:disabled) { background: rgba(255, 255, 255, .06); color: var(--n-ink); }
+.top .nav2 button:disabled { opacity: .35; cursor: default; }
+.top .nav2 .ico { width: 16px; height: 16px; }
+.search { flex: 1; max-width: 520px; margin: 0 auto; position: relative; }
+.search input { width: 100%; height: 34px; padding: 0 70px 0 36px; border-radius: 8px; border: 1px solid var(--n-line); background: #141417; color: var(--n-ink); font: 13px var(--n-font); outline: none; }
+.search input:focus { border-color: rgba(var(--n-acc-rgb), .6); }
+.search > .ico { position: absolute; left: 11px; top: 9px; width: 16px; height: 16px; color: var(--n-mute); }
+.search kbd { position: absolute; right: 8px; top: 7px; padding: 2px 6px; border: 1px solid var(--n-line2); border-radius: 5px; color: var(--n-mute); font: 11px var(--n-font); }
+.qres { position: absolute; left: 0; right: 0; top: 40px; z-index: 30; background: #141417; border: 1px solid var(--n-line2); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, .6); padding: 6px; }
+.qres button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--n-ink); font: 13px var(--n-font); text-align: left; cursor: pointer; }
+.qres button small { margin-left: auto; color: var(--n-mute); }
+.qres button.sel, .qres button:hover { background: rgba(255, 255, 255, .06); }
+.qres .ico { width: 15px; height: 15px; color: var(--n-acc); }
+.qres .none { padding: 8px 10px; color: var(--n-mute); }
+.tstat { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border: 1px solid var(--n-line); border-radius: 15px; color: var(--n-soft); font-size: 12.5px; white-space: nowrap; }
+.tstat .dot { width: 8px; height: 8px; margin: 0; border-radius: 50%; background: #55555e; box-shadow: none; }
+.tstat .dot.on { background: var(--n-good); box-shadow: 0 0 8px rgba(95, 212, 143, .6); }
+.top .seg button { height: 28px; }
+main { padding: 28px 36px 40px; }
+main > .inner { max-width: 1120px; margin: 0 auto; }
+.hello { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+.hello h2 { font-size: 28px; }
+.hello .lead { margin: 6px 0 0; color: var(--n-soft); font-size: 14px; }
+.editor { display: grid; grid-template-columns: 1fr 380px; gap: 28px; padding: 24px; border: 1px solid var(--n-line); border-radius: 14px; background: linear-gradient(180deg, #131316, #0f0f12); }
+.editor .eh { display: flex; align-items: center; gap: 14px; }
+.editor .eh i { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: rgba(var(--n-acc-rgb), .12); color: var(--n-acc); }
+.editor .eh i .ico { width: 20px; height: 20px; }
+.editor h3 { font: 650 17px var(--n-font); }
+.editor .sub { color: var(--n-mute); font-size: 12.5px; margin-top: 2px; }
+.editor .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 20px; }
+.editor .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--n-line2); border-radius: 13px; color: var(--n-soft); font-size: 12px; }
+.editor .chip .ico { width: 13px; height: 13px; color: var(--n-acc); }
+.editor .chip.more { border-style: dashed; color: var(--n-mute); }
+.editor .how { margin-top: 14px; color: var(--n-mute); font-size: 12px; }
+.mini { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--n-line); background: #0a0a0c; overflow: hidden;
+  background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px); background-size: 33.333% 33.333%; }
+.mini span { position: absolute; border-radius: 3px; border: 1px solid rgba(var(--n-acc-rgb), .7); background: rgba(var(--n-acc-rgb), .14); }
+.mini span.k { border-radius: 50%; background: rgba(var(--n-acc-rgb), .5); }
+.mini em { position: absolute; right: 8px; bottom: 6px; font-style: normal; color: var(--n-mute); font-size: 11px; }
+.sec { margin: 32px 0 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.tile { display: flex; align-items: flex-start; gap: 14px; padding: 16px; border: 1px solid var(--n-line); border-radius: 12px; background: #111114; color: var(--n-ink); text-align: left; cursor: pointer; font: inherit; }
+.tile:hover { border-color: var(--n-line2); background: #16161a; }
+.tile > i { width: 36px; height: 36px; flex: none; border-radius: 9px; display: grid; place-items: center; background: rgba(255, 255, 255, .04); color: var(--n-acc); }
+.tile > i .ico { width: 18px; height: 18px; }
+.tile div { flex: 1; min-width: 0; }
+.tile b { display: block; font: 600 14px var(--n-font); }
+.tile p { margin-top: 4px; color: var(--n-mute); font-size: 12.5px; line-height: 1.45; }
+.tile > .ico { width: 15px; height: 15px; margin-top: 10px; color: var(--n-mute); }
+.notes { margin-top: 18px; }
+.note { border-radius: 10px !important; border-color: var(--n-line) !important; background: #121215 !important; }
+.btn { border-radius: 8px !important; box-shadow: none !important; }
+.btn.prim { background: var(--n-acc) !important; color: var(--n-acc-ink) !important; border-color: var(--n-acc) !important; }
 </style>
 </head>
 <body>
-<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><span class="seg" id="langSeg"><button data-tip="lang" type="button" data-lang="de">DE</button><button data-tip="lang" type="button" data-lang="en">EN</button><button data-tip="lang" type="button" data-lang="fr">FR</button></span><button data-tip="close" id="close" type="button"></button></header>
-<div class="wrap">
-  <nav id="nav"></nav>
-  <main id="main"></main>
+<div class="app">
+  <aside id="nav"></aside>
+  <div class="col">
+    <div class="top">
+      <span class="nav2"><button type="button" id="back" data-tip="hbBack"></button><button type="button" id="fwd" data-tip="hbFwd"></button></span>
+      <div class="search" id="search"><span id="qico"></span><input id="q" data-tip="hbSearch" type="search" autocomplete="off" spellcheck="false"><kbd>Strg K</kbd><div class="qres" id="qres" hidden></div></div>
+      <span class="seg" id="langSeg"><button data-tip="lang" type="button" data-lang="de">DE</button><button data-tip="lang" type="button" data-lang="en">EN</button><button data-tip="lang" type="button" data-lang="fr">FR</button></span>
+      <span class="tstat" id="tstat"></span>
+    </div>
+    <main id="main"></main>
+  </div>
 </div>
 <script src="/poe2/icons.js"></script>
 <script src="/poe2/tips.js"></script>
@@ -240,7 +331,84 @@ let capturing = "", keyMsg = null;
 // The pages that show the library's state (the profile chips on Start, everything on Overlays).
 const withLib = () => page === "home" || page === "overlays";
 const $ = (id) => document.getElementById(id);
-$("close").innerHTML = ico("close");
+// Umbau 2: the words of the new main window (DE/EN/FR).
+const NT = {
+  de: { g: { start: "Start", game: "Im Spiel", feat: "Funktionen" }, editor: "Overlay-Editor", search: "Suchen …", none: "Dazu finde ich nichts.", run: "PoE2 läuft", noRun: "PoE2 läuft nicht",
+    hello: "Willkommen bei loyd.gg", lead: "Starte einfach PoE2 – ich komme dann von selbst. Hier stellst du vorher alles ein.",
+    of: "{a} von {b} Overlays an", more: "weitere", edit: "Overlays bearbeiten", how: "Im Spiel: Alt+E oder das loyd.gg-Symbol öffnet die Steuerung.", layout: "Dein Layout",
+    gameSec: "Im Spiel", featSec: "Funktionen", bug: "Fehler melden", settings: "Einstellungen", back: "Zurück", fwd: "Vor",
+    n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", item: "Item-Check" },
+    tiles: { quest: ["Quest & Ziel", "Dein nächster Schritt in der Kampagne, Bosse und Belohnungen."], map: ["Gebiets-Guide", "Ziel, Weg und was sich lohnt – für jedes Gebiet."], build: ["Dein Build", "Nächster Passivpunkt, Gemmen und Aszendenz für deinen Charakter."],
+      item: ["Item-Check", "Maus auf ein Item, Strg+C: passt es zu dir, was ist es wert?"], times: ["Akt-Zeiten", "Uhr, Bestzeiten und das Rennen gegen Loyd."], endgame: ["Endgame", "Karten-Tracker, Wegstein-Check und dein Endgame-Plan."],
+      features: ["Was kann die App?", "Alle Funktionen kurz erklärt, mit Beispielen zum Ausprobieren."], news: ["Neuigkeiten", "Was gerade los ist und was neu ist."], help: ["Hilfe", "So bedienst du die App im Spiel."], check: ["Build-Check", "Ist mein Build tot? – auf loyd.gg."] } },
+  en: { g: { start: "Start", game: "In the game", feat: "Features" }, editor: "Overlay editor", search: "Search …", none: "I can’t find anything for that.", run: "PoE2 is running", noRun: "PoE2 isn’t running",
+    hello: "Welcome to loyd.gg", lead: "Just start PoE2 – I’ll show up by myself. Set everything up here beforehand.",
+    of: "{a} of {b} overlays on", more: "more", edit: "Edit overlays", how: "In the game: Alt+E or the loyd.gg icon opens the controls.", layout: "Your layout",
+    gameSec: "In the game", featSec: "Features", bug: "Report a bug", settings: "Settings", back: "Back", fwd: "Forward",
+    n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", item: "Item check" },
+    tiles: { quest: ["Quest & goal", "Your next step in the campaign, bosses and rewards."], map: ["Area guide", "Goal, way and what’s worth it – for every area."], build: ["Your build", "Next passive point, gems and Ascendancy for your character."],
+      item: ["Item check", "Mouse over an item, Ctrl+C: does it fit you, what is it worth?"], times: ["Act times", "Clock, best times and the race against Loyd."], endgame: ["Endgame", "Map tracker, waystone check and your endgame plan."],
+      features: ["What can the app do?", "Every feature in short, with examples to try."], news: ["News", "What’s going on and what’s new."], help: ["Help", "How to use the app in the game."], check: ["Build check", "Is my build dead? – on loyd.gg."] } },
+  fr: { g: { start: "Début", game: "En jeu", feat: "Fonctions" }, editor: "Éditeur d’overlays", search: "Rechercher …", none: "Je ne trouve rien pour ça.", run: "PoE2 tourne", noRun: "PoE2 ne tourne pas",
+    hello: "Bienvenue sur loyd.gg", lead: "Lance simplement PoE2 – j’arrive tout seul. Règle tout ici avant.",
+    of: "{a} overlays sur {b} actifs", more: "autres", edit: "Modifier les overlays", how: "En jeu : Alt+E ou l’icône loyd.gg ouvre le contrôle.", layout: "Ta disposition",
+    gameSec: "En jeu", featSec: "Fonctions", bug: "Signaler un bug", settings: "Paramètres", back: "Retour", fwd: "Suivant",
+    n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", item: "Vérif. d’objet" },
+    tiles: { quest: ["Quête & objectif", "Ta prochaine étape de la campagne, boss et récompenses."], map: ["Guide de zone", "Objectif, chemin et ce qui vaut le coup – pour chaque zone."], build: ["Ton build", "Prochain point passif, gemmes et Ascendance pour ton personnage."],
+      item: ["Vérif. d’objet", "Souris sur un objet, Ctrl+C : te va-t-il, que vaut-il ?"], times: ["Temps par acte", "Chrono, records et la course contre Loyd."], endgame: ["Fin de jeu", "Suivi des cartes, vérif. des pierres de route et ton plan de fin de jeu."],
+      features: ["Que sait faire l’appli ?", "Toutes les fonctions en bref, avec des exemples."], news: ["Actualités", "Ce qui se passe et ce qui est nouveau."], help: ["Aide", "Comment utiliser l’appli en jeu."], check: ["Vérif. de build", "Mon build est-il mort ? – sur loyd.gg."] } },
+};
+const nt = () => NT[lang] || NT.de;
+// The sidebar: groups (as the template); an overlay entry opens the editor at that overlay.
+const NAV = [["start", [["home", "play", "page"], ["overlays", "box", "page"]]], ["game", [["quest", "quest", "part"], ["map", "map", "part"], ["build", "build", "part"], ["item", "item", "part"], ["times", "times", "part"], ["endgame", "endgame", "part"]]],
+  ["feat", [["features", "features", "act"], ["news", "star", "page"], ["help", "help", "page"], ["check", "link", "act"]]]];
+// Back and forward between the pages.
+const hist = ["home"];
+let hi = 0;
+function go(p, part) {
+  page = p; open = part || ""; keyMsg = null;
+  if (hist[hi] !== p + (part ? ":" + part : "")) { hist.splice(hi + 1); hist.push(p + (part ? ":" + part : "")); hi = hist.length - 1; }
+  $("main").scrollTop = 0;
+}
+function navLabel(id, kind) {
+  const n = nt();
+  if (kind === "part") return n.tiles[id] ? n.tiles[id][0] : n.n[id];
+  if (id === "home") return (T[lang] || T.de).menu.home;
+  if (id === "overlays") return n.editor;
+  return n.tiles[id] ? n.tiles[id][0] : (T[lang] || T.de).menu[id] || id;
+}
+function sidebar() {
+  const n = nt(), cur = page === "overlays" && open ? open : page;
+  return `<div class="brand"><img src="/poe2/logo.png" alt=""><span>loyd<b>.gg</b> Overlay</span></div>` +
+    NAV.map(([g, items]) => `<div class="gh n-cap">${esc(n.g[g])}</div>` + items.map(([id, i, kind]) =>
+      `<a href="#${id}" draggable="false" class="${cur === id ? "on" : ""}" data-nav="${id}" data-kind="${kind}">${ico(i)}<span>${esc(navLabel(id, kind))}</span></a>`).join("")).join("") +
+    `<div class="sp"></div><a href="#bug" draggable="false" data-nav="bug" data-kind="act">${ico("bug")}<span>${esc(n.bug)}</span></a>` +
+    `<a href="#settings" draggable="false" class="${page === "settings" ? "on" : ""}" data-nav="settings" data-kind="page">${ico("settings")}<span>${esc(n.settings)}</span></a>` +
+    `<div class="ver">loyd.gg Overlay${news && news.version ? " · v" + esc(news.version) : ""}</div>`;
+}
+// The mini preview: where each overlay that is on sits on the screen (a sketch, not to scale in height).
+const MINI_H = { info: 60, quest: 190, boss: 120, build: 330, times: 120, map: 170, keys: 50, gear: 160, endgame: 160, bar: 40, notes: 90 };
+function miniPreview() {
+  if (!lib || !lib.layout) return `<div class="mini"></div>`;
+  const lay = lib.layout, d = window.devicePixelRatio || 1, sw = screen.width * d, sh = screen.height * d, sc = (lib.scale || 1) * d;
+  let y = 0.18, out = "";
+  for (const p of lib.parts) {
+    if (!lay.on[p] || !lay.windows) continue;
+    const pl = lay.places && lay.places[p];
+    const w = pl ? (290 * sc) / sw : (290 * (lib.scale || 1)) / 1920, h = pl ? ((MINI_H[p] || 120) * sc) / sh : ((MINI_H[p] || 120) * (lib.scale || 1)) / 1080;
+    // Not moved yet: its home place (as the game shows it, Full HD logical px).
+    const hm = lib.home && lib.home[p];
+    let x = pl ? pl[0] / sw : hm ? hm[0] / 1920 : 0.02, yy = pl ? pl[1] / sh : hm ? hm[1] / 1080 : y;
+    if (!pl && !hm) y += h + 0.02;
+    x = Math.min(Math.max(x, 0), 1 - w); yy = Math.min(Math.max(yy, 0), 1 - h);
+    out += `<span style="left:${(x * 100).toFixed(2)}%;top:${(yy * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;height:${(h * 100).toFixed(2)}%"></span>`;
+  }
+  return `<div class="mini">${out}<em>${esc(nt().layout)}</em></div>`;
+}
+function tile(id, i, data) {
+  const [b, p] = nt().tiles[id];
+  return `<button type="button" class="tile" data-tip="hbTile" ${data}><i>${ico(i)}</i><div><b>${esc(b)}</b><p>${esc(p)}</p></div>${ico("right")}</button>`;
+}
 
 function launchText(t, L) {
   return "⏳ " + (L.started ? t.launchNow : L.today ? t.launchToday.replace("{t}", L.clock || "20:00") : L.timeKnown ? t.launchIn.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)).replace("{h}", L.hours).replace("{t}", L.clock || "20:00") : L.days === 1 ? t.launchDay1 : t.launchDays.replace("{d}", L.days).replace("{date}", L.date || ""));
@@ -289,13 +457,21 @@ function whatsNew(t) {
 }
 
 function home(s, t) {
-  const g = (s.games || []).find((x) => x.id === "poe2") || { id: "poe2", name: "Path of Exile 2", line: "" };
-  const L = s.launch, chips = profChips(t);
-  const soon =L && L.days != null && !L.started ? `<em>⏳ ${esc(L.today ? t.tileToday.replace("{t}", L.clock || "20:00") : t.tileSoon.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)))}</em>` : "";
-  return `<h2>${esc(t.menu.home)}</h2><p class="lead">${esc(t.lead)}</p>` +
-    `<button data-tip="hubGame" class="gtile${g.open ? " open" : ""}" type="button" data-act="open"><i class="band">${BAND}</i><h3>${esc(g.name)}</h3><p>${esc(g.line)}</p>${soon}<span>${esc(g.open ? t.close : t.open)} →</span></button>` +
-    `<div class="gstate">${runLine(s, t)}<span class="sp"></span>${chips ? `<span>${esc(t.profL)}</span>${chips}` : ""}</div>` +
-    `<div style="margin-bottom:12px">${featBtn(s, t)}</div>` + whatsNew(t) + notes(s, t);
+  // Umbau 2: the start page – a greeting, the overlay editor's card with its small preview, the notes, the tiles.
+  const n = nt(), lay = lib && lib.layout;
+  const on = lay ? (lib.parts || []).concat(["item"]).filter((p) => lay.on[p]) : [];
+  const total = lib ? (lib.parts || []).length + 1 : 12;
+  const prof = lib ? (t.prof[lib.profile] || lib.profile) : "";
+  const chips = on.slice(0, 4).map((p) => `<span class="chip">${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</span>`).join("") + (on.length > 4 ? `<span class="chip more">+${on.length - 4} ${esc(n.more)}</span>` : "");
+  const tiles = (list) => `<div class="tiles">${list.map(([id, i, data]) => tile(id, i, data)).join("")}</div>`;
+  return `<div class="hello"><div><h2>${esc(n.hello)}</h2><p class="lead">${esc(n.lead)}</p></div></div>` +
+    `<section class="editor"><div><div class="eh"><i>${ico("box")}</i><div><h3>${esc(n.editor)}</h3><div class="sub">${esc(prof)} · ${esc(n.of.replace("{a}", on.length).replace("{b}", total))}</div></div></div>` +
+    `<div class="chips">${chips}</div><button type="button" data-tip="hbEdit" class="n-btn p" data-nav="overlays" data-kind="page">${ico("settings")}<span>${esc(n.edit)}</span></button><div class="how">${esc(n.how)}</div></div>${miniPreview()}</section>` +
+    whatsNew(t) + notes(s, t) +
+    `<div class="sec n-cap">${esc(n.gameSec)}</div>` + tiles([["quest", "quest", 'data-nav="quest" data-kind="part"'], ["map", "map", 'data-nav="map" data-kind="part"'], ["build", "build", 'data-nav="build" data-kind="part"'],
+      ["item", "item", 'data-nav="item" data-kind="part"'], ["times", "times", 'data-nav="times" data-kind="part"'], ["endgame", "endgame", 'data-nav="endgame" data-kind="part"']]) +
+    `<div class="sec n-cap">${esc(n.featSec)}</div>` + tiles([["features", "features", 'data-nav="features" data-kind="act"'], ["news", "star", 'data-nav="news" data-kind="page"'],
+      ["help", "help", 'data-nav="help" data-kind="page"'], ["check", "link", 'data-nav="check" data-kind="act"']]);
 }
 
 function newsPage(s, t) {
@@ -412,11 +588,14 @@ function render(force) {
   document.documentElement.lang = lang;
   if (window.LoydTips) LoydTips.setLang(lang);
   for (const b of document.querySelectorAll("[data-lang]")) b.classList.toggle("on", b.dataset.lang === lang);
-  $("close").title = t.close;
-  $("nav").innerHTML = PAGES.map(([p, i]) => `<a href="#${p}" class="${p === page ? "on" : ""}"${p === page ? ' aria-current="page"' : ""} draggable="false" data-page="${p}">${ico(i)}<span>${esc(t.menu[p])}</span></a>`).join("") +
-    `<div class="sp"></div><div class="status">${runLine(st, t)}</div>`;
+  $("nav").innerHTML = sidebar();
+  const n = nt();
+  $("tstat").innerHTML = `<span class="dot${st.gameRunning ? " on" : ""}"></span>${esc(st.gameRunning ? n.run : n.noRun)}`;
+  $("q").placeholder = n.search;
+  $("back").title = n.back; $("fwd").title = n.fwd;
+  $("back").disabled = hi <= 0; $("fwd").disabled = hi >= hist.length - 1;
   const top = $("main").scrollTop;
-  $("main").innerHTML = page === "overlays" ? overlays(t) : page === "news" ? newsPage(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t);
+  $("main").innerHTML = `<div class="inner">${page === "overlays" ? overlays(t) : page === "news" ? newsPage(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t)}</div>`;
   $("main").scrollTop = top;
 }
 
@@ -444,16 +623,51 @@ async function act(p) {
 }
 const layout = (p) => act("/poe2/layout?" + p);
 
-// Our own header: drag to move, the close button hides the window (the overlay runs on).
-$("head").addEventListener("mousedown", (e) => {
-  if (e.button === 0 && !e.target.closest("button")) { e.preventDefault(); call("/start/drag"); }
+// Umbau 2: the Windows title bar moves and closes the window. The search (Strg+K): pages, overlays and features.
+$("qico").outerHTML = ico("search");
+$("back").innerHTML = ico("up").replace("<svg", '<svg style="transform:rotate(-90deg)"');
+$("fwd").innerHTML = ico("right");
+$("back").onclick = () => { if (hi > 0) { hi--; const [p, part] = hist[hi].split(":"); page = p; open = part || ""; render(true); } };
+$("fwd").onclick = () => { if (hi < hist.length - 1) { hi++; const [p, part] = hist[hi].split(":"); page = p; open = part || ""; render(true); } };
+let qSel = 0;
+function entries() {
+  const out = [];
+  for (const [, items] of NAV) for (const [id, i, kind] of items) out.push({ id, i, kind, label: navLabel(id, kind), desc: nt().tiles[id] ? nt().tiles[id][1] : "" });
+  out.push({ id: "settings", i: "settings", kind: "page", label: nt().settings, desc: "" }, { id: "bug", i: "bug", kind: "act", label: nt().bug, desc: "" });
+  return out;
+}
+function searchShow() {
+  const q = $("q").value.trim().toLowerCase(), box = $("qres");
+  if (!q) { box.hidden = true; return; }
+  const hits = entries().filter((e) => (e.label + " " + e.desc).toLowerCase().includes(q)).slice(0, 8);
+  qSel = Math.min(qSel, Math.max(0, hits.length - 1));
+  box.innerHTML = hits.length ? hits.map((e, k) => `<button type="button" data-tip="hbTile" class="${k === qSel ? "sel" : ""}" data-nav="${e.id}" data-kind="${e.kind}">${ico(e.i)}<span>${esc(e.label)}</span></button>`).join("") : `<div class="none">${esc(nt().none)}</div>`;
+  box.hidden = false;
+}
+$("q").addEventListener("input", () => { qSel = 0; searchShow(); });
+$("q").addEventListener("keydown", (e) => {
+  const list = [...$("qres").querySelectorAll("button")];
+  if (e.key === "ArrowDown") { e.preventDefault(); qSel = Math.min(qSel + 1, list.length - 1); searchShow(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); qSel = Math.max(qSel - 1, 0); searchShow(); }
+  else if (e.key === "Enter" && list[qSel]) { e.preventDefault(); list[qSel].click(); }
+  else if (e.key === "Escape") { $("q").value = ""; searchShow(); $("q").blur(); }
 });
+addEventListener("keydown", (e) => { if (e.ctrlKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); $("q").focus(); $("q").select(); } });
+document.addEventListener("click", (e) => { if (!e.target.closest("#search")) $("qres").hidden = true; });
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("button, a[data-page]");
+  const b = e.target.closest("button, a[data-page], a[data-nav]");
   if (!b) return;
   if (b.tagName === "A") e.preventDefault();
   const d = b.dataset;
-  if (b.id === "close") { call("/start/close"); return; }
+  // Umbau 2: the sidebar, the tiles and the search – a page, an overlay in the editor, or a feature.
+  if (d.nav) {
+    $("qres").hidden = true; $("q").value = "";
+    if (d.kind === "part") { go("overlays", d.nav); if (withLib()) await loadLib(); render(true); return; }
+    if (d.kind === "page") { go(d.nav); if (withLib()) await loadLib(); render(true); return; }
+    if (d.nav === "features") { call("/start/features"); setTimeout(poll, 400); return; }
+    if (d.nav === "check") { call("/start/check"); return; }
+    if (d.nav === "bug") { call("/poe2/report"); return; }
+  }
   if (d.lang) { await call(`/poe2/lang?v=${d.lang}`); setTimeout(poll, 300); return; }
   // A click elsewhere ends catching a key.
   if (capturing && !d.pkset) capturing = "";
@@ -528,8 +742,6 @@ addEventListener("mousedown", (e) => {
 // The side mouse buttons never go "back" here.
 addEventListener("mouseup", (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); }, true);
 
-// The window as made (960 × 640); the page scrolls inside.
-call("/start/size?h=640&w=960");
 poll();
 setInterval(poll, 2000);
 </script>

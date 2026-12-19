@@ -15,7 +15,7 @@
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -88,6 +88,11 @@ pub struct Layout {
     /// Windows' own `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`, Windows 10 2004 and later; on the
     /// screen they stay. Per profile (it is part of the layout).
     pub capture_hidden: bool,
+    /// Umbau (Steuerung wie die Vorlage): overlays pinned in place – in the edit mode they stay where they are.
+    pub pinned: BTreeSet<String>,
+    /// Umbau: the overlay whose ⚙ is open (the stage dims the game, its settings and a live preview). Never kept.
+    #[serde(skip)]
+    pub gear: Option<String>,
 }
 
 /// Umbau: profiles – a whole layout per name, switched with one click ("Kampagne", "Endgame", "Stream").
@@ -441,6 +446,10 @@ impl Layout {
             "captureHidden": self.capture_hidden,
             "hide": self.hide,
             "subs": SUBS.iter().map(|(p, l)| (*p, *l)).collect::<BTreeMap<_, _>>(),
+            // Umbau: pinned overlays, the one whose ⚙ is open, and where each was put (the hub's small preview).
+            "pinned": self.pinned,
+            "gear": self.gear,
+            "places": self.places,
         })
     }
 }
@@ -688,12 +697,19 @@ fn screens(w: &tauri::WebviewWindow) -> Vec<(i32, i32, i32, i32)> {
 }
 
 /// The parts that are on (their windows), for the layout.
+/// Umbau 2: each overlay's home place on a Full HD screen (logical px) – the main window's small preview draws an
+/// overlay not moved yet there, as the game would show it.
+pub fn homes(lay: &Layout, scale: f64) -> BTreeMap<&'static str, (f64, f64)> {
+    let on = on_parts(lay);
+    PARTS.iter().filter(|p| lay.is_on(p)).map(|p| (*p, home(p, &on, 1920.0, 1080.0, scale))).collect()
+}
+
 fn on_parts(lay: &Layout) -> Vec<&'static str> {
     PARTS.iter().copied().filter(|p| lay.is_on(p)).collect()
 }
 
 /// The screen the game is on (its window's middle), else the primary one.
-fn game_monitor(w: &tauri::WebviewWindow) -> Option<tauri::Monitor> {
+pub fn game_monitor(w: &tauri::WebviewWindow) -> Option<tauri::Monitor> {
     let mons = w.available_monitors().unwrap_or_default();
     if let Some((gx, gy)) = crate::loyd::games::poe2_center() {
         if let Some(m) = mons.iter().find(|m| {
@@ -815,6 +831,8 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
         }
     }
     drop(shown);
+    // Umbau: the grid over the game while editing (and the ⚙ settings).
+    stage(app, port, all && lay.windows() && lay.edit && !in_menu, lay.gear.is_some());
     // Umbau (Stream-Profil): the capture setting changed (another profile, the switch) – every window of ours.
     let mut cap = CAPTURE.lock();
     if *cap != Some(lay.capture_hidden) {
@@ -1049,10 +1067,15 @@ pub fn movable(l: &Layout) -> bool {
     l.edit
 }
 
+/// Umbau: this overlay moves now – the edit mode, and not pinned.
+pub fn movable_part(l: &Layout, part: &str) -> bool {
+    movable(l) && !l.pinned.contains(part)
+}
+
 pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
     use tauri::Manager;
     // The Item-Check window comes only after Strg+C (never in the edit mode): it moves as before.
-    if part != ITEM && !movable(&state.lock().x.layout) {
+    if part != ITEM && !movable_part(&state.lock().x.layout, part) {
         return;
     }
     let l = if part == ITEM { super::ITEM_LABEL.to_string() } else { label(part) };
@@ -1132,6 +1155,87 @@ pub fn reset(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     // With their real heights at once (none over another).
     relayout(app, state);
     crate::loyd::diag::line("parts: places reset");
+}
+
+/// Umbau: one overlay back to its home place (its ↺ in the edit mode): its place and pulled height forgotten.
+pub fn reset_one(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
+    use tauri::Manager;
+    let (lay, scale) = {
+        let mut s = state.lock();
+        s.x.layout.places.remove(part);
+        s.x.layout.tall.remove(part);
+        let dir = s.dir_path().to_path_buf();
+        s.x.layout.save(&dir);
+        (s.x.layout.clone(), s.scale)
+    };
+    if let Some(w) = app.get_webview_window(&label(part)) {
+        let at = home_physical(&w, part, &lay, scale);
+        let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
+    }
+    relayout(app, state);
+}
+
+/// Umbau: the stage – one see-through window over the game's screen while the controls are open: a fine grid
+/// (clicks go through to the game and the overlays), or with an overlay's ⚙ the game dimmed, its settings and a
+/// live preview (then it takes the clicks; a click beside closes it).
+pub const STAGE_LABEL: &str = "loyd-poe2-stage";
+static STAGE: Mutex<Option<(bool, bool)>> = Mutex::new(None);
+
+pub fn stage(app: &tauri::AppHandle, port: u16, show: bool, gear: bool) {
+    use tauri::Manager;
+    let mut now = STAGE.lock();
+    if *now == Some((show, gear)) {
+        return;
+    }
+    *now = Some((show, gear));
+    let w = match app.get_webview_window(STAGE_LABEL) {
+        Some(w) => w,
+        None if show => {
+            let Ok(url) = format!("http://127.0.0.1:{port}/stage").parse() else { return };
+            let built = crate::platform::window::share_process(
+                tauri::WebviewWindowBuilder::new(app, STAGE_LABEL, tauri::WebviewUrl::External(url)),
+                crate::platform::ProcessGroup::Plugins,
+            )
+            .title("loyd.gg Overlay — stage")
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .focused(false)
+            .visible(false)
+            .build();
+            match built {
+                Ok(w) => w,
+                Err(e) => {
+                    crate::loyd::diag::line(&format!("stage window: not created: {e}"));
+                    return;
+                }
+            }
+        }
+        None => return,
+    };
+    if !show {
+        let _ = w.hide();
+        return;
+    }
+    // Over the whole screen of the game.
+    if let Some(m) = game_monitor(&w) {
+        let _ = w.set_position(tauri::PhysicalPosition::new(m.position().x, m.position().y));
+        let _ = w.set_size(tauri::PhysicalSize::new(m.size().width, m.size().height));
+    }
+    let _ = w.set_ignore_cursor_events(!gear);
+    let _ = w.show();
+    if gear {
+        let _ = w.set_focus();
+    } else {
+        // The controls on the right stay in front of the grid.
+        if let Some(p) = app.get_webview_window("loyd-panel").filter(|p| p.is_visible().unwrap_or(false)) {
+            let _ = p.set_always_on_top(false);
+            let _ = p.set_always_on_top(true);
+        }
+    }
 }
 
 /// Windows off every screen now (a monitor removed, another resolution):
@@ -1632,6 +1736,7 @@ mod umbau_tests {
 
 #[cfg(test)]
 mod hub_tests {
+    use super::*;
     /// Umbau: the main window loads the hub; the hub's library calls carry the page's token and use the
     /// same switches as the library in the game; the knob and Alt+E open the library.
     #[test]
@@ -1643,8 +1748,63 @@ mod hub_tests {
         let panel = include_str!("../panel.html");
         assert!(panel.contains("mode === \"library\"") && panel.contains("/poe2/layout?do=edit&on="));
         let m = include_str!("mod.rs");
-        assert!(m.contains("open(Some(\"/panel?mode=library\"));"));
+        // Umbau 2: the knob, its right click and Alt+E open the overlay controls at the right edge.
+        assert!(m.matches("open(Some(\"/control\"));").count() >= 2 && !m.contains("open(Some(\"/panel?mode=library\"));"));
         assert_eq!(super::super::keys::Action::Library.default_label(), "Alt+E");
+    }
+
+    /// Umbau 2 (Loyd: „der echte Umbau“, Vorlage spiel-020s): the controls – narrow, at the right edge, every overlay
+    /// by group as a switch, size, see-through, UI size 1–5, „In der App öffnen“ and „Fertig“; opened, the edit
+    /// mode starts, „Fertig“ or Esc ends it. Three languages.
+    #[test]
+    fn the_controls_at_the_right_edge() {
+        let c = include_str!("../control.html");
+        for p in PARTS.iter().chain([ITEM].iter()) {
+            assert!(c.contains(&format!("\"{p}\"")), "{p} in a group");
+        }
+        assert!(c.contains("call(\"/poe2/layout?do=edit&on=1\").then(load);") && c.contains("await call(\"/poe2/layout?do=edit&on=0\");"));
+        assert!(c.contains("e.key === \"Escape\"") && c.contains("/poe2/openapp") && c.contains("const STEPS = [0.8, 0.9, 1, 1.15, 1.3];"));
+        assert_eq!(c.matches("app: \"").count(), 3, "DE/EN/FR");
+        let m = include_str!("mod.rs");
+        assert!(m.contains("let controls = p.starts_with(\"/control\");") && m.contains("fn dock_right("));
+        let srv = include_str!("server.rs");
+        assert!(srv.contains("\"/control\" =>") && srv.contains("\"/stage\" =>") && srv.contains("\"/poe2/neo.css\" =>"));
+    }
+
+    /// Umbau 2 (Vorlage spiel-114s): the stage over the game – a grid while editing, an overlay's ⚙ dims the game and
+    /// shows its settings with a live preview; a click beside closes it. The header of each overlay: ⚙, pin, ↺, ×.
+    #[test]
+    fn the_stage_the_gear_and_the_header() {
+        let mut l = Layout::default();
+        assert!(!l.json()["gear"].is_string());
+        l.gear = Some("build".into());
+        l.pinned.insert("quest".into());
+        l.edit = true;
+        assert_eq!(l.json()["gear"], "build");
+        assert!(movable_part(&l, "build") && !movable_part(&l, "quest"), "pinned stays");
+        let text = serde_json::to_string(&l).unwrap();
+        assert!(!text.contains("\"gear\"") && text.contains("\"pinned\""), "⚙ never kept, pinned kept: {text}");
+        let st = include_str!("../stage.html");
+        assert!(st.contains("$(\"dim\").onclick = close;") && st.contains("&preview=1") && st.contains("background-size: 14px 14px"));
+        let page = include_str!("page.html");
+        for b in ["gear", "pin", "reset", "x"] {
+            assert!(page.contains(&format!("data-eh=\"{b}\"")), "{b}");
+        }
+        assert!(page.contains("const NEO = [\"build\"];"));
+        let src = include_str!("parts.rs");
+        assert!(src.contains("stage(app, port, all && lay.windows() && lay.edit && !in_menu, lay.gear.is_some());"));
+    }
+
+    /// Umbau 2 (Loyd: „bei mir lagen sie auf dem Desktop“): the overlays only while PoE2 runs. The main window is a
+    /// normal Windows window.
+    #[test]
+    fn never_on_the_desktop_and_a_normal_main_window() {
+        let m = include_str!("mod.rs");
+        assert!(m.contains("let all = (by_hand || auto) && front && running;"));
+        let g = include_str!("../games.rs");
+        assert!(g.contains(".decorations(true)") && g.contains(".resizable(true)") && g.contains(".maximizable(true)"));
+        let hub = include_str!("../hub.html");
+        assert!(hub.contains("e.ctrlKey && (e.key === \"k\"") && hub.contains("class=\"mini\"") && !hub.contains("/start/size?"));
     }
 }
 

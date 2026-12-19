@@ -447,8 +447,16 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
         .ok();
 }
 
-/// Umbau: the hub's size at the start (logical px).
-pub const HUB_SIZE: (f64, f64) = (960.0, 640.0);
+/// Umbau: the hub's size at the start (logical px). Umbau 2 (Loyd: „normales Windows-Fenster“): resizable,
+/// maximizable, never smaller than this minimum.
+pub const HUB_SIZE: (f64, f64) = (1280.0, 800.0);
+pub const HUB_MIN: (f64, f64) = (960.0, 600.0);
+
+/// Umbau 2: „In der App öffnen“ from the overlay controls – the main window in front (also while PoE2 runs: asked for).
+pub fn open_main(app: &tauri::AppHandle) {
+    NOW.lock().dismissed = false;
+    show_start_window(app, true);
+}
 
 fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
     // Umbau: the hub (hub.html) – the main window at the app's start.
@@ -460,12 +468,14 @@ fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
         tauri::WebviewWindowBuilder::new(app, START_LABEL, tauri::WebviewUrl::External(url)),
         crate::platform::ProcessGroup::Plugins,
     )
-        // Our own dark header (start.html), no white Windows title bar.
-        .decorations(false)
-        .title("loyd.gg Overlay – Start")
+        // Umbau 2: a normal Windows window (minimize, maximize, close, any screen), the dark title bar.
+        .decorations(true)
+        .theme(Some(tauri::Theme::Dark))
+        .title("loyd.gg Overlay")
         .inner_size(HUB_SIZE.0, HUB_SIZE.1)
-        .resizable(false)
-        .maximizable(false)
+        .min_inner_size(HUB_MIN.0, HUB_MIN.1)
+        .resizable(true)
+        .maximizable(true)
         .center()
         .visible(false)
         .build();
@@ -486,7 +496,14 @@ fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
                 }
             }
             let win = w.clone();
+            let kept_file = dir.join("start-window.json");
             w.on_window_event(move |e| {
+                // Umbau 2: moved with the Windows title bar – kept for the next start (not when maximized).
+                if let tauri::WindowEvent::Moved(p) = e {
+                    if !win.is_maximized().unwrap_or(false) && !win.is_minimized().unwrap_or(false) {
+                        let _ = crate::atomic_file::write(&kept_file, format!("[{},{}]", p.x, p.y).as_bytes());
+                    }
+                }
                 if let tauri::WindowEvent::CloseRequested { api, .. } = e {
                     // Closed: hidden until a game ran or it is opened from the
                     // icon next to the clock; the app keeps running.

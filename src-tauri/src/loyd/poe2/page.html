@@ -11,6 +11,7 @@
 <meta charset="utf-8">
 <title>loyd.gg · PoE 2</title>
 <link rel="stylesheet" href="/poe2/ui.css">
+<link rel="stylesheet" href="/poe2/neo.css">
 <style>
 @font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
 :root { --scale: 1; }
@@ -457,8 +458,37 @@ body.part:hover .partx { opacity: .9; }
 /* Umbau: the edit mode – a dashed frame and the overlay's name; an empty one still has room to grab. */
 body.editing .card { outline: 2px dashed #f2c86e; outline-offset: -3px; min-height: 56px; padding-top: 22px !important; cursor: move !important; }
 body.editing .rgrip { opacity: 1; background: #f2c86e; }
-.editTag { position: fixed; left: 8px; top: 6px; z-index: 41; padding: 1px 8px; border-radius: 7px; background: #f2c86e; color: #1b1208; font: 700 11px/1.6 Inter, "Segoe UI", sans-serif; pointer-events: none; }
-.editTag[hidden] { display: none; }
+/* Umbau 2: the overlay's own small header in the edit mode – its name, ⚙ (settings), pin, ↺ (home), × (off).
+   Dragging the header moves the overlay. */
+.ehead { position: absolute; left: 6px; right: 6px; top: 6px; z-index: 41; height: 22px; display: flex; align-items: center; gap: 2px; padding: 0 2px 0 8px;
+  border-radius: 6px; background: rgba(20, 20, 24, .96); border: 1px solid rgba(255, 255, 255, .1); cursor: move; font: 600 11px/1 var(--n-font); color: #ededf0; }
+.ehead[hidden] { display: none; }
+.ehead .en { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .02em; }
+.ehead button { width: 20px; height: 18px; display: grid; place-items: center; border: 0; border-radius: 4px; background: transparent; color: #9a9aa4; cursor: pointer; padding: 0; }
+.ehead button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.ehead button.on { color: #f5a03c; }
+.ehead button .ico { width: 12px; height: 12px; }
+body.editing .card { outline-color: rgba(245, 160, 60, .75) !important; padding-top: 34px !important; }
+body.editing.pinned .card { outline-style: solid !important; cursor: default !important; }
+/* Umbau 2: the new look (Loyd: „schlicht, fast schwarz, eine Akzentfarbe, klare moderne Schrift, dünne Rahmen, viel Luft“) –
+   first for „Dein Build“, the others follow. The colours by the shared variables, the type and lines here. */
+body.neo { --bg: 11, 11, 13; --ink: #ededf0; --mute: #84848e; --soft: #bdbdc5; --accent: #f5a03c; --accent-rgb: 245, 160, 60; --ember: #f5a03c; --gold: #f5a03c;
+  --line: rgba(255, 255, 255, .09); --line-soft: rgba(255, 255, 255, .06); --glass: rgba(255, 255, 255, .025); --glow: transparent; --card-bg: none;
+  --btn: rgba(255, 255, 255, .045); --btn-hi: rgba(255, 255, 255, .09); --prim: #f5a03c; --prim-ink: #1b1006; --violet: #f5a03c; }
+body.neo .card { border-radius: 10px; border: 1px solid rgba(255, 255, 255, .09); box-shadow: 0 6px 22px rgba(0, 0, 0, .45); text-shadow: none; padding: 12px 12px 12px !important; }
+body.neo .card, body.neo .card * { font-family: var(--n-font) !important; letter-spacing: 0; }
+body.neo .card .bxh { font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: .09em !important; text-transform: uppercase; color: var(--mute) !important; }
+body.neo .card .bxh .ico { color: var(--accent); }
+body.neo .card b, body.neo .card strong { font-weight: 600; }
+body.neo .card button, body.neo .card .b { border-radius: 6px !important; box-shadow: none !important; }
+body.neo .card .box { border-color: var(--line-soft) !important; }
+body.neo.editing .card { padding-top: 36px !important; }
+body.neo .bfnew, body.neo .bfok, body.neo .pnote { border: 1px solid rgba(var(--accent-rgb), .35); background: rgba(var(--accent-rgb), .07); border-radius: 8px; }
+body.neo .bfnew .bfh { font-size: 13px; font-weight: 600; color: var(--ink); }
+body.neo .bfnew .bfbig { background: var(--accent) !important; color: #1b1006 !important; font-weight: 600; font-size: 13px; border-radius: 6px !important; }
+body.neo .card .row .nm, body.neo .card a { color: var(--accent); }
+body.neo .ascnow, body.neo .pfree { border: 1px solid rgba(var(--accent-rgb), .35) !important; background: rgba(var(--accent-rgb), .06) !important; border-radius: 8px !important; box-shadow: none !important; }
+body.neo .ascnow .ah { color: var(--accent); font-weight: 600; }
 .uhide { display: none !important; }
 #knob.editing { box-shadow: 0 0 0 3px #f2c86e, 0 0 14px rgba(242, 200, 110, .8); }
 /* TEST-41: the new size while pulling the corner – a golden frame that follows the pointer. */
@@ -665,7 +695,7 @@ body.overlay .ctxl[hidden], body.overlay .gearl1[hidden] { display: none; }
 <div class="moreInd obs-hide" id="moreUp" hidden data-tip="moreUp">▲</div>
 <div class="rgrip obs-hide" id="rgrip" hidden data-tip="partResize"></div>
 <button class="partx hit" id="partX" type="button" hidden data-tip="partHide">×</button>
-<div class="editTag" id="editTag" hidden></div>
+<div class="ehead" id="ehead" hidden><span class="en" id="ehName"></span><button type="button" data-eh="gear" id="ehGear" data-tip="ehGear"></button><button type="button" data-eh="pin" id="ehPin" data-tip="ehPin"></button><button type="button" data-eh="reset" id="ehReset" data-tip="ehReset"></button><button type="button" data-eh="x" id="ehX" data-tip="ehX"></button></div>
 <div class="pullFrame" id="pullFrame" hidden></div>
 <div class="moreInd obs-hide" id="moreDown" hidden data-tip="moreDown">▼</div>
 <script src="/poe2/icons.js"></script>
@@ -718,6 +748,9 @@ const PNAME = {
   fr: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces" },
 };
 document.body.classList.toggle("part", !!PART && PART !== "knob");
+// Umbau 2: the new look – first „Dein Build“ (the others follow after Loyd's OK).
+const NEO = ["build"];
+document.body.classList.toggle("neo", !!PART && NEO.includes(PART));
 document.body.classList.toggle("knob", PART === "knob");
 if (PART) document.body.classList.add("part-" + PART);
 // Text, language and look per part (DE/EN/FR).
@@ -1207,8 +1240,18 @@ function draw() {
   document.body.classList.toggle("size-compact", psize === "compact");
   document.body.classList.toggle("size-large", psize === "large");
   $("rgrip").hidden = !(overlay && !preview && PART && PART !== "knob" && lay.windows && editing);
-  $("editTag").hidden = !editing;
-  if (editing) $("editTag").textContent = ((PNAME[s.lang] || PNAME.de)[PART] || PART);
+  // The header sits on the card itself (moved in once), so it is always exactly on it.
+  const card0 = document.querySelector(".card");
+  if (card0 && $("ehead").parentNode !== card0) card0.prepend($("ehead"));
+  $("ehead").hidden = !editing;
+  const pinned = !!(lay.pinned || []).includes(PART);
+  document.body.classList.toggle("pinned", editing && pinned);
+  if (editing) {
+    $("ehName").textContent = ((PNAME[s.lang] || PNAME.de)[PART] || PART);
+    setHtml($("ehGear"), ico("settings")); setHtml($("ehPin"), ico("pin")); setHtml($("ehReset"), ico("reset")); setHtml($("ehX"), ico("close"));
+    $("ehPin").classList.toggle("on", pinned);
+    $("ehGear").classList.toggle("on", lay.gear === PART);
+  }
   if (PART === "knob") { drawKnob(t); return; }
   if (window.LoydTips) LoydTips.setLang(s.lang);
   const run = s.run;
@@ -2228,6 +2271,16 @@ if (PART) document.addEventListener("mousedown", (e) => {
   if (e.button === 0 && !preview && e.target.closest("#partX") && PART && PART !== "knob") { e.preventDefault(); call(`/poe2/layout?do=part&v=${encodeURIComponent(PART)}&on=0`); return; }
   // Umbau: windows move only in the edit mode (Alt+E → Bearbeiten).
   if (e.button !== 0 || preview || !(s && s.layout && s.layout.edit)) return;
+  // Umbau 2: the header's buttons – ⚙ (settings over the dimmed game), pin, ↺ home, × off; the header itself moves it.
+  const eb = e.target.closest(".ehead [data-eh]");
+  if (eb) {
+    e.preventDefault();
+    const v = encodeURIComponent(PART), open = s.layout.gear === PART;
+    call({ gear: `/poe2/layout?do=gear&v=${open ? "" : v}`, pin: `/poe2/layout?do=pin&v=${v}`, reset: `/poe2/layout?do=resetPart&v=${v}`, x: `/poe2/layout?do=part&v=${v}&on=0` }[eb.dataset.eh]).then(poll);
+    return;
+  }
+  if (e.target.closest(".ehead")) { if (!(s.layout.pinned || []).includes(PART)) call("/poe2/drag"); return; }
+  if ((s.layout.pinned || []).includes(PART)) return;
   if (e.target.closest(".moreInd")) { e.preventDefault(); return; }
   // TEST-41: the scroll bar (right of the content): grab, drag, click to page – never move the window.
   if (e.clientX >= document.documentElement.clientWidth) return;

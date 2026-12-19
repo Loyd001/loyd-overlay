@@ -3415,6 +3415,8 @@ pub enum WindowOp {
     /// 2.1.41: a part's height pulled at its corner.
     PartResize(&'static str),
     Parts(&'static str),
+    /// Umbau: one overlay back home (its ↺).
+    PartReset(&'static str),
 }
 
 /// 2.1.37: the part used last (its window is where other windows open beside).
@@ -3490,6 +3492,11 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
                 parts::reset(app, state);
             }
         }
+        WindowOp::PartReset(p) => {
+            if let Some(state) = STATE.get() {
+                parts::reset_one(app, state, p);
+            }
+        }
         WindowOp::Parts("places") => {
             if let Some(state) = STATE.get() {
                 parts::apply_places(app, state);
@@ -3498,7 +3505,7 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         // Umbau: the knob's ⚙ / right click opens the overlay library (the old menu stays at mode=layout).
         WindowOp::Parts(_) => {
             if let Some(open) = crate::loyd::guide::PANEL.get() {
-                open(Some("/panel?mode=library"));
+                open(Some("/control"));
             }
         }
         WindowOp::CardHeight(h) => {
@@ -4154,7 +4161,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let front = front_at.elapsed() < Duration::from_millis(1200);
             // 2.1.37: the card for "Alles in einer Karte", else the part windows
             // (and the knob always); folded in by the knob: only the knob.
-            let all = (by_hand || auto) && front;
+            // Umbau (Loyd: „bei mir lagen sie auf dem Desktop“): only while PoE2 runs – never on the desktop.
+            let all = (by_hand || auto) && front && running;
             // 2.1.37b/c: at the login and the character selection – until the log shows an
             // area – only the knob; opened by hand (the preview after the first start) all.
             // (By hand without the game – the preview – all show; with the game the log decides.)
@@ -4733,7 +4741,7 @@ fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
     // Umbau: Alt+E – the overlay library.
     if action == keys::Action::Library {
         if let Some(open) = crate::loyd::guide::PANEL.get() {
-            open(Some("/panel?mode=library"));
+            open(Some("/control"));
         }
         return;
     }
@@ -5538,6 +5546,21 @@ fn features_window(app: &tauri::AppHandle, port: u16, dir: &Path, game: &str) {
 
 const PANEL_LABEL: &str = "loyd-panel";
 
+/// Umbau: the controls' width (logical px).
+pub const CONTROLS_W: f64 = 336.0;
+
+/// Umbau: the controls at the right edge of the game's screen (its work area), 12 px from the edges.
+fn dock_right(w: &tauri::WebviewWindow) {
+    let m = parts::game_monitor(w).or_else(|| w.current_monitor().ok().flatten());
+    let Some(m) = m else { return };
+    let f = m.scale_factor().max(0.5);
+    let wa = m.work_area();
+    let (lw, lh) = (CONTROLS_W, (wa.size.height as f64 / f - 24.0).max(400.0));
+    let _ = w.set_size(tauri::LogicalSize::new(lw, lh));
+    let x = wa.position.x + wa.size.width as i32 - ((lw + 12.0) * f) as i32;
+    let _ = w.set_position(tauri::PhysicalPosition::new(x, wa.position.y + (12.0 * f) as i32));
+}
+
 /// Our dark window (guide.rs): opened on a path of the server, moved, or
 /// hidden (None).
 fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
@@ -5581,15 +5604,22 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
         Some(p) => {
             let Ok(url) = format!("http://127.0.0.1:{port}{p}").parse::<tauri::Url>() else { return };
             *PANEL_OPENED.lock() = Some(Instant::now());
+            // Umbau: the overlay controls – narrow, at the right edge of the game's screen, its full height.
+            let controls = p.starts_with("/control");
             if let Some(w) = w {
-                let _ = w.set_size(tauri::LogicalSize::new(560.0, 480.0));
-                place_beside_card(app, &w);
+                if controls {
+                    dock_right(&w);
+                } else {
+                    let _ = w.set_size(tauri::LogicalSize::new(560.0, 480.0));
+                    place_beside_card(app, &w);
+                }
                 let _ = w.navigate(url);
                 let _ = w.show();
                 // It takes the keyboard (Esc, scrolling) until ×, Esc or a click into the game.
                 let _ = w.set_focus();
                 return;
             }
+            // created once: looked up at the top of this function (`w`), made only when there is none.
             let built = crate::platform::window::share_process(
                 tauri::WebviewWindowBuilder::new(app, PANEL_LABEL, tauri::WebviewUrl::External(url)),
                 crate::platform::ProcessGroup::Plugins,
@@ -5597,6 +5627,9 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             .title("loyd.gg Overlay")
             .inner_size(560.0, 480.0)
             .decorations(false)
+            // Umbau: the controls are slightly see-through (the other pages paint their own background).
+            .transparent(true)
+            .shadow(false)
             .always_on_top(true)
             .skip_taskbar(true)
             .resizable(false)
@@ -5604,6 +5637,7 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             .focused(true)
             .build();
             match built {
+                Ok(w) if controls => dock_right(&w),
                 Ok(w) => place_beside_card(app, &w),
                 Err(e) => crate::loyd::diag::line(&format!("panel window: not created: {e}")),
             }

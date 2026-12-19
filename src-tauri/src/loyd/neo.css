@@ -1,0 +1,34 @@
+/*
+  loyd.gg Overlay – the new look (Umbau 2): plain, almost black, one accent (loyd.gg orange), a clear
+  modern type, thin lines, much air. Used by the overlay controls, the stage, the main window and the
+  overlays in the new look.
+
+  Part of loyd-overlay. Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
+*/
+:root {
+  --n-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --n-bg: #0b0b0d; --n-bg2: #121215; --n-bg3: #19191d; --n-bg4: #222227;
+  --n-line: rgba(255, 255, 255, .08); --n-line2: rgba(255, 255, 255, .14);
+  --n-ink: #ededf0; --n-soft: #b9b9c1; --n-mute: #80808a;
+  --n-acc: #f5a03c; --n-acc-rgb: 245, 160, 60; --n-acc-ink: #1b1006;
+  --n-good: #5fd48f; --n-bad: #ff6b5e;
+  --n-r: 8px; --n-r2: 12px;
+}
+.n-ico { width: 15px; height: 15px; flex: none; }
+.n-ico svg, svg.ico { width: 100%; height: 100%; }
+.n-cap { font: 600 10.5px/1 var(--n-font); letter-spacing: .09em; text-transform: uppercase; color: var(--n-mute); }
+.n-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: var(--n-r);
+  border: 1px solid var(--n-line2); background: transparent; color: var(--n-ink); font: 500 12.5px var(--n-font); cursor: pointer; }
+.n-btn:hover { background: rgba(255, 255, 255, .05); }
+.n-btn.p { background: var(--n-acc); border-color: var(--n-acc); color: var(--n-acc-ink); font-weight: 600; }
+.n-btn.p:hover { filter: brightness(1.08); }
+.n-seg { display: flex; gap: 4px; }
+.n-seg button { flex: 1; height: 28px; border: 1px solid var(--n-line); border-radius: 7px; background: transparent; color: var(--n-soft); font: 500 12px var(--n-font); cursor: pointer; }
+.n-seg button:hover { border-color: var(--n-line2); color: var(--n-ink); }
+.n-seg button.on { background: rgba(var(--n-acc-rgb), .14); border-color: rgba(var(--n-acc-rgb), .55); color: #fff; }
+.n-sw { position: relative; width: 32px; height: 18px; border-radius: 9px; border: 0; background: #3a3a42; cursor: pointer; flex: none; }
+.n-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #d8d8de; transition: left .12s; }
+.n-sw.on { background: var(--n-acc); } .n-sw.on::after { left: 17px; background: #fff; }
+input.n-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: #33333a; accent-color: var(--n-acc); cursor: pointer; }
+input.n-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--n-acc); }
+::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #2c2c33; border-radius: 4px; } ::-webkit-scrollbar-track { background: transparent; }
