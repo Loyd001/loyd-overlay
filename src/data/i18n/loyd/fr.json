@@ -52,7 +52,7 @@
       "streamerKeyHint": "Avec une clé, l’appli envoie le temps d’acte de Loyd à loyd.gg en fin d’acte. La clé reste sur ce PC.",
       "trade": "Demandes d’achat",
       "tradeSound": "Son pour une demande d’achat",
-      "discord": "Statut Discord (jeu, acte, niveau dans ton profil Discord)",
+      "discord": "Statut Discord (jeu, acte, zone ou niveau, temps de jeu dans ton profil Discord)",
       "tradeTest": "Montrer un exemple de demande d’achat",
       "live": "Note quand Loyd est en live",
       "filterInstall": "🧹 Installer le filtre de leveling",
@@ -79,7 +79,7 @@
       "discordPlaying": "Seulement en jouant à PoE2",
       "discordOff": "Désactivé",
       "discordTitle": "Statut Discord",
-      "discordHint": "Discord affiche d’abord le jeu, p. ex. « Path of Exile 2 · Acte 1 · La Clairière », avec « avec loyd.gg » en petit dessous. Désactivé : aucun statut de l’appli.",
+      "discordHint": "Tes contacts Discord voient le jeu, l’acte ou l’Endgame et la zone (sans zone, le niveau), p. ex. « Path of Exile 2 · Acte 1 · La Clairière », plus « avec loyd.gg », le temps de jeu et un bouton vers loyd.gg – jamais ton nom. Désactivé : aucun statut de l’appli.",
       "logChange": "📁 Changer de dossier",
       "guideBtn": "Bouton « ❓ Guide »",
       "heartbeat": "Signe de vie anonyme"
@@ -118,14 +118,14 @@
         "cardLook": "Personnaliser la carte · taille, parties, transparence",
         "craft": "Activé : la fenêtre d’objet dit quel orbe fait quoi sur l’objet. Désactivé : sans ces conseils.",
         "dataCheck": "Données de loyd.gg · recharger maintenant",
-        "discord": "Statut Discord · jeu, acte et niveau dans ton profil, sans nom",
+        "discord": "Statut Discord · jeu, acte, zone ou niveau et temps de jeu dans ton profil, sans nom",
         "discordTitle": "Statut Discord · ce que Discord montre de toi",
         "discordHint": "Statut Discord · le jeu d’abord, « avec loyd.gg » en petit",
         "filterInstall": "Filtre à butin · écrit seulement notre fichier",
         "filterSounds": "Activé : mon filtre de butin utilise ses propres sons loyd.gg pour les objets de valeur. Désactivé : les sons du jeu.",
         "filterTier": "Niveau du filtre · ce qui est masqué",
         "introAgain": "Revoir le premier lancement · astuces sur la carte",
-        "itemCheck": "Activé : souris sur un objet, puis bouton latéral ou Ctrl+C – j’explique chaque propriété et dis s’il vaut la peine. Désactivé : pas de fenêtre d’objet.",
+        "itemCheck": "Activé : souris sur un objet, puis bouton latéral ou Ctrl+C – j’explique chaque propriété et dis s’il vaut la peine. Pour cela, je lis le presse-papiers, mais seulement quand PoE2 est au premier plan ; rien n’est envoyé à loyd.gg. Désactivé : pas de fenêtre d’objet, je ne lis pas le presse-papiers.",
         "league": "Ligue · vide = ligue actuelle",
         "levelWarn": "Activé : si tu es bien en dessous du niveau de la zone, je te le dis avant que ça devienne dangereux. Désactivé : pas de note.",
         "hintTrial": "Activé : peu avant que tu puisses faire l’épreuve de ton Ascendance, je te le rappelle. Désactivé : pas de rappel.",
@@ -141,7 +141,7 @@
         "missWarn": "Activé : à la fin d’un acte, je te dis quelle récompense ★ tu as laissée. Désactivé : pas de note.",
         "onlyInFront": "Activé : la carte disparaît dès que tu passes à un autre programme (p. ex. Discord). Désactivé : elle reste toujours visible.",
         "openAreas": "Zones collectées · ouvrir le fichier",
-        "price": "Activé : avec la vérif. d’objet, je demande un prix au site d’échange officiel de GGG. Désactivé : pas de prix.",
+        "price": "Activé : seulement sur un clic ou avec la touche prix, je demande au site d’échange officiel de GGG – directement, pas via loyd.gg. GGG voit l’objet, la ligue, la version de l’appli et ton adresse IP. Désactivé : pas de prix.",
         "resetPositions": "Fenêtres replacées · à leur place de départ",
         "streamerKey": "Seulement pour Loyd · laisser vide",
         "streamerMode": "Seulement pour moi : envoie mes temps d’acte à loyd.gg. Laisse-le désactivé.",
@@ -153,7 +153,7 @@
         "gear": "Mon équipement · voir le retenu, × retire",
         "logChange": "Choisir un autre dossier · « Path of Exile 2 » ou « logs »",
         "guideBtn": "Activé : la carte a un bouton qui remontre l’introduction. Désactivé : pas de bouton.",
-        "heartbeat": "Activé : toutes les 5 minutes, j’envoie à loyd.gg seulement la version et le jeu, sans nom – cela donne « X jouent ». Désactivé : rien n’est envoyé."
+        "heartbeat": "Activé : toutes les 5 minutes, j’envoie à loyd.gg la version de l’appli, Store ou GitHub, si PoE2 tourne (alors aussi ta vue) et si c’est le premier message du jour ; après une installation ou une mise à jour, je le signale une fois. Ni nom, ni identifiant d’appareil. Désactivé : je n’envoie aucun signe de vie."
       },
       "poe2Keys": {
         "window": "Afficher/masquer l’overlay · choisis une touche",
@@ -172,7 +172,7 @@
         "test": "Écouter · clic"
       },
       "update": {
-        "auto": "Activé : je télécharge les nouvelles versions moi-même, une note apparaît sur la carte, un clic installe. Sans clic, j’installe quand tu fermes le jeu. Désactivé : tu cherches les mises à jour toi-même.",
+        "auto": "Activé : je demande les nouvelles versions à loyd.gg (sinon GitHub) et les télécharge moi-même, une note apparaît sur la carte, un clic installe. Sans clic, j’installe quand tu fermes le jeu. Désactivé : tu cherches les mises à jour toi-même.",
         "checkNow": "Chercher une mise à jour · maintenant",
         "installNow": "Installer la mise à jour · l’overlay redémarre"
       }

@@ -52,7 +52,7 @@
       "streamerKeyHint": "Mit Schlüssel schickt die App am Akt-Ende Loyds Akt-Zeit an loyd.gg. Der Schlüssel bleibt nur auf diesem PC.",
       "trade": "Kaufanfragen",
       "tradeSound": "Ton bei Kaufanfrage",
-      "discord": "Discord-Status (Spiel, Akt, Stufe in deinem Discord-Profil)",
+      "discord": "Discord-Status (Spiel, Akt, Gebiet oder Stufe, Spielzeit in deinem Discord-Profil)",
       "tradeTest": "Beispiel-Kaufanfrage zeigen",
       "live": "Hinweis, wenn Loyd live ist",
       "filterInstall": "🧹 Leveling-Filter installieren",
@@ -79,7 +79,7 @@
       "discordPlaying": "Nur beim Spielen von PoE2",
       "discordOff": "Aus",
       "discordTitle": "Discord-Status",
-      "discordHint": "Discord zeigt zuerst das Spiel, z. B. „Path of Exile 2 · Akt 1 · Lichtfall“, darunter klein „mit loyd.gg“. Aus: kein Status von der App.",
+      "discordHint": "Deine Discord-Kontakte sehen Spiel, Akt oder Endgame und Gebiet (ohne Gebiet die Stufe), z. B. „Path of Exile 2 · Akt 1 · Lichtfall“, dazu „mit loyd.gg“, die Spielzeit und einen Knopf zu loyd.gg – nie deinen Namen. Aus: kein Status von der App.",
       "logChange": "📁 Ordner ändern",
       "guideBtn": "Knopf „❓ Anleitung“",
       "heartbeat": "Anonymes Lebenszeichen"
@@ -118,14 +118,14 @@
         "cardLook": "Karte anpassen · Größe, Teile, Durchsicht",
         "craft": "An: Im Item-Fenster steht, welche Sphäre was mit dem Item macht. Aus: Ohne diese Tipps.",
         "dataCheck": "Daten von loyd.gg · jetzt neu laden",
-        "discord": "Discord-Status · Spiel, Akt und Stufe im Profil, kein Name",
+        "discord": "Discord-Status · Spiel, Akt, Gebiet oder Stufe und Spielzeit im Profil, kein Name",
         "discordTitle": "Discord-Status · was Discord über dich zeigt",
         "discordHint": "Discord-Status · Spiel zuerst, „mit loyd.gg“ klein",
         "filterInstall": "Loot-Filter · nur unsere eigene Datei schreiben",
         "filterSounds": "An: Mein Beutefilter nutzt eigene loyd.gg-Töne für wertvolle Funde. Aus: Die Töne des Spiels.",
         "filterTier": "Filter-Stufe · wie viel ausgeblendet wird",
         "introAgain": "Erster Start nochmal · Hinweise auf der Karte",
-        "itemCheck": "An: Maus über ein Item, dann Maus-Seitentaste oder Strg+C – ich erkläre jede Eigenschaft und sage, ob sich Behalten lohnt. Aus: Kein Item-Fenster.",
+        "itemCheck": "An: Maus über ein Item, dann Maus-Seitentaste oder Strg+C – ich erkläre jede Eigenschaft und sage, ob sich Behalten lohnt. Dafür lese ich die Zwischenablage, aber nur, solange PoE2 vorne ist; nichts davon geht an loyd.gg. Aus: Kein Item-Fenster, ich lese die Zwischenablage nicht.",
         "league": "Liga · leer = aktuelle Liga",
         "levelWarn": "An: Bist du deutlich unter der Gebietsstufe, sage ich es dir, bevor es gefährlich wird. Aus: Kein Hinweis.",
         "hintTrial": "An: Kurz bevor du die Prüfung für deine Aszendenz machen kannst, erinnere ich dich daran. Aus: Keine Erinnerung.",
@@ -141,7 +141,7 @@
         "missWarn": "An: Am Akt-Ende sage ich, welche ★-Belohnung du liegen gelassen hast. Aus: Kein Hinweis.",
         "onlyInFront": "An: Die Karte verschwindet, sobald du zu einem anderen Programm wechselst (z. B. Discord). Aus: Sie bleibt immer sichtbar.",
         "openAreas": "Gesammelte Gebiete · Datei öffnen",
-        "price": "An: Beim Item-Check frage ich die offizielle Handelsseite von GGG nach einem Preis. Aus: Kein Preis.",
+        "price": "An: Nur auf Klick oder mit der Preistaste frage ich die offizielle Handelsseite von GGG – direkt, nicht über loyd.gg. GGG sieht dabei Item, Liga, App-Version und deine IP-Adresse. Aus: Kein Preis.",
         "resetPositions": "Fenster zurück · alle an ihren Startplatz",
         "streamerKey": "Nur für Loyd · leer lassen",
         "streamerMode": "Nur für mich: schickt meine Akt-Zeiten an loyd.gg. Bitte aus lassen.",
@@ -153,7 +153,7 @@
         "gear": "Meine Ausrüstung · Gemerktes ansehen, × entfernt",
         "logChange": "Anderen Ordner wählen · „Path of Exile 2“ oder „logs“",
         "guideBtn": "An: Auf der Karte ist ein Knopf, der die Einführung nochmal zeigt. Aus: Kein Knopf.",
-        "heartbeat": "An: Alle 5 Minuten schicke ich loyd.gg nur App-Version und Spiel, ohne Namen – daraus kommt „X spielen gerade“. Aus: Es geht nichts raus."
+        "heartbeat": "An: Alle 5 Minuten schicke ich loyd.gg App-Version, Store oder GitHub, ob PoE2 läuft (dann auch deine Ansicht) und ob es die erste Nachricht heute ist; nach Installation oder Update melde ich das einmal. Kein Name, keine Geräte-Kennung. Aus: Ich schicke kein Lebenszeichen."
       },
       "poe2Keys": {
         "window": "Overlay ein/aus · Taste wählen",
@@ -172,7 +172,7 @@
         "test": "Probehören · Klick"
       },
       "update": {
-        "auto": "An: Ich lade neue Versionen selbst, auf der Karte erscheint ein Hinweis, ein Klick installiert. Ohne Klick installiere ich, wenn du das Spiel schließt. Aus: Du suchst selbst nach Updates.",
+        "auto": "An: Ich frage loyd.gg (sonst GitHub) nach neuen Versionen und lade sie selbst, auf der Karte erscheint ein Hinweis, ein Klick installiert. Ohne Klick installiere ich, wenn du das Spiel schließt. Aus: Du suchst selbst nach Updates.",
         "checkNow": "Nach Update suchen · jetzt",
         "installNow": "Update installieren · Overlay startet neu"
       }
