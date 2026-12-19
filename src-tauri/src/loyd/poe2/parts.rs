@@ -36,7 +36,8 @@ pub const PARTS: [&str; 20] = ["info", "quest", "boss", "build", "times", "map",
 pub const FOLLOWS: [(&str, &str); 6] = [("gems", "build"), ("plan", "build"), ("miss", "quest"), ("egplan", "endgame"), ("lex", "bar"), ("race", "times")];
 /// Umbau 4: the ready sets (Alt+E panel and the main window) – one click switches the overlays, places and sizes stay.
 /// „Einsteiger“ is also what a new install starts with.
-pub const SET_BEGINNER: [&str; 5] = ["quest", "build", "gems", "xp", ITEM];
+/// Loyd (20.12.): the boss with it – it shows only in boss areas and helps beginners most.
+pub const SET_BEGINNER: [&str; 6] = ["quest", "boss", "build", "gems", "xp", ITEM];
 pub const SET_STANDARD: [&str; 13] = ["info", "quest", "miss", "boss", "build", "gems", "map", "times", "endgame", "egplan", "xp", "bar", ITEM];
 pub const SETS: [&str; 3] = ["beginner", "standard", "all"];
 
@@ -1749,7 +1750,7 @@ mod tests {
         // 2.1.50: lean – "Was jetzt?" and the item check; Profi as always; back to Einfach: lean again.
         let mut l = Layout { preset: "simple".into(), lean: true, ..Default::default() };
         // Umbau 4: a new install starts with the set „Einsteiger“ – quest, build, gems, XP bar, item check.
-        assert!(l.is_on("quest") && l.is_on(ITEM) && l.is_on("build") && l.is_on("gems") && l.is_on("xp") && !l.is_on("info") && !l.is_on("boss"));
+        assert!(l.is_on("quest") && l.is_on(ITEM) && l.is_on("build") && l.is_on("gems") && l.is_on("xp") && l.is_on("boss") && !l.is_on("info") && !l.is_on("map"));
         assert_eq!(l.notes_in(), Some("quest"), "notes and live lines go into \"Was jetzt?\"");
         l.set_on("boss", true);
         assert!(l.is_on("boss"), "a window switched on by hand");
@@ -2653,9 +2654,10 @@ mod split_all_tests {
         let mut card = Layout { preset: "card".into(), ..Layout::default() };
         assert!(card.apply_set("standard") && card.windows(), "the one card becomes single overlays");
         assert_eq!(l.json()["sets"], json!(["beginner", "standard", "all"]));
-        // New users: the set „Einsteiger“.
+        // New users: the set „Einsteiger“ – with the boss (Loyd, 20.12.).
         let fresh = Layout { preset: "simple".into(), lean: true, ..Layout::default() };
         assert_eq!(fresh.set_now(), Some("beginner"));
+        assert!(["quest", "boss", "build", "gems", "xp", ITEM].iter().all(|p| fresh.is_on(p)) && !fresh.is_on("map") && !fresh.is_on("info"));
         assert!(!super::super::lean::OFF_KEYS.contains(&super::super::builds::KEY), "„Dein Build“ works from the start");
         // The panel and the main window.
         assert!(CONTROL.contains("data-set=\"${n}\"") && CONTROL.contains("/poe2/layout?do=set&v=${b.dataset.set}"));

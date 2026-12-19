@@ -29,7 +29,7 @@ pub const OFF_KEYS: [&str; 11] = [
 ];
 /// The parts of a lean "Einfach": "Was jetzt?" and the item window.
 /// Umbau 4 (Loyd: new users see only the most important ones): the set „Einsteiger“.
-pub const PARTS: [&str; 5] = super::parts::SET_BEGINNER;
+pub const PARTS: [&str; 6] = super::parts::SET_BEGINNER;
 /// When the new install was first started (unix ms): the first hour counts from there.
 pub const FIRST_KEY: &str = "loyd.poe2.firstStartAt";
 /// "Mehr Funktionen? → Funktionen" shown and closed (once).
