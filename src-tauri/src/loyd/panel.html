@@ -300,15 +300,15 @@ const PARTS = ["route", "boss", "build", "times", "buttons", "tips", "keys"];
 // 2.1.37 Baukasten: the knob's menu.
 // Umbau: the overlay library's words (DE/EN/FR).
 const LIB = {
-  de: { title: "Overlay-Bibliothek", sub: "Jedes Overlay an oder aus – ⚙ für seine Einstellungen.", prof: { campaign: "Kampagne", endgame: "Endgame", stream: "Stream" },
+  de: { title: "Overlay-Bibliothek", key: "Taste", noKey: "keine", setKey: "Festlegen", press: "Taste drücken … (Esc: abbrechen)", taken: "Diese Taste hat schon: {x}", badKey: "Diese Taste geht nicht – nimm eine andere.", what: { window: "Overlay ein/aus", itemCheck: "Item-Check", priceCheck: "Preis prüfen", tree: "Passivbaum", glossary: "Begriffe-Suche", startPause: "Start/Pause", split: "Akt fertig", reset: "Zurücksetzen", library: "Overlay-Bibliothek" },  sub: "Jedes Overlay an oder aus – ⚙ für seine Einstellungen.", prof: { campaign: "Kampagne", endgame: "Endgame", stream: "Stream" },
     edit: "Bearbeiten", done: "✓ Fertig", editOn: "Bearbeiten an: Zieh die Overlays, wohin du willst – Ecke unten rechts = Größe. Sie rasten an Rändern ein. „Fertig“ sperrt sie wieder.",
     gear: "Einstellungen", opacity: "Deckkraft", size: "Größe", on: "Einschalten", off: "Ausschalten", itemKey: "Taste für den Item-Check:", keys: "Tasten",
     cardNow: "Gerade ist alles in einer Karte.", toSingle: "Als einzelne Overlays", w: { quest: "Was jetzt? – dein nächster Schritt", build: "Nächster Punkt und Gemmen", times: "Akt-Zeiten und Bestzeiten", keys: "Deine Tasten auf einen Blick", gear: "Was du trägst" } },
-  en: { title: "Overlay library", sub: "Each overlay on or off – ⚙ for its settings.", prof: { campaign: "Campaign", endgame: "Endgame", stream: "Stream" },
+  en: { title: "Overlay library", key: "Key", noKey: "none", setKey: "Set", press: "Press a key … (Esc: cancel)", taken: "That key is already used for: {x}", badKey: "That key doesn’t work – pick another one.", what: { window: "Overlay on/off", itemCheck: "Item check", priceCheck: "Price check", tree: "Passive tree", glossary: "Term search", startPause: "Start/pause", split: "Act done", reset: "Reset", library: "Overlay library" },  sub: "Each overlay on or off – ⚙ for its settings.", prof: { campaign: "Campaign", endgame: "Endgame", stream: "Stream" },
     edit: "Edit", done: "✓ Done", editOn: "Editing: drag the overlays wherever you like – bottom right corner = size. They snap to edges. “Done” locks them again.",
     gear: "Settings", opacity: "Opacity", size: "Size", on: "Turn on", off: "Turn off", itemKey: "Key for the item check:", keys: "Keys",
     cardNow: "Right now everything is in one card.", toSingle: "As single overlays", w: { quest: "What now? – your next step", build: "Next point and gems", times: "Act times and best times", keys: "Your keys at a glance", gear: "What you wear" } },
-  fr: { title: "Bibliothèque d’overlays", sub: "Chaque overlay on ou off – ⚙ pour ses réglages.", prof: { campaign: "Campagne", endgame: "Fin de jeu", stream: "Stream" },
+  fr: { title: "Bibliothèque d’overlays", key: "Touche", noKey: "aucune", setKey: "Choisir", press: "Appuie sur une touche … (Échap : annuler)", taken: "Cette touche sert déjà à : {x}", badKey: "Cette touche ne marche pas – prends-en une autre.", what: { window: "Overlay on/off", itemCheck: "Vérification d’objet", priceCheck: "Vérifier le prix", tree: "Arbre passif", glossary: "Recherche de termes", startPause: "Départ/pause", split: "Acte fini", reset: "Réinitialiser", library: "Bibliothèque d’overlays" },  sub: "Chaque overlay on ou off – ⚙ pour ses réglages.", prof: { campaign: "Campagne", endgame: "Fin de jeu", stream: "Stream" },
     edit: "Modifier", done: "✓ Terminé", editOn: "Modification : fais glisser les overlays où tu veux – coin en bas à droite = taille. Ils s’alignent sur les bords. « Terminé » les verrouille.",
     gear: "Réglages", opacity: "Opacité", size: "Taille", on: "Activer", off: "Désactiver", itemKey: "Touche de la vérification d’objet :", keys: "Touches",
     cardNow: "Pour l’instant, tout est dans une seule carte.", toSingle: "En overlays séparés", w: { quest: "Et maintenant ? – ta prochaine étape", build: "Prochain point et gemmes", times: "Temps par acte et records", keys: "Tes touches d’un coup d’œil", gear: "Ce que tu portes" } },
@@ -809,7 +809,28 @@ async function load() {
     // Umbau: the overlay library – every overlay a tile: on/off, ⚙ its settings; profiles; the edit mode.
     const L = LT[s.lang] || LT.de, X = LIB[s.lang] || LIB.de;
     const PICO = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", notes: "info", item: "item" };
-    let open = q.get("open") || "";
+    let open = q.get("open") || "", capturing = "", keyMsg = null;
+    // Umbau: a key as the hotkey code writes it ("Ctrl+Alt+F8", "Mouse4").
+    const keyLabel = (e) => {
+      const k = e.key.length === 1 ? e.key.toUpperCase() : /^F\d{1,2}$/.test(e.key) ? e.key : ({ ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown" })[e.key];
+      if (!k || ["Control", "Alt", "Shift", "Meta"].includes(e.key)) return null;
+      return [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", k].filter(Boolean).join("+");
+    };
+    const setKey = async (p, label) => {
+      capturing = "";
+      const r = await (await callRaw(`/poe2/partkey?v=${p}&k=${encodeURIComponent(label)}`)).json().catch(() => ({ ok: false }));
+      const w = r.with || "", L2 = LT[s.lang] || LT.de;
+      keyMsg = r.ok ? null : { p, t: r.why === "taken" ? X.taken.replace("{x}", w.startsWith("part.") ? (L2.n[w.slice(5)] || w) : (X.what[w] || w)) : X.badKey };
+      show(await (await fetch("/panel/state?mode=library", { cache: "no-store" })).json());
+    };
+    addEventListener("keydown", (e) => {
+      if (!capturing) return;
+      e.preventDefault();
+      if (e.key === "Escape") { capturing = ""; act("/poe2/layout?do=none"); return; }
+      const l = keyLabel(e);
+      if (l) setKey(capturing, l);
+    }, true);
+    addEventListener("mousedown", (e) => { if (capturing && (e.button === 3 || e.button === 4)) { e.preventDefault(); setKey(capturing, e.button === 3 ? "Mouse4" : "Mouse5"); } }, true);
     const show = (st) => {
       const lay = st.layout, win = lay.windows;
       let h = `<style>.lib{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lt{border:1px solid var(--line,#3a3328);border-radius:12px;padding:9px 10px;background:rgba(255,255,255,.03)}.lt.on{border-color:var(--accent,#f2c86e);background:rgba(242,200,110,.08)}` +
@@ -827,7 +848,10 @@ async function load() {
           let set = "";
           if (o && p !== "item") {
             set = `<div class="set"><label>${esc(X.opacity)} <input type="range" min="40" max="100" value="${lay.opacity[p]}" data-lop="${p}" data-tip="pnOpacity"> <b>${lay.opacity[p]} %</b></label>` +
-              `<span class="lsz">${esc(X.size)}: ${["compact", "normal", "large"].map((z) => `<button type="button" class="b${!(lay.tall && lay.tall[p]) && (lay.size && lay.size[p] || "normal") === z ? " on" : ""}" data-lsz="${p}:${z}" data-tip="pnPartSize">${esc(L.sz[z])}</button>`).join(" ")}</span></div>`;
+              `<span class="lsz">${esc(X.size)}: ${["compact", "normal", "large"].map((z) => `<button type="button" class="b${!(lay.tall && lay.tall[p]) && (lay.size && lay.size[p] || "normal") === z ? " on" : ""}" data-lsz="${p}:${z}" data-tip="pnPartSize">${esc(L.sz[z])}</button>`).join(" ")}</span>` +
+              // Umbau: its own key (on/off), set by pressing it; a key taken by something else is refused.
+              `<span>${esc(X.key)}: <b>${esc(capturing === p ? X.press : (st.partKeys && st.partKeys[p]) || X.noKey)}</b> <button type="button" class="b" data-pkset="${p}" data-tip="libKey">${esc(X.setKey)}</button>${st.partKeys && st.partKeys[p] ? ` <button type="button" class="b" data-pkclr="${p}" data-tip="libKeyClear">×</button>` : ""}</span>` +
+              (keyMsg && keyMsg.p === p ? `<span class="hint">${esc(keyMsg.t)}</span>` : "") + `</div>`;
           } else if (o) {
             set = `<div class="set"><span>${esc(X.itemKey)}</span><button class="b" data-go="settings" data-tip="pnAll">${esc(X.keys)}</button></div>`;
           }
@@ -849,6 +873,8 @@ async function load() {
       for (const b of document.querySelectorAll("[data-lsz]")) b.onclick = () => { const [p, z] = b.dataset.lsz.split(":"); act(`/poe2/layout?do=size&v=${p}&n=${z}`); };
       for (const r of document.querySelectorAll("[data-lop]")) { r.oninput = () => { r.nextElementSibling.textContent = `${r.value} %`; }; r.onchange = () => act(`/poe2/layout?do=opacity&v=${r.dataset.lop}&n=${r.value}`); }
       for (const b of document.querySelectorAll("[data-edit]")) b.onclick = () => act(`/poe2/layout?do=edit&on=${b.dataset.edit}`);
+      for (const b of document.querySelectorAll("[data-pkset]")) b.onclick = () => { capturing = b.dataset.pkset; keyMsg = null; show(st); };
+      for (const b of document.querySelectorAll("[data-pkclr]")) b.onclick = () => setKey(b.dataset.pkclr, "");
       $("lreset").onclick = () => act("/poe2/layout?do=reset");
       for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => call({ features: "/poe2/features", settings: "/poe2/settings" }[b.dataset.go]);
       requestAnimationFrame(() => call(`/panel/size?h=${Math.ceil($("head").offsetHeight + $("main").scrollHeight + $("foot").offsetHeight + 6)}&w=620`));

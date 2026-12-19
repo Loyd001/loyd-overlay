@@ -4603,7 +4603,7 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
             }
             s.run.reset();
         }
-        keys::Action::Window | keys::Action::ItemCheck | keys::Action::Tree | keys::Action::PriceCheck | keys::Action::Library => return false,
+        keys::Action::Window | keys::Action::ItemCheck | keys::Action::Tree | keys::Action::PriceCheck | keys::Action::Library | keys::Action::Part(_) => return false,
         keys::Action::Glossary => {
             s.glossary_open = !s.glossary_open;
             return true;
@@ -4629,6 +4629,19 @@ fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
     }
     if action == keys::Action::Tree {
         wins::tree_toggle(app, state);
+        return;
+    }
+    // Umbau: an overlay's own key – that overlay on or off.
+    if let keys::Action::Part(i) = action {
+        if let Some(part) = parts::PARTS.get(i as usize) {
+            let mut s = state.lock();
+            let on = !s.x.layout.is_on(part);
+            s.x.layout.set_on(part, on);
+            s.x.layout.collapsed = false;
+            let dir = s.dir_path().to_path_buf();
+            s.x.layout.save(&dir);
+            s.dirty = true;
+        }
         return;
     }
     // Umbau: Alt+E – the overlay library.

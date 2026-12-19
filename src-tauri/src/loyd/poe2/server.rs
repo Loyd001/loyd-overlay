@@ -40,6 +40,28 @@ const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
 const FONT: &[u8] = include_bytes!("../../../../src/loyd/fonts/CormorantGaramond-var-latin.woff2");
 
 /// Listen and serve on a thread of its own. The port it got, if any.
+/// Umbau: an overlay's own key: `label` set for `part` when it is a real key and no other action has it
+/// ("" clears it). {ok} or {ok: false, why: "part" | "bad" | "taken", with: the other action's name}.
+pub fn part_key(dir: &std::path::Path, part: &str, label: &str) -> serde_json::Value {
+    let Some(i) = super::parts::PARTS.iter().position(|p| *p == part) else { return serde_json::json!({ "ok": false, "why": "part" }) };
+    if !label.is_empty() && super::keys::parse(label).is_none() {
+        return serde_json::json!({ "ok": false, "why": "bad" });
+    }
+    let me = super::keys::Action::Part(i as u8);
+    let mut labels = super::keys::labels(dir);
+    for (a, l) in labels.iter_mut() {
+        if *a == me {
+            *l = label.to_string();
+        }
+    }
+    if let Some((_, with)) = super::keys::conflicts(&labels).into_iter().find(|(_, list)| list.contains(&me)) {
+        let other = with.iter().find(|a| **a != me).map(|a| a.key().trim_start_matches("loyd.poe2.key.").to_string()).unwrap_or_default();
+        return serde_json::json!({ "ok": false, "why": "taken", "with": other });
+    }
+    super::set_setting(me.key(), label);
+    serde_json::json!({ "ok": true })
+}
+
 pub fn start(state: Arc<Mutex<Poe2>>) -> Option<u16> {
     let (listener, port) = (PORT..PORT + 5).find_map(|p| TcpListener::bind(("127.0.0.1", p)).ok().map(|l| (l, p)))?;
     std::thread::Builder::new()
@@ -227,7 +249,11 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     // 2.1.37e: the Discord switch in the knob's menu.
                     let discord = crate::loyd::discord::Mode::from(super::setting(s.dir_path(), crate::loyd::discord::KEY).as_deref()) != crate::loyd::discord::Mode::Off;
                     // 2.1.51b „Lesbarkeit“: the size now for its slider.
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES }))
+                    // Umbau: each overlay's own key, and keys set twice.
+                    let labels = super::keys::labels(s.dir_path());
+                    let part_keys: serde_json::Map<String, serde_json::Value> = labels.iter().filter_map(|(a, l)| match a { super::keys::Action::Part(i) => super::parts::PARTS.get(*i as usize).map(|p| (p.to_string(), serde_json::json!(l))), _ => None }).collect();
+                    let twice: Vec<String> = super::keys::conflicts(&labels).into_iter().map(|(l, _)| l).collect();
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
@@ -974,6 +1000,17 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
         "/hub" => {
             let page = HUB.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        // Umbau: an overlay's own key – set (checked: a real key, not taken by another action) or cleared.
+        "/poe2/partkey" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let dir = state.lock().dir_path().to_path_buf();
+            let out = part_key(&dir, &param("v").unwrap_or_default(), param("k").unwrap_or_default().trim());
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", out.to_string().as_bytes())
         }
         // Umbau: "Was ist neu" on the hub – this version's notes (release-notes.json), in the app's language.
         "/hub/news" => {

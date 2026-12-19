@@ -41,6 +41,37 @@ pub enum Action {
     PriceCheck,
     /// Umbau: the overlay library (every overlay on/off, its settings, the edit mode), Alt+E by default.
     Library,
+    /// Umbau: one overlay on/off (`parts::PARTS`'s index), a key of its own (none by default).
+    Part(u8),
+}
+
+/// Umbau: the settings keys of the overlays' own keys, in `parts::PARTS`'s order.
+pub const PART_KEYS: [&str; 11] = [
+    "loyd.poe2.key.part.info",
+    "loyd.poe2.key.part.quest",
+    "loyd.poe2.key.part.boss",
+    "loyd.poe2.key.part.build",
+    "loyd.poe2.key.part.times",
+    "loyd.poe2.key.part.map",
+    "loyd.poe2.key.part.keys",
+    "loyd.poe2.key.part.gear",
+    "loyd.poe2.key.part.endgame",
+    "loyd.poe2.key.part.bar",
+    "loyd.poe2.key.part.notes",
+];
+
+/// Umbau: keys set twice (the same key for two things): the key and the things, for the player to see.
+pub fn conflicts(labels: &[(Action, String)]) -> Vec<(String, Vec<Action>)> {
+    let mut out: Vec<(String, Vec<Action>)> = Vec::new();
+    for (a, l) in labels.iter().filter(|(_, l)| !l.is_empty()) {
+        let k = parse(l);
+        match out.iter_mut().find(|(o, _)| parse(o) == k) {
+            Some((_, list)) => list.push(*a),
+            None => out.push((l.clone(), vec![*a])),
+        }
+    }
+    out.retain(|(_, list)| list.len() > 1);
+    out
 }
 
 impl Action {
@@ -58,6 +89,7 @@ impl Action {
             Action::Tree => "loyd.poe2.key.tree",
             Action::PriceCheck => "loyd.poe2.key.priceCheck",
             Action::Library => "loyd.poe2.key.library",
+            Action::Part(i) => PART_KEYS.get(i as usize).copied().unwrap_or("loyd.poe2.key.part.none"),
         }
     }
 
@@ -74,7 +106,7 @@ impl Action {
     }
 
     pub fn from_name(name: &str) -> Option<Action> {
-        Action::ALL.into_iter().find(|a| a.key().trim_start_matches("loyd.poe2.key.") == name)
+        Action::ALL.into_iter().chain((0..PART_KEYS.len() as u8).map(Action::Part)).find(|a| a.key().trim_start_matches("loyd.poe2.key.") == name)
     }
 }
 
@@ -101,9 +133,12 @@ pub fn labels(settings_dir: &Path) -> Vec<(Action, String)> {
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
+    // Umbau: and every overlay's own key (after the others: their places in the list stay).
     let mut out: Vec<(Action, String)> = Action::ALL
         .iter()
-        .map(|&a| {
+        .copied()
+        .chain((0..PART_KEYS.len() as u8).map(Action::Part))
+        .map(|a| {
             let set = settings.get(a.key()).and_then(|v| v.as_str()).map(str::trim);
             let label = match set {
                 Some(l) if l.is_empty() || parse(l).is_some() => l,
@@ -134,7 +169,7 @@ pub fn wanted(game_running: bool, front: bool, labels: &[(Action, String)]) -> V
         labels
             .iter()
             .filter(|(_, l)| !l.is_empty())
-            .filter(|(a, l)| !matches!(a, Action::PriceCheck | Action::Library) || front || matches!(parse(l), Some(Key::Mouse(_))))
+            .filter(|(a, l)| !matches!(a, Action::PriceCheck | Action::Library | Action::Part(_)) || front || matches!(parse(l), Some(Key::Mouse(_))))
             .cloned()
             .collect()
     } else {
@@ -231,5 +266,38 @@ mod tests {
         std::fs::write(dir.join("settings.json"), r#"{"loyd.poe2.key.tree":"Ctrl+D"}"#).unwrap();
         assert_eq!(labels(&dir)[7].1, "", "Ctrl+D put on another action: the price key's default gives way");
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod part_key_tests {
+    use super::*;
+
+    /// Umbau: every overlay can have its own key; a key set twice is found; a taken key is refused.
+    #[test]
+    fn overlays_have_their_own_keys_and_twice_is_found() {
+        assert_eq!(PART_KEYS.len(), crate::loyd::poe2::parts::PARTS.len());
+        for (k, p) in PART_KEYS.iter().zip(crate::loyd::poe2::parts::PARTS) {
+            assert_eq!(*k, format!("loyd.poe2.key.part.{p}"));
+        }
+        let dir = std::env::temp_dir().join(format!("loyd-partkey-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("settings.json"), r#"{"loyd.poe2.key.part.boss":"F9"}"#).unwrap();
+        let l = labels(&dir);
+        assert!(l.iter().any(|(a, k)| *a == Action::Part(2) && k == "F9"), "the boss overlay's key");
+        assert_eq!(Action::from_name("part.boss"), Some(Action::Part(2)));
+        assert!(conflicts(&l).is_empty(), "nothing twice by default");
+        let twice = vec![(Action::Window, "F7".to_string()), (Action::Part(1), "f7".to_string()), (Action::Tree, String::new())];
+        assert_eq!(conflicts(&twice).len(), 1, "F7 and f7 are one key");
+        let out = crate::loyd::poe2::server::part_key(&dir, "build", "F7");
+        assert_eq!((out["ok"].clone(), out["with"].clone()), (serde_json::json!(false), serde_json::json!("window")), "F7 is the overlay's on/off");
+        assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", "F8")["ok"], true);
+        assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", "")["ok"], true, "cleared");
+        assert_eq!(crate::loyd::poe2::server::part_key(&dir, "nope", "F8")["why"], "part");
+        assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", "Bogus+Key")["why"], "bad");
+        // Held only while PoE2 is in front (a keyboard key), like Alt+E.
+        assert!(wanted(true, false, &[(Action::Part(1), "F8".into())]).is_empty());
+        assert_eq!(wanted(true, true, &[(Action::Part(1), "F8".into())]).len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
