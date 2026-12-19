@@ -4,6 +4,7 @@
     "licenseLink": "Read GPL-3.0",
     "poe2Ggg": "loyd.gg isn't affiliated with Grinding Gear Games and isn't endorsed by GGG.",
     "poe2Keys": {
+      "watch": "Stopwatch start / stop",
       "window": "Overlay on / off",
       "library": "Overlay library",
       "startPause": "Start / pause",
@@ -156,6 +157,7 @@
         "heartbeat": "On: every 5 minutes I send loyd.gg the app version, Store or GitHub, whether PoE2 is running (then also your view) and whether it’s the first message today; after an install or update I report that once. No name, no device ID. Off: I send no sign of life."
       },
       "poe2Keys": {
+        "watch": "Start/stop the stopwatch · choose a key",
         "window": "Overlay on/off · pick a key",
         "library": "Open the overlay library · every overlay on/off, move them · default Alt+E",
         "startPause": "Start/pause the clock · pick a key",

@@ -37,6 +37,8 @@ pub mod run;
 pub mod server;
 pub mod share;
 pub mod tail;
+// Umbau 2, Teil C: Spickzettel, Stoppuhr, the act's end against the best, the XP light.
+pub mod tools;
 pub mod trade;
 pub mod filter;
 pub mod data;
@@ -165,6 +167,9 @@ pub struct Poe2 {
 /// What 2.1.25 added to the state (one place for both starts).
 #[derive(Default)]
 pub struct Extra {
+    /// Umbau 2, Teil C: the stopwatch and the Spickzettel picture shown now.
+    pub watch: tools::Watch,
+    pub cheat_i: usize,
     /// 2.1.47: the live note and the report answer over the game (attention.rs).
     pub attn: attention::Attention,
     /// 2.1.50: when the last waiting note of a new install's first hour begins (lean.rs).
@@ -715,6 +720,11 @@ impl Poe2 {
         v["chars"] = json!(self.own_characters());
         // 2.1.37 Baukasten: the layout, and the worn items for the "Ausrüstung" window.
         v["layout"] = self.x.layout.json();
+        // Umbau 2, Teil C: the XP light (both levels from Client.txt), the stopwatch, the Spickzettel's pictures.
+        v["xpbar"] = tools::xp_json(self.run.level, Some(self.run.area_level).filter(|_| self.run.area_id.is_some()));
+        v["watch"] = self.x.watch.json(now);
+        let pics = tools::list(&self.dir);
+        v["cheat"] = json!({ "files": pics, "i": self.x.cheat_i.min(pics.len().saturating_sub(1)) });
         v["partMax"] = json!(self.x.part_max);
         if self.x.layout.windows() && self.x.layout.is_on("map") {
             v["areaMap"] = self.area_map_json();
@@ -2864,6 +2874,11 @@ impl Poe2 {
                     if done.new_best || done.campaign_new_best {
                         self.push_note(milestone(&lang, "best", 0), "milestone", 3_000, now);
                     }
+                    // Umbau 2, Teil C (Loyd: „Du bist X Minuten vor/hinter deiner Bestzeit“): against the best before.
+                    if let (Some(before), true) = (done.best_before, self.best_times_on()) {
+                        let act = if done.act > 10 { done.act - 10 } else { done.act };
+                        self.push_note(tools::best_line(&lang, act, done.ms - before), "milestone", 8_000, now);
+                    }
                     if let Some(s) = self.session.as_mut() {
                         s.acts.push((done.act, done.ms, done.new_best));
                     }
@@ -4698,6 +4713,8 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
             s.run.reset();
         }
         keys::Action::Window | keys::Action::ItemCheck | keys::Action::Tree | keys::Action::PriceCheck | keys::Action::Library | keys::Action::Part(_) => return false,
+        // Umbau 2, Teil C: the stopwatch's own key – start or stop.
+        keys::Action::Watch => s.x.watch.toggle(now),
         keys::Action::Glossary => {
             s.glossary_open = !s.glossary_open;
             return true;

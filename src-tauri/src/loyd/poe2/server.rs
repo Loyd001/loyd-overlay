@@ -95,6 +95,39 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
     let mut parts = request.split_whitespace();
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
     let path = target.split('?').next().unwrap_or("/");
+    // Umbau 2, Teil C: a Spickzettel picture chosen in the main window – only with the page's token, a real
+    // picture (by its bytes), at most 8 MB; kept in the app's folder (tools.rs).
+    if method == "POST" && path == "/poe2/cheat/add" {
+        let query = target.split_once('?').map_or("", |(_, q)| q);
+        if !query.split('&').any(|kv| kv == format!("t={}", token())) {
+            return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+        }
+        let mut length = 0usize;
+        loop {
+            let mut header = String::new();
+            if reader.read_line(&mut header)? == 0 || header.trim().is_empty() {
+                break;
+            }
+            if let Some((k, v)) = header.split_once(':') {
+                if k.trim().eq_ignore_ascii_case("content-length") {
+                    length = v.trim().parse().unwrap_or(0);
+                }
+            }
+        }
+        if length == 0 || length > super::tools::MAX_BYTES {
+            return respond(&mut stream, "413 Payload Too Large", "application/json", b"{\"ok\":false,\"why\":\"size\"}");
+        }
+        stream.set_read_timeout(Some(Duration::from_secs(15)))?;
+        let mut body = vec![0u8; length];
+        std::io::Read::read_exact(&mut reader, &mut body)?;
+        let dir = state.lock().dir_path().to_path_buf();
+        let out = match super::tools::add(&dir, &body, crate::clock::now_ms()) {
+            Ok(name) => serde_json::json!({ "ok": true, "name": name }),
+            Err(why) => serde_json::json!({ "ok": false, "why": why }),
+        };
+        fresh_state();
+        return respond(&mut stream, "200 OK", "application/json", out.to_string().as_bytes());
+    }
     if method == "POST" && (path == "/poe2/share" || path == "/poe2/recap/save") {
         // The picture to share (PNG, made on the page): saved under
         // Pictures\loyd.gg. Only with the page's token, at most 8 MB.
@@ -263,7 +296,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let labels = super::keys::labels(s.dir_path());
                     let part_keys: serde_json::Map<String, serde_json::Value> = labels.iter().filter_map(|(a, l)| match a { super::keys::Action::Part(i) => super::parts::PARTS.get(*i as usize).map(|p| (p.to_string(), serde_json::json!(l))), _ => None }).collect();
                     let twice: Vec<String> = super::keys::conflicts(&labels).into_iter().map(|(l, _)| l).collect();
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale) }))
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale), "cheat": super::tools::list(s.dir_path()) }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
@@ -499,7 +532,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" | "/poe2/watch" | "/poe2/cheat" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -668,6 +701,27 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     _ => {}
                 },
                 "/poe2/restart" => s.restart_progress(),
+                // Umbau 2, Teil C: the stopwatch's buttons; the Spickzettel's ‹ › and a picture removed.
+                "/poe2/watch" => {
+                    let now = crate::clock::now_ms();
+                    match param("do").as_deref() {
+                        Some("toggle") => s.x.watch.toggle(now),
+                        Some("reset") => s.x.watch.reset(),
+                        _ => {}
+                    }
+                }
+                "/poe2/cheat" => {
+                    let dir = s.dir_path().to_path_buf();
+                    let n = super::tools::list(&dir).len();
+                    match param("do").as_deref() {
+                        Some("next") if n > 0 => s.x.cheat_i = (s.x.cheat_i.min(n - 1) + 1) % n,
+                        Some("prev") if n > 0 => s.x.cheat_i = (s.x.cheat_i.min(n - 1) + n - 1) % n,
+                        Some("del") => {
+                            super::tools::remove(&dir, &param("f").unwrap_or_default());
+                        }
+                        _ => {}
+                    }
+                }
                 // Umbau: „In der App öffnen“ – the main window (the controls stay open until „Fertig“).
                 "/poe2/openapp" => {
                     if let Some(app) = super::app_handle() {
@@ -1052,6 +1106,19 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
         "/hub" => {
             let page = HUB.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        // Umbau 2, Teil C: a Spickzettel picture (only names this app gave, only with the page's token).
+        "/poe2/cheat/img" => {
+            let query = target.split_once('?').map_or("", |(_, q)| q);
+            let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+            if param("t").as_deref() != Some(token()) {
+                return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            let dir = state.lock().dir_path().to_path_buf();
+            match super::tools::read(&dir, &param("f").unwrap_or_default()) {
+                Some((bytes, mime)) => respond(&mut stream, "200 OK", mime, &bytes),
+                None => respond(&mut stream, "404 Not Found", "text/plain", b"none"),
+            }
         }
         "/control" => {
             let page = CONTROL.replace("__LOYD_TOKEN__", token());

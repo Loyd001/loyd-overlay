@@ -43,10 +43,12 @@ pub enum Action {
     Library,
     /// Umbau: one overlay on/off (`parts::PARTS`'s index), a key of its own (none by default).
     Part(u8),
+    /// Umbau 2, Teil C: the stopwatch – start or stop (none by default).
+    Watch,
 }
 
 /// Umbau: the settings keys of the overlays' own keys, in `parts::PARTS`'s order.
-pub const PART_KEYS: [&str; 11] = [
+pub const PART_KEYS: [&str; 14] = [
     "loyd.poe2.key.part.info",
     "loyd.poe2.key.part.quest",
     "loyd.poe2.key.part.boss",
@@ -58,6 +60,9 @@ pub const PART_KEYS: [&str; 11] = [
     "loyd.poe2.key.part.endgame",
     "loyd.poe2.key.part.bar",
     "loyd.poe2.key.part.notes",
+    "loyd.poe2.key.part.xp",
+    "loyd.poe2.key.part.cheat",
+    "loyd.poe2.key.part.watch",
 ];
 
 /// Umbau: a key PoE2 or Steam uses itself (Settings warns about the same ones): F1, F8, F12, Bild auf/ab, Leertaste,
@@ -83,7 +88,7 @@ pub fn conflicts(labels: &[(Action, String)]) -> Vec<(String, Vec<Action>)> {
 }
 
 impl Action {
-    pub const ALL: [Action; 9] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck, Action::Tree, Action::PriceCheck, Action::Library];
+    pub const ALL: [Action; 10] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck, Action::Tree, Action::PriceCheck, Action::Library, Action::Watch];
 
     /// The settings key.
     pub fn key(self) -> &'static str {
@@ -97,6 +102,7 @@ impl Action {
             Action::Tree => "loyd.poe2.key.tree",
             Action::PriceCheck => "loyd.poe2.key.priceCheck",
             Action::Library => "loyd.poe2.key.library",
+            Action::Watch => "loyd.poe2.key.watch",
             Action::Part(i) => PART_KEYS.get(i as usize).copied().unwrap_or("loyd.poe2.key.part.none"),
         }
     }

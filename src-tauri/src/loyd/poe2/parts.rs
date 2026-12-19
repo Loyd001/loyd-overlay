@@ -27,7 +27,8 @@ use super::{Poe2, read_json};
 
 /// The parts that can be windows of their own, in their menu's order.
 /// Umbau: "notes" – the notes and tips (Twitch Drops, update, live, tips) as an overlay of their own.
-pub const PARTS: [&str; 11] = ["info", "quest", "boss", "build", "times", "map", "keys", "gear", "endgame", "bar", "notes"];
+/// Umbau 2, Teil C: "xp" (the XP light), "cheat" (Spickzettel), "watch" (Stoppuhr) – at the end (the keys keep their index).
+pub const PARTS: [&str; 14] = ["info", "quest", "boss", "build", "times", "map", "keys", "gear", "endgame", "bar", "notes", "xp", "cheat", "watch"];
 /// Switched in the same menu, but no window of its own: the item window (it
 /// comes only after Strg+C, as before).
 pub const ITEM: &str = "item";
@@ -44,11 +45,11 @@ const KNOB_SIZE: f64 = 64.0;
 /// What is on in each preset ("card": the one card, no part windows).
 pub fn preset_parts(preset: &str) -> &'static [&'static str] {
     match preset {
-        "simple" => &["info", "quest", "boss", ITEM],
+        "simple" => &["info", "quest", "boss", "xp", ITEM],
         // 2.1.38: Profi shows every Profi window at once, the area guide ("map") included.
         // "Meine Ausrüstung" stays by its own switch: an eleventh window lay over the
         // life orb on a 1440p screen (the real-window check).
-        "pro" => &["info", "quest", "boss", "build", "times", "map", "keys", "endgame", "bar", "notes", ITEM],
+        "pro" => &["info", "quest", "boss", "build", "times", "map", "keys", "endgame", "bar", "notes", "xp", ITEM],
         _ => &[ITEM],
     }
 }
@@ -649,7 +650,15 @@ pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str)
 
 /// Where a part starts (see `plan`), never off the screen.
 pub fn home(part: &str, on: &[&str], w: f64, h: f64, scale: f64) -> (f64, f64) {
-    let (x, y) = plan(on, w, h, scale).get(part).copied().unwrap_or((w * 0.012, h * 0.2));
+    // Umbau 2, Teil C: the XP light at the bottom beside the skill bar, the stopwatch at the top in the middle, the
+    // Spickzettel on the right.
+    let own = match part {
+        "xp" => Some((w * 0.5 + 330.0, h - 66.0 * scale)),
+        "watch" => Some((w * 0.5 - 70.0 * scale, 10.0)),
+        "cheat" => Some((w - (WIDTH + 24.0) * scale, h * 0.22)),
+        _ => None,
+    };
+    let (x, y) = own.unwrap_or_else(|| plan(on, w, h, scale).get(part).copied().unwrap_or((w * 0.012, h * 0.2)));
     (x.clamp(0.0, (w - 80.0).max(0.0)), y.clamp(0.0, (h - 60.0).max(0.0)))
 }
 
@@ -1328,10 +1337,11 @@ mod tests {
             let headed = section.contains("class=\"bxh") || (part == "build" && page.matches("<h3 class=\"bxh").count() >= 1 && page.contains("const head = `<h3 class=\"bxh fh hit\" data-fold=\"build\""));
             assert!(headed, "{part}: a heading to drag it by");
         }
-        for part in ["info", "bar", "keys", "notes"] {
+        // Umbau 2, Teil C: the XP light, the Spickzettel and the stopwatch have no heading either.
+        for part in ["info", "bar", "keys", "notes", "xp", "cheat", "watch"] {
             assert!(page.contains(&format!("data-p=\"{part}\"")), "{part}: a window without a heading moves anywhere");
         }
-        assert_eq!(PARTS.len(), boxes.len() + 4, "every part is checked");
+        assert_eq!(PARTS.len(), boxes.len() + 7, "every part is checked");
         // The heading drags; nothing else in a box with one; buttons and fields never.
         let down = &page[page.find("if (PART) document.addEventListener(\"mousedown\"").unwrap()..];
         let down = &down[..down.find("\n});").unwrap()];
@@ -1366,7 +1376,8 @@ mod tests {
         l.set_preset("pro");
         assert!(l.is_on("map") && l.is_on("boss") && l.is_on("keys"), "a preset sets its own parts again");
         // 2.1.38: Profi shows every Profi window, the guide too; the gear by its switch.
-        assert!(PARTS.iter().filter(|p| **p != "gear").all(|p| l.is_on(p)) && !l.is_on("gear"));
+        // Umbau 2, Teil C: the Spickzettel and the stopwatch by their own switch too.
+        assert!(PARTS.iter().filter(|p| !["gear", "cheat", "watch"].contains(p)).all(|p| l.is_on(p)) && !l.is_on("gear") && !l.is_on("cheat") && !l.is_on("watch"));
         l.set_preset("card");
         assert!(!l.windows() && l.mode().is_none());
         l.set_preset("nonsense");
@@ -1383,7 +1394,7 @@ mod tests {
         l.set_on("quest", false);
         assert!(l.follow_mode("pro"));
         assert_eq!(l.preset, "pro");
-        assert!(PARTS.iter().filter(|p| **p != "gear").all(|p| l.is_on(p)) && l.is_on(ITEM), "every Profi window, the area guide (map) too");
+        assert!(PARTS.iter().filter(|p| !["gear", "cheat", "watch"].contains(p)).all(|p| l.is_on(p)) && l.is_on(ITEM), "every Profi window, the area guide (map) too");
         assert!(l.follow_mode("simple"));
         assert!(!l.is_on("map") && l.is_on("quest"));
         // The one card keeps its preset (its own Einfach/Profi draws it).
@@ -1811,6 +1822,24 @@ mod hub_tests {
         assert!(hub.contains("function editor(t)") && hub.contains("\"LOYD1-\"") && hub.contains("do=place&v="));
         let srv = include_str!("server.rs");
         assert!(srv.contains("Some(\"place\") =>") && srv.contains("v[\"character\"]"));
+    }
+
+    /// Umbau 2, Teil C: the XP light (always on in Einfach and Profi, at the bottom beside the skill bar), the gems'
+    /// search text (clipboard only), the Spickzettel (own pictures from the main window) and the stopwatch (its own
+    /// key), the act's end against the best time.
+    #[test]
+    fn part_c_tools_are_wired() {
+        assert!(preset_parts("simple").contains(&"xp") && preset_parts("pro").contains(&"xp"));
+        let (x, y) = home("xp", &["xp"], 1920.0, 1080.0, 1.0);
+        assert!(x > 960.0 && y > 1000.0, "bottom, right of the middle: {x},{y}");
+        let page = include_str!("page.html");
+        assert!(page.contains("function drawTools()") && page.contains("data-gemcopy") && page.contains("navigator.clipboard.writeText(b.dataset.gemcopy)"));
+        assert!(!page.contains("send_copy") && !page.contains("SendInput"), "never typed into the game");
+        let hub = include_str!("../hub.html");
+        assert!(hub.contains("function cheatPage()") && hub.contains("/poe2/cheat/add?t=${TOKEN}"));
+        assert!(include_str!("../settings.html").contains("[\"watch\", \"\", \"loyd.poe2Keys.watch\""));
+        assert_eq!(super::super::keys::Action::from_name("watch"), Some(super::super::keys::Action::Watch));
+        assert!(include_str!("mod.rs").contains("self.push_note(tools::best_line(&lang, act, done.ms - before), \"milestone\", 8_000, now);"));
     }
 
     /// Umbau 2 (Loyd: „bei mir lagen sie auf dem Desktop“): the overlays only while PoE2 runs. The main window is a

@@ -267,6 +267,13 @@ main > .inner { max-width: 1120px; margin: 0 auto; }
 .edrow span { flex: 1; }
 .edrow input[type=range] { width: 110px; }
 .edrow b { width: 42px; text-align: right; color: var(--n-ink); font-weight: 600; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }
+.cimg { position: relative; border: 1px solid var(--n-line); border-radius: 10px; overflow: hidden; background: #0d0d10; aspect-ratio: 4 / 3; }
+.cimg img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cimg span { position: absolute; left: 8px; top: 6px; padding: 1px 7px; border-radius: 8px; background: rgba(0, 0, 0, .7); font-size: 11px; }
+.cimg .eye { position: absolute; right: 6px; top: 6px; width: 26px; height: 24px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .7); color: #ddd; cursor: pointer; display: grid; place-items: center; }
+.cimg .eye .ico { width: 13px; height: 13px; }
+label.n-btn { cursor: pointer; }
 .edrow kbd { padding: 3px 8px; border: 1px solid var(--n-line2); border-radius: 5px; font: 12px var(--n-font); color: var(--n-ink); }
 </style>
 </head>
@@ -308,7 +315,7 @@ const T = {
         font: "Schriftgröße", opAll: "Deckkraft (alle)", discord: "Discord-Status", card: "Eine Karte", cardLook: "Karte anpassen", allSet: "Alle Einstellungen", guideB: "Anleitung", bugB: "Fehler melden",
         capture: "Overlays nicht im Stream und in Aufnahmen zeigen", captureT: "Ein: Deine Zuschauer sehen die Overlays nicht. Aus: Sie sehen sie – gut, wenn du die App zeigen willst.",
         knob: "Im Spiel: Klick auf den loyd.gg-Knopf klappt die Overlays ein und aus, Rechtsklick öffnet die Bibliothek.",
-        n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", item: "Item-Check" },
+        n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", xp: "XP-Leiste", cheat: "Spickzettel", watch: "Stoppuhr", item: "Item-Check" },
         w: { info: "Gebiet, Akt, Stufe, Uhr", quest: "Was jetzt? – dein nächster Schritt", boss: "nur wenn hier ein Boss kommt", build: "Nächster Punkt und Gemmen", times: "Akt-Zeiten und Bestzeiten", map: "Ziel, Weg, was sich lohnt", keys: "Deine Tasten auf einen Blick", gear: "Was du trägst", endgame: "nur im Endgame", bar: "Funktionen, Lexikon, Sprache, Hilfe", notes: "Twitch Drops, Live, Updates, Tipps", item: "nach Strg+C, wie bisher" } },
   en: { menu: { home: "Home", overlays: "Overlays", news: "News", settings: "Settings", help: "Help" },
         lead: "Just start your game – I come by myself. Or set everything up here first.", runOn: "PoE2 is running", runOff: "Waiting for PoE2", newsT: "What's new in {v}", profL: "Profile:",
@@ -330,7 +337,7 @@ const T = {
         font: "Text size", opAll: "Opacity (all)", discord: "Discord status", card: "One card", cardLook: "Customize the card", allSet: "All settings", guideB: "Guide", bugB: "Report a bug",
         capture: "Keep overlays out of streams and recordings", captureT: "On: your viewers don’t see the overlays. Off: they see them – good when you want to show the app.",
         knob: "In the game: clicking the loyd.gg knob folds the overlays in and out, right click opens the library.",
-        n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", item: "Item check" },
+        n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", xp: "XP bar", cheat: "Cheat sheet", watch: "Stopwatch", item: "Item check" },
         w: { info: "area, act, level, clock", quest: "What now? – your next step", boss: "only when a boss is here", build: "Next point and gems", times: "Act times and best times", map: "goal, way, what's worth it", keys: "Your keys at a glance", gear: "What you wear", endgame: "only in the endgame", bar: "features, glossary, language, help", notes: "Twitch Drops, live, updates, tips", item: "after Ctrl+C, as before" } },
   fr: { menu: { home: "Accueil", overlays: "Overlays", news: "Actualités", settings: "Paramètres", help: "Aide" },
         lead: "Lance simplement ton jeu – j’arrive tout seul. Ou règle tout ici d’abord.", runOn: "PoE2 est lancé", runOff: "J’attends PoE2", newsT: "Nouveautés de la {v}", profL: "Profil :",
@@ -352,7 +359,7 @@ const T = {
         font: "Taille du texte", opAll: "Opacité (toutes)", discord: "Statut Discord", card: "Une carte", cardLook: "Personnaliser la carte", allSet: "Tous les paramètres", guideB: "Guide", bugB: "Signaler un bug",
         capture: "Cacher les overlays du stream et des enregistrements", captureT: "Activé : tes spectateurs ne voient pas les overlays. Désactivé : ils les voient – bien si tu veux montrer l’appli.",
         knob: "Dans le jeu : un clic sur le bouton loyd.gg replie ou déplie les overlays, clic droit ouvre la bibliothèque.",
-        n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", item: "Vérification d’objet" },
+        n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", xp: "Barre d’XP", cheat: "Aide-mémoire", watch: "Chronomètre", item: "Vérification d’objet" },
         w: { info: "zone, acte, niveau, chrono", quest: "Et maintenant ? – ta prochaine étape", boss: "seulement quand un boss est là", build: "Prochain point et gemmes", times: "Temps par acte et records", map: "objectif, chemin, ce qui vaut le coup", keys: "Tes touches d’un coup d’œil", gear: "Ce que tu portes", endgame: "seulement en fin de jeu", bar: "fonctions, lexique, langue, aide", notes: "Drops Twitch, live, mises à jour, astuces", item: "après Ctrl+C, comme avant" } },
 };
 // The PoE2 band, drawn as sharp vectors (the old start page's, a little taller).
@@ -366,7 +373,7 @@ const BAND = `<svg viewBox="0 0 300 58" preserveAspectRatio="xMidYMid slice" ari
     <path d="M0 57.5 H300" stroke="#f2b75b" stroke-opacity=".5"/>
   </svg>`;
 const PAGES = [["home", "play"], ["overlays", "box"], ["news", "star"], ["settings", "settings"], ["help", "help"]];
-const PICO = { notes: "info", info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", item: "item" };
+const PICO = { xp: "up", cheat: "book", watch: "play", notes: "info", info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", item: "item" };
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ico = (n) => (window.LoydIco ? LoydIco(n) : "");
 // Every call with the page's token (the server asks it for all but the state).
@@ -376,39 +383,39 @@ let page = "home", lang = "de", st = null, lib = null, news = null, open = "", u
 // The overlay whose key is being caught right now, and why the last key was refused.
 let capturing = "", keyMsg = null;
 // The pages that show the library's state (the profile chips on Start, everything on Overlays).
-const withLib = () => page === "home" || page === "overlays";
+const withLib = () => page === "home" || page === "overlays" || page === "cheat";
 const $ = (id) => document.getElementById(id);
 // Umbau 2: the words of the new main window (DE/EN/FR).
 const NT = {
-  de: { ed: { share: "Layout teilen", importBtn: "Code einfügen", apply: "Übernehmen", copied: "Code kopiert – schick ihn einfach weiter.", copyFail: "Kopieren ging nicht – hier ist der Code:", bad: "Dieser Code passt nicht – prüf ihn bitte nochmal.", done: "Layout übernommen.", snap: "Am Raster ausrichten", drag: "Zieh die Overlays an ihren Platz – so stehen sie dann im Spiel.", inLayout: "In diesem Layout", count: "{n} Overlays an", all: "Alle Overlays", scale: "Skalierung", opacity: "Deckkraft", game: "Im Spiel", openKey: "Steuerung öffnen", stream: "Im Stream ausblenden", per: "Einstellungen je Overlay", card: "Gerade ist „Eine Karte“ an – die einzelnen Overlays schaltest du unten ein." }, morning: "Guten Morgen", day: "Guten Tag", evening: "Guten Abend", newsLine: "Neu in {v} – ansehen", g: { start: "Start", game: "Im Spiel", feat: "Funktionen" }, editor: "Overlay-Editor", search: "Suchen …", none: "Dazu finde ich nichts.", run: "PoE2 läuft", noRun: "PoE2 läuft nicht",
+  de: { cheat: { title: "Spickzettel", add: "Bilder hinzufügen", lead: "Eigene Bilder (z. B. Route, Boss-Taktik) – im Spiel blätterst du sie im Overlay „Spickzettel“ durch. Sie bleiben nur auf diesem PC.", none: "Noch keine Bilder.", bad: "{n} Datei(en) gingen nicht – nur PNG, JPG, WebP oder GIF bis 8 MB, höchstens 40 Bilder." }, ed: { share: "Layout teilen", importBtn: "Code einfügen", apply: "Übernehmen", copied: "Code kopiert – schick ihn einfach weiter.", copyFail: "Kopieren ging nicht – hier ist der Code:", bad: "Dieser Code passt nicht – prüf ihn bitte nochmal.", done: "Layout übernommen.", snap: "Am Raster ausrichten", drag: "Zieh die Overlays an ihren Platz – so stehen sie dann im Spiel.", inLayout: "In diesem Layout", count: "{n} Overlays an", all: "Alle Overlays", scale: "Skalierung", opacity: "Deckkraft", game: "Im Spiel", openKey: "Steuerung öffnen", stream: "Im Stream ausblenden", per: "Einstellungen je Overlay", card: "Gerade ist „Eine Karte“ an – die einzelnen Overlays schaltest du unten ein." }, morning: "Guten Morgen", day: "Guten Tag", evening: "Guten Abend", newsLine: "Neu in {v} – ansehen", g: { start: "Start", game: "Im Spiel", feat: "Funktionen" }, editor: "Overlay-Editor", search: "Suchen …", none: "Dazu finde ich nichts.", run: "PoE2 läuft", noRun: "PoE2 läuft nicht",
     hello: "Willkommen bei loyd.gg", lead: "Starte einfach PoE2 – ich komme dann von selbst. Hier stellst du vorher alles ein.",
     of: "{a} von {b} Overlays an", more: "weitere", edit: "Overlays bearbeiten", how: "Im Spiel: Alt+E oder das loyd.gg-Symbol öffnet die Steuerung.", layout: "Dein Layout",
     gameSec: "Im Spiel", featSec: "Funktionen", bug: "Fehler melden", settings: "Einstellungen", back: "Zurück", fwd: "Vor",
-    n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", item: "Item-Check" },
-    tiles: { quest: ["Quest & Ziel", "Dein nächster Schritt in der Kampagne, Bosse und Belohnungen."], map: ["Gebiets-Guide", "Ziel, Weg und was sich lohnt – für jedes Gebiet."], build: ["Dein Build", "Nächster Passivpunkt, Gemmen und Aszendenz für deinen Charakter."],
+    n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", xp: "XP-Leiste", cheat: "Spickzettel", watch: "Stoppuhr", item: "Item-Check" },
+    tiles: { cheat: ["Spickzettel", "Eigene Bilder im Spiel durchblättern."], quest: ["Quest & Ziel", "Dein nächster Schritt in der Kampagne, Bosse und Belohnungen."], map: ["Gebiets-Guide", "Ziel, Weg und was sich lohnt – für jedes Gebiet."], build: ["Dein Build", "Nächster Passivpunkt, Gemmen und Aszendenz für deinen Charakter."],
       item: ["Item-Check", "Maus auf ein Item, Strg+C: passt es zu dir, was ist es wert?"], times: ["Akt-Zeiten", "Uhr, Bestzeiten und das Rennen gegen Loyd."], endgame: ["Endgame", "Karten-Tracker, Wegstein-Check und dein Endgame-Plan."],
       features: ["Was kann die App?", "Alle Funktionen kurz erklärt, mit Beispielen zum Ausprobieren."], news: ["Neuigkeiten", "Was gerade los ist und was neu ist."], help: ["Hilfe", "So bedienst du die App im Spiel."], check: ["Build-Check", "Ist mein Build tot? – auf loyd.gg."] } },
-  en: { ed: { share: "Share layout", importBtn: "Paste code", apply: "Apply", copied: "Code copied – just pass it on.", copyFail: "Copying didn’t work – here is the code:", bad: "This code doesn’t fit – please check it again.", done: "Layout applied.", snap: "Snap to grid", drag: "Drag the overlays into place – that’s where they’ll be in the game.", inLayout: "In this layout", count: "{n} overlays on", all: "All overlays", scale: "Scale", opacity: "Opacity", game: "In the game", openKey: "Open the controls", stream: "Hide in the stream", per: "Settings per overlay", card: "“One card” is on right now – turn on single overlays below." }, morning: "Good morning", day: "Good afternoon", evening: "Good evening", newsLine: "New in {v} – have a look", g: { start: "Start", game: "In the game", feat: "Features" }, editor: "Overlay editor", search: "Search …", none: "I can’t find anything for that.", run: "PoE2 is running", noRun: "PoE2 isn’t running",
+  en: { cheat: { title: "Cheat sheet", add: "Add pictures", lead: "Your own pictures (e.g. a route, boss tactics) – in the game you flip through them in the “Cheat sheet” overlay. They stay on this PC only.", none: "No pictures yet.", bad: "{n} file(s) didn’t work – only PNG, JPG, WebP or GIF up to 8 MB, at most 40 pictures." }, ed: { share: "Share layout", importBtn: "Paste code", apply: "Apply", copied: "Code copied – just pass it on.", copyFail: "Copying didn’t work – here is the code:", bad: "This code doesn’t fit – please check it again.", done: "Layout applied.", snap: "Snap to grid", drag: "Drag the overlays into place – that’s where they’ll be in the game.", inLayout: "In this layout", count: "{n} overlays on", all: "All overlays", scale: "Scale", opacity: "Opacity", game: "In the game", openKey: "Open the controls", stream: "Hide in the stream", per: "Settings per overlay", card: "“One card” is on right now – turn on single overlays below." }, morning: "Good morning", day: "Good afternoon", evening: "Good evening", newsLine: "New in {v} – have a look", g: { start: "Start", game: "In the game", feat: "Features" }, editor: "Overlay editor", search: "Search …", none: "I can’t find anything for that.", run: "PoE2 is running", noRun: "PoE2 isn’t running",
     hello: "Welcome to loyd.gg", lead: "Just start PoE2 – I’ll show up by myself. Set everything up here beforehand.",
     of: "{a} of {b} overlays on", more: "more", edit: "Edit overlays", how: "In the game: Alt+E or the loyd.gg icon opens the controls.", layout: "Your layout",
     gameSec: "In the game", featSec: "Features", bug: "Report a bug", settings: "Settings", back: "Back", fwd: "Forward",
-    n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", item: "Item check" },
-    tiles: { quest: ["Quest & goal", "Your next step in the campaign, bosses and rewards."], map: ["Area guide", "Goal, way and what’s worth it – for every area."], build: ["Your build", "Next passive point, gems and Ascendancy for your character."],
+    n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", xp: "XP bar", cheat: "Cheat sheet", watch: "Stopwatch", item: "Item check" },
+    tiles: { cheat: ["Cheat sheet", "Flip through your own pictures in the game."], quest: ["Quest & goal", "Your next step in the campaign, bosses and rewards."], map: ["Area guide", "Goal, way and what’s worth it – for every area."], build: ["Your build", "Next passive point, gems and Ascendancy for your character."],
       item: ["Item check", "Mouse over an item, Ctrl+C: does it fit you, what is it worth?"], times: ["Act times", "Clock, best times and the race against Loyd."], endgame: ["Endgame", "Map tracker, waystone check and your endgame plan."],
       features: ["What can the app do?", "Every feature in short, with examples to try."], news: ["News", "What’s going on and what’s new."], help: ["Help", "How to use the app in the game."], check: ["Build check", "Is my build dead? – on loyd.gg."] } },
-  fr: { ed: { share: "Partager la disposition", importBtn: "Coller un code", apply: "Appliquer", copied: "Code copié – transmets-le simplement.", copyFail: "La copie n’a pas marché – voici le code :", bad: "Ce code ne convient pas – vérifie-le encore.", done: "Disposition appliquée.", snap: "Aligner sur la grille", drag: "Glisse les overlays à leur place – ils seront là en jeu.", inLayout: "Dans cette disposition", count: "{n} overlays actifs", all: "Tous les overlays", scale: "Échelle", opacity: "Opacité", game: "En jeu", openKey: "Ouvrir le contrôle", stream: "Cacher dans le stream", per: "Réglages par overlay", card: "« Une carte » est active – active les overlays séparés plus bas." }, morning: "Bonjour", day: "Bonjour", evening: "Bonsoir", newsLine: "Nouveau dans {v} – voir", g: { start: "Début", game: "En jeu", feat: "Fonctions" }, editor: "Éditeur d’overlays", search: "Rechercher …", none: "Je ne trouve rien pour ça.", run: "PoE2 tourne", noRun: "PoE2 ne tourne pas",
+  fr: { cheat: { title: "Aide-mémoire", add: "Ajouter des images", lead: "Tes propres images (p. ex. une route, une tactique de boss) – en jeu, tu les feuillettes dans l’overlay « Aide-mémoire ». Elles restent sur ce PC.", none: "Pas encore d’images.", bad: "{n} fichier(s) n’ont pas marché – seulement PNG, JPG, WebP ou GIF jusqu’à 8 Mo, 40 images au plus." }, ed: { share: "Partager la disposition", importBtn: "Coller un code", apply: "Appliquer", copied: "Code copié – transmets-le simplement.", copyFail: "La copie n’a pas marché – voici le code :", bad: "Ce code ne convient pas – vérifie-le encore.", done: "Disposition appliquée.", snap: "Aligner sur la grille", drag: "Glisse les overlays à leur place – ils seront là en jeu.", inLayout: "Dans cette disposition", count: "{n} overlays actifs", all: "Tous les overlays", scale: "Échelle", opacity: "Opacité", game: "En jeu", openKey: "Ouvrir le contrôle", stream: "Cacher dans le stream", per: "Réglages par overlay", card: "« Une carte » est active – active les overlays séparés plus bas." }, morning: "Bonjour", day: "Bonjour", evening: "Bonsoir", newsLine: "Nouveau dans {v} – voir", g: { start: "Début", game: "En jeu", feat: "Fonctions" }, editor: "Éditeur d’overlays", search: "Rechercher …", none: "Je ne trouve rien pour ça.", run: "PoE2 tourne", noRun: "PoE2 ne tourne pas",
     hello: "Bienvenue sur loyd.gg", lead: "Lance simplement PoE2 – j’arrive tout seul. Règle tout ici avant.",
     of: "{a} overlays sur {b} actifs", more: "autres", edit: "Modifier les overlays", how: "En jeu : Alt+E ou l’icône loyd.gg ouvre le contrôle.", layout: "Ta disposition",
     gameSec: "En jeu", featSec: "Fonctions", bug: "Signaler un bug", settings: "Paramètres", back: "Retour", fwd: "Suivant",
-    n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", item: "Vérif. d’objet" },
-    tiles: { quest: ["Quête & objectif", "Ta prochaine étape de la campagne, boss et récompenses."], map: ["Guide de zone", "Objectif, chemin et ce qui vaut le coup – pour chaque zone."], build: ["Ton build", "Prochain point passif, gemmes et Ascendance pour ton personnage."],
+    n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", xp: "Barre d’XP", cheat: "Aide-mémoire", watch: "Chronomètre", item: "Vérif. d’objet" },
+    tiles: { cheat: ["Aide-mémoire", "Feuillette tes propres images en jeu."], quest: ["Quête & objectif", "Ta prochaine étape de la campagne, boss et récompenses."], map: ["Guide de zone", "Objectif, chemin et ce qui vaut le coup – pour chaque zone."], build: ["Ton build", "Prochain point passif, gemmes et Ascendance pour ton personnage."],
       item: ["Vérif. d’objet", "Souris sur un objet, Ctrl+C : te va-t-il, que vaut-il ?"], times: ["Temps par acte", "Chrono, records et la course contre Loyd."], endgame: ["Fin de jeu", "Suivi des cartes, vérif. des pierres de route et ton plan de fin de jeu."],
       features: ["Que sait faire l’appli ?", "Toutes les fonctions en bref, avec des exemples."], news: ["Actualités", "Ce qui se passe et ce qui est nouveau."], help: ["Aide", "Comment utiliser l’appli en jeu."], check: ["Vérif. de build", "Mon build est-il mort ? – sur loyd.gg."] } },
 };
 const nt = () => NT[lang] || NT.de;
 // The sidebar: groups (as the template); an overlay entry opens the editor at that overlay.
 const NAV = [["start", [["home", "play", "page"], ["overlays", "box", "page"]]], ["game", [["quest", "quest", "part"], ["map", "map", "part"], ["build", "build", "part"], ["item", "item", "part"], ["times", "times", "part"], ["endgame", "endgame", "part"]]],
-  ["feat", [["features", "features", "act"], ["news", "star", "page"], ["help", "help", "page"], ["check", "link", "act"]]]];
+  ["feat", [["features", "features", "act"], ["cheat", "book", "page"], ["news", "star", "page"], ["help", "help", "page"], ["check", "link", "act"]]]];
 // Back and forward between the pages.
 const hist = ["home"];
 let hi = 0;
@@ -434,7 +441,7 @@ function sidebar() {
     `<div class="ver">loyd.gg Overlay${news && news.version ? " · v" + esc(news.version) : ""}</div>`;
 }
 // The mini preview: where each overlay that is on sits on the screen (a sketch, not to scale in height).
-const MINI_H = { info: 60, quest: 190, boss: 120, build: 330, times: 120, map: 170, keys: 50, gear: 160, endgame: 160, bar: 40, notes: 90 };
+const MINI_H = { xp: 34, cheat: 260, watch: 46, info: 60, quest: 190, boss: 120, build: 330, times: 120, map: 170, keys: 50, gear: 160, endgame: 160, bar: 40, notes: 90 };
 function miniPreview() {
   if (!lib || !lib.layout) return `<div class="mini"></div>`;
   const lay = lib.layout, d = window.devicePixelRatio || 1, sw = screen.width * d, sh = screen.height * d, sc = (lib.scale || 1) * d;
@@ -681,6 +688,25 @@ document.addEventListener("mouseup", async () => {
   await loadLib();
   render(true);
 });
+// Umbau 2, Teil C: the Spickzettel's pictures – chosen here (Windows' own file picker), kept on this PC only.
+function cheatPage() {
+  const n = nt(), C = n.cheat, f = (lib && lib.cheat) || [];
+  return `<div class="edhead"><h2>${esc(C.title)}</h2><span class="sp"></span><label class="n-btn p">${ico("plus")}<span>${esc(C.add)}</span><input type="file" data-tip="hbCheatAdd" id="cheatFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label></div>` +
+    `<p class="lead">${esc(C.lead)}</p>` + (edMsg ? `<div class="edmsg">${esc(edMsg)}</div>` : "") +
+    (f.length ? `<div class="cgrid">${f.map((x, i) => `<div class="cimg"><img src="/poe2/cheat/img?f=${encodeURIComponent(x)}&t=${TOKEN}" alt=""><span>${i + 1}</span><button type="button" class="eye" data-tip="hbCheatDel" data-cheatdel="${esc(x)}">${ico("close")}</button></div>`).join("")}</div>`
+      : `<div class="edmsg">${esc(C.none)}</div>`);
+}
+document.addEventListener("change", async (e) => {
+  if (e.target.id !== "cheatFile") return;
+  let bad = 0;
+  for (const file of e.target.files) {
+    const r = await fetch(`/poe2/cheat/add?t=${TOKEN}`, { method: "POST", body: file }).then((x) => x.json()).catch(() => ({ ok: false }));
+    if (!r.ok) bad++;
+  }
+  edMsg = bad ? nt().cheat.bad.replace("{n}", bad) : "";
+  await loadLib();
+  render(true);
+});
 function overlays(t) {
   let h = `<h2>${esc(t.title)}</h2><p class="lead">${esc(t.sub)}</p>`;
   if (!lib || !lib.layout) return h + `<p class="hint">${esc(t.libWait)}</p>`;
@@ -743,7 +769,7 @@ function render(force) {
   $("back").title = n.back; $("fwd").title = n.fwd;
   $("back").disabled = hi <= 0; $("fwd").disabled = hi >= hist.length - 1;
   const top = $("main").scrollTop;
-  $("main").innerHTML = `<div class="inner">${page === "overlays" ? editor(t) : page === "news" ? newsPage(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t)}</div>`;
+  $("main").innerHTML = `<div class="inner">${page === "overlays" ? editor(t) : page === "cheat" ? cheatPage() : page === "news" ? newsPage(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t)}</div>`;
   $("main").scrollTop = top;
 }
 
@@ -835,6 +861,7 @@ document.addEventListener("click", async (e) => {
     if (!o) { edMsg = nt().ed.bad; render(true); return; }
     await edApply(o); edImport = false; edMsg = nt().ed.done; await loadLib(); render(true); return;
   }
+  if (d.cheatdel) { await call(`/poe2/cheat?do=del&f=${encodeURIComponent(d.cheatdel)}`); await loadLib(); render(true); return; }
   if (d.edsnap) { edSnap = !edSnap; localStorage.setItem("loyd.ed.snap", edSnap ? "1" : "0"); render(true); return; }
   if (d.prof) return layout(`do=profile&v=${encodeURIComponent(d.prof)}`);
   if (d.preset) return layout(`do=preset&v=${encodeURIComponent(d.preset)}`);

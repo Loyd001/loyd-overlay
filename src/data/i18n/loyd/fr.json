@@ -4,6 +4,7 @@
     "licenseLink": "Lire la GPL-3.0",
     "poe2Ggg": "loyd.gg n’est pas affilié à Grinding Gear Games ni soutenu par GGG.",
     "poe2Keys": {
+      "watch": "Chrono départ / arrêt",
       "window": "Afficher / masquer l’overlay",
       "library": "Bibliothèque d’overlays",
       "startPause": "Départ / pause",
@@ -156,6 +157,7 @@
         "heartbeat": "Activé : toutes les 5 minutes, j’envoie à loyd.gg la version de l’appli, Store ou GitHub, si PoE2 tourne (alors aussi ta vue) et si c’est le premier message du jour ; après une installation ou une mise à jour, je le signale une fois. Ni nom, ni identifiant d’appareil. Désactivé : je n’envoie aucun signe de vie."
       },
       "poe2Keys": {
+        "watch": "Démarrer/arrêter le chrono · choisir une touche",
         "window": "Afficher/masquer l’overlay · choisis une touche",
         "library": "Ouvrir la bibliothèque d’overlays · chaque overlay on/off, les déplacer · par défaut Alt+E",
         "startPause": "Lancer/pauser le chrono · choisis une touche",

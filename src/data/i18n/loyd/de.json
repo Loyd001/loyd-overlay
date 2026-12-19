@@ -4,6 +4,7 @@
     "licenseLink": "GPL-3.0 lesen",
     "poe2Ggg": "loyd.gg ist nicht mit Grinding Gear Games verbunden und nicht von GGG unterstützt.",
     "poe2Keys": {
+      "watch": "Stoppuhr Start / Stopp",
       "window": "Overlay ein / aus",
       "library": "Overlay-Bibliothek",
       "startPause": "Start / Pause",
@@ -156,6 +157,7 @@
         "heartbeat": "An: Alle 5 Minuten schicke ich loyd.gg App-Version, Store oder GitHub, ob PoE2 läuft (dann auch deine Ansicht) und ob es die erste Nachricht heute ist; nach Installation oder Update melde ich das einmal. Kein Name, keine Geräte-Kennung. Aus: Ich schicke kein Lebenszeichen."
       },
       "poe2Keys": {
+        "watch": "Stoppuhr starten/anhalten · Taste wählen",
         "window": "Overlay ein/aus · Taste wählen",
         "library": "Overlay-Bibliothek öffnen · alle Overlays an/aus, verschieben · Standard Alt+E",
         "startPause": "Uhr starten/pausieren · Taste wählen",

@@ -512,6 +512,27 @@ body.neo .note, body.neo .strip, body.neo .drops { border-radius: 7px !important
 body.neo .actbar i { background: var(--accent); box-shadow: none; }
 body.neo .card .tag { border-radius: 5px; font-size: 10.5px; }
 body.neo .steps li { padding-top: 1px; padding-bottom: 1px; }
+/* Umbau 2, Teil C: the XP light, the stopwatch, the Spickzettel. */
+.xpb { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 12.5px; color: var(--soft); }
+.xpb b { color: var(--ink); font-weight: 600; }
+.xpb .xi { display: grid; place-items: center; color: var(--accent); } .xpb .xi .ico { width: 14px; height: 14px; }
+.xpb .xs { margin-left: auto; padding: 2px 8px; border-radius: 10px; font-weight: 600; font-size: 11.5px; }
+.xpb .xs.ok { color: #5fd48f; background: rgba(95, 212, 143, .12); }
+.xpb .xs.high, .xpb .xs.low { color: #ff8a5e; background: rgba(255, 107, 94, .13); }
+.xpb .xs.none { color: var(--mute); font-weight: 500; }
+.watch { display: flex; align-items: center; gap: 6px; }
+.watch .wt { flex: 1; font: 650 22px/1 var(--n-font); font-variant-numeric: tabular-nums; color: var(--soft); }
+.watch .wt.on { color: var(--ink); }
+.watch .mini .ico { width: 13px; height: 13px; }
+.cheat img { display: block; width: 100%; max-height: 560px; object-fit: contain; border-radius: 6px; }
+.cheat .cn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; color: var(--soft); font-size: 12px; }
+.cheat .ce { display: flex; gap: 8px; align-items: center; color: var(--mute); font-size: 12px; }
+.cheat .ce .ico { width: 16px; height: 16px; color: var(--accent); flex: none; }
+.gall { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.gall .mini .ico, .gcp .ico { width: 12px; height: 12px; vertical-align: -2px; }
+.steps.plan li { display: flex; align-items: center; gap: 4px; }
+.steps.plan li > span { flex: 1; min-width: 0; }
+.steps.plan .gcp { padding: 1px 5px; opacity: .7; } .steps.plan .gcp:hover { opacity: 1; }
 .uhide { display: none !important; }
 #knob.editing { box-shadow: 0 0 0 3px #f2c86e, 0 0 14px rgba(242, 200, 110, .8); }
 /* TEST-41: the new size while pulling the corner – a golden frame that follows the pointer. */
@@ -630,6 +651,9 @@ body.overlay .ctxl[hidden], body.overlay .gearl1[hidden] { display: none; }
     <div class="charMenu" id="charMenu" hidden></div>
     <button class="hit featBig" id="feat2" type="button" data-tip="feat"></button>
   </div>
+  <div class="xpb obs-hide" id="xpbar" data-p="xp" hidden></div>
+  <div class="watch obs-hide" id="watchS" data-p="watch" hidden></div>
+  <div class="cheat obs-hide" id="cheatS" data-p="cheat" hidden></div>
   <div class="bar obs-hide" id="bar" data-p="bar"><button class="hit btn featBtn" id="feat" type="button" data-tip="feat"></button><button class="hit btn" id="search" type="button" data-tip="gloss"></button><span class="sp"></span><span class="seg langSeg" id="langSeg" data-tip="lang"><button class="hit" type="button" data-lang="de" data-tip="lang">DE</button><button class="hit" type="button" data-lang="en" data-tip="lang">EN</button><button class="hit" type="button" data-lang="fr" data-tip="lang">FR</button></span></div>
   <div class="strip ok obs-hide" id="prevNote" hidden data-p="notes"><span id="prevNoteT"></span><button class="mini hit" id="prevOk" type="button" data-tip="close"></button></div>
   <!-- 2.1.39: „Neu: Tour ansehen?“ once after the update (Ja / Nein). -->
@@ -766,9 +790,9 @@ const overlay = new URLSearchParams(location.search).get("view") === "overlay";
 const PART = overlay ? new URLSearchParams(location.search).get("part") : null;
 // Umbau: the overlays' names on their frame in the edit mode.
 const PNAME = {
-  de: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps" },
-  en: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips" },
-  fr: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces" },
+  de: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", xp: "XP-Leiste", cheat: "Spickzettel", watch: "Stoppuhr" },
+  en: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", xp: "XP bar", cheat: "Cheat sheet", watch: "Stopwatch" },
+  fr: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", xp: "Barre d’XP", cheat: "Aide-mémoire", watch: "Chronomètre" },
 };
 document.body.classList.toggle("part", !!PART && PART !== "knob");
 // Umbau 2: the new look – first „Dein Build“ (the others follow after Loyd's OK).
@@ -1510,6 +1534,7 @@ function draw() {
   $("upd").classList.toggle("long", !!s.updateLong);
   if (s.updateReady) { $("updText").textContent = (s.updateLong ? t.updLong : t.updReady).replace("{v}", s.updateReady); $("updNow").textContent = updArmed ? t.updSure : t.updNow; }
   drawBuild(t);
+  drawTools();
   drawGear(T2[s.lang] || T2.de);
   $("note").hidden = !note; $("note").textContent = note; $("note").classList.toggle("warn", !!s.resetArmed);
   $("bReset").classList.toggle("armed", !!s.resetArmed);
@@ -1643,6 +1668,34 @@ function drawCoach(t) {
 let lastBuild = "", qrOpen = false, soundSeen = { upd: null };
 // 2.1.47: ‹ › looks at other points (index in b.browse, null = the current one); the last tick, undoable for 8 s.
 let browseAt = null, browseKey = "", undoTick = null, noteOpen = false;
+/** Umbau 2, Teil C: the XP light (level and area level from Client.txt; without an area level only the level),
+ *  the stopwatch (start/stop, reset; its key in the settings) and the Spickzettel (own pictures, ‹ ›). */
+const TT = {
+  de: { lv: "Stufe", area: "Gebiet", full: "volle XP", noArea: "Gebietsstufe noch unbekannt", high: "zu hoch", low: "zu niedrig", empty: "Noch keine Bilder – im Hauptfenster unter „Spickzettel“ hinzufügen." },
+  en: { lv: "Level", area: "Area", full: "full XP", noArea: "area level not known yet", high: "too high", low: "too low", empty: "No pictures yet – add them in the main window under “Cheat sheet”." },
+  fr: { lv: "Niveau", area: "Zone", full: "XP complète", noArea: "niveau de zone encore inconnu", high: "trop haut", low: "trop bas", empty: "Pas encore d’images – ajoute-les dans la fenêtre principale sous « Aide-mémoire »." },
+};
+const clockText = (ms) => { const sec = Math.floor(Math.max(0, ms) / 1000), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(x).padStart(2, "0"); };
+function drawTools() {
+  const L = TT[s.lang] || TT.de;
+  const xb = $("xpbar"), x = s.xpbar || {}, xon = PART === "xp" && part("xp");
+  xb.hidden = !xon;
+  if (xon) setHtml(xb, `<span class="xi">${ico("up")}</span><span>${esc(L.lv)} <b>${esc(x.level || "–")}</b></span>` + (x.area
+    ? `<span>${esc(L.area)} <b>${esc(x.area)}</b></span><span class="xs ${esc(x.side)}" data-tip="xpbar">${x.side === "ok" ? "✓ " + esc(L.full) : `${x.side === "high" ? "▲" : "▼"} ${esc(x.pct)} % XP`}</span>`
+    : `<span class="xs none" data-tip="xpbar">${esc(L.noArea)}</span>`));
+  const ws = $("watchS"), w = s.watch || { ms: 0 }, won = PART === "watch" && part("watch");
+  ws.hidden = !won;
+  if (won) setHtml(ws, `<span class="wt${w.running ? " on" : ""}">${esc(clockText(w.running ? w.ms + (Date.now() - at) : w.ms))}</span>` +
+    `<button class="mini hit" type="button" data-watch="toggle" data-tip="watchToggle">${ico(w.running ? "pause" : "play")}</button><button class="mini hit" type="button" data-watch="reset" data-tip="watchReset">${ico("reset")}</button>`);
+  const cs = $("cheatS"), c = s.cheat || { files: [] }, con = PART === "cheat" && part("cheat");
+  cs.hidden = !con;
+  if (con) {
+    const f = c.files || [], i = Math.min(c.i || 0, Math.max(0, f.length - 1));
+    setHtml(cs, f.length ? `<img src="/poe2/cheat/img?f=${encodeURIComponent(f[i])}&t=${TOKEN}" alt="">` +
+      `<div class="cn"><button class="mini hit" type="button" data-cheat="prev" data-tip="cheatPrev">‹</button><span>${i + 1} / ${f.length}</span><button class="mini hit" type="button" data-cheat="next" data-tip="cheatNext">›</button></div>`
+      : `<div class="ce">${ico("book")}<span>${esc(L.empty)}</span></div>`);
+  }
+}
 function drawBuild(t) {
   return drawBuild2(t);
 }
@@ -1759,11 +1812,32 @@ function planHtml(b, t) {
     (on ? planLists(p, t) +
       (p.main ? `<div class="bnote">⭐ ${esc(t.bPlanMain)}</div>` : p.mainAt ? `<div class="bnote">⭐ ${esc(t.bPlanMainAt.replace("{t}", p.mainAt))}</div>` : "") : "");
 }
+/** Umbau 2, Teil C: a search text for the vendor's or the stash's search box (Strg+F) – only copied, never typed into
+ *  the game. One gem: its name in quotes. All: short pieces joined with | in chunks of at most 50 characters (the
+ *  game's search box). */
+const GEMT = { de: { all: "Alle Gemmen", part: "Teil {i}", done: "Kopiert – im Händler oder in der Truhe Strg+F, dann Strg+V" }, en: { all: "All gems", part: "Part {i}", done: "Copied – at a vendor or in the stash press Ctrl+F, then Ctrl+V" }, fr: { all: "Toutes les gemmes", part: "Partie {i}", done: "Copié – chez un marchand ou dans le coffre : Ctrl+F, puis Ctrl+V" } };
+let gemMsgAt = 0;
+const gemOne = (name) => `"${String(name).replace(/"/g, "").slice(0, 48)}"`;
+function gemChunks(names) {
+  const bits = [...new Set(names.map((n) => String(n).replace(/["|]/g, "").toLowerCase().split(/[\s-]+/).filter((w) => w.length >= 4).sort((a, b) => b.length - a.length)[0] || String(n).toLowerCase()).map((w) => w.slice(0, 9)))];
+  const out = [];
+  let cur = [];
+  for (const b of bits) {
+    if (`"${[...cur, b].join("|")}"`.length > 50 && cur.length) { out.push(`"${cur.join("|")}"`); cur = []; }
+    cur.push(b);
+  }
+  if (cur.length) out.push(`"${cur.join("|")}"`);
+  return out;
+}
 function planLists(p, t) {
   const tier = (x) => x.tier ? ` <span class="tag">${esc(t.bTier.replace("{n}", x.tier))}</span>` : x.tier === 0 ? ` <span class="tag quiet">${esc(t.bNoCut)}</span>` : "";
   const sk = p.skills || [], su = p.supports || [];
-  return `<div class="plh">${esc(t.bSkillGems)}</div><ul class="steps plan">${sk.map((g) => `<li><span><b>${esc(g.name)}</b>${tier(g)}${g.spirit ? ` <span class="tag">${esc(t.bSpirit)}</span>` : ""}</span></li>`).join("")}</ul>` +
-    (su.length ? `<div class="plh">${esc(t.bSupportGems)}</div><ul class="steps plan">${su.map((g) => `<li><span><b>${esc(g.name)}</b>${tier(g)}<small>→ ${esc(g.into)}</small></span></li>`).join("")}</ul>` : "");
+  const G = GEMT[s.lang] || GEMT.de, cp = (n) => `<button class="mini hit gcp" type="button" data-gemcopy="${esc(gemOne(n))}" data-tip="gemCopy">${ico("copy")}</button>`;
+  const chunks = gemChunks(sk.concat(su).map((g) => g.name));
+  return `<div class="gall">${chunks.map((c, i) => `<button class="mini hit" type="button" data-gemcopy="${esc(c)}" data-tip="gemCopyAll">${ico("copy")} ${esc(chunks.length > 1 ? G.part.replace("{i}", i + 1) : G.all)}</button>`).join("")}</div>` +
+    (Date.now() - gemMsgAt < 6000 ? `<div class="bmsg">${esc(G.done)}</div>` : "") +
+    `<div class="plh">${esc(t.bSkillGems)}</div><ul class="steps plan">${sk.map((g) => `<li><span><b>${esc(g.name)}</b>${tier(g)}${g.spirit ? ` <span class="tag">${esc(t.bSpirit)}</span>` : ""}</span>${cp(g.name)}</li>`).join("")}</ul>` +
+    (su.length ? `<div class="plh">${esc(t.bSupportGems)}</div><ul class="steps plan">${su.map((g) => `<li><span><b>${esc(g.name)}</b>${tier(g)}<small>→ ${esc(g.into)}</small></span>${cp(g.name)}</li>`).join("")}</ul>` : "");
 }
 /** 2.1.46 (Loyd live: two points after the trial, only "Aszendenz 1" small in the box): points to spend now,
  *  big – the node, what it does, how to find it in the game, what comes after; ✓ when taken. */
@@ -2238,6 +2312,11 @@ document.addEventListener("click", async (e) => {
     try { bFileMsg = { ...(await (await fetch(`/poe2/buildfile?t=${TOKEN}`, { cache: "no-store" })).json()), at: Date.now() }; } catch { bFileMsg = { ok: false, at: Date.now() }; }
     lastBuild = ""; draw(); return;
   }
+  // Umbau 2, Teil C: a gem's (or all gems') search text – into the clipboard only.
+  if (b.dataset.gemcopy) {
+    try { await navigator.clipboard.writeText(b.dataset.gemcopy); gemMsgAt = Date.now(); setTimeout(() => { lastBuild = ""; draw(); }, 6100); } catch {}
+    lastBuild = ""; draw(); return;
+  }
   if (b.id === "vendor") {
     // The text for the vendor's search box: copied here, pasted by the player.
     try { const text = await (await fetch(`/poe2/vendor?t=${TOKEN}`, { cache: "no-store" })).text(); await navigator.clipboard.writeText(text); vendorMsgAt = Date.now(); } catch {}
@@ -2271,6 +2350,8 @@ document.addEventListener("click", async (e) => {
   else if (b.dataset.lgg) { await call(`/poe2/link?to=${encodeURIComponent(b.dataset.lgg)}`); return; }
   else if (b.dataset.bnoteopen) { noteOpen = !noteOpen; draw(); return; }
   else if (b.dataset.ascinfo) { ascInfo = !ascInfo; lastBuild = ""; draw(); return; }
+  else if (b.dataset.watch) { await call(`/poe2/watch?do=${b.dataset.watch}`); }
+  else if (b.dataset.cheat) { await call(`/poe2/cheat?do=${b.dataset.cheat}`); }
   else if (b.dataset.bundo && undoTick) { await call(`/poe2/build?do=tick&arg=${encodeURIComponent(undoTick.key)}`); undoTick = null; }
   else if (b.dataset.bnav) { const br = (s && s.build && s.build.browse) || []; const cur = br.findIndex((x) => s.build.node && x.key === s.build.node.key); browseAt = b.dataset.bnav === "0" ? null : Math.max(0, Math.min(br.length - 1, (browseAt == null ? cur : browseAt) + +b.dataset.bnav)); draw(); return; }
   else if (b.dataset.bdo) await call(`/poe2/build?do=${b.dataset.bdo}`);
@@ -2346,7 +2427,7 @@ poll();
 // 2.1.37: a part window draws on its own only where a clock runs (times, mini infos, endgame); the others when
 // the answer changed and on every click. 2.1.47 (measured: 4× a second kept the GPU at ~18 % with nothing
 // happening): once a second, right after the full second (the clock shows seconds); Leistungsmodus every 2 s.
-if (!PART || ["times", "info", "endgame"].includes(PART)) (function clock() { setTimeout(() => { if (!hiddenNow) draw(); clock(); }, (perfOn ? 2000 : 1000) - (Date.now() % 1000) + 15); })();
+if (!PART || ["times", "info", "endgame", "watch"].includes(PART)) (function clock() { setTimeout(() => { if (!hiddenNow) draw(); clock(); }, (perfOn ? 2000 : 1000) - (Date.now() % 1000) + 15); })();
 </script>
 </body>
 </html>
