@@ -502,6 +502,7 @@ body.neo .ascnow.c { padding: 7px 9px; margin: 6px 0; }
 body.neo .ascnow .ah { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
 body.neo .ascnow .arow { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
 body.neo .ascnow .arow .an { flex: 1; min-width: 0; }
+body.neo .ascnow .mini .ico { width: 12px; height: 12px; }
 body.neo .ascnow .mini.on { color: var(--accent); border-color: rgba(var(--accent-rgb), .5); }
 body.neo .ascnow .ainfo { margin-top: 6px; display: grid; gap: 3px; font-size: 11.5px; color: var(--soft); }
 body.neo .hero .aname { font-weight: 650; font-size: 15px; letter-spacing: 0; }
@@ -513,17 +514,18 @@ body.neo .actbar i { background: var(--accent); box-shadow: none; }
 body.neo .card .tag { border-radius: 5px; font-size: 10.5px; }
 body.neo .steps li { padding-top: 1px; padding-bottom: 1px; }
 /* Umbau 2, Teil C: the XP light, the stopwatch, the Spickzettel. */
-.xpb { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 12.5px; color: var(--soft); }
+body.overlay .card > .xpb, .xpb { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 12.5px; color: var(--soft); }
 .xpb b { color: var(--ink); font-weight: 600; }
 .xpb .xi { display: grid; place-items: center; color: var(--accent); } .xpb .xi .ico { width: 14px; height: 14px; }
 .xpb .xs { margin-left: auto; padding: 2px 8px; border-radius: 10px; font-weight: 600; font-size: 11.5px; }
 .xpb .xs.ok { color: #5fd48f; background: rgba(95, 212, 143, .12); }
 .xpb .xs.high, .xpb .xs.low { color: #ff8a5e; background: rgba(255, 107, 94, .13); }
 .xpb .xs.none { color: var(--mute); font-weight: 500; }
-.watch { display: flex; align-items: center; gap: 6px; }
+body.overlay .card > .watch, .watch { display: flex; align-items: center; gap: 6px; }
 .watch .wt { flex: 1; font: 650 22px/1 var(--n-font); font-variant-numeric: tabular-nums; color: var(--soft); }
 .watch .wt.on { color: var(--ink); }
 .watch .mini .ico { width: 13px; height: 13px; }
+.xpb[hidden], .watch[hidden], .cheat[hidden] { display: none !important; }
 .cheat img { display: block; width: 100%; max-height: 560px; object-fit: contain; border-radius: 6px; }
 .cheat .cn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; color: var(--soft); font-size: 12px; }
 .cheat .ce { display: flex; gap: 8px; align-items: center; color: var(--mute); font-size: 12px; }
@@ -1777,7 +1779,7 @@ function drawBuild2(t) {
       // 2.1.53: a build of another class than yours.
       (b.otherClass ? `<div class="bmsg">⚠️ ${esc(t.bOtherClass.replace("{b}", b.otherClass.build).replace("{m}", b.otherClass.mine))}</div>` : "") +
       (b.asc && b.asc.due ? `<div class="due"><span>${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span><button class="mini hit" data-btick="${esc(b.asc.key)}" data-tip="tick">✓</button></div>` : "") +
-      ascNowHtml(b, t) + (b.node && b.node.free && !browsing && !NEOON ? `<div class="pfree" data-tip="pfree">🟡 ${esc((s.bfUsed ? t.bFreeWay : t.bFree).replace("{n}", b.node.name))}</div>` : "") + (pn ? row(pn.keystone ? "key" : "node", pn.icon, browsing ? (pn.done ? t.bBrowseDone : t.bBrowse).replace("{p}", pn.point) : t.bPoint + (NEOON && b.node && b.node.free ? " · " + (NEOT[s.lang] || NEOT.de).free : ""), pn.name, pn.why, t.bAtPoint.replace("{p}", pn.point) + (pn.unofficial ? " · inoffizielle Übersetzung" : ""), pn.key, nodeBtns) : "") + undoHtml +
+      ascNowHtml(b, t) + (b.node && b.node.free && !browsing && !NEOON ? `<div class="pfree" data-tip="pfree">🟡 ${esc((s.bfUsed ? t.bFreeWay : t.bFree).replace("{n}", b.node.name))}</div>` : "") + (pn ? row(pn.keystone ? "key" : "node", pn.icon, browsing ? (pn.done ? t.bBrowseDone : t.bBrowse).replace("{p}", pn.point) : t.bPoint, pn.name, pn.why, t.bAtPoint.replace("{p}", pn.point) + (NEOON && b.node && b.node.free && !browsing ? " · " + (NEOT[s.lang] || NEOT.de).free : "") + (pn.unofficial ? " · inoffizielle Übersetzung" : ""), pn.key, nodeBtns) : "") + undoHtml +
       wayHtml(b.way) +
       (b.gem ? row(b.gem.support ? "sup" : "gem", b.gem.icon, t.bGem, b.gem.text, b.gem.why, t.bFrom.replace("{l}", b.gem.from), b.gem.key) : "") +
       (b.marks && b.marks.length ? `<div class="bmarks">${b.marks.map((m) => `<span class="tag gold">${esc(m)}</span>`).join("")}</div>` : "") +
@@ -1848,7 +1850,7 @@ function ascNowHtml(b, t) {
   if (NEOON) {
     const more = [a.why, a.choice ? t.bAscChoice.replace("{c}", a.choice) : "", t.bAscHow.replace("{s}", a.search), a.after ? t.bAscAfter.replace("{x}", a.after) : ""].filter(Boolean);
     return `<div class="ascnow c" data-tip="asc"><div class="ah">${esc((a.points === 1 ? t.bAscPt1 : t.bAscPts).replace("{n}", a.points).replace(/^🎉\s*/, ""))}</div>` +
-      `<div class="arow"><span class="an">${esc(t.bAscTake)} <b>${esc(a.node)}</b></span><button class="mini hit" data-btick="${esc(a.key)}" data-tip="tick">✓</button><button class="mini hit${ascInfo ? " on" : ""}" data-ascinfo="1" data-tip="ascInfo">ⓘ</button></div>` +
+      `<div class="arow"><span class="an">${esc(t.bAscTake)} <b>${esc(a.node)}</b></span><button class="mini hit" data-btick="${esc(a.key)}" data-tip="tick">✓</button><button class="mini hit${ascInfo ? " on" : ""}" data-ascinfo="1" data-tip="ascInfo">${ico("info")}</button></div>` +
       (ascInfo ? `<div class="ainfo">${more.map((x) => `<div>${esc(x)}</div>`).join("")}${b.ascPage ? `<button class="lgg hit" data-lgg="${esc(b.ascPage)}" data-tip="lgg">${esc(t.lggAsc)}</button>` : ""}</div>` : "") + `</div>`;
   }
   return `<div class="ascnow" data-tip="asc"><div class="ah">${esc((a.points === 1 ? t.bAscPt1 : t.bAscPts).replace("{n}", a.points))}</div>` +

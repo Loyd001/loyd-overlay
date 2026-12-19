@@ -417,7 +417,9 @@ const nt = () => NT[lang] || NT.de;
 const NAV = [["start", [["home", "play", "page"], ["overlays", "box", "page"]]], ["game", [["quest", "quest", "part"], ["map", "map", "part"], ["build", "build", "part"], ["item", "item", "part"], ["times", "times", "part"], ["endgame", "endgame", "part"]]],
   ["feat", [["features", "features", "act"], ["cheat", "book", "page"], ["news", "star", "page"], ["help", "help", "page"], ["check", "link", "act"]]]];
 // Back and forward between the pages.
-const hist = ["home"];
+// A page named in the address (#overlays, #cheat …) opens directly.
+{ const h0 = location.hash.slice(1); if (["overlays", "cheat", "news", "help", "settings"].includes(h0)) page = h0; }
+const hist = [page];
 let hi = 0;
 function go(p, part) {
   page = p; open = part || ""; keyMsg = null;
@@ -643,7 +645,7 @@ function editor(t) {
   if (!lib || !lib.layout) return `<h2>${esc(n.editor)}</h2><p class="hint">${esc(t.libWait)}</p>`;
   const lay = lib.layout, g = edGeom(), on = lib.parts.filter((p) => lay.on[p]);
   const pct = (v, of) => ((100 * v) / of).toFixed(3) + "%";
-  const rects = lay.windows ? on.map((p) => { const r = edRect(p); return `<div class="edov" data-edov="${p}" style="left:${pct(r.x, g.sw)};top:${pct(r.y, g.sh)};width:${pct(r.w, g.sw)};height:${pct(r.h, g.sh)}"><b>${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</b></div>`; }).join("") : "";
+  const rects = lay.windows ? on.filter((p) => !(p === "endgame" && lay.on.quest && !(lay.places && lay.places.endgame))).map((p) => { const r = edRect(p); return `<div class="edov" data-edov="${p}" style="left:${pct(r.x, g.sw)};top:${pct(r.y, g.sh)};width:${pct(r.w, g.sw)};height:${pct(r.h, g.sh)}"><b>${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</b></div>`; }).join("") : "";
   const fontPct = Math.round((lib.scale || 1) * 100), ops = Object.values(lay.opacity || {}), opAll = ops.length ? Math.round(ops.reduce((a, b) => a + b, 0) / ops.length) : 92;
   let h = `<div class="edhead"><h2>${esc(n.editor)}</h2><span class="sp"></span><button type="button" class="n-btn" data-tip="hbShare" data-edshare="1">${ico("share")}<span>${esc(E.share)}</span></button><button type="button" class="n-btn" data-tip="hbImport" data-edimport="1">${ico("copy")}<span>${esc(E.importBtn)}</span></button></div>`;
   if (edMsg) h += `<div class="edmsg">${esc(edMsg)}</div>`;
@@ -651,14 +653,14 @@ function editor(t) {
   h += `<div class="ed"><div class="edcanw"><div class="edcan${edSnap ? " snap" : ""}" id="edcan" style="aspect-ratio:${g.sw} / ${g.sh};--gx:${pct(14 * g.d, g.sw)};--gy:${pct(14 * g.d, g.sh)}">${rects}` +
     (lay.windows ? "" : `<div class="edcard">${esc(E.card)}</div>`) + `</div>` +
     `<div class="edbar"><label><button type="button" class="n-sw${edSnap ? " on" : ""}" data-tip="hbSnap" data-edsnap="1"></button><span>${esc(E.snap)}</span></label><span class="sp"></span><span class="hint">${esc(E.drag)}</span></div></div>` +
-    `<aside class="edside"><div class="edbox"><div class="edbh"><b>${esc(E.inLayout)}</b><small>${esc(E.count.replace("{n}", on.length))}</small></div>` +
+    `<div class="edside"><div class="edbox"><div class="edbh"><b>${esc(E.inLayout)}</b><small>${esc(E.count.replace("{n}", on.length))}</small></div>` +
     `<div class="n-seg">${(lib.profiles || []).map((p) => `<button type="button" data-tip="libProfile" data-prof="${esc(p)}" class="${lib.profile === p ? "on" : ""}">${esc(t.prof[p] || p)}</button>`).join("")}</div>` +
     `<div class="edlist">${lib.parts.concat(["item"]).map((p) => `<div class="edli${lay.on[p] ? " on" : ""}">${ico(PICO[p] || "box")}<span>${esc(n.n[p] || p)}</span><button type="button" class="eye" data-tip="hbEye" data-lpart="${p}" data-on="${lay.on[p] ? 0 : 1}">${ico(lay.on[p] ? "sun" : "close")}</button></div>`).join("")}</div></div>` +
     `<div class="edbox"><div class="n-cap">${esc(E.all)}</div>` +
     `<div class="edrow"><span>${esc(E.scale)}</span><input class="n-range" type="range" data-tip="ctScale" data-lfont="1" min="70" max="160" step="5" value="${fontPct}"><b>${fontPct} %</b></div>` +
     (lay.windows ? `<div class="edrow"><span>${esc(E.opacity)}</span><input class="n-range" type="range" data-tip="ctOp" data-lopall="1" min="40" max="100" value="${opAll}"><b>${opAll} %</b></div>` : "") +
     `<div class="n-cap" style="margin-top:14px">${esc(E.game)}</div><div class="edrow"><span>${esc(E.openKey)}</span><kbd>Alt+E</kbd></div>` +
-    (lib.profile === "stream" ? `<label class="edrow"><span>${esc(E.stream)}</span><input type="checkbox" data-tip="libCapture" data-capture="1"${lay.captureHidden ? " checked" : ""}></label>` : "") + `</div></aside></div>`;
+    (lib.profile === "stream" ? `<label class="edrow"><span>${esc(E.stream)}</span><input type="checkbox" data-tip="libCapture" data-capture="1"${lay.captureHidden ? " checked" : ""}></label>` : "") + `</div></div></div>`;
   return h + `<div class="sec n-cap">${esc(E.per)}</div>` + overlays(t);
 }
 // Dragging an overlay on the editor's screen: its place in screen pixels, snapped to the grid (14 px) when set.
