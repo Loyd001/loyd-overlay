@@ -24,6 +24,10 @@ body { display: flex; align-items: center; justify-content: center; }
 #note.build { font: 700 24px/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #5ee7ff; box-shadow: 0 0 0 4px rgba(94, 231, 255, .18), 0 10px 40px rgba(0, 0, 0, .5); }
 /* 2.1.25: rewards left behind (orange, clear), a quiet hint (small). */
 #note.miss { font: 800 26px/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #ff9f43; box-shadow: 0 0 0 4px rgba(255, 159, 67, .25), 0 10px 40px rgba(0, 0, 0, .5); }
+/* Umbau 3 (Loyd: the loot filter note was a big blue band over the game): small, in the new look, at the right edge. */
+body.edge { justify-content: flex-end; align-items: flex-start; padding: 8px 0; }
+#note.toast { max-width: 380px; padding: 8px 12px; border-radius: 10px; text-align: left; font: 600 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: #ededf0; background: rgba(14, 14, 18, .92); border: 1px solid rgba(255, 255, 255, .14); border-left: 3px solid #f5a03c; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); text-shadow: none; }
 #note.info { font: 600 18px/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: rgba(150, 170, 255, .5); box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
 /* 2.1.47: Loyd live (a click opens the stream) and a report's answer – both with ×, no endless animation. */
 #note.live { position: relative; cursor: pointer; padding-right: 56px; border-color: #ff3d6e; }
@@ -66,6 +70,8 @@ async function poll() {
       note.classList.toggle("live", s.kind === "live");
       note.classList.toggle("reply", s.kind === "reply");
       note.classList.toggle("update", s.kind === "update");
+      note.classList.toggle("toast", s.kind === "toast");
+      document.body.classList.toggle("edge", s.kind === "toast");
       if (s.kind === "update" && Array.isArray(s.buttons)) { document.getElementById("now").textContent = s.buttons[0]; document.getElementById("later").textContent = s.buttons[1]; }
       tone(s.kind, s.sound);
     }
@@ -78,7 +84,7 @@ function tone(kind, snd) {
   try {
     const ac = tone.ac || (tone.ac = new AudioContext());
     if (ac.state === "suspended") ac.resume();
-    const notes = { build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [], live: [784, 988], reply: [660, 784], update: [587, 784] }[kind] || [660];
+    const notes = { build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [], toast: [], live: [784, 988], reply: [660, 784], update: [587, 784] }[kind] || [660];
     notes.forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.13;
       o.type = "sine"; o.frequency.value = f;

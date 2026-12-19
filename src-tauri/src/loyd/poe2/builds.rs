@@ -26,7 +26,8 @@ use serde_json::{Value, json};
 
 use super::route::{Text, fetch_first, keep};
 
-pub const BUILT_IN: &str = include_str!("../../../../src/data/poe2/builds.json");
+// Umbau 3: a `static` – built in once (as a `const` it was in the program twice, 2.4 MB each).
+pub static BUILT_IN: &str = include_str!("../../../../src/data/poe2/builds.json");
 pub const BUILT_IN_FIELDS: &str = include_str!("../../../../src/data/poe2/builds-fields.json");
 pub const EXTRA: &str = include_str!("../../../../src/data/poe2/builds-extra.json");
 pub const URLS: [&str; 2] = ["https://loyd.gg/data/poe2/builds.json", "https://poe2-hub.loyd-gg.pages.dev/data/poe2/builds.json"];
@@ -1450,7 +1451,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
             let a = step.map(|j| &b.asc_steps[j]);
             json!({
                 // Umbau 2: the circle as a small sketch (the game lights no way in it).
-                "sketch": super::buildfile::asc_sketch(b, &p.asc_on, id),
+                "sketch": super::buildfile::asc_sketch(b, &p.asc_on, id, lang),
                 "node": nm(id), "small": small, "toward": if small { toward } else { None }, "log": true,
                 "search": nm(id),
                 "choice": a.and_then(|a| a.choice.as_ref().map(|c| name(c, lang))),
@@ -1464,7 +1465,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         let after = open.get(1).copied().or_else(|| (i + 1..b.asc_steps.len()).find(|j| !Build::asc_taken(p, *j))).map(|j| asc_label(&b.asc_steps[j], lang));
         // Umbau 2: the sketch – the build's points ticked as taken (no log lines yet).
         let on: BTreeSet<String> = (0..b.asc_steps.len()).filter(|j| Build::asc_taken(p, *j)).filter_map(|j| b.asc_steps[j].id.and_then(|n| super::buildfile::asc_game_id(b, n))).collect();
-        let sketch = a.id.and_then(|n| super::buildfile::asc_game_id(b, n)).and_then(|id| super::buildfile::asc_sketch(b, &on, &id));
+        let sketch = a.id.and_then(|n| super::buildfile::asc_game_id(b, n)).and_then(|id| super::buildfile::asc_sketch(b, &on, &id, lang));
         json!({
             "sketch": sketch,
             "key": format!("x:{i}"), "trial": a.trial, "node": asc_label(a, lang),
@@ -1743,7 +1744,7 @@ mod tests {
         assert!(plan_for(&spear, 1, 1).is_some_and(|p| p.act == Some(1) && !p.groups.is_empty()));
         // The page: folded like "Nächste Schritte"; the helpers exist once (a second "const folded" broke the page).
         let page = include_str!("page.html");
-        assert!(page.contains("function planHtml(b, t)") && page.contains("function ascAllHtml(b, t)"));
+        assert!(page.contains("function planHtml(b, t, own)") && page.contains("function ascAllHtml(b, t)"));
         assert!(page.matches("const folded = (id)").count() == 1 && !page.contains("const folded = (k)"));
         // The file's own build and our previews of the class side by side.
         let all: Vec<&str> = bs.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();

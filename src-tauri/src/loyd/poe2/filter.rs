@@ -347,7 +347,7 @@ const NUMERIC: [&str; 5] = ["AreaLevel", "ItemLevel", "BaseEnergyShield", "BaseA
 /// or flask names or an armour's own defence, never uniques, never a class),
 /// and a last block that shows everything else.
 pub fn check(text: &str) -> Result<(), String> {
-    let statics: serde_json::Value = serde_json::from_str(include_str!("../../../../src/data/poe2/trade-static.json")).map_err(|e| e.to_string())?;
+    let statics: serde_json::Value = serde_json::from_str(super::data::TRADE_STATIC).map_err(|e| e.to_string())?;
     let b = bases();
     // 2.1.40: the names 1.0 gave are known too (before and after the launch).
     let renamed: Vec<String> = RENAMED_1_0.iter().map(|(_, new)| new.to_string()).collect();

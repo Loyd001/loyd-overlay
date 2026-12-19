@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use super::items::{Item, Rarity};
 
 pub const KEY: &str = "loyd.poe2.craft";
-const STATIC: &str = include_str!("../../../../src/data/poe2/trade-static.json");
+use super::data::TRADE_STATIC as STATIC;
 
 /// The official name of a currency (trade site id) in `lang`, else English.
 pub fn name(id: &str, lang: &str) -> String {

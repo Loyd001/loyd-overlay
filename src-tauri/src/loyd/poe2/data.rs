@@ -27,6 +27,12 @@ use super::{Poe2, bosses, builds, callouts, endgame, glossary, route, sketches};
 
 /// Settings → Über → "Daten jetzt prüfen": its value changes with each press.
 pub const CHECK_KEY: &str = "loyd.poe2.dataCheck";
+
+/// Umbau 3 (Setup-Größe, 19.12.: trade-stats.json was in the program twice – the item price and the waystone check each had
+/// their own copy): the trade site's data built in once, for every part that reads it. A `static`, not a `const`: a const
+/// is copied into every place that uses it.
+pub static TRADE_STATS: &str = include_str!("../../../../src/data/poe2/trade-stats.json");
+pub static TRADE_STATIC: &str = include_str!("../../../../src/data/poe2/trade-static.json");
 /// What Settings → Über shows ("Daten-Stand …"), written after each check.
 pub const STAND_KEY: &str = "loyd.poe2.dataStand";
 pub const EVERY_MS: i64 = 30 * 60_000;

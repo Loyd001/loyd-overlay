@@ -302,7 +302,7 @@ pub fn sockets(item: &Item) -> Option<(u32, u32)> {
 /// trade site per language – base types, unique names, exchange items – to tell the language of an
 /// item's NAME apart from the language of its labels and properties.
 const TRADE_ITEMS: &str = include_str!("../../../../src/data/poe2/trade-items.json");
-const TRADE_STATIC: &str = include_str!("../../../../src/data/poe2/trade-static.json");
+use super::data::TRADE_STATIC;
 
 fn known_names() -> &'static [(&'static str, std::collections::HashSet<String>); 3] {
     static N: std::sync::OnceLock<[(&'static str, std::collections::HashSet<String>); 3]> = std::sync::OnceLock::new();

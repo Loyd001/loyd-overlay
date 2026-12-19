@@ -28,7 +28,8 @@ use super::{Poe2, read_json};
 /// The parts that can be windows of their own, in their menu's order.
 /// Umbau: "notes" – the notes and tips (Twitch Drops, update, live, tips) as an overlay of their own.
 /// Umbau 2, Teil C: "xp" (the XP light), "cheat" (Spickzettel), "watch" (Stoppuhr) – at the end (the keys keep their index).
-pub const PARTS: [&str; 14] = ["info", "quest", "boss", "build", "times", "map", "keys", "gear", "endgame", "bar", "notes", "xp", "cheat", "watch"];
+/// Umbau 3 (Loyd, 19.12.: „ein Overlay = eine Aufgabe“): "gems" – the gems out of „Dein Build“, an overlay of its own.
+pub const PARTS: [&str; 15] = ["info", "quest", "boss", "build", "times", "map", "keys", "gear", "endgame", "bar", "notes", "xp", "cheat", "watch", "gems"];
 /// Switched in the same menu, but no window of its own: the item window (it
 /// comes only after Strg+C, as before).
 pub const ITEM: &str = "item";
@@ -265,6 +266,17 @@ pub const TALL_MAX: f64 = 1400.0;
 /// Umbau 2: an overlay's width (the window's, logical px at zoom 1) – never narrower than this, never wider than `wide_max`.
 pub const WIDE_MIN: f64 = 200.0;
 
+/// Umbau 3 (Loyd: narrow, „Dein Build“ broke its words letter by letter, the head showed only „D…“): each overlay's
+/// narrowest width – its longest words and its head's buttons still fit.
+pub fn wide_min(part: &str) -> f64 {
+    match part {
+        "build" => 270.0,
+        "gems" | "quest" | "endgame" | "map" | "gear" => 240.0,
+        "boss" | "times" | "notes" | "cheat" => 220.0,
+        _ => WIDE_MIN,
+    }
+}
+
 pub fn wide_max(part: &str) -> f64 {
     match part {
         "xp" | "bar" | "keys" => 900.0,
@@ -281,6 +293,7 @@ fn compact_height(part: &str) -> f64 {
         "quest" | "endgame" => 190.0,
         "boss" => 160.0,
         "gear" => 160.0,
+        "gems" => 180.0,
         p => usual_height(p),
     }
 }
@@ -311,6 +324,10 @@ impl Layout {
     }
 
     pub fn is_on(&self, part: &str) -> bool {
+        // Umbau 3: the gems were a part of „Dein Build“ – not switched by hand yet, they follow the build (nobody loses them).
+        if part == "gems" && !self.on.contains_key(part) {
+            return self.is_on("build");
+        }
         self.on.get(part).copied().unwrap_or_else(|| if self.is_lean() { super::lean::PARTS.contains(&part) } else { preset_parts(&self.preset).contains(&part) })
     }
 
@@ -394,13 +411,13 @@ impl Layout {
     /// Umbau 2: a width pulled (logical px at zoom 1), kept in range.
     pub fn set_wide(&mut self, part: &str, w: f64) {
         if PARTS.contains(&part) && w.is_finite() {
-            self.wide.insert(part.into(), w.clamp(WIDE_MIN, wide_max(part)));
+            self.wide.insert(part.into(), w.clamp(wide_min(part), wide_max(part)));
         }
     }
 
     /// Umbau 2: how wide a part's window is (logical px at zoom 1).
     pub fn width(&self, part: &str) -> f64 {
-        self.wide.get(part).copied().unwrap_or(WIDTH).clamp(WIDE_MIN, wide_max(part))
+        self.wide.get(part).copied().unwrap_or(WIDTH).clamp(wide_min(part), wide_max(part))
     }
 
     /// How tall a part wants to be (logical px with the zoom `scale`) when its content
@@ -539,7 +556,9 @@ fn usual_height(part: &str) -> f64 {
         "quest" | "endgame" => 270.0,
         "boss" => 230.0,
         // Umbau 2 (Loyd: „Dein Build war beim Start zu niedrig, Text abgeschnitten“): its usual content.
-        "build" => 560.0,
+        // Umbau 3: without the gems (their own overlay) – the point, its way, the Ascendancy with its sketch.
+        "build" => 500.0,
+        "gems" => 300.0,
         "map" => 400.0,
         "times" => 110.0,
         "keys" => 90.0,
@@ -558,7 +577,7 @@ fn usual_height(part: &str) -> f64 {
 /// in groups, the first group first (the guide and the build), the quest last.
 /// Umbau 2 (Loyd: „Dein Build“ cut off at the start): the build gives way only after the guide, the gear, the times and
 /// the boss.
-const SHRINKS: [&[&str]; 4] = [&["map", "gear"], &["times", "boss"], &["build"], &["quest", "endgame"]];
+const SHRINKS: [&[&str]; 4] = [&["map", "gear", "gems"], &["times", "boss"], &["build"], &["quest", "endgame"]];
 /// Never shorter than this (logical px at zoom 1).
 const MIN_TALL: f64 = 110.0;
 
@@ -610,7 +629,7 @@ pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str)
     let core: Vec<&'static str> = ["info", "quest", "boss"].into_iter().filter(|p| on.contains(p)).collect();
     // Umbau 2 (Loyd: „im Editor liegt nichts übereinander“): the notes overlay has its own place too (it lay on the
     // mini infos before, a fallback place).
-    let rest_order = ["build", "map", "gear", "times", "notes", "keys", "bar"];
+    let rest_order = ["build", "gems", "map", "gear", "times", "notes", "keys", "bar"];
     let rest: Vec<&'static str> = rest_order.into_iter().filter(|p| on.contains(p)).collect();
     let min_t = MIN_TALL * scale;
     // How much each part is made shorter (1 = not at all).
@@ -666,7 +685,7 @@ pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str)
     for (i, col) in best.unwrap_or_default().into_iter().enumerate() {
         // Within a column in a fixed order: core first, then as the menu lists them.
         let mut col = col;
-        col.sort_by_key(|(p, _)| ["info", "quest", "boss", "build", "map", "gear", "times", "notes", "keys", "bar"].iter().position(|x| x == p).unwrap_or(99));
+        col.sort_by_key(|(p, _)| ["info", "quest", "boss", "build", "gems", "map", "gear", "times", "notes", "keys", "bar"].iter().position(|x| x == p).unwrap_or(99));
         let mut y = col_top(i);
         let n = col.len();
         for (k, (p, t)) in col.iter().enumerate() {
@@ -1203,7 +1222,7 @@ pub fn pull_js(wh: Option<(f64, f64)>) -> String {
 /// Umbau 2: the new width while pulling: from the window's left edge to the pointer, in range.
 pub fn pulled_width(left: f64, pointer: f64, scale: f64, part: &str) -> f64 {
     let s = scale.clamp(0.5, 2.0);
-    (pointer - left).clamp(WIDE_MIN * s, wide_max(part) * s)
+    (pointer - left).clamp(wide_min(part) * s, wide_max(part) * s)
 }
 
 /// The new height while pulling: from the window's top to the pointer (logical px),
@@ -1575,14 +1594,14 @@ mod tests {
     #[test]
     fn every_window_can_be_dragged_and_keeps_its_place() {
         let page = include_str!("page.html");
-        let boxes = [("quest", "id=\"now\""), ("map", "id=\"mapSec\""), ("endgame", "id=\"endg\""), ("boss", "id=\"bossSec\""), ("build", "id=\"build\""), ("gear", "id=\"gearSec\""), ("times", "id=\"timesSec\"")];
+        let boxes = [("quest", "id=\"now\""), ("map", "id=\"mapSec\""), ("endgame", "id=\"endg\""), ("boss", "id=\"bossSec\""), ("build", "id=\"build\""), ("gear", "id=\"gearSec\""), ("times", "id=\"timesSec\""), ("gems", "id=\"gemsSec\"")];
         for (part, id) in boxes {
             let at = page.find(id).unwrap_or_else(|| panic!("{part}: its box"));
             let tag = &page[at..at + page[at..].find('>').unwrap()];
             assert!(tag.contains(&format!("data-p=\"{part}\"")), "{part}: shown in its own window");
             let section = &page[at..at + page[at..].find("</section>").unwrap()];
             // The build box writes its heading itself (every state: picking, none, a build).
-            let headed = section.contains("class=\"bxh") || (part == "build" && page.matches("<h3 class=\"bxh").count() >= 1 && page.contains("const head = `<h3 class=\"bxh fh hit\" data-fold=\"build\""));
+            let headed = section.contains("class=\"bxh") || (part == "gems" && page.contains("const head = `<h3 class=\"bxh\">${boxHead(\"gem\", t.secGems")) || (part == "build" && page.matches("<h3 class=\"bxh").count() >= 1 && page.contains("const head = `<h3 class=\"bxh fh hit\" data-fold=\"build\""));
             assert!(headed, "{part}: a heading to drag it by");
         }
         // Umbau 2, Teil C: the XP light, the Spickzettel and the stopwatch have no heading either.
@@ -2305,15 +2324,15 @@ mod umbau3_tests {
         l.set_wide("build", 5000.0);
         assert_eq!(l.width("build"), 640.0);
         l.set_wide("build", 10.0);
-        assert_eq!(l.width("build"), WIDE_MIN);
+        assert_eq!(l.width("build"), wide_min("build"));
         l.set_wide("xp", 800.0);
         assert_eq!(l.width("xp"), 800.0);
         l.set_wide("nope", 300.0);
         assert!(!l.wide.contains_key("nope"));
-        assert_eq!(l.json()["wide"]["build"], WIDE_MIN);
+        assert_eq!(l.json()["wide"]["build"], wide_min("build"));
         assert_eq!(pulled_width(100.0, 520.0, 1.0, "build"), 420.0);
         assert_eq!(pulled_width(100.0, 2000.0, 1.0, "build"), 640.0);
-        assert_eq!(pulled_width(100.0, 120.0, 1.3, "build"), WIDE_MIN * 1.3);
+        assert_eq!(pulled_width(100.0, 120.0, 1.3, "build"), wide_min("build") * 1.3);
         // Kept with the profile's other sizes; ↺ and „Anordnung zurücksetzen“ forget it.
         let src = include_str!("parts.rs");
         assert!(src.contains("s.x.layout.wide.remove(part);") && src.contains("s.x.layout.wide.clear();"));
@@ -2354,5 +2373,148 @@ mod umbau3_tests {
         assert!(shares_place(&l), "editing: the endgame apart");
         l.places.insert("endgame".into(), (1, 1));
         assert!(!shares_place(&l));
+    }
+}
+
+/// Loyds Spieltest des Umbaus (19.12., abends): „ein Overlay = eine Aufgabe“ – die Gemmen eigen, schmale Kästen ohne
+/// Buchstabensalat, ⓘ klein, die Skizze größer, kurze Hinweise, die Build-Wahl offen, die Filter-Meldung am Rand,
+/// eine Seite je Overlay im Hauptfenster, die Daten nur einmal im Programm.
+#[cfg(test)]
+mod gems_split_tests {
+    use super::*;
+
+    const PAGE: &str = include_str!("page.html");
+    const HUB: &str = include_str!("../hub.html");
+
+    /// Punkt 1: „Gemmen“ – ein eigenes Overlay; wer „Dein Build“ an hat, verliert nichts (die Gemmen folgen dem Build,
+    /// bis man sie selbst schaltet).
+    #[test]
+    fn gems_are_an_overlay_of_their_own() {
+        assert_eq!(PARTS.last(), Some(&"gems"), "at the end – the keys keep their index");
+        assert_eq!(super::super::keys::PART_KEYS[PARTS.len() - 1], "loyd.poe2.key.part.gems");
+        let mut l = Layout { preset: "pro".into(), ..Layout::default() };
+        assert!(l.is_on("build") && l.is_on("gems"), "Profi: with the build");
+        l.set_on("build", false);
+        assert!(!l.is_on("gems"), "the build off by hand: the gems follow");
+        l.set_on("gems", true);
+        assert!(l.is_on("gems") && !l.is_on("build"), "switched by hand: its own");
+        let simple = Layout { preset: "simple".into(), ..Layout::default() };
+        assert!(!simple.is_on("gems") && !simple.is_on("build"));
+        // Its place: in the plan beside the build, a usual height, a narrowest width.
+        let on: Vec<&str> = vec!["info", "quest", "boss", "build", "gems"];
+        let p = plan(&on, 2560.0, 1440.0, 1.0);
+        assert!(p.contains_key("gems") && p.contains_key("build"));
+        assert_eq!(usual_height("gems"), 300.0);
+        // The page: its own box; the build box without the gems while it is on.
+        assert!(PAGE.contains(r#"<section class="box build gemsSec obs-hide" id="gemsSec" hidden data-p="gems"></section>"#));
+        assert!(PAGE.contains("function drawGems(t)") && PAGE.contains("drawBuild(t);\n  drawGems(t);"));
+        assert!(PAGE.contains("(b.gem && !gemsApart() ? row(") && PAGE.contains("(gemsApart() ? \"\" : planHtml(b, t))"));
+        assert!(PAGE.contains("planHtml(b, t, true)"), "the list open in its own overlay, with the copy buttons");
+        // Its name in every window, DE/EN/FR.
+        for f in [PAGE, HUB, include_str!("../panel.html"), include_str!("../control.html"), include_str!("../stage.html")] {
+            assert!(f.contains("gems: \"Gemmen\"") && f.contains("gems: \"Gems\"") && f.contains("gems: \"Gemmes\""));
+        }
+        assert!(include_str!("../control.html").contains(r#"["build", ["build", "gems", "gear"]]"#));
+        assert!(include_str!("../icons.js").contains("gem: '<path"));
+    }
+
+    /// Punkt 2: schmal – nie „K r i s t a l l i n e s“ senkrecht, die Kopfzeile nie nur „D…“.
+    #[test]
+    fn narrow_boxes_break_between_words() {
+        assert_eq!(wide_min("build"), 270.0);
+        for p in PARTS {
+            assert!(wide_min(p) >= WIDE_MIN && wide_min(p) < wide_max(p), "{p}");
+        }
+        let mut l = Layout::default();
+        l.set_wide("build", 150.0);
+        assert_eq!(l.width("build"), 270.0);
+        l.wide.insert("gems".into(), 120.0);
+        assert_eq!(l.width("gems"), 240.0, "an older, narrower width: the narrowest one");
+        // The editor in the main window knows the same narrowest widths.
+        let w = &HUB[HUB.find("const WMIN = {").unwrap()..];
+        let w = &w[..w.find('}').unwrap()];
+        for p in PARTS.iter().filter(|p| wide_min(p) > WIDE_MIN) {
+            assert!(w.contains(&format!("{p}: {}", wide_min(p) as i64)), "{p} in WMIN");
+        }
+        // No break inside a word in the build or gems box; the text never thinner than a few words.
+        assert!(!PAGE.contains("overflow-wrap: anywhere"));
+        assert!(PAGE.contains(".build .row .tx { flex: 1 1 8em; min-width: 8em; }") && PAGE.contains(".build .row { flex-wrap: wrap; }"));
+        assert!(PAGE.contains(".bxh .bt, .ehead .en { min-width: 5em; }"));
+    }
+
+    /// Punkt 3: das ⓘ unten im Build-Kasten so klein wie die anderen Symbole – ein Symbol ohne eigene Größe ist nie riesig.
+    #[test]
+    fn icons_are_small_by_default() {
+        assert!(PAGE.contains(".ico { width: 14px; height: 14px; flex: none; }"));
+        assert!(PAGE.contains(".build .bnotei .mini .ico, .build .mini .ico { width: 13px; height: 13px; }"));
+        assert!(PAGE.contains(r#"data-bnoteopen="1" data-tip="bnote">${NEOON ? ico("info") : "ⓘ"}</button>"#));
+    }
+
+    /// Punkt 5–7: die Hinweise kurz und von selbst weg; ein gewählter Build startet offen; die Filter-Meldung klein am Rand.
+    #[test]
+    fn short_notes_an_open_build_and_a_small_filter_note() {
+        assert!(PAGE.contains("(bfFirst ? 30000 : 10000)") && PAGE.contains("bfTimer = setTimeout("), "„Fertig“ goes by itself");
+        assert!(PAGE.contains("<div class=\"bfnew c\">") && PAGE.contains("call(\"/poe2/coach?do=bfNo\"); lastBuild = \"\"; }, 60000)"), "the news card small, once");
+        assert!(PAGE.contains("if (b.dataset.bpick) pickedAt = Date.now();") && PAGE.contains("if (!isSimple() && folded(\"build\")) toggleFold(\"build\");"));
+        let m = include_str!("mod.rs");
+        assert_eq!(m.matches("push_note(text.to_string(), \"toast\", 5_000").count(), 2, "both loot filter notes");
+        assert!(!m.contains("Loot-Filter für deinen Build aktualisiert – im Spiel neu laden (Optionen → Spiel → Gegenstandsfilter).\",\n                        };\n                        self.push_note(text.to_string(), \"info\""));
+        let (x, y) = super::super::callout_place((0.0, 0.0, 2560.0, 1440.0), 1.0, true);
+        assert!(x as f64 + 900.0 <= 2560.0 && x > 1500 && y > 300, "at the right edge");
+        let (cx, _) = super::super::callout_place((0.0, 0.0, 2560.0, 1440.0), 1.0, false);
+        assert_eq!(cx, 830, "the others in the middle as before");
+        let c = include_str!("callout.html");
+        assert!(c.contains("#note.toast { max-width: 380px;") && c.contains("document.body.classList.toggle(\"edge\", s.kind === \"toast\");") && c.contains("toast: []"));
+    }
+
+    /// Punkt 4: die Aszendenz-Skizze größer, der Start oben, jeder Punkt mit Namen, die späteren mit ihrer Nummer.
+    #[test]
+    fn the_ascendancy_sketch_is_larger_and_named() {
+        use super::super::buildfile::{SKETCH, asc_sketch};
+        let fields: super::super::builds::Fields = serde_json::from_str(super::super::builds::BUILT_IN_FIELDS).unwrap();
+        let bs = super::super::builds::Builds::parse(super::super::builds::BUILT_IN, &fields).unwrap();
+        let b = bs.builds.iter().find(|b| b.slug == "minion-army-infernalist").unwrap();
+        let on: BTreeSet<String> = ["AscendancyWitch1Small5"].iter().map(|s| s.to_string()).collect();
+        let k = asc_sketch(b, &on, "AscendancyWitch1Small7", "de").unwrap();
+        assert_eq!(SKETCH, 240.0);
+        assert!(k["w"].as_f64().unwrap() > 150.0 || k["h"].as_f64().unwrap() > 150.0, "larger than before");
+        let dots = k["dots"].as_array().unwrap();
+        let start = dots.iter().find(|d| d["start"] == true).expect("the start");
+        let top = dots.iter().map(|d| d["y"].as_f64().unwrap()).fold(f64::MAX, f64::min);
+        let h = k["h"].as_f64().unwrap();
+        assert!(start["y"].as_f64().unwrap() <= top + h * 0.1, "the start at the top, as in the game");
+        let next = dots.iter().find(|d| d["k"] == "next").unwrap();
+        assert_eq!(next["n"], "Kreaturenschaden", "named in German");
+        assert!(dots.iter().filter(|d| d["k"] == "plan").all(|d| d["nr"].as_u64().is_some()), "later points numbered");
+        let en = asc_sketch(b, &on, "AscendancyWitch1Small7", "en").unwrap();
+        assert!(en["dots"].as_array().unwrap().iter().any(|d| d["n"].as_str().is_some_and(|n| !n.is_empty() && n != "Kreaturenschaden")));
+        assert!(PAGE.contains("data-askn=") && PAGE.contains("document.addEventListener(\"mouseover\", (e) => {") && PAGE.matches("bSkLater: \"").count() == 3);
+    }
+
+    /// Punkt 8: jeder Eintrag der Seitenleiste eine eigene Seite – Erklärung, Vorschau, Schalter, seine Einstellungen.
+    #[test]
+    fn every_overlay_has_its_own_page() {
+        assert!(HUB.contains(r#"["build", "build", "part"], ["gems", "gem", "part"], ["item", "item", "part"]"#));
+        assert!(HUB.contains("if (d.kind === \"part\") { go(\"part\", d.nav);"));
+        assert!(HUB.contains("page === \"part\" ? partPage(open, t)") && HUB.contains("function partPage(p, t) {"));
+        let pp = &HUB[HUB.find("function partPage(p, t) {").unwrap()..HUB.find("const pvFrame").unwrap()];
+        for want in ["data-lpart=", "data-lop=", "data-lsz=", "keyRow(p, t)", "showRow(p, lay, t)", "id=\"pvslot\"", "tl[1]"] {
+            assert!(pp.contains(want), "{want}");
+        }
+        assert!(HUB.contains("/poe2?view=overlay&part=${encodeURIComponent(slot.dataset.part)}&preview=1"));
+        assert_eq!(HUB.matches("gems: [\"").count(), 3, "its tile DE/EN/FR");
+        assert_eq!(HUB.matches(" pp: { preview: ").count(), 3);
+    }
+
+    /// Punkt 9: die Daten der Handelsseite und builds.json nur einmal im Programm.
+    #[test]
+    fn data_is_built_in_once() {
+        let data = include_str!("data.rs");
+        assert!(data.contains("pub static TRADE_STATS: &str = include_str!(") && data.contains("pub static TRADE_STATIC: &str = include_str!("));
+        assert!(include_str!("builds.rs").contains("pub static BUILT_IN: &str = include_str!("));
+        for (f, src) in [("price.rs", include_str!("price.rs")), ("waystone.rs", include_str!("waystone.rs")), ("craft.rs", include_str!("craft.rs")), ("items.rs", include_str!("items.rs")), ("filter.rs", include_str!("filter.rs"))] {
+            let prod = src.split("#[cfg(test)]").next().unwrap();
+            assert!(!prod.contains("trade-stats.json\")") && !prod.contains("trade-static.json\")"), "{f}: its own copy");
+        }
     }
 }

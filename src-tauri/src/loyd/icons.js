@@ -11,6 +11,8 @@
   const P = {
     quest: '<circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
     boss: '<path d="M5 3.5l2.6 4.4M19 3.5l-2.6 4.4"/><path d="M6 11.5a6 6 0 0 1 12 0v2.7l-2 1.8V20H8v-4l-2-1.8z"/><path d="M9.3 12.6h.01M14.7 12.6h.01" stroke-width="2.8"/><path d="M11 20v-2.2M13 20v-2.2"/>',
+    // Umbau 3: the gems overlay – a cut stone, drawn here.
+    gem: '<path d="M12 2.5l5.8 4.2v10.6L12 21.5l-5.8-4.2V6.7z"/><path d="M6.2 6.7L12 10.4l5.8-3.7M12 10.4v11.1"/>',
     build: '<path d="M12 2.6l8.1 4.7v9.4L12 21.4l-8.1-4.7V7.3z"/><path d="M12 8.2l3.3 1.9v3.8L12 15.8l-3.3-1.9v-3.8z"/>',
     tree: '<circle cx="12" cy="5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="18.5" cy="18.5" r="2.3"/><path d="M11 7.1l-4.4 9.2M13 7.1l4.4 9.2M7.8 18.5h8.4"/>',
     times: '<circle cx="12" cy="13.5" r="7.8"/><path d="M12 9.5v4l2.8 1.9M9.6 2.5h4.8M12 2.5v3.2M18.6 6.4l1.4-1.4"/>',

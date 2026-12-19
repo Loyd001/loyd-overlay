@@ -70,7 +70,7 @@ const DANGER: [(&str, &str, u8, &str); 46] = [
     ("3732878551", "rareMods", 1, ""),
 ];
 
-const STATS: &str = include_str!("../../../../src/data/poe2/trade-stats.json");
+use super::data::TRADE_STATS as STATS;
 
 /// Normalized official text (any language) → index in DANGER.
 fn index() -> &'static HashMap<String, usize> {

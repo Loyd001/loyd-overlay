@@ -68,24 +68,24 @@ const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": 
 const ico = (n) => (window.LoydIco ? LoydIco(n) : "");
 const T = {
   de: { title: "Overlay-Steuerung", overlays: "Overlays", all: "Alle Overlays", g: { campaign: "Kampagne", build: "Build", items: "Items & Handel", endgame: "Endgame", status: "Status", tools: "Werkzeuge" },
-    n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", xp: "XP-Leiste", cheat: "Spickzettel", watch: "Stoppuhr", item: "Item-Check" },
+    n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps", xp: "XP-Leiste", cheat: "Spickzettel", watch: "Stoppuhr", gems: "Gemmen", item: "Item-Check" },
     scale: "Skalierung", opacity: "Deckkraft", uiSize: "UI-Größe", profile: "Profil", prof: { campaign: "Kampagne", endgame: "Endgame", stream: "Stream" },
     capture: "Im Stream ausblenden", cardNow: "Gerade ist „Eine Karte“ an – die Overlays einzeln gibt es mit einem Klick.", toSingle: "Einzelne Overlays", app: "In der App öffnen", done: "Fertig",
     edit: "Zieh die Overlays an ihren Platz – ⚙ in der Kopfzeile öffnet ihre Einstellungen." },
   en: { title: "Overlay controls", overlays: "Overlays", all: "All overlays", g: { campaign: "Campaign", build: "Build", items: "Items & trade", endgame: "Endgame", status: "Status", tools: "Tools" },
-    n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", xp: "XP bar", cheat: "Cheat sheet", watch: "Stopwatch", item: "Item check" },
+    n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips", xp: "XP bar", cheat: "Cheat sheet", watch: "Stopwatch", gems: "Gems", item: "Item check" },
     scale: "Scale", opacity: "Opacity", uiSize: "UI size", profile: "Profile", prof: { campaign: "Campaign", endgame: "Endgame", stream: "Stream" },
     capture: "Hide in the stream", cardNow: "“One card” is on right now – single overlays are one click away.", toSingle: "Single overlays", app: "Open in the app", done: "Done",
     edit: "Drag the overlays into place – ⚙ in their header opens their settings." },
   fr: { title: "Contrôle des overlays", overlays: "Overlays", all: "Tous les overlays", g: { campaign: "Campagne", build: "Build", items: "Objets & échange", endgame: "Fin de jeu", status: "Statut", tools: "Outils" },
-    n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", xp: "Barre d’XP", cheat: "Aide-mémoire", watch: "Chronomètre", item: "Vérif. d’objet" },
+    n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces", xp: "Barre d’XP", cheat: "Aide-mémoire", watch: "Chronomètre", gems: "Gemmes", item: "Vérif. d’objet" },
     scale: "Échelle", opacity: "Opacité", uiSize: "Taille de l’UI", profile: "Profil", prof: { campaign: "Campagne", endgame: "Fin de jeu", stream: "Stream" },
     capture: "Cacher dans le stream", cardNow: "« Une carte » est active – les overlays séparés sont à un clic.", toSingle: "Overlays séparés", app: "Ouvrir dans l’appli", done: "Terminé",
     edit: "Glisse les overlays à leur place – ⚙ dans leur en-tête ouvre leurs réglages." },
 };
 // The overlays by group (as the template: groups of small switches).
-const GROUPS = [["campaign", ["quest", "map", "boss", "times", "info", "xp"]], ["build", ["build", "gear"]], ["items", ["item"]], ["endgame", ["endgame"]], ["status", ["notes", "keys", "bar"]], ["tools", ["cheat", "watch"]]];
-const ICON = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", notes: "info", item: "item", xp: "up", cheat: "book", watch: "play" };
+const GROUPS = [["campaign", ["quest", "map", "boss", "times", "info", "xp"]], ["build", ["build", "gems", "gear"]], ["items", ["item"]], ["endgame", ["endgame"]], ["status", ["notes", "keys", "bar"]], ["tools", ["cheat", "watch"]]];
+const ICON = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", notes: "info", item: "item", xp: "up", cheat: "book", watch: "play", gems: "gem" };
 // UI size 1–5: five steps of the whole overlay's size (the slider above fine-tunes it).
 const STEPS = [0.8, 0.9, 1, 1.15, 1.3];
 let lastJ = "", st = null, sliding = false;

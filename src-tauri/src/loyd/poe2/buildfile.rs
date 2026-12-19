@@ -271,16 +271,30 @@ pub fn asc_game_id(b: &Build, number: u32) -> Option<String> {
 /// the build's Ascendancy circle by GGG's own coordinates (aszendenz-baum.json `xy`) – the points taken bright, the next
 /// one orange, the shortest way to it from what is taken (or the start) marked, the build's later points outlined.
 /// `on`: GGG ids taken; `next`: the next point's id. Box `SKETCH` px on its longer side.
-pub const SKETCH: f64 = 150.0;
+/// Umbau 3 (Loyd: „zu klein und zu abstrakt“): larger, turned as the game shows the circle – the start at the top –, every
+/// point with its name in `lang` (shown when the mouse is on it), the build's later points with their number in its way.
+pub const SKETCH: f64 = 240.0;
 
-pub fn asc_sketch(b: &Build, on: &std::collections::BTreeSet<String>, next: &str) -> Option<Value> {
+pub fn asc_sketch(b: &Build, on: &std::collections::BTreeSet<String>, next: &str, lang: &str) -> Option<Value> {
     use std::collections::{BTreeMap, BTreeSet, VecDeque};
     let tree = &asc_tree()["baum"][asc_internal(b)?];
     let (nodes, start) = (tree["knoten"].as_object()?, tree["start"].as_str()?);
     let id_of = |k: &str| nodes.get(k).and_then(|n| n["id"].as_str()).unwrap_or("");
-    let xy = |k: &str| -> Option<(f64, f64)> {
+    let raw = |k: &str| -> Option<(f64, f64)> {
         let a = nodes.get(k)?["xy"].as_array()?;
         Some((a.first()?.as_f64()?, a.get(1)?.as_f64()?))
+    };
+    // Turned around the circle's middle (the mean of its points) so that the start is at the top – GGG's coordinates place
+    // each circle around its class in the big tree, so their start points every way. Checked for all 36: the start is the
+    // highest point or within the top tenth.
+    let all: Vec<(f64, f64)> = nodes.keys().filter_map(|k| raw(k)).collect();
+    let n = all.len().max(1) as f64;
+    let (cx, cy) = (all.iter().map(|p| p.0).sum::<f64>() / n, all.iter().map(|p| p.1).sum::<f64>() / n);
+    let turn = raw(start).map(|(sx, sy)| -std::f64::consts::FRAC_PI_2 - (sy - cy).atan2(sx - cx)).unwrap_or(0.0);
+    let xy = |k: &str| -> Option<(f64, f64)> {
+        let (x, y) = raw(k)?;
+        let (dx, dy) = (x - cx, y - cy);
+        Some((dx * turn.cos() - dy * turn.sin(), dx * turn.sin() + dy * turn.cos()))
     };
     let links = |k: &str| -> Vec<String> { nodes.get(k).and_then(|n| n["links"].as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default() };
     let target = nodes.iter().find(|(_, n)| n["id"].as_str() == Some(next)).map(|(k, _)| k.clone())?;
@@ -307,7 +321,8 @@ pub fn asc_sketch(b: &Build, on: &std::collections::BTreeSet<String>, next: &str
         at = p.clone();
     }
     let on_way: BTreeSet<&String> = way.iter().flat_map(|(a, c)| [a, c]).collect();
-    let plan: BTreeSet<String> = asc_way(b).into_iter().collect();
+    let plan_way = asc_way(b);
+    let plan: BTreeSet<String> = plan_way.iter().cloned().collect();
     let pts: Vec<(f64, f64)> = nodes.keys().filter_map(|k| xy(k)).collect();
     if pts.len() < 2 {
         return None;
@@ -332,7 +347,10 @@ pub fn asc_sketch(b: &Build, on: &std::collections::BTreeSet<String>, next: &str
             let (x, y) = pos(a)?;
             let id = n["id"].as_str().unwrap_or("");
             let kind = if *a == target { "next" } else if taken(a) { "on" } else if on_way.contains(a) { "way" } else if plan.contains(id) { "plan" } else { "off" };
-            Some(json!({ "x": x, "y": y, "k": kind, "big": id.contains("Notable") || a == start }))
+            // The build's later points: their number in the build's way (1 = the first point after the start).
+            let nr = if kind == "plan" { plan_way.iter().position(|p| p == id).map(|i| i + 1) } else { None };
+            let name = if a == start { String::new() } else { asc_node_name(b, id, lang) };
+            Some(json!({ "x": x, "y": y, "k": kind, "big": id.contains("Notable") || a == start, "start": a == start, "n": name, "nr": nr }))
         })
         .collect();
     Some(json!({ "w": ((x1 - x0) * k + 2.0 * pad).round(), "h": ((y1 - y0) * k + 2.0 * pad).round(), "links": lines, "dots": dots }))
@@ -795,7 +813,7 @@ mod tests {
         let page = include_str!("page.html");
         assert_eq!(page.matches("bfCut: \"").count(), 3, "DE/EN/FR");
         assert!(page.contains("Auch beim Gemmenschneiden: oben der Reiter „{n}“"));
-        assert_eq!(page.matches("${bfCut()}").count(), 2, "golden card and done note");
+        assert_eq!(page.matches("${bfCut()}").count(), 1, "the done note the first time (Umbau 3: the news card is one short line)");
         // 2.1.40 (PoE2 1.0): the way and "Im Spiel anzeigen" stay, with the note on top (DE/EN/FR),
         // in the build box and in the passive tree window.
         assert_eq!(page.matches("bPatch: \"").count(), 3);
@@ -804,7 +822,7 @@ mod tests {
         assert_eq!(tree.matches("patch: \"").count(), 3);
         assert!(tree.contains("$(\"pn\").hidden = !s.buildNote"));
         assert!(page.contains("Path of Exile 2 1.0 ist da – der Passivbaum wurde überarbeitet. Der Weg wird gerade auf 1.0 aktualisiert und kann bis dahin abweichen."));
-        assert!(page.contains("Blaues Symbol oben links → „{n}“ wählen") && page.matches("<li>${bfName(x)}</li>").count() == 2, "the name to pick, as in the game");
+        assert!(page.contains("Blaues Symbol oben links → „{n}“ wählen") && page.matches("<li>${bfName(x)}</li>").count() == 1 && page.contains("bfShort: \"Im Spiel: P → blaues Symbol oben links → „{n}“\""), "the name to pick, as in the game");
     }
 }
 
@@ -821,7 +839,7 @@ mod sketch_tests {
         let bs = super::super::builds::Builds::parse(super::super::builds::BUILT_IN, &fields).unwrap();
         let b = bs.builds.iter().find(|b| b.slug == "minion-army-infernalist").unwrap();
         let on: std::collections::BTreeSet<String> = ["AscendancyWitch1Small5", "AscendancyWitch1Small10", "AscendancyWitch1Notable10"].iter().map(|s| s.to_string()).collect();
-        let k = asc_sketch(b, &on, "AscendancyWitch1Small7").expect("a sketch");
+        let k = asc_sketch(b, &on, "AscendancyWitch1Small7", "de").expect("a sketch");
         assert!(k["w"].as_f64().unwrap() <= SKETCH + 1.0 && k["h"].as_f64().unwrap() <= SKETCH + 1.0);
         let dots = k["dots"].as_array().unwrap();
         assert_eq!(dots.len(), 23, "every point of the Infernalist's circle");
@@ -836,12 +854,12 @@ mod sketch_tests {
         // Next the vassal (Small7 taken): one step, from Small7.
         let mut on2 = on.clone();
         on2.insert("AscendancyWitch1Small7".into());
-        let k2 = asc_sketch(b, &on2, "AscendancyWitch1Notable7").unwrap();
+        let k2 = asc_sketch(b, &on2, "AscendancyWitch1Notable7", "de").unwrap();
         assert_eq!(k2["links"].as_array().unwrap().iter().filter(|l| l[4] == "way").count(), 1);
         // Verändertes Fleisch from the start: via Small4 – two steps.
-        let k3 = asc_sketch(b, &on2, "AscendancyWitch1Notable4").unwrap();
+        let k3 = asc_sketch(b, &on2, "AscendancyWitch1Notable4", "de").unwrap();
         assert_eq!(k3["links"].as_array().unwrap().iter().filter(|l| l[4] == "way").count(), 2);
-        let k4 = asc_sketch(b, &on, "AscendancyNope");
+        let k4 = asc_sketch(b, &on, "AscendancyNope", "de");
         assert!(k4.is_none(), "an unknown point: no sketch");
         let page = include_str!("page.html");
         assert!(page.contains("ascSketchHtml(a.sketch, t)") && page.contains("Sobald du nach der nächsten Prüfung neue Punkte hast"));

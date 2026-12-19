@@ -42,8 +42,7 @@ use super::items::{Item, Rarity, norm};
 pub const KEY: &str = "loyd.poe2.price";
 pub const LEAGUE_KEY: &str = "loyd.poe2.league";
 pub const CONTACT: &str = "loyd@lyaison.com";
-const STATS: &str = include_str!("../../../../src/data/poe2/trade-stats.json");
-const STATIC: &str = include_str!("../../../../src/data/poe2/trade-static.json");
+use super::data::{TRADE_STATIC as STATIC, TRADE_STATS as STATS};
 const KEEP: Duration = Duration::from_secs(30 * 60);
 /// The league list is asked again after this (launch day: a new league comes).
 const LEAGUE_FRESH: Duration = Duration::from_secs(3 * 3600);

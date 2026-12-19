@@ -2089,7 +2089,8 @@ impl Poe2 {
                             "fr" => "🧹 Filtre mis à jour pour ton build – recharge-le en jeu (Options → Jeu → Filtre d’objets).",
                             _ => "🧹 Loot-Filter für deinen Build aktualisiert – im Spiel neu laden (Optionen → Spiel → Gegenstandsfilter).",
                         };
-                        self.push_note(text.to_string(), "info", 7_000, crate::clock::now_ms());
+                        // Umbau 3 (Loyd: a big blue band in the middle over the game): a small note at the edge, gone in 5 s.
+                        self.push_note(text.to_string(), "toast", 5_000, crate::clock::now_ms());
                     }
                 }
             }
@@ -4035,7 +4036,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                         "fr" => "🧹 Filtre réécrit – recharge-le une fois en jeu (↻ à côté du filtre).",
                         _ => "🧹 Loot-Filter neu geschrieben – im Spiel einmal neu laden (↻ neben dem Filter).",
                     };
-                    state.lock().push_note(text.to_string(), "info", 7_000, crate::clock::now_ms());
+                    state.lock().push_note(text.to_string(), "toast", 5_000, crate::clock::now_ms());
                 }
             }
             filter_look = Some(look);
@@ -4210,7 +4211,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // 2.1.50: live, answer and update show also with the overlay hidden (F7, the knob) – tips do not.
             let notes = front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);
             state.lock().x.unseen = !((by_hand || auto_any) && front);
-            show_callout_window(&app, notes, notes && mine);
+            show_callout_window(&app, notes, notes && mine, kind == Some("toast"));
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
             let trades = !state.lock().x.trades.is_empty();
             wins::show_trade_window(&app, trades);
@@ -4601,22 +4602,36 @@ fn create_callout_window(app: &tauri::AppHandle, port: u16) {
         Ok(w) => {
             let _ = w.set_ignore_cursor_events(true);
             if let Ok(Some(m)) = w.primary_monitor() {
-                let (mw, mx, my) = (m.size().width as f64, m.position().x as f64, m.position().y as f64);
-                let scale = m.scale_factor();
-                let x = mx + (mw - 900.0 * scale) / 2.0;
-                let y = my + m.size().height as f64 * 0.16;
-                let _ = w.set_position(tauri::PhysicalPosition::new(x as i32, y as i32));
+                let (x, y) = callout_place((m.position().x as f64, m.position().y as f64, m.size().width as f64, m.size().height as f64), m.scale_factor(), false);
+                let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
             }
         }
         Err(e) => crate::loyd::diag::line(&format!("callout window: not created: {e}")),
     }
 }
 
-fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool) {
+/// Umbau 3: where the notes' window stands – at the top middle, or (a small note, `edge`) at the right edge of the screen.
+pub fn callout_place(monitor: (f64, f64, f64, f64), scale: f64, edge: bool) -> (i32, i32) {
+    let (mx, my, mw, mh) = monitor;
+    if edge {
+        ((mx + mw - (900.0 + 18.0) * scale) as i32, (my + mh * 0.30) as i32)
+    } else {
+        ((mx + (mw - 900.0 * scale) / 2.0) as i32, (my + mh * 0.16) as i32)
+    }
+}
+
+fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge: bool) {
     use tauri::Manager;
     // 2.1.47: clicks pass through – except while a live or answer note shows (6–10 s, its own small window).
     static CLICKS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    static EDGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let Some(w) = app.get_webview_window(CALLOUT_LABEL) else { return };
+    if show && EDGE.swap(edge, std::sync::atomic::Ordering::SeqCst) != edge {
+        if let Ok(Some(m)) = w.primary_monitor() {
+            let (x, y) = callout_place((m.position().x as f64, m.position().y as f64, m.size().width as f64, m.size().height as f64), m.scale_factor(), edge);
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+        }
+    }
     let visible = w.is_visible().unwrap_or(false);
     if show && !visible {
         let _ = w.show();
