@@ -11,10 +11,16 @@ const [lua, buildsFile, out, stand] = process.argv.slice(2);
 const src = fs.readFileSync(lua, "utf8");
 // One entry: name = "...", tags = { ... }, Tier = n
 const gems = {};
-const re = /\n\t\["[^"]+"\] = \{([\s\S]*?)\n\t\},/g;
+// 2.2.0l (Loyd: „Skelett-Scharfschütze“ stand als „nicht schneidbar“): as in Lua, a key that comes twice counts with its
+// LAST entry („Skeletal Sniper“ first Tier 0, then the valid Tier 1; „Elemental Penetration“ 0, then 2). Before, the
+// lowest Tier of a name won. Then per name the first key counts – the same rule as loyd.gg (poe2-gemmen-erhaeltlich.mjs).
+const re = /\n\t\["([^"]+)"\] = \{([\s\S]*?)\n\t\},/g;
+const byKey = new Map();
 let m;
 while ((m = re.exec(src))) {
-  const body = m[1];
+  byKey.set(m[1], m[2]);
+}
+for (const body of byKey.values()) {
   const name = (body.match(/\n\t\tname = "([^"]+)"/) || [])[1];
   const tier = (body.match(/\n\t\tTier = (\d+)/) || [])[1];
   if (!name || tier === undefined) continue;
@@ -24,7 +30,7 @@ while ((m = re.exec(src))) {
   const kind = support ? "support" : spirit ? "spirit" : "skill";
   // The same name can be a skill and a support ("Unleash"): kept apart.
   const key = (support ? "S:" : "G:") + name;
-  if (!(key in gems) || gems[key].tier > +tier) gems[key] = { tier: +tier, kind };
+  if (!(key in gems)) gems[key] = { tier: +tier, kind };
 }
 const builds = JSON.parse(fs.readFileSync(buildsFile, "utf8")).builds;
 // 2.1.46: also our 1.0 previews (build-1-0.json beside builds.json), and the names 1.0 gives:

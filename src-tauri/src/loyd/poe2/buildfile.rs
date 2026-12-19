@@ -235,6 +235,11 @@ pub fn asc_internal(b: &Build) -> Option<&'static str> {
     ids()["aszendenz"].as_object().and_then(|m| m.iter().find(|(k, _)| super::baum::same_asc(k, asc_en))).and_then(|(_, v)| v.as_str())
 }
 
+/// 2.2.0l: the game's internal key of an Ascendancy by its English name ("Infernalist" → "Witch1").
+pub fn asc_internal_en(asc_en: &str) -> Option<&'static str> {
+    ids()["aszendenz"].as_object().and_then(|m| m.iter().find(|(k, _)| super::baum::same_asc(k, asc_en))).and_then(|(_, v)| v.as_str())
+}
+
 /// 2.2.0: an Ascendancy point's game id by its number ("13174" → "AscendancyWitch1Notable7").
 pub fn asc_game_id(b: &Build, number: u32) -> Option<String> {
     asc_tree()["baum"][asc_internal(b)?]["knoten"][number.to_string()]["id"].as_str().map(str::to_string)
