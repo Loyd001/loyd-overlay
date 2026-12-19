@@ -1790,7 +1790,7 @@ function drawBuild2(t) {
       (open ? `<ul class="steps">${b.steps.map((x) => `<li class="${x.done ? "d" : ""}"><span>${attrChip(x.attr)}${esc(x.text)}</span><button class="mini hit" data-btick="${esc(x.key)}" data-bname="${esc(x.text)}" data-tip="${x.done ? "untick" : "tick"}">${x.done ? "↺" : "✓"}</button></li>`).join("")}</ul>` : "") +
       `<div class="bb"><button class="mini hit" data-bdo="ahead" data-tip="ahead">${esc(t.bAhead)}</button>${b.url ? `<button class="mini hit" data-bdo="guide" data-tip="buildGuide">${esc(t.bGuide)}</button>` : ""}</div>` + btns() +
       // 2.1.47: the long small text ("Alle Starter-Builds am 11.12. …") behind ⓘ.
-      (b.note ? `<div class="bnotei">${noteOpen ? `<div class="bnote">${esc(b.note)}</div>` : ""}<button class="mini hit" data-bnoteopen="1" data-tip="bnote">ⓘ</button></div>` : "");
+      (b.note ? `<div class="bnotei">${noteOpen ? `<div class="bnote">${esc(b.note)}</div>` : ""}<button class="mini hit" data-bnoteopen="1" data-tip="bnote">${NEOON ? ico("info") : "ⓘ"}</button></div>` : "");
   }
   // 2.1.40 (PoE2 1.0): the way stays – with a friendly note on top while it is updated (remote.rs).
   // 2.1.41: with the 1.0 tree built in, only a build with replaced points gets its own short note.
