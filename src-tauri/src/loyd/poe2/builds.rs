@@ -1317,7 +1317,8 @@ pub fn level_up_note(bs: &Builds, b: &Build, p: &mut Progress, level: u32, lang:
         }
     }
     for t in [1u32, 2, 3, 4] {
-        if level >= bs.trial_level(t) && !p.told_trials.contains(&t) && !p.trials_done.contains(&t) {
+        // 2.2.0n: not once the log shows Ascendancy points spent (the trial count would be a guess).
+        if p.asc_spent == 0 && level >= bs.trial_level(t) && !p.told_trials.contains(&t) && !p.trials_done.contains(&t) {
             p.told_trials.insert(t);
             let nodes: Vec<String> = b.asc_steps.iter().filter(|a| a.trial == t).map(|a| asc_name(&a.node, lang)).collect();
             if !nodes.is_empty() {
@@ -1480,7 +1481,9 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         let first = (0..b.asc_steps.len()).find(|i| !Build::asc_taken(p, *i)).unwrap_or(0);
         let trial = b.next_trial(p).unwrap_or(place);
         let t = bs.trials.iter().find(|x| x.nr == trial).filter(|_| b.next_trial(p).is_some());
-        let due = t.is_some_and(|t| (t.act > 0 && act >= t.act) || level >= t.level);
+        // 2.2.0n (Loyd: 3 points spent, none free – how many a trial gives in 1.0 is not known): once the log
+        // shows points spent, which trial comes next is a guess – no reminder then.
+        let due = p.asc_spent == 0 && t.is_some_and(|t| (t.act > 0 && act >= t.act) || level >= t.level);
         json!({
             // 2.1.43: with the choice where the game asks for one.
             "trial": place, "key": format!("a:{trial}"), "nodes": vec![asc_label(&b.asc_steps[first], lang)],

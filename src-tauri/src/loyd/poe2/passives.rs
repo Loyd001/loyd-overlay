@@ -481,6 +481,14 @@ mod tests {
         assert_eq!(builds::card_json(&bs, b, &p, 28, 2, "de")["ascNow"]["node"], "Kreaturenschaden");
         let page = include_str!("page.html");
         assert!(page.contains("t.bAscNext") && !page.contains("(a.points === 1 ? t.bAscPt1 : t.bAscPts)"), "no number on the card");
+        // 2.2.0n (Loyd: no trial reminder while the app cannot know the trial): points seen spent – none, even late.
+        for (lvl, act) in [(28, 2), (70, 6)] {
+            assert_eq!(builds::card_json(&bs, b, &p, lvl, act, "de")["asc"]["due"], false, "level {lvl}");
+        }
+        let mut q = p.clone();
+        q.told_trials.clear();
+        let note = builds::level_up_note(&bs, b, &mut q, 70, "de").unwrap_or_default();
+        assert!(!note.contains("Aszendenz"), "{note}");
     }
 
     #[test]
