@@ -5706,6 +5706,7 @@ mod tests {
             ("callout.html", include_str!("callout.html")),
             ("tips.js", include_str!("../tips.js")),
             ("start.html", include_str!("../start.html")),
+            ("hub.html", include_str!("../hub.html")),
             ("recap.js", include_str!("../recap.js")),
             ("buildfile.rs", include_str!("buildfile.rs")),
         ];

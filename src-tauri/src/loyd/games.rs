@@ -322,8 +322,11 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             "settings" => open_settings(&ops_app),
             // As tall as its content (TEST-19: the tiles were cut off), within the screen.
             o if o.starts_with("size:") => {
-                if let Ok(h) = o["size:".len()..].parse::<f64>() {
-                    let _ = w.set_size(tauri::LogicalSize::new(560.0, h.clamp(240.0, crate::loyd::poe2::max_height(&w))));
+                let mut it = o["size:".len()..].split(':');
+                let h = it.next().and_then(|h| h.parse::<f64>().ok());
+                let width = it.next().and_then(|v| v.parse::<f64>().ok()).map_or(560.0, |v| v.clamp(480.0, 1400.0));
+                if let Some(h) = h {
+                    let _ = w.set_size(tauri::LogicalSize::new(width, h.clamp(240.0, crate::loyd::poe2::max_height(&w))));
                 }
             }
             "close" => {
@@ -437,8 +440,12 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
         .ok();
 }
 
+/// Umbau: the hub's size at the start (logical px).
+pub const HUB_SIZE: (f64, f64) = (960.0, 640.0);
+
 fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
-    let Ok(url) = format!("http://127.0.0.1:{port}/start").parse() else { return };
+    // Umbau: the hub (hub.html) – the main window at the app's start.
+    let Ok(url) = format!("http://127.0.0.1:{port}/hub").parse() else { return };
     crate::loyd::diag::line("start page: building");
     // With the flags every window has, or WebView2 refuses it (TEST-3: no
     // start page at all).
@@ -449,7 +456,7 @@ fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
         // Our own dark header (start.html), no white Windows title bar.
         .decorations(false)
         .title("loyd.gg Overlay – Start")
-        .inner_size(560.0, 340.0)
+        .inner_size(HUB_SIZE.0, HUB_SIZE.1)
         .resizable(false)
         .maximizable(false)
         .center()

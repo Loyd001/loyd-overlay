@@ -235,6 +235,9 @@
       "pnLock": "Fixieren · Fenster lassen sich nicht verschieben",
       "pnDiscord": "Discord-Status ein/aus · deine Wahl aus den Einstellungen bleibt",
       "pnReset": "Anordnung zurücksetzen · alle Fenster an ihren Startplatz",
+      "hubNav": "Menü · zeigt diesen Bereich",
+      "hubGame": "Path of Exile 2 · öffnet die Ansicht fürs Spiel",
+      "hubCheck": "Ist mein Build tot? · öffnet loyd.gg/check im Browser",
       "itFit": "Passt das Item zu deinem gewählten Build? · Antwort zuerst"
     },
     "en": {
@@ -464,6 +467,9 @@
       "pnLock": "Lock · windows can’t be moved",
       "pnDiscord": "Discord status on/off · your choice in Settings stays",
       "pnReset": "Reset the layout · every window to its start place",
+      "hubNav": "Menu · shows this part",
+      "hubGame": "Path of Exile 2 · opens the view for the game",
+      "hubCheck": "Is my build dead? · opens loyd.gg/check in the browser",
       "itFit": "Does the item fit your chosen build? · the answer first"
     },
     "fr": {
@@ -693,6 +699,9 @@
       "pnLock": "Verrouiller · les fenêtres ne bougent plus",
       "pnDiscord": "Statut Discord oui/non · ton choix dans les paramètres reste",
       "pnReset": "Réinitialiser · chaque fenêtre à sa place de départ",
+      "hubNav": "Menu · affiche cette partie",
+      "hubGame": "Path of Exile 2 · ouvre la vue pour le jeu",
+      "hubCheck": "Mon build est-il mort ? · ouvre loyd.gg/check dans le navigateur",
       "itFit": "L’objet va-t-il à ton build ? · la réponse d’abord"
     }
   }/*END*/;

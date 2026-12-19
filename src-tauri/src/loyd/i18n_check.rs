@@ -142,7 +142,7 @@ fn every_text_in_three_languages() {
 
 #[test]
 fn the_pages_say_everything_in_three_languages() {
-    for (name, page) in [("PoE2 card", include_str!("poe2/page.html")), ("start page", include_str!("start.html")), ("item check", include_str!("poe2/item.html")), ("panel", include_str!("panel.html"))] {
+    for (name, page) in [("PoE2 card", include_str!("poe2/page.html")), ("start page", include_str!("start.html")), ("hub", include_str!("hub.html")), ("item check", include_str!("poe2/item.html")), ("panel", include_str!("panel.html"))] {
         let de = page_keys(page, "de");
         assert!(de.len() > 3, "{name}: German texts found");
         for lang in ["en", "fr"] {

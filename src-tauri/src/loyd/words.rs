@@ -106,6 +106,7 @@ mod tests {
             ("poe2/tour.html", include_str!("poe2/tour.html")),
             ("panel.html", include_str!("panel.html")),
             ("start.html", include_str!("start.html")),
+            ("hub.html", include_str!("hub.html")),
             ("settings.html", include_str!("settings.html")),
             ("tips.js", include_str!("tips.js")),
             ("features.json", include_str!("../../../src/data/features.json")),

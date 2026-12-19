@@ -8,10 +8,11 @@
 use std::collections::BTreeSet;
 
 const TIPS_JS: &str = include_str!("tips.js");
-const PAGES: [(&str, &str); 3] = [
+const PAGES: [(&str, &str); 4] = [
     ("page.html", include_str!("poe2/page.html")),
     ("item.html", include_str!("poe2/item.html")),
     ("panel.html", include_str!("panel.html")),
+    ("hub.html", include_str!("hub.html")),
 ];
 
 /// The texts in tips.js (between /*TIPS*/ and /*END*/, plain JSON).

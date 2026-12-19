@@ -1493,3 +1493,21 @@ mod umbau_tests {
         assert!(!from_card(&mut pro, &[]) && pro.preset == "pro" && !pro.from_card, "a Baukasten player keeps his");
     }
 }
+
+#[cfg(test)]
+mod hub_tests {
+    /// Umbau: the main window loads the hub; the hub's library calls carry the page's token and use the
+    /// same switches as the library in the game; the knob and Alt+E open the library.
+    #[test]
+    fn the_hub_and_the_library_are_wired() {
+        let games = include_str!("../games.rs");
+        assert!(games.contains("format!(\"http://127.0.0.1:{port}/hub\")"));
+        let hub = include_str!("../hub.html");
+        assert!(hub.contains("__LOYD_TOKEN__") && hub.contains("/poe2/layout?do=") && hub.contains("/panel/state?mode=library"));
+        let panel = include_str!("../panel.html");
+        assert!(panel.contains("mode === \"library\"") && panel.contains("/poe2/layout?do=edit&on="));
+        let m = include_str!("mod.rs");
+        assert!(m.contains("open(Some(\"/panel?mode=library\"));"));
+        assert_eq!(super::super::keys::Action::Library.default_label(), "Alt+E");
+    }
+}

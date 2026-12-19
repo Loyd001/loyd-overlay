@@ -33,6 +33,8 @@ const UI_CSS: &str = include_str!("../ui.css");
 const ICONS_JS: &str = include_str!("../icons.js");
 /// The start page without a game (`crate::loyd::games`).
 const START: &str = include_str!("../start.html");
+/// Umbau: the hub – the main window at the app's start (start.html stays for old links).
+pub const HUB: &str = include_str!("../hub.html");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
 const FONT: &[u8] = include_bytes!("../../../../src/loyd/fonts/CormorantGaramond-var-latin.woff2");
 
@@ -962,6 +964,10 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             let page = START.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
         }
+        "/hub" => {
+            let page = HUB.replace("__LOYD_TOKEN__", token());
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
         // 2.2.0: the licence text the app comes with (GPL-3.0 §4), for "GPL-3.0 lesen".
         "/license" => respond(&mut stream, "200 OK", "text/plain; charset=utf-8", crate::loyd::settings::LICENSE.as_bytes()),
         // 2.2.0: the settings window (loyd/settings.rs). Everything but the page itself only with the page's token.
@@ -1059,7 +1065,11 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
             let h = query.split('&').find_map(|kv| kv.strip_prefix("h=")).and_then(|h| h.parse::<u32>().ok()).unwrap_or(340);
-            crate::loyd::games::start_page_op(&format!("size:{h}"));
+            // Umbau: the hub asks its width too.
+            match query.split('&').find_map(|kv| kv.strip_prefix("w=")).and_then(|w| w.parse::<u32>().ok()) {
+                Some(w) => crate::loyd::games::start_page_op(&format!("size:{h}:{w}")),
+                None => crate::loyd::games::start_page_op(&format!("size:{h}")),
+            }
             respond(&mut stream, "200 OK", "text/plain", b"ok")
         }
         "/start/drag" | "/start/close" | "/start/settings" => {

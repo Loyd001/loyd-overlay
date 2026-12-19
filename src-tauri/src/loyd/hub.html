@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<!--
+  loyd.gg Overlay – the main window (hub) at the app's start: menu on the left
+  (Start, Overlays, News, Settings, Help), the page on the right. Start has the
+  PoE2 tile and the notes of the old start page (start.html); Overlays is the
+  overlay library of the panel (panel.html, mode "library") with the same calls.
+
+  Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
+  Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
+-->
+<html lang="de" data-game="poe2">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loyd.gg Overlay</title>
+<link rel="stylesheet" href="/poe2/ui.css">
+<style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 500 700; src: url("/poe2/font.woff2") format("woff2"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--page-bg); color: var(--ink); font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif; user-select: none;
+  display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); }
+header { flex: none; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--line-soft); cursor: move; }
+header img { width: 28px; height: 28px; border-radius: 7px; }
+header h1 { flex: 1; font: 700 21px "Cormorant Garamond", serif; letter-spacing: .3px; }
+header h1 b { color: var(--accent); }
+#close { cursor: pointer; width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); display: grid; place-items: center; }
+#close:hover { background: rgba(255, 61, 110, .85); color: #fff; }
+#close .ico { width: 16px; height: 16px; }
+.wrap { flex: 1; display: flex; min-height: 0; }
+nav { width: 196px; flex: none; padding: 12px 10px; border-right: 1px solid var(--line-soft); background: rgba(0, 0, 0, .18); display: flex; flex-direction: column; gap: 4px; }
+nav button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent;
+  color: var(--soft); font: 600 var(--t-b) Inter, "Segoe UI", sans-serif; cursor: pointer; text-align: left; }
+nav button .ico { width: 18px; height: 18px; }
+nav button:hover { background: rgba(var(--accent-rgb), .08); color: var(--ink); }
+nav button.on { background: rgba(var(--accent-rgb), .14); border-color: var(--line); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+nav .sp { flex: 1; }
+.status { border: 1px solid var(--line-soft); border-radius: 10px; padding: 9px 10px; background: var(--glass); font-size: var(--t-s); color: var(--soft); display: flex; gap: 8px; align-items: flex-start; }
+.dot { flex: none; width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; background: #6b5f50; }
+.dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); }
+main { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px 22px; }
+h2 { font: 700 27px/1.1 "Cormorant Garamond", serif; }
+.lead { color: var(--mute); font-size: var(--t-m); margin: 4px 0 14px; }
+.btn { font-size: var(--t-m); padding: 7px 12px; }
+.btn.prim { box-shadow: 0 6px 18px var(--glow); font-weight: 700; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.row .sp { flex: 1; }
+/* The PoE2 tile: big, its band drawn by us (as on the old start page). */
+.gtile { width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 16px; cursor: pointer; color: var(--ink);
+  background: var(--glass); font: inherit; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s, transform .15s; }
+.gtile:hover { border-color: var(--accent); transform: translateY(-1px); }
+.gtile.open { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.gtile .band { display: block; height: 92px; margin: -16px -16px 6px; border-radius: 14px 14px 0 0; overflow: hidden; background: #140d09; }
+.gtile .band svg { display: block; width: 100%; height: 100%; }
+.gtile h3 { font: 700 26px "Cormorant Garamond", serif; }
+.gtile p { color: var(--mute); font-size: var(--t-m); }
+.gtile em { font-style: normal; color: #f0c869; font-size: var(--t-s); font-weight: 700; }
+.gtile span { color: var(--accent); font-size: var(--t-m); font-weight: 700; }
+.gstate { margin: 10px 0 12px; display: flex; gap: 8px; align-items: flex-start; color: var(--soft); font-size: var(--t-m); }
+/* Notes (live, update, launch, league …), as on the old start page. */
+.notes { display: flex; flex-direction: column; gap: 8px; }
+.note { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--glass);
+  color: var(--ink); font: 600 13px/1.4 Inter, "Segoe UI", sans-serif; text-align: left; }
+.note span { flex: 1; }
+.note.upd { border-color: var(--accent); }
+button.note { cursor: pointer; }
+.note.live { border-color: rgba(255, 61, 110, .65); background: rgba(255, 61, 110, .12); font-weight: 700; }
+.note.live.now { border-color: #ff3d6e; background: rgba(255, 61, 110, .24); animation: livePulse 1.6s ease-in-out 6; }
+@keyframes livePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 61, 110, .6); } 50% { box-shadow: 0 0 0 7px rgba(255, 61, 110, 0); } }
+@media (prefers-reduced-motion: reduce) { .note.live.now { animation: none; } }
+.note.check { border-color: rgba(94, 231, 255, .55); background: rgba(94, 231, 255, .1); font-weight: 700; }
+.note.launch { display: block; border-color: rgba(240, 200, 105, .6); background: linear-gradient(90deg, rgba(240, 200, 105, .14), rgba(111, 90, 224, .14)); }
+.note.launch b { color: #f0c869; font-size: 15px; } .note.launch div { color: var(--soft); font-weight: 500; font-size: 12.5px; margin-top: 2px; }
+.note.demo { display: block; border: 1px dashed rgba(240, 200, 105, .7); background: rgba(240, 200, 105, .08); font-weight: 500; font-size: 12.5px; }
+.note.demo div + div { margin-top: 4px; }
+.feat b { margin-left: 6px; padding: 0 6px; border-radius: 5px; background: var(--accent); color: var(--prim-ink); font-size: 11px; }
+.line { display: flex; gap: 8px; align-items: center; color: var(--soft); font-size: var(--t-m); margin-top: 10px; }
+.line .ico { color: var(--accent); width: 16px; height: 16px; }
+/* The overlay library (same as the panel's mode "library"). */
+.prof { display: flex; gap: 6px; margin: 0 0 12px; }
+.prof button { flex: 1; justify-content: center; }
+.prof button.on { border-color: var(--accent); color: var(--accent); }
+.editbar { margin: 0 0 12px; padding: 9px 11px; border-radius: 10px; border: 1.5px dashed var(--gold); background: rgba(242, 200, 110, .1); font-size: var(--t-m); }
+.lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 10px; }
+.lt { border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 11px; background: var(--glass); }
+.lt.on { border-color: rgba(var(--accent-rgb), .55); background: rgba(242, 200, 110, .07); }
+.lt .th { display: flex; align-items: center; gap: 8px; }
+.lt .th .ico { width: 18px; height: 18px; color: var(--accent); }
+.lt .th b { flex: 1; font-size: var(--t-b); }
+.lt small { display: block; color: var(--mute); font-size: var(--t-s); margin-top: 4px; min-height: 16px; }
+.cog { background: none; border: 0; color: var(--soft); cursor: pointer; opacity: .75; padding: 2px; display: grid; place-items: center; }
+.cog:hover, .cog.on { opacity: 1; color: var(--accent); }
+.cog .ico { width: 17px; height: 17px; }
+.sw { position: relative; width: 40px; height: 22px; border-radius: 11px; border: 0; background: rgba(255, 255, 255, .14); cursor: pointer; flex: none; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #d8cbb8; transition: left .15s; }
+.sw.on { background: var(--prim); }
+.sw.on::after { left: 21px; background: #1a1007; }
+.set { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line-soft); display: grid; gap: 7px; font-size: var(--t-s); color: var(--soft); }
+.set label { display: flex; align-items: center; gap: 6px; }
+.set input[type="range"] { flex: 1; accent-color: var(--accent); }
+.set .lsz { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.set .btn { padding: 3px 8px; font-size: var(--t-s); }
+.set .btn.on { border-color: var(--accent); color: var(--accent); }
+.hint { color: var(--mute); font-size: var(--t-m); }
+.tipline { margin-top: 12px; padding: 9px 12px; border-radius: 10px; border: 1px dashed rgba(var(--accent-rgb), .45); color: var(--soft); font-size: var(--t-m); display: flex; gap: 8px; align-items: center; }
+.tipline .ico { color: var(--accent); }
+</style>
+</head>
+<body>
+<header id="head"><img src="/poe2/logo.png" alt=""><h1>loyd<b>.gg</b> Overlay</h1><span class="seg" id="langSeg"><button data-tip="lang" type="button" data-lang="de">DE</button><button data-tip="lang" type="button" data-lang="en">EN</button><button data-tip="lang" type="button" data-lang="fr">FR</button></span><button data-tip="close" id="close" type="button"></button></header>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<script src="/poe2/icons.js"></script>
+<script src="/poe2/tips.js"></script>
+<script>
+const TOKEN = "__LOYD_TOKEN__";
+const T = {
+  de: { menu: { home: "Start", overlays: "Overlays", news: "Neuigkeiten", settings: "Einstellungen", help: "Hilfe" },
+        lead: "Starte einfach dein Spiel – ich komme dann von selbst. Oder stell hier schon alles ein.", runOn: "PoE2 läuft – das Overlay ist da.", runOff: "PoE2 läuft noch nicht – ich warte auf dich.",
+        open: "Öffnen", close: "Schließen",
+        feat: "Was kann die App?", neu: "NEU", updReady: "Update {v} ist bereit.", updNow: "Jetzt installieren", updSure: "Ein Spiel läuft – das Overlay startet neu. Nochmal klicken",
+        mustUpdateStore: "⚠️ Bitte aktualisieren – über den Microsoft Store.", updStore: "Im Store aktualisieren", mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", launchIn: "Path of Exile 2 1.0 in {d}, {h} Std. – Start um {t} Uhr", day1: "{n} Tag", dayN: "{n} Tagen", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 startet heute um {t} Uhr!", launchNow: "Path of Exile 2 1.0 ist da!", streamToday: "📺 Loyd live heute ab {t} Uhr auf Twitch ↗", streamDay: "📺 Loyd live am {d} ab {t} Uhr auf Twitch ↗", liveNow: "🔴 Loyd ist JETZT live – schau rein! ↗", days: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"], buildCheck: "🩺 Ist mein Build tot? → loyd.gg/check ↗", leagueNote: "🏰 Neue Liga: Conquerors of Wraeclast – sammle in jedem Gebiet die Vorräte und bring sie zu Varric, um deine Armee aufzubauen.", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d}", tileToday: "1.0 heute {t} Uhr!",
+        newsLead: "Was gerade los ist – kurz und knapp.",
+        setLead: "Sprache, Tasten, Updates und alles andere stellst du im Einstellungsfenster ein.", setOpen: "Einstellungen öffnen",
+        helpLead: "Hier zeige ich dir, was die App kann.", altE: "Im Spiel: Alt+E öffnet die Overlay-Bibliothek.", ctrlC: "Im Spiel: Maus auf ein Item, Strg+C – ich erkläre es dir.",
+        title: "Overlay-Bibliothek", sub: "Jedes Overlay an oder aus – das Zahnrad zeigt seine Einstellungen.", prof: { campaign: "Kampagne", endgame: "Endgame", stream: "Stream" },
+        edit: "Bearbeiten", done: "✓ Fertig", editOn: "Bearbeiten an: Zieh die Overlays im Spiel, wohin du willst – Ecke unten rechts = Größe. „Fertig“ sperrt sie wieder.",
+        editHint: "Verschieben geht im Spiel: Bearbeiten drücken, dann die Overlays ziehen.",
+        gear: "Einstellungen", opacity: "Deckkraft", size: "Größe", on: "Einschalten", off: "Ausschalten", itemKey: "Taste für den Item-Check:", keys: "Tasten",
+        cardNow: "Gerade ist alles in einer Karte.", toSingle: "Als einzelne Overlays", simple: "Einfach", pro: "Profi", reset: "Zurücksetzen", libWait: "Ich lade die Overlays …",
+        sz: { compact: "Kompakt", normal: "Normal", large: "Groß" },
+        n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", item: "Item-Check" },
+        w: { info: "Gebiet, Akt, Stufe, Uhr", quest: "Was jetzt? – dein nächster Schritt", boss: "nur wenn hier ein Boss kommt", build: "Nächster Punkt und Gemmen", times: "Akt-Zeiten und Bestzeiten", map: "Ziel, Weg, was sich lohnt – mit Skizze", keys: "Deine Tasten auf einen Blick", gear: "Was du trägst", endgame: "nur im Endgame", bar: "Funktionen, Lexikon, Sprache, Hilfe", item: "nach Strg+C, wie bisher" } },
+  en: { menu: { home: "Home", overlays: "Overlays", news: "News", settings: "Settings", help: "Help" },
+        lead: "Just start your game – I come by myself. Or set everything up here first.", runOn: "PoE2 is running – the overlay is there.", runOff: "PoE2 isn't running yet – I'm waiting for you.",
+        open: "Open", close: "Close",
+        feat: "What can the app do?", neu: "NEW", updReady: "Update {v} is ready.", updNow: "Install now", updSure: "A game is running – the overlay restarts. Click again",
+        mustUpdateStore: "⚠️ Please update – through the Microsoft Store.", updStore: "Update in the Store", mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", launchIn: "Path of Exile 2 1.0 in {d}, {h} h – starts at {t}", day1: "{n} day", dayN: "{n} days", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 starts today at {t}!", launchNow: "Path of Exile 2 1.0 is out!", streamToday: "📺 Loyd live today from {t} on Twitch ↗", streamDay: "📺 Loyd live on {d} from {t} on Twitch ↗", liveNow: "🔴 Loyd is live NOW – come watch! ↗", days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], buildCheck: "🩺 Is my build dead? → loyd.gg/check ↗", leagueNote: "🏰 New league: Conquerors of Wraeclast – collect the supply caches in each area and bring them to Varric to build your army.", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d}", tileToday: "1.0 today {t}!",
+        newsLead: "What's going on right now – short and sweet.",
+        setLead: "Language, keys, updates and everything else you set in the settings window.", setOpen: "Open settings",
+        helpLead: "Here I show you what the app can do.", altE: "In the game: Alt+E opens the overlay library.", ctrlC: "In the game: mouse on an item, Ctrl+C – I explain it to you.",
+        title: "Overlay library", sub: "Each overlay on or off – the cog shows its settings.", prof: { campaign: "Campaign", endgame: "Endgame", stream: "Stream" },
+        edit: "Edit", done: "✓ Done", editOn: "Editing: drag the overlays in the game wherever you like – bottom right corner = size. “Done” locks them again.",
+        editHint: "Moving works in the game: press Edit, then drag the overlays.",
+        gear: "Settings", opacity: "Opacity", size: "Size", on: "Turn on", off: "Turn off", itemKey: "Key for the item check:", keys: "Keys",
+        cardNow: "Right now everything is in one card.", toSingle: "As single overlays", simple: "Simple", pro: "Pro", reset: "Reset", libWait: "I'm loading the overlays …",
+        sz: { compact: "Compact", normal: "Normal", large: "Large" },
+        n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", item: "Item check" },
+        w: { info: "area, act, level, clock", quest: "What now? – your next step", boss: "only when a boss is here", build: "Next point and gems", times: "Act times and best times", map: "goal, way, what's worth it – with a sketch", keys: "Your keys at a glance", gear: "What you wear", endgame: "only in the endgame", bar: "features, glossary, language, help", item: "after Ctrl+C, as before" } },
+  fr: { menu: { home: "Accueil", overlays: "Overlays", news: "Actualités", settings: "Paramètres", help: "Aide" },
+        lead: "Lance simplement ton jeu – j’arrive tout seul. Ou règle tout ici d’abord.", runOn: "PoE2 tourne – l’overlay est là.", runOff: "PoE2 ne tourne pas encore – je t’attends.",
+        open: "Ouvrir", close: "Fermer",
+        feat: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "La mise à jour {v} est prête.", updNow: "Installer maintenant", updSure: "Un jeu tourne – l’overlay redémarre. Clique encore",
+        mustUpdateStore: "⚠️ Mets à jour – via le Microsoft Store.", updStore: "Mettre à jour dans le Store", mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", launchIn: "Path of Exile 2 1.0 dans {d}, {h} h – début à {t}", day1: "{n} jour", dayN: "{n} jours", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui à {t} !", launchNow: "Path of Exile 2 1.0 est sorti !", streamToday: "📺 Loyd en live aujourd’hui dès {t} sur Twitch ↗", streamDay: "📺 Loyd en live {d} dès {t} sur Twitch ↗", liveNow: "🔴 Loyd est en live MAINTENANT – viens voir ! ↗", days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], buildCheck: "🩺 Mon build est-il mort ? → loyd.gg/check ↗", leagueNote: "🏰 Nouvelle ligue : Conquerors of Wraeclast – récupère les réserves dans chaque zone et rapporte-les à Varric pour bâtir ton armée.", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d}", tileToday: "1.0 aujourd’hui {t} !",
+        newsLead: "Ce qui se passe en ce moment – en bref.",
+        setLead: "Langue, touches, mises à jour et tout le reste se règlent dans la fenêtre des paramètres.", setOpen: "Ouvrir les paramètres",
+        helpLead: "Ici, je te montre ce que sait faire l’appli.", altE: "Dans le jeu : Alt+E ouvre la bibliothèque d’overlays.", ctrlC: "Dans le jeu : souris sur un objet, Ctrl+C – je te l’explique.",
+        title: "Bibliothèque d’overlays", sub: "Chaque overlay on ou off – la roue dentée montre ses réglages.", prof: { campaign: "Campagne", endgame: "Fin de jeu", stream: "Stream" },
+        edit: "Modifier", done: "✓ Terminé", editOn: "Modification : fais glisser les overlays dans le jeu où tu veux – coin en bas à droite = taille. « Terminé » les verrouille.",
+        editHint: "Le déplacement se fait dans le jeu : appuie sur Modifier, puis fais glisser les overlays.",
+        gear: "Réglages", opacity: "Opacité", size: "Taille", on: "Activer", off: "Désactiver", itemKey: "Touche de la vérification d’objet :", keys: "Touches",
+        cardNow: "Pour l’instant, tout est dans une seule carte.", toSingle: "En overlays séparés", simple: "Simple", pro: "Pro", reset: "Réinitialiser", libWait: "Je charge les overlays …",
+        sz: { compact: "Compact", normal: "Normal", large: "Grand" },
+        n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", item: "Vérification d’objet" },
+        w: { info: "zone, acte, niveau, chrono", quest: "Et maintenant ? – ta prochaine étape", boss: "seulement quand un boss est là", build: "Prochain point et gemmes", times: "Temps par acte et records", map: "objectif, chemin, ce qui vaut le coup – avec croquis", keys: "Tes touches d’un coup d’œil", gear: "Ce que tu portes", endgame: "seulement en fin de jeu", bar: "fonctions, lexique, langue, aide", item: "après Ctrl+C, comme avant" } },
+};
+// The PoE2 band, drawn as sharp vectors (the old start page's, a little taller).
+const BAND = `<svg viewBox="0 0 300 58" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="pz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a160c"/><stop offset="1" stop-color="#120b08"/></linearGradient></defs>
+    <rect width="300" height="58" fill="url(#pz)"/>
+    <path d="M0 40 L28 30 L44 36 L70 18 L92 34 L118 26 L140 38 L168 14 L192 32 L214 24 L238 36 L262 22 L300 34 L300 58 L0 58 Z" fill="#0d0806"/>
+    <path d="M0 40 L28 30 L44 36 L70 18 L92 34 L118 26 L140 38 L168 14 L192 32 L214 24 L238 36 L262 22 L300 34" fill="none" stroke="#f2b75b" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="168" cy="14" r="2.6" fill="#ff7b3a"/>
+    <g fill="#ff7b3a"><circle cx="40" cy="12" r="1.2"/><circle cx="98" cy="8" r="1"/><circle cx="214" cy="10" r="1.3"/><circle cx="252" cy="6" r="1"/><circle cx="128" cy="16" r=".9"/><circle cx="282" cy="14" r="1.1"/></g>
+    <path d="M0 57.5 H300" stroke="#f2b75b" stroke-opacity=".5"/>
+  </svg>`;
+const PAGES = [["home", "play"], ["overlays", "box"], ["news", "star"], ["settings", "settings"], ["help", "help"]];
+const PICO = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", item: "item" };
+const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ico = (n) => (window.LoydIco ? LoydIco(n) : "");
+// Every call with the page's token (the server asks it for all but the state).
+const call = (p) => fetch(p + (p.includes("?") ? "&" : "?") + "t=" + TOKEN, { cache: "no-store" });
+
+let page = "home", lang = "de", st = null, lib = null, open = "", updArmed = false, sliding = false, last = "";
+const $ = (id) => document.getElementById(id);
+$("close").innerHTML = ico("close");
+
+function launchText(t, L) {
+  return "⏳ " + (L.started ? t.launchNow : L.today ? t.launchToday.replace("{t}", L.clock || "20:00") : L.timeKnown ? t.launchIn.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)).replace("{h}", L.hours).replace("{t}", L.clock || "20:00") : L.days === 1 ? t.launchDay1 : t.launchDays.replace("{d}", L.days).replace("{date}", L.date || ""));
+}
+
+/** The notes of the old start page: loyd.gg's note, update, launch, stream, demo, league, build check. */
+function notes(s, t) {
+  const out = [];
+  const rm = s.remote;
+  if (rm && (rm.note || rm.update)) {
+    const txt = [rm.note ? "📢 " + rm.note : "", rm.update ? (rm.store ? t.mustUpdateStore : t.mustUpdate) : ""].filter(Boolean).join(" · ");
+    out.push(`<div class="note upd"><span>${esc(txt)}</span>${rm.update ? `<button data-tip="update" class="btn prim" type="button" data-act="remoteUp">${esc(s.updateReady ? t.updNow : rm.store ? t.updStore : t.updCheck)}</button>` : ""}</div>`);
+  }
+  if (s.updateReady) out.push(`<div class="note upd"><span>${esc(t.updReady.replace("{v}", s.updateReady))}</span><button data-tip="update" class="btn prim" type="button" data-act="updNow">${esc(updArmed ? t.updSure : t.updNow)}</button></div>`);
+  const L = s.launch;
+  if (L && L.days != null) out.push(`<div class="note launch"><b>${esc(launchText(t, L))}</b><div>${esc(t.launchLine)}</div></div>`);
+  const on = !!(s.live && s.live.live), sl = s.stream;
+  if (on) out.push(`<button data-tip="live" class="note live now" type="button" data-act="live">${esc(t.liveNow)}</button>`);
+  else if (sl && sl.clock) out.push(`<button data-tip="live" class="note live" type="button" data-act="live">${esc((sl.today ? t.streamToday : t.streamDay.replace("{d}", (t.days || [])[sl.weekday] || "")).replace("{t}", sl.clock))}</button>`);
+  const dl = s.demo || [];
+  if (dl.length) out.push(`<div class="note demo">${dl.map((x) => `<div>${esc(x)}</div>`).join("")}</div>`);
+  if (s.leagueNote) out.push(`<div class="note upd"><span>${esc(t.leagueNote)}</span><button data-tip="close" class="btn ghost" type="button" data-act="leagueX">×</button></div>`);
+  out.push(`<button data-tip="hubCheck" class="note check" type="button" data-act="check">${esc(t.buildCheck)}</button>`);
+  return `<div class="notes">${out.join("")}</div>`;
+}
+
+function featBtn(s, t) {
+  const neu = (s.marks || []).includes("features") ? `<b>${esc(t.neu)}</b>` : "";
+  return `<button data-tip="feat" class="btn prim feat" type="button" data-act="features">${ico("features")}<span>${esc(t.feat)}</span>${neu}</button>`;
+}
+
+function runLine(s, t) {
+  return `<span class="dot${s.gameRunning ? " on" : ""}"></span><span>${esc(s.gameRunning ? t.runOn : t.runOff)}</span>`;
+}
+
+function home(s, t) {
+  const g = (s.games || []).find((x) => x.id === "poe2") || { id: "poe2", name: "Path of Exile 2", line: "" };
+  const L = s.launch;
+  const soon = L && L.days != null && !L.started ? `<em>⏳ ${esc(L.today ? t.tileToday.replace("{t}", L.clock || "20:00") : t.tileSoon.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)))}</em>` : "";
+  return `<h2>${esc(t.menu.home)}</h2><p class="lead">${esc(t.lead)}</p>` +
+    `<button data-tip="hubGame" class="gtile${g.open ? " open" : ""}" type="button" data-act="open"><i class="band">${BAND}</i><h3>${esc(g.name)}</h3><p>${esc(g.line)}</p>${soon}<span>${esc(g.open ? t.close : t.open)} →</span></button>` +
+    `<div class="gstate">${runLine(s, t)}</div>` + notes(s, t);
+}
+
+function news(s, t) {
+  return `<h2>${esc(t.menu.news)}</h2><p class="lead">${esc(t.newsLead)}</p><div style="margin-bottom:12px">${featBtn(s, t)}</div>` + notes(s, t);
+}
+
+function settings(s, t) {
+  return `<h2>${esc(t.menu.settings)}</h2><p class="lead">${esc(t.setLead)}</p>` +
+    `<button data-tip="pnAll" class="btn prim" type="button" data-act="settings">${ico("settings")}<span>${esc(t.setOpen)}</span></button>`;
+}
+
+function help(s, t) {
+  return `<h2>${esc(t.menu.help)}</h2><p class="lead">${esc(t.helpLead)}</p>${featBtn(s, t)}` +
+    `<div class="line">${ico("key")}<span>${esc(t.altE)}</span></div><div class="line">${ico("item")}<span>${esc(t.ctrlC)}</span></div>`;
+}
+
+/** The overlay library – as the panel's mode "library": profiles, a tile per overlay (switch, cog), edit mode. */
+function overlays(t) {
+  let h = `<h2>${esc(t.title)}</h2><p class="lead">${esc(t.sub)}</p>`;
+  if (!lib || !lib.layout) return h + `<p class="hint">${esc(t.libWait)}</p>`;
+  const lay = lib.layout, win = lay.windows;
+  h += `<div class="prof">${(lib.profiles || []).map((p) => `<button data-tip="libProfile" class="btn${lib.profile === p ? " on" : ""}" type="button" data-prof="${esc(p)}">${esc(t.prof[p] || p)}</button>`).join("")}</div>`;
+  if (lay.edit) h += `<div class="editbar">${esc(t.editOn)}</div>`;
+  if (!win) {
+    h += `<p class="hint">${esc(t.cardNow)}</p><div class="row"><button data-tip="pnPreset" class="btn prim" type="button" data-preset="pro">${esc(t.toSingle)}</button></div>`;
+  } else {
+    h += `<div class="lib">` + [...(lib.parts || []), "item"].map((p) => {
+      const on = !!(lay.on || {})[p], o = open === p;
+      let set = "";
+      if (o && p !== "item") {
+        const op = (lay.opacity || {})[p] ?? 92, cur = !(lay.tall && lay.tall[p]) && ((lay.size && lay.size[p]) || "normal");
+        set = `<div class="set"><label>${esc(t.opacity)} <input data-tip="pnOpacity" type="range" min="40" max="100" value="${op}" data-lop="${esc(p)}"> <b>${op} %</b></label>` +
+          `<span class="lsz">${esc(t.size)}: ${["compact", "normal", "large"].map((z) => `<button data-tip="pnPartSize" type="button" class="btn${cur === z ? " on" : ""}" data-lsz="${esc(p)}:${z}">${esc(t.sz[z])}</button>`).join("")}</span></div>`;
+      } else if (o) {
+        set = `<div class="set"><span>${esc(t.itemKey)}</span><span><button data-tip="pnAll" class="btn" type="button" data-act="settings">${ico("key")} ${esc(t.keys)}</button></span></div>`;
+      }
+      return `<div class="lt${on ? " on" : ""}"><div class="th">${ico(PICO[p] || "features")}<b>${esc(t.n[p] || p)}</b>` +
+        `<button data-tip="libGear" class="cog${o ? " on" : ""}" type="button" data-open="${esc(p)}" title="${esc(t.gear)}">${ico("settings")}</button>` +
+        `<button data-tip="libSwitch" class="sw${on ? " on" : ""}" type="button" data-lpart="${esc(p)}" data-on="${on ? 0 : 1}" aria-label="${esc(on ? t.off : t.on)}"></button></div>` +
+        `<small>${esc(t.w[p] || "")}</small>${set}</div>`;
+    }).join("") + `</div>`;
+  }
+  h += `<div class="row">` +
+    (lay.edit ? `<button data-tip="libDone" class="btn prim" type="button" data-edit="0">${esc(t.done)}</button>` : `<button data-tip="libEdit" class="btn prim" type="button" data-edit="1">${esc(t.edit)}</button>`) +
+    `<span class="sp"></span><button data-tip="pnPreset" class="btn${lay.preset === "simple" ? " on" : ""}" type="button" data-preset="simple">${esc(t.simple)}</button>` +
+    `<button data-tip="pnPreset" class="btn${lay.preset === "pro" ? " on" : ""}" type="button" data-preset="pro">${esc(t.pro)}</button>` +
+    `<button data-tip="pnReset" class="btn" type="button" data-act="reset">${ico("reset")} ${esc(t.reset)}</button></div>`;
+  h += `<div class="tipline">${ico("hand")}<span>${esc(t.editHint)}</span></div>`;
+  return h;
+}
+
+function render(force) {
+  if (!st) return;
+  const t = T[lang] || T.de;
+  const key = JSON.stringify([page, lang, st, page === "overlays" ? lib : null, open, updArmed]);
+  if (!force && (key === last || sliding)) return;
+  last = key;
+  document.documentElement.lang = lang;
+  if (window.LoydTips) LoydTips.setLang(lang);
+  for (const b of document.querySelectorAll("[data-lang]")) b.classList.toggle("on", b.dataset.lang === lang);
+  $("close").title = t.close;
+  $("nav").innerHTML = PAGES.map(([p, i]) => `<button data-tip="hubNav" class="${p === page ? "on" : ""}" type="button" data-page="${p}">${ico(i)}<span>${esc(t.menu[p])}</span></button>`).join("") +
+    `<div class="sp"></div><div class="status">${runLine(st, t)}</div>`;
+  const top = $("main").scrollTop;
+  $("main").innerHTML = page === "overlays" ? overlays(t) : page === "news" ? news(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t);
+  $("main").scrollTop = top;
+}
+
+async function poll() {
+  if (document.hidden) return;
+  try { st = await (await fetch("/start/state", { cache: "no-store" })).json(); } catch { return; }
+  lang = T[st.lang] ? st.lang : "de";
+  if (page === "overlays") await loadLib();
+  render();
+}
+async function loadLib() {
+  try { lib = await (await fetch("/panel/state?mode=library", { cache: "no-store" })).json(); } catch {}
+}
+async function layout(p) {
+  await call("/poe2/layout?" + p);
+  await loadLib();
+  render(true);
+}
+
+// Our own header: drag to move, the close button hides the window (the overlay runs on).
+$("head").addEventListener("mousedown", (e) => {
+  if (e.button === 0 && !e.target.closest("button")) { e.preventDefault(); call("/start/drag"); }
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (b.id === "close") { call("/start/close"); return; }
+  if (d.lang) { await call(`/poe2/lang?v=${d.lang}`); setTimeout(poll, 300); return; }
+  if (d.page) { page = d.page; open = ""; $("main").scrollTop = 0; if (page === "overlays") await loadLib(); render(true); return; }
+  if (d.prof) return layout(`do=profile&v=${encodeURIComponent(d.prof)}`);
+  if (d.preset) return layout(`do=preset&v=${encodeURIComponent(d.preset)}`);
+  if (d.lpart) return layout(`do=part&v=${encodeURIComponent(d.lpart)}&on=${d.on}`);
+  if (d.lsz) { const [p, z] = d.lsz.split(":"); return layout(`do=size&v=${encodeURIComponent(p)}&n=${z}`); }
+  if (d.edit) return layout(`do=edit&on=${d.edit}`);
+  if (d.open) { open = open === d.open ? "" : d.open; render(true); return; }
+  switch (d.act) {
+    case "open": await call("/start/open?g=poe2"); poll(); break;
+    case "features": call("/start/features"); setTimeout(poll, 400); break;
+    case "settings": call("/start/settings"); break;
+    case "reset": layout("do=reset"); break;
+    case "live": call("/start/live"); break;
+    case "check": call("/start/check"); break;
+    case "leagueX": await call("/start/leagueseen"); poll(); break;
+    case "remoteUp": call(st && st.updateReady ? "/update/install" : "/start/updatecheck"); break;
+    case "updNow":
+      if (st && st.gameRunning && !updArmed) { updArmed = true; render(true); break; }
+      call("/update/install");
+      break;
+  }
+});
+// The see-through slider: the number follows while pulling, the value is kept on letting go.
+document.addEventListener("input", (e) => {
+  const r = e.target.closest("[data-lop]");
+  if (!r) return;
+  sliding = true;
+  r.nextElementSibling.textContent = `${r.value} %`;
+});
+document.addEventListener("change", (e) => {
+  const r = e.target.closest("[data-lop]");
+  if (!r) return;
+  sliding = false;
+  layout(`do=opacity&v=${encodeURIComponent(r.dataset.lop)}&n=${r.value}`);
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+// The window as made (960 × 640); the page scrolls inside.
+call("/start/size?h=640&w=960");
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>
