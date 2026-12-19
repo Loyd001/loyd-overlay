@@ -6,7 +6,8 @@
 # is the .sig file). Uploads setup and .sig first, latest.json last.
 #
 # Needs (Loyd enters them himself, never in a file or a log):
-#   secrets  CLOUDFLARE_API_TOKEN   (a token with "R2 Edit" for this bucket only)
+#   secrets  CLOUDFLARE_API_TOKEN   (a token with "Workers R2 Storage: Edit" for the account – wrangler needs
+#                                    the account-wide permission; the account holds only this bucket)
 #            CLOUDFLARE_ACCOUNT_ID
 #   variable LOYD_UPDATE_BUCKET     (the R2 bucket's name)
 # Without them it says so and does nothing (the release on GitHub is not touched either way).
