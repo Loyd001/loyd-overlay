@@ -138,7 +138,8 @@ impl Profiles {
 }
 
 /// Umbau: „Was zeigen“ – the lines of each overlay that can be hidden (the page's element ids).
-pub const SUBS: [(&str, &[&str]); 7] = [
+/// Umbau: an id, or a class for lines drawn anew (keybar entries, gear slots, the area guide's parts).
+pub const SUBS: [(&str, &[&str]); 10] = [
     ("info", &["actBar", "infoLine", "who"]),
     ("quest", &["xp", "next", "way", "legend", "restartRow", "miss", "actMiss"]),
     ("boss", &["bossNext", "tips"]),
@@ -146,6 +147,9 @@ pub const SUBS: [(&str, &[&str]); 7] = [
     ("endgame", &["emap", "etoday", "ehist", "eplan"]),
     ("bar", &["feat", "search", "langSeg", "guide", "phone", "bug"]),
     ("notes", &["dropsl", "livel", "tip", "foldtip", "strip"]),
+    ("keys", &["kbWin", "kbItem", "kbTree"]),
+    ("gear", &["gearH", "gcls"]),
+    ("map", &["gl", "skw", "amleg", "amnote"]),
 ];
 
 /// The lines of `part` that can be hidden.
@@ -1666,7 +1670,7 @@ mod subs_tests {
         for (p, list) in SUBS {
             assert!(PARTS.contains(&p), "{p}");
             for id in list {
-                assert!(page.contains(&format!("id=\"{id}\"")), "{p}: {id} on the page");
+                assert!(page.contains(&format!("id=\"{id}\"")) || page.contains(&format!("class=\"{id}")) || page.contains(&format!("\"{id}\"]")), "{p}: {id} on the page");
             }
         }
         assert!(page.contains("classList.toggle(\"uhide\""));

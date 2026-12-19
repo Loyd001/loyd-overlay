@@ -1143,7 +1143,7 @@ function drawGear(t2) {
   if (!on) return;
   setHtml($("gearH"), boxHead("gear", t2.secGear, "", null));
   const g = s.gear || [];
-  setHtml($("gearList"), g.length ? g.map((x) => `<li><small>${esc(x.class || "")}</small><span>${esc(x.name || "")}</span></li>`).join("") : `<li><span style="white-space:normal;color:var(--mute)">${esc(t2.gearNone)}</span></li>`);
+  setHtml($("gearList"), g.length ? g.map((x) => `<li><small class="gcls">${esc(x.class || "")}</small><span>${esc(x.name || "")}</span></li>`).join("") : `<li><span style="white-space:normal;color:var(--mute)">${esc(t2.gearNone)}</span></li>`);
   setBtn($("gearOpen2"), "gear", t2.gearOpen);
 }
 
@@ -1454,7 +1454,7 @@ function draw() {
     document.body.classList.toggle("empty", !document.body.classList.contains("editing") && !els.some((el) => el.classList.contains("pon") && !el.hidden));
     // Umbau: „Was zeigen“ – the lines hidden in this overlay's ⚙.
     const subs = (lay.subs && lay.subs[PART]) || [], off = (lay.hide && lay.hide[PART]) || [];
-    for (const id of subs) { const el = $(id); if (el) el.classList.toggle("uhide", off.includes(id)); }
+    for (const id of subs) { for (const el of $(id) ? [$(id)] : document.querySelectorAll(`.${id}`)) el.classList.toggle("uhide", off.includes(id)); }
     // 2.1.51b: a box with a heading moves by it (the mousedown below) – the cursor says so.
     document.body.classList.toggle("headed", [...document.querySelectorAll(".bxh")].some((h) => h.offsetParent));
   }
@@ -1482,9 +1482,10 @@ function drawKeys(t) {
   const k = s.keys || {};
   const pretty = (l) => String(l || "").replace(/^Mouse(\d)$/i, `${t.kMouse} $1`).replace(/Ctrl\+/g, `${t.kCtrl}+`);
   const item = [`${t.kCtrl}+C`, k.itemCheck ? pretty(k.itemCheck) : ""].filter(Boolean);
-  const parts = [[k.window ? [pretty(k.window)] : [], t.kCard], [item, t.kItem], [k.tree ? [pretty(k.tree)] : [], t.kTree]].filter(([ks]) => ks.length);
+  // Umbau: each entry with its id („Was zeigen“ in the overlay's ⚙).
+  const parts = [[k.window ? [pretty(k.window)] : [], t.kCard, "kbWin"], [item, t.kItem, "kbItem"], [k.tree ? [pretty(k.tree)] : [], t.kTree, "kbTree"]].filter(([ks]) => ks.length);
   // Several keys for one action: "Strg+C oder Maus 4 Item prüfen" (2.1.33).
-  const html = parts.map(([ks, w]) => `<span>${ks.map((x) => `<kbd>${esc(x)}</kbd>`).join(`<i>${esc(t.kOr)}</i> `)}${esc(w)}</span>`).join("");
+  const html = parts.map(([ks, w, id]) => `<span class="${id}">${ks.map((x) => `<kbd>${esc(x)}</kbd>`).join(`<i>${esc(t.kOr)}</i> `)}${esc(w)}</span>`).join("");
   const kb = $("keybar");
   if (kb.innerHTML !== html || kb.dataset.w !== String(kb.clientWidth)) {
     if (kb.innerHTML !== html) kb.innerHTML = html;
