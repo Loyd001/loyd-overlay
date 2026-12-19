@@ -781,6 +781,10 @@ pub struct Progress {
     /// 2.2.0l: Ascendancy points the log shows spent (net, the whole log) – 0: none seen.
     #[serde(skip_serializing_if = "is_zero")]
     pub asc_spent: u32,
+    /// 2.2.0m: the Ascendancy points the log shows allocated (net, the character's own Ascendancy, from 1.0 on) –
+    /// the next point is the build's way's first one not among them.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub asc_on: BTreeSet<String>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -1427,19 +1431,44 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     let recent: Vec<Value> = done_nodes.iter().rev().take(2).rev().map(|n| json!({ "key": format!("n:{}", n.id), "text": format!("{} {}", t3(lang, "Passivpunkt:", "Passive point:", "Point passif :"), name(&n.name, lang)), "level": n.point + 1, "done": true })).collect();
     // Ascendancy: the next nodes, and a reminder when its trial is due here.
     // 2.1.46: Ascendancy points to spend now – the node, what it does, how to find it, what comes after.
-    let (points, open) = b.asc_open(p);
-    let asc_now = open.first().map(|&i| {
+    // 2.2.0m (Loyd's test: „Du hast 1 Aszendenzpunkt“ with 0 in the game): never a number of points – the app cannot
+    // know how many the trials gave. With the Ascendancy's lines in Client.txt the next point is the build's way's
+    // first one not allocated there (small points too), never a hand tick; without them, as before by the ticks.
+    let way = super::buildfile::asc_way(b);
+    let from_log = !p.asc_on.is_empty();
+    let log_next = if from_log { way.iter().position(|id| !p.asc_on.contains(id)) } else { None };
+    let (_, open) = b.asc_open(p);
+    let asc_now = if from_log {
+        log_next.map(|i| {
+            let id = &way[i];
+            let small = !id.contains("Notable");
+            let step = b.asc_steps.iter().position(|a| a.id.and_then(|n| super::buildfile::asc_game_id(b, n)).as_deref() == Some(id.as_str()));
+            let nm = |x: &str| super::buildfile::asc_node_name(b, x, lang);
+            let toward = way[i..].iter().find(|x| x.contains("Notable")).map(|x| nm(x));
+            let after = way[i + 1..].iter().find(|x| x.contains("Notable") && !p.asc_on.contains(*x)).map(|x| nm(x)).filter(|_| !small);
+            let a = step.map(|j| &b.asc_steps[j]);
+            json!({
+                "node": nm(id), "small": small, "toward": if small { toward } else { None }, "log": true,
+                "search": nm(id),
+                "choice": a.and_then(|a| a.choice.as_ref().map(|c| name(c, lang))),
+                "why": a.and_then(|a| a.why.get(lang).or_else(|| a.why.get("de")).map(|s| strip_number(s))),
+                "after": after,
+            })
+        })
+    } else {
+        open.first().map(|&i| {
         let a = &b.asc_steps[i];
         let after = open.get(1).copied().or_else(|| (i + 1..b.asc_steps.len()).find(|j| !Build::asc_taken(p, *j))).map(|j| asc_label(&b.asc_steps[j], lang));
         json!({
-            "points": points, "key": format!("x:{i}"), "trial": a.trial, "node": asc_label(a, lang),
+            "key": format!("x:{i}"), "trial": a.trial, "node": asc_label(a, lang),
             // What to type into the game's search: the node's name as the game shows it (German names when the game is German).
             "search": asc_name(&a.node, lang).split(" (").next().unwrap_or("").to_string(),
             "choice": a.choice.as_ref().map(|c| name(c, lang)),
             "why": a.why.get(lang).or_else(|| a.why.get("de")).map(|s| strip_number(s)),
             "after": after,
         })
-    });
+        })
+    };
     let asc = b.next_asc(p).map(|(place, _)| {
         // 2.2.0l: the node is the build's first not taken; the reminder and its tick are the first trial not done.
         let first = (0..b.asc_steps.len()).find(|i| !Build::asc_taken(p, *i)).unwrap_or(0);
@@ -2043,7 +2072,7 @@ mod asc46 {
                     let i: usize = key[2..].parse().unwrap();
                     assert_eq!(i, seen, "{}: in the build's order", b.slug);
                     assert!(b.asc_steps[i].trial <= t, "{}: only nodes of trials done", b.slug);
-                    assert!(a["points"].as_u64().unwrap() >= 1 && !a["node"].as_str().unwrap().is_empty() && !a["search"].as_str().unwrap().is_empty(), "{}: {a}", b.slug);
+                    assert!(a.get("points").is_none() && !a["node"].as_str().unwrap().is_empty() && !a["search"].as_str().unwrap().is_empty(), "{}: {a}", b.slug);
                     toggle(b, &mut p, &key, 40);
                     seen += 1;
                 }
@@ -2057,7 +2086,8 @@ mod asc46 {
         let c = card_json(&bs, b, &p, 22, 2, "de");
         let a = &c["ascNow"];
         let first = b.asc_steps[0].node.get("de").unwrap().to_string();
-        assert_eq!((a["points"].as_u64(), a["node"].as_str(), a["search"].as_str()), (Some(2), Some(first.as_str()), Some(first.as_str())), "{a}");
+        // 2.2.0m: never a number of points.
+        assert_eq!((a["points"].as_u64(), a["node"].as_str(), a["search"].as_str()), (None, Some(first.as_str()), Some(first.as_str())), "{a}");
         assert!(a["why"].as_str().is_none_or(|w| !w.contains(&format!("{first}“"))), "{a}");
         assert_eq!(a["after"].as_str(), b.asc_steps[1].node.get("de"));
         toggle(b, &mut p, "x:0", 22);

@@ -106,6 +106,10 @@ pub fn refresh(b: &Build, p: &mut Progress, seen: &Seen) -> bool {
     let spent = asc_count(&seen.on) as u32;
     changed |= p.asc_spent != spent;
     p.asc_spent = spent;
+    // 2.2.0m: which ones – the next point is the build's way's first one not among them.
+    let asc_on: BTreeSet<String> = seen.on.iter().filter(|i| is_asc(i)).cloned().collect();
+    changed |= p.asc_on != asc_on;
+    p.asc_on = asc_on;
     let trials = asc_count(&seen.on).div_ceil(2).min(4) as u32;
     for t in 1..=trials {
         changed |= p.trials_done.insert(t);
@@ -160,12 +164,13 @@ pub fn asc_line(line: &str, internal: &str) -> Option<(String, bool)> {
 pub enum AscMark {
     Login,
     Name(String),
-    Point(String, bool),
+    /// The point, allocated or taken back, and the line's time (ms; 0: none in the line).
+    Point(String, bool, i64),
 }
 
 pub fn asc_mark(patterns: &super::parser::Patterns, line: &str, internal: &str) -> Option<AscMark> {
     if line.contains("Ascendancy") {
-        return asc_line(line, internal).map(|(i, on)| AscMark::Point(i, on));
+        return asc_line(line, internal).map(|(i, on)| AscMark::Point(i, on, super::parser::line_time(line).unwrap_or(0)));
     }
     if is_login(line) {
         return Some(AscMark::Login);
@@ -183,12 +188,15 @@ pub fn asc_mark(patterns: &super::parser::Patterns, line: &str, internal: &str) 
 /// `scan_back`), each in file order. The id names the Ascendancy, so a session counts – unless it names another of
 /// the app's characters (`others`) and not `who`: then it is theirs (two characters of the same Ascendancy).
 /// The last word per point counts.
-pub fn asc_net(pieces: &[Vec<AscMark>], who: &str, others: &BTreeSet<String>) -> Seen {
+/// 2.2.0m (Loyd: „nur Zeilen ab dem ersten Auftauchen dieses Charakters bzw. ab PoE2 1.0“): sessions before the one in
+/// which `who` first levels up or dies don't count, nor points of lines before `since` (the 1.0 launch; 0: no limit).
+pub fn asc_net(pieces: &[Vec<AscMark>], who: &str, others: &BTreeSet<String>, since: i64) -> Seen {
     let mut seen = Seen::default();
     let mut session: Vec<(String, bool)> = Vec::new();
-    let (mut mine, mut theirs) = (false, false);
-    let end = |session: &mut Vec<(String, bool)>, mine: bool, theirs: bool, seen: &mut Seen| {
-        if mine || !theirs {
+    let (mut mine, mut theirs, mut met) = (false, false, false);
+    let mut end = |session: &mut Vec<(String, bool)>, mine: bool, theirs: bool, seen: &mut Seen| {
+        met |= mine;
+        if met && (mine || !theirs) {
             for (id, on) in session.iter() {
                 seen.apply(id, *on);
             }
@@ -205,7 +213,11 @@ pub fn asc_net(pieces: &[Vec<AscMark>], who: &str, others: &BTreeSet<String>) ->
                 mine |= n == who;
                 theirs |= others.contains(n);
             }
-            AscMark::Point(id, on) => session.push((id.clone(), *on)),
+            AscMark::Point(id, on, at) => {
+                if since == 0 || *at >= since {
+                    session.push((id.clone(), *on));
+                }
+            }
         }
     }
     end(&mut session, mine, theirs, &mut seen);
@@ -355,20 +367,23 @@ mod tests {
         // The log read back: the newest piece first. The old session (12.12.) has the hound and its way; a later one
         // nothing of the Ascendancy.
         let hound_way: Vec<String> = super::super::buildfile::asc_way(b).into_iter().filter(|i| i.contains("Small")).take(1).chain([id_of(17754)]).collect();
-        let old: Vec<AscMark> = [AscMark::Login].into_iter().chain(hound_way.iter().map(|i| AscMark::Point(i.clone(), true))).collect();
+        let old: Vec<AscMark> = [AscMark::Login, AscMark::Name("Loydtwitchtv".into())].into_iter().chain(hound_way.iter().map(|i| AscMark::Point(i.clone(), true, 0))).collect();
         let newer: Vec<AscMark> = vec![AscMark::Login, AscMark::Name("Loydtwitchtv".into())];
         let others = BTreeSet::from(["Zweitchar".to_string()]);
-        let scan = asc_net(&[newer.clone(), old.clone()], "Loydtwitchtv", &others);
-        assert!(scan.on.contains("AscendancyWitch1Notable10"), "a session naming nobody counts");
+        let scan = asc_net(&[newer.clone(), old.clone()], "Loydtwitchtv", &others, 0);
+        assert!(scan.on.contains("AscendancyWitch1Notable10"), "his session counts");
         // A session of his other Infernalist: not his.
-        let other: Vec<AscMark> = vec![AscMark::Login, AscMark::Name("Zweitchar".into()), AscMark::Point(vassal.clone(), true)];
-        assert!(!asc_net(&[newer.clone(), other.clone(), old.clone()], "Loydtwitchtv", &others).on.contains(&vassal));
+        let other: Vec<AscMark> = vec![AscMark::Login, AscMark::Name("Zweitchar".into()), AscMark::Point(vassal.clone(), true, 0)];
+        assert!(!asc_net(&[newer.clone(), other.clone(), old.clone()], "Loydtwitchtv", &others, 0).on.contains(&vassal));
         // A party member leveling up in his session (not one of the app's characters): still his.
-        let party: Vec<AscMark> = vec![AscMark::Login, AscMark::Name("Fremder".into()), AscMark::Point(vassal.clone(), true)];
-        assert!(asc_net(&[newer, party], "Loydtwitchtv", &others).on.contains(&vassal));
+        let party: Vec<AscMark> = vec![AscMark::Login, AscMark::Name("Fremder".into()), AscMark::Point(vassal.clone(), true, 0)];
+        // (2.2.0m: after his first appearance – a session before it is not his.)
+        assert!(asc_net(&[party.clone(), newer.clone()], "Loydtwitchtv", &others, 0).on.contains(&vassal));
+        assert!(!asc_net(&[newer, party], "Loydtwitchtv", &others, 0).on.contains(&vassal), "before he first appears: not his");
         // The marks from real lines.
         let pats = super::super::parser::Patterns::default_set();
-        assert_eq!(asc_mark(&pats, &line("Successfully allocated", "AscendancyWitch1Notable10"), key), Some(AscMark::Point("AscendancyWitch1Notable10".into(), true)));
+        let line_ms = super::super::parser::line_time(&line("x", "y")).unwrap_or(0);
+        assert_eq!(asc_mark(&pats, &line("Successfully allocated", "AscendancyWitch1Notable10"), key), Some(AscMark::Point("AscendancyWitch1Notable10".into(), true, line_ms)));
         assert_eq!(asc_mark(&pats, "2026/12/18 20:00:00 1 2 [INFO Client 1] : Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht.", key), Some(AscMark::Name("Loydtwitchtv".into())));
         assert_eq!(asc_mark(&pats, "2026/12/18 20:00:00 1 2 [INFO Client 1] Async connecting to mil.login.pathofexile2.com:21270", key), Some(AscMark::Login));
         // This session's points (none of the Ascendancy) and an Ascendancy point wrongly kept from another one: gone.
@@ -403,6 +418,69 @@ mod tests {
         later.apply("AscendancyWitch1Notable10", true);
         refresh(b, &mut r, &later);
         assert_eq!(b.next_asc(&r).map(|n| n.0), Some(3));
+    }
+
+    /// 2.2.0m (Loyd's test of 2.2.0l, 19.12. 17:20: „Du hast 1 Aszendenzpunkt! Nimm jetzt: Verändertes Fleisch“, the game
+    /// showing 0 points): his Client.txt as it is – the Early Access of 2024 with taken-back points, his character first
+    /// on 08.12., on 12.12. after the 1.0 launch AscendancyWitch1Small5 (Zauberschaden), Small10 (Kreaturenleben),
+    /// Notable10 (Loyaler Höllenhund). The next by the build's way is its first point not allocated: the small
+    /// „Kreaturenschaden“ (Small7) on the way to „Vasall von K'Tash“ – no number of points, no hand tick counts.
+    #[test]
+    fn loyds_three_points_none_free() {
+        let bs = all();
+        let b = bs.get("minion-army-infernalist").unwrap();
+        let key = "Witch1";
+        let pats = super::super::parser::Patterns::default_set();
+        let l = |t: &str, m: &str| format!("{t} 123456 abc [INFO Client 1] {m}");
+        let lines = vec![
+            l("2024/12/07 00:35:28", "***** LOG FILE OPENING *****"),
+            l("2024/12/07 01:10:00", ": Altchar (Hexe) hat Stufe 40 erreicht."),
+            l("2024/12/07 01:11:00", "Successfully allocated passive skill id: AscendancyWitch1Notable7, name: Vasall"),
+            l("2024/12/07 01:12:00", "Successfully unallocated passive skill id: AscendancyWitch1Notable7, name: Vasall"),
+            l("2024/12/07 01:13:00", "Successfully allocated passive skill id: AscendancyWitch1Notable4, name: Fleisch"),
+            l("2026/12/08 00:30:00", "Async connecting to mil.login.pathofexile2.com:21270"),
+            l("2026/12/08 00:30:59", ": Loydtwitchtv (Hexe) hat Stufe 2 erreicht."),
+            l("2026/12/12 05:00:00", "Async connecting to mil.login.pathofexile2.com:21270"),
+            l("2026/12/12 05:04:26", ": Loydtwitchtv (Infernalistin) hat Stufe 27 erreicht."),
+            l("2026/12/12 05:15:14", "Successfully allocated passive skill id: AscendancyWitch1Small5, name: Zauberschaden"),
+            l("2026/12/12 05:19:05", "Successfully allocated passive skill id: AscendancyWitch1Small10, name: Kreaturenleben"),
+            l("2026/12/12 05:19:08", "Successfully allocated passive skill id: AscendancyWitch1Notable10, name: Loyaler Höllenhund"),
+            l("2026/12/19 17:00:00", "Async connecting to mil.login.pathofexile2.com:21270"),
+            l("2026/12/19 17:05:00", ": Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht."),
+        ];
+        let marks: Vec<AscMark> = lines.iter().filter_map(|x| asc_mark(&pats, x, key)).collect();
+        let launch = crate::loyd::live::LAUNCH_AT.unwrap_or(0);
+        let scan = asc_net(&[marks], "Loydtwitchtv", &BTreeSet::new(), launch);
+        assert_eq!(scan.on, BTreeSet::from(["AscendancyWitch1Small5".to_string(), "AscendancyWitch1Small10".into(), "AscendancyWitch1Notable10".into()]), "only his three of 12.12.");
+        assert!(scan.off.is_empty(), "the Early Access lines (before him and before 1.0) never count");
+        let seen = with_asc(Seen::default(), key, &scan, &[]);
+        let mut p = Progress::default();
+        // A hand tick on the vassal from an earlier version: the log decides, not the tick.
+        p.ticked.insert("x:0".into());
+        p.trials_done.insert(2);
+        refresh(b, &mut p, &seen);
+        for lang in ["de", "en", "fr"] {
+            let c = builds::card_json(&bs, b, &p, 28, 2, lang);
+            let a = &c["ascNow"];
+            assert!(a.get("points").is_none() && a.get("key").is_none(), "{lang}: no number, no tick: {a}");
+            assert_eq!(a["small"], true, "{a}");
+            let want = match lang { "de" => ("Kreaturenschaden", "Vasall von K'Tash"), "fr" => ("Dégâts des Créatures", "Vassal de K'Tash"), _ => ("Minion Damage", "Vassal of K'Tash") };
+            assert_eq!((a["node"].as_str(), a["toward"].as_str()), (Some(want.0), Some(want.1)), "{lang}: {a}");
+        }
+        // The small point allocated: now the vassal itself; then the next after the hound.
+        let mut more = seen.clone();
+        more.apply("AscendancyWitch1Small7", true);
+        refresh(b, &mut p, &more);
+        assert_eq!(builds::card_json(&bs, b, &p, 28, 2, "de")["ascNow"]["node"], "Vasall von K'Tash");
+        more.apply("AscendancyWitch1Notable7", true);
+        refresh(b, &mut p, &more);
+        assert_eq!(builds::card_json(&bs, b, &p, 28, 2, "de")["ascNow"]["node"], "Leben", "Small4 on the way to Verändertes Fleisch");
+        // Taken back (unallocated): it is the next again.
+        more.apply("AscendancyWitch1Small7", false);
+        refresh(b, &mut p, &more);
+        assert_eq!(builds::card_json(&bs, b, &p, 28, 2, "de")["ascNow"]["node"], "Kreaturenschaden");
+        let page = include_str!("page.html");
+        assert!(page.contains("t.bAscNext") && !page.contains("(a.points === 1 ? t.bAscPt1 : t.bAscPts)"), "no number on the card");
     }
 
     #[test]

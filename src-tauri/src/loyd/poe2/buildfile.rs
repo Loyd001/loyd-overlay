@@ -240,6 +240,28 @@ pub fn asc_internal_en(asc_en: &str) -> Option<&'static str> {
     ids()["aszendenz"].as_object().and_then(|m| m.iter().find(|(k, _)| super::baum::same_asc(k, asc_en))).and_then(|(_, v)| v.as_str())
 }
 
+/// 2.2.0m: an Ascendancy point's name in `lang` by its game id: the build's own label for its notables, else the
+/// game's own text (aszendenz-namen.json, from loyd.gg's game texts), else the English name of the tree.
+const ASC_NAMES: &str = include_str!("../../../../src/data/poe2/aszendenz-namen.json");
+pub fn asc_node_name(b: &super::builds::Build, id: &str, lang: &str) -> String {
+    if let Some(a) = b.asc_steps.iter().find(|a| a.id.and_then(|n| asc_game_id(b, n)).as_deref() == Some(id)) {
+        if let Some(n) = a.node.get(lang).or_else(|| a.node.get("en")) {
+            return n.split(" (").next().unwrap_or(n).to_string();
+        }
+    }
+    static N: OnceLock<Value> = OnceLock::new();
+    let names = N.get_or_init(|| serde_json::from_str(ASC_NAMES).unwrap_or_default());
+    if lang != "en" {
+        if let Some(n) = names["namen"][id][lang].as_str() {
+            return n.to_string();
+        }
+    }
+    asc_internal(b)
+        .and_then(|k| asc_tree()["baum"][k]["knoten"].as_object().and_then(|m| m.values().find(|v| v["id"] == id)).and_then(|v| v["name"].as_str()))
+        .unwrap_or(id)
+        .to_string()
+}
+
 /// 2.2.0: an Ascendancy point's game id by its number ("13174" → "AscendancyWitch1Notable7").
 pub fn asc_game_id(b: &Build, number: u32) -> Option<String> {
     asc_tree()["baum"][asc_internal(b)?]["knoten"][number.to_string()]["id"].as_str().map(str::to_string)

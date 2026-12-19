@@ -4315,7 +4315,7 @@ pub fn scan_asc(state: &Arc<Mutex<Poe2>>) {
                 false
             });
         }
-        let scan = passives::asc_net(&pieces, &who, &others);
+        let scan = passives::asc_net(&pieces, &who, &others, crate::loyd::live::LAUNCH_AT.unwrap_or(0));
         let mut s = state.lock();
         if s.asc_scanned(&who, key, &scan) {
             s.changed();
