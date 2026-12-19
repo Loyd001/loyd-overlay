@@ -51,7 +51,7 @@
       "streamerKeyHint": "With a key, the app sends Loyd's act time to loyd.gg at the end of an act. The key stays on this PC only.",
       "trade": "Buy requests",
       "tradeSound": "Sound for a buy request",
-      "discord": "Discord status (game, act, level in your Discord profile)",
+      "discord": "Discord status (game, act, area or level, play time in your Discord profile)",
       "tradeTest": "Show an example buy request",
       "live": "Note when Loyd is live",
       "filterInstall": "🧹 Install the leveling filter",
@@ -78,7 +78,7 @@
       "discordPlaying": "Only while playing PoE2",
       "discordOff": "Off",
       "discordTitle": "Discord status",
-      "discordHint": "Discord shows the game first, e.g. “Path of Exile 2 · Act 1 · Clearfell”, with “with loyd.gg” small below. Off: no status from the app.",
+      "discordHint": "Your Discord contacts see the game, act or endgame and area (without an area, the level), e.g. “Path of Exile 2 · Act 1 · Clearfell”, plus “with loyd.gg”, the play time and a button to loyd.gg – never your name. Off: no status from the app.",
       "logChange": "📁 Change the folder",
       "guideBtn": "“❓ Guide” button",
       "heartbeat": "Anonymous sign of life"
@@ -117,14 +117,14 @@
         "cardLook": "Customize the card · size, parts, see-through",
         "craft": "On: the item window says which orb does what to the item. Off: without these tips.",
         "dataCheck": "Data from loyd.gg · load again now",
-        "discord": "Discord status · game, act and level in your profile, no name",
+        "discord": "Discord status · game, act, area or level and play time in your profile, no name",
         "discordTitle": "Discord status · what Discord shows about you",
         "discordHint": "Discord status · the game first, “with loyd.gg” small",
         "filterInstall": "Loot filter · writes only our own file",
         "filterSounds": "On: my loot filter uses its own loyd.gg sounds for valuable drops. Off: the game’s sounds.",
         "filterTier": "Filter step · how much is hidden",
         "introAgain": "First start again · hints on the card",
-        "itemCheck": "On: mouse over an item, then the mouse side button or Ctrl+C – I explain every property and say whether it is worth keeping. Off: no item window.",
+        "itemCheck": "On: mouse over an item, then the mouse side button or Ctrl+C – I explain every property and say whether it is worth keeping. For this I read the clipboard, but only while PoE2 is in front; none of it goes to loyd.gg. Off: no item window, I don’t read the clipboard.",
         "league": "League · empty = current league",
         "levelWarn": "On: when you are well below the area level, I tell you before it gets dangerous. Off: no note.",
         "hintTrial": "On: shortly before you can do the trial for your Ascendancy, I remind you. Off: no reminder.",
@@ -140,7 +140,7 @@
         "missWarn": "On: at the end of an act I tell you which ★ reward you left behind. Off: no note.",
         "onlyInFront": "On: the card disappears as soon as you switch to another program (e.g. Discord). Off: it always stays visible.",
         "openAreas": "Collected areas · open the file",
-        "price": "On: with the item check I ask GGG’s official trade site for a price. Off: no price.",
+        "price": "On: only on a click or with the price key I ask GGG’s official trade site – directly, not through loyd.gg. GGG sees the item, the league, the app version and your IP address. Off: no price.",
         "resetPositions": "Windows back · all to their start place",
         "streamerKey": "Only for Loyd · leave empty",
         "streamerMode": "Only for me: sends my act times to loyd.gg. Please leave it off.",
@@ -152,7 +152,7 @@
         "gear": "My gear · see what is saved, × removes",
         "logChange": "Pick another folder · “Path of Exile 2” or “logs”",
         "guideBtn": "On: the card has a button that shows the introduction again. Off: no button.",
-        "heartbeat": "On: every 5 minutes I send loyd.gg only the app version and the game, no names – that makes “X are playing”. Off: nothing is sent."
+        "heartbeat": "On: every 5 minutes I send loyd.gg the app version, Store or GitHub, whether PoE2 is running (then also your view) and whether it’s the first message today; after an install or update I report that once. No name, no device ID. Off: I send no sign of life."
       },
       "poe2Keys": {
         "window": "Overlay on/off · pick a key",
@@ -170,7 +170,7 @@
         "test": "Listen · click"
       },
       "update": {
-        "auto": "On: I download new versions myself, a note appears on the card, one click installs. Without a click I install when you close the game. Off: you check for updates yourself.",
+        "auto": "On: I ask loyd.gg (else GitHub) for new versions and download them myself, a note appears on the card, one click installs. Without a click I install when you close the game. Off: you check for updates yourself.",
         "checkNow": "Look for an update · now",
         "installNow": "Install the update · overlay restarts"
       }

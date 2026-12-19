@@ -682,9 +682,9 @@
         "fr": "Statut Discord"
       },
       "text": {
-        "de": "Dein Discord-Profil zeigt „Path of Exile 2 · Akt 2 · Stufe 16“ mit der loyd.gg App – ohne Charakternamen. Einstellungen: immer, nur beim Spielen oder aus.",
-        "en": "Your Discord profile shows “Path of Exile 2 · Act 2 · Level 16” with the loyd.gg app – no character name. Settings: always, only while playing, or off.",
-        "fr": "Ton profil Discord affiche « Path of Exile 2 · Acte 2 · Niveau 16 » avec l’appli loyd.gg – sans nom de personnage. Paramètres : toujours, seulement en jeu, ou désactivé."
+        "de": "Dein Discord-Profil zeigt z. B. „Path of Exile 2 · Akt 1 · Lichtfall“ (ohne Gebiet die Stufe) mit der loyd.gg App und die Spielzeit – ohne Charakternamen. Einstellungen: immer, nur beim Spielen oder aus.",
+        "en": "Your Discord profile shows e.g. “Path of Exile 2 · Act 1 · Clearfell” (without an area, the level) with the loyd.gg app and the play time – no character name. Settings: always, only while playing, or off.",
+        "fr": "Ton profil Discord affiche p. ex. « Path of Exile 2 · Acte 1 · La Clairière » (sans zone, le niveau) avec l’appli loyd.gg et le temps de jeu – sans nom de personnage. Paramètres : toujours, seulement en jeu, ou désactivé."
       }
     },
     {
@@ -701,9 +701,9 @@
         "fr": "🛡️ L’antivirus signale l’appli ?"
       },
       "text": {
-        "de": "Neue Programme ohne teure Signatur werden manchmal fälschlich gemeldet. Die App liest nur die Log-Datei von PoE2 und ändert nichts am Spiel. Lade sie nur von loyd.gg bzw. unserer GitHub-Seite und erlaube sie dann im Virenscanner.",
-        "en": "New programs without a costly signature sometimes get flagged by mistake. The app only reads PoE2's log file and changes nothing in the game. Only download it from loyd.gg or our GitHub page, then allow it in your antivirus.",
-        "fr": "Les nouveaux programmes sans signature coûteuse sont parfois signalés à tort. L’appli lit seulement le journal de PoE2 et ne change rien au jeu. Télécharge-la uniquement sur loyd.gg ou notre page GitHub, puis autorise-la dans l’antivirus."
+        "de": "Neue Programme ohne teure Signatur werden manchmal fälschlich gemeldet. Die App liest die Log-Datei von PoE2 und, für den Item-Check, die Zwischenablage – sie ändert nichts am Spiel. Lade sie nur von loyd.gg bzw. unserer GitHub-Seite und erlaube sie dann im Virenscanner.",
+        "en": "New programs without a costly signature sometimes get flagged by mistake. The app reads PoE2's log file and, for the item check, the clipboard – it changes nothing in the game. Only download it from loyd.gg or our GitHub page, then allow it in your antivirus.",
+        "fr": "Les nouveaux programmes sans signature coûteuse sont parfois signalés à tort. L’appli lit le journal de PoE2 et, pour la vérif. d’objet, le presse-papiers – elle ne change rien au jeu. Télécharge-la uniquement sur loyd.gg ou notre page GitHub, puis autorise-la dans l’antivirus."
       }
     },
     {
