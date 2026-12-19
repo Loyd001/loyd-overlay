@@ -1713,3 +1713,26 @@ mod capture_tests {
         assert!(src.contains("SetWindowDisplayAffinity(HWND(h.0), if hide { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE })"));
     }
 }
+
+#[cfg(test)]
+mod sync_tests {
+    /// Umbau (Loyd: „im Hauptfenster gleiche Einstellungen wie im Spiel, immer synchron“): both pages name every
+    /// line of every overlay (`SUBS`) in all three languages, and both use the same calls.
+    #[test]
+    fn hub_and_library_offer_the_same_settings() {
+        let panel = include_str!("../panel.html");
+        let hub = include_str!("../hub.html");
+        for page in [panel, hub] {
+            let tables: Vec<&str> = page.match_indices("subN: {").map(|(i, _)| &page[i..i + page[i..].find('}').unwrap()]).collect();
+            assert_eq!(tables.len(), 3, "de, en, fr");
+            for t in &tables {
+                for (_, list) in super::SUBS {
+                    for id in list {
+                        assert!(t.contains(&format!("{id}: \"")), "{id} named");
+                    }
+                }
+            }
+            assert!(page.contains("/poe2/partkey?v=") && page.contains("do=sub&v="));
+        }
+    }
+}
