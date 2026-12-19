@@ -711,9 +711,9 @@ const overlay = new URLSearchParams(location.search).get("view") === "overlay";
 const PART = overlay ? new URLSearchParams(location.search).get("part") : null;
 // Umbau: the overlays' names on their frame in the edit mode.
 const PNAME = {
-  de: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste" },
-  en: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar" },
-  fr: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre" },
+  de: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", notes: "Hinweise & Tipps" },
+  en: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", notes: "Notes & tips" },
+  fr: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", notes: "Infos & astuces" },
 };
 document.body.classList.toggle("part", !!PART && PART !== "knob");
 document.body.classList.toggle("knob", PART === "knob");
@@ -1446,7 +1446,8 @@ function draw() {
   // 2.1.37: a part window shows its part (and the notes when they are its).
   if (PART) {
     const els = [...document.querySelectorAll(".card > [data-p]")];
-    for (const el of els) el.classList.toggle("pon", el.dataset.p === PART || (el.dataset.p === "notes" && lay.notesIn === PART) || (el.dataset.p === "tour" && !!s.tour && s.tour.at === PART));
+    // Umbau: the notes overlay shows the notes and the tip line too.
+    for (const el of els) el.classList.toggle("pon", el.dataset.p === PART || (el.dataset.p === "notes" && lay.notesIn === PART) || (PART === "notes" && el.id === "tip") || (el.dataset.p === "tour" && !!s.tour && s.tour.at === PART));
     // Nothing to show (a boss gone, a quest in the hideout): no frame, no place that takes the mouse.
     // Umbau: in the edit mode it shows anyway (its frame, its name), to be placed.
     document.body.classList.toggle("empty", !document.body.classList.contains("editing") && !els.some((el) => el.classList.contains("pon") && !el.hidden));

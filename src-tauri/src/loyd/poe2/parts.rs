@@ -26,7 +26,8 @@ use serde_json::json;
 use super::{Poe2, read_json};
 
 /// The parts that can be windows of their own, in their menu's order.
-pub const PARTS: [&str; 10] = ["info", "quest", "boss", "build", "times", "map", "keys", "gear", "endgame", "bar"];
+/// Umbau: "notes" – the notes and tips (Twitch Drops, update, live, tips) as an overlay of their own.
+pub const PARTS: [&str; 11] = ["info", "quest", "boss", "build", "times", "map", "keys", "gear", "endgame", "bar", "notes"];
 /// Switched in the same menu, but no window of its own: the item window (it
 /// comes only after Strg+C, as before).
 pub const ITEM: &str = "item";
@@ -47,7 +48,7 @@ pub fn preset_parts(preset: &str) -> &'static [&'static str] {
         // 2.1.38: Profi shows every Profi window at once, the area guide ("map") included.
         // "Meine Ausrüstung" stays by its own switch: an eleventh window lay over the
         // life orb on a 1440p screen (the real-window check).
-        "pro" => &["info", "quest", "boss", "build", "times", "map", "keys", "endgame", "bar", ITEM],
+        "pro" => &["info", "quest", "boss", "build", "times", "map", "keys", "endgame", "bar", "notes", ITEM],
         _ => &[ITEM],
     }
 }
@@ -355,7 +356,8 @@ impl Layout {
     /// The notes (update, new features, the log not found …) go into the
     /// first part that is on, so they are never lost.
     pub fn notes_in(&self) -> Option<&'static str> {
-        ["info", "quest", "build", "times", "bar", "map", "keys", "boss", "gear", "endgame"].into_iter().find(|p| self.is_on(p))
+        // Umbau: their own overlay when it is on.
+        ["notes", "info", "quest", "build", "times", "bar", "map", "keys", "boss", "gear", "endgame"].into_iter().find(|p| self.is_on(p))
     }
 
     pub fn json(&self) -> serde_json::Value {
@@ -442,6 +444,7 @@ fn usual_height(part: &str) -> f64 {
         "keys" => 90.0,
         "bar" => 70.0,
         "gear" => 220.0,
+        "notes" => 110.0,
         _ => 120.0,
     }
 }
@@ -1116,10 +1119,10 @@ mod tests {
             let headed = section.contains("class=\"bxh") || (part == "build" && page.matches("<h3 class=\"bxh").count() >= 1 && page.contains("const head = `<h3 class=\"bxh fh hit\" data-fold=\"build\""));
             assert!(headed, "{part}: a heading to drag it by");
         }
-        for part in ["info", "bar", "keys"] {
+        for part in ["info", "bar", "keys", "notes"] {
             assert!(page.contains(&format!("data-p=\"{part}\"")), "{part}: a window without a heading moves anywhere");
         }
-        assert_eq!(PARTS.len(), boxes.len() + 3, "every part is checked");
+        assert_eq!(PARTS.len(), boxes.len() + 4, "every part is checked");
         // The heading drags; nothing else in a box with one; buttons and fields never.
         let down = &page[page.find("if (PART) document.addEventListener(\"mousedown\"").unwrap()..];
         let down = &down[..down.find("\n});").unwrap()];
@@ -1543,5 +1546,23 @@ mod decisions_tests {
         assert!(games.contains("if std::mem::take(&mut first_look) && seen.iter().any(|(_, r, _)| *r) {"));
         // The main window only without a game (as before).
         assert!(!crate::loyd::games::start_shown(Some("poe2"), false, true));
+    }
+}
+
+#[cfg(test)]
+mod notes_tests {
+    use super::*;
+
+    /// Umbau: notes and tips as an overlay of their own – on in Profi, they go there; off, as before.
+    #[test]
+    fn notes_have_an_overlay_of_their_own() {
+        let mut l = Layout { preset: "pro".into(), ..Default::default() };
+        assert!(l.is_on("notes") && l.notes_in() == Some("notes"));
+        l.set_on("notes", false);
+        assert_eq!(l.notes_in(), Some("info"), "off: into the first one on, as before");
+        let s = Layout { preset: "simple".into(), ..Default::default() };
+        assert!(!s.is_on("notes"));
+        let page = include_str!("page.html");
+        assert!(page.contains("(PART === \"notes\" && el.id === \"tip\")"), "the tip line too");
     }
 }
