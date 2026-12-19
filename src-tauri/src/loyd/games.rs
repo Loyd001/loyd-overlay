@@ -350,6 +350,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
             // 2.1.36: a new install's first start asks three questions first.
             let mut setup_asked = false;
             let mut was_running: Vec<&'static str> = Vec::new();
+            // Umbau (Loyd, 19.12.): PoE2 already running when the app starts – no main window, a short note instead.
+            let mut first_look = true;
             loop {
                 if !setup_asked && crate::loyd::guide::with(|g| g.setup_due()).unwrap_or(false) {
                     setup_asked = crate::loyd::guide::open_setup();
@@ -383,6 +385,9 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
                     }
                 }
                 was_running = seen.iter().filter(|(_, r, _)| *r).map(|(id, _, _)| *id).collect();
+                if std::mem::take(&mut first_look) && seen.iter().any(|(_, r, _)| *r) {
+                    crate::loyd::poe2::hello_note();
+                }
                 // 2.1.37c: the short preview ends when another program comes to the front.
                 if preview_on() {
                     let (front, ours) = front_window();

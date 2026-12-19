@@ -4188,6 +4188,23 @@ static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 /// The module's state, for the icon next to the clock ("Öffnen").
 static STATE: std::sync::OnceLock<Arc<Mutex<Poe2>>> = std::sync::OnceLock::new();
 
+/// Umbau (Loyd, 19.12.: „Hauptfenster, wenn PoE2 schon läuft: nicht öffnen – eine kleine Meldung am Rand“):
+/// the app started with PoE2 running – a short note that goes by itself.
+pub fn hello_note() {
+    let Some(state) = STATE.get() else { return };
+    let mut s = state.lock();
+    let lang = language(&s.dir);
+    s.push_note(hello_text(&lang).to_string(), "info", 6_000, crate::clock::now_ms());
+}
+
+pub fn hello_text(lang: &str) -> &'static str {
+    match lang {
+        "en" => "loyd.gg is running – Alt+E for your overlays",
+        "fr" => "loyd.gg est lancé – Alt+E pour tes overlays",
+        _ => "loyd.gg läuft – Alt+E für deine Overlays",
+    }
+}
+
 /// Opens a web page in the player's browser (set at the start: shell code
 /// stays out of the tests, which reach the server).
 static OPEN_URL: std::sync::OnceLock<Box<dyn Fn(&str) + Send + Sync>> = std::sync::OnceLock::new();

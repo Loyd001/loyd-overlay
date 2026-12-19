@@ -79,6 +79,8 @@ pub struct Layout {
     pub edit: bool,
     /// Umbau: the one card became single overlays once (`from_card`).
     pub from_card: bool,
+    /// Umbau (Loyd: no question, a note once): „Deine Kästen sind jetzt einzelne Overlays“ with „Rückgängig“.
+    pub card_note: bool,
 }
 
 /// Umbau: profiles – a whole layout per name, switched with one click ("Kampagne", "Endgame", "Stream").
@@ -176,7 +178,17 @@ pub fn from_card(l: &mut Layout, card_off: &[&str]) -> bool {
     }
     l.collapsed = false;
     l.from_card = true;
+    l.card_note = true;
     true
+}
+
+/// Umbau: „Rückgängig“ – the one card as before (not made single again).
+pub fn undo_card(l: &mut Layout) {
+    if l.from_card {
+        l.preset = "card".into();
+        l.on.clear();
+    }
+    l.card_note = false;
 }
 
 /// 2.1.41: a part's size in the knob's menu.
@@ -362,6 +374,7 @@ impl Layout {
             "size": PARTS.iter().map(|p| (*p, self.size_of(p))).collect::<BTreeMap<_, _>>(),
             "tall": self.tall,
             "edit": self.edit,
+            "cardNote": self.card_note,
         })
     }
 }
@@ -923,9 +936,10 @@ pub fn resize(_app: &tauri::AppHandle, _state: &Arc<Mutex<Poe2>>, _part: &str) {
 
 /// Moved with the pointer while the button is held (not while "Fixieren"),
 /// then its place kept.
-/// Umbau: windows move in the edit mode, or while not locked (as before).
+/// Umbau (Loyd, 19.12.: „Verschieben nur noch im Bearbeiten-Modus“): windows move and resize only in the
+/// edit mode (Alt+E → Bearbeiten); outside it they are always fixed.
 pub fn movable(l: &Layout) -> bool {
-    l.edit || !l.locked
+    l.edit
 }
 
 pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
@@ -1110,7 +1124,7 @@ mod tests {
         let down = &page[page.find("if (PART) document.addEventListener(\"mousedown\"").unwrap()..];
         let down = &down[..down.find("\n});").unwrap()];
         assert!(down.contains("const head = e.target.closest(\".bxh\");") && down.contains("call(\"/poe2/drag\");"));
-        assert!(down.contains("if (e.button !== 0 || preview || (s && s.layout && s.layout.locked && !s.layout.edit)) return;"), "„Fixieren“ stops it (not the edit mode)");
+        assert!(down.contains("if (e.button !== 0 || preview || !(s && s.layout && s.layout.edit)) return;"), "only the edit mode moves");
         // It stays on top while the box scrolls; the move cursor only where dragging works.
         assert!(page.contains("body.part .box > .bxh { position: sticky; top: 0;"));
         assert!(page.contains("body.part.headed:not(.locked) .card { cursor: default; }") && page.contains("body.part.headed:not(.locked) .card .bxh { cursor: move; }"));
@@ -1469,6 +1483,8 @@ mod umbau_tests {
     fn the_edit_mode_moves_even_when_locked() {
         let mut l = Layout { locked: true, ..Default::default() };
         assert!(!movable(&l));
+        l.locked = false;
+        assert!(!movable(&l), "not locked, not editing: fixed all the same");
         l.edit = true;
         assert!(movable(&l));
         let text = serde_json::to_string(&l).unwrap();
@@ -1489,6 +1505,10 @@ mod umbau_tests {
             assert!(!l.is_on(p), "{p} off as on the card");
         }
         assert!(!from_card(&mut l, &[]), "once");
+        assert!(l.card_note && l.json()["cardNote"] == true, "told once");
+        undo_card(&mut l);
+        assert!(l.preset == "card" && !l.windows() && !l.card_note);
+        assert!(!from_card(&mut l, &[]), "„Rückgängig“ stays: never made single again");
         let mut pro = Layout { preset: "pro".into(), ..Default::default() };
         assert!(!from_card(&mut pro, &[]) && pro.preset == "pro" && !pro.from_card, "a Baukasten player keeps his");
     }
@@ -1509,5 +1529,19 @@ mod hub_tests {
         let m = include_str!("mod.rs");
         assert!(m.contains("open(Some(\"/panel?mode=library\"));"));
         assert_eq!(super::super::keys::Action::Library.default_label(), "Alt+E");
+    }
+}
+
+#[cfg(test)]
+mod decisions_tests {
+    /// Umbau (Loyd's decisions 19.12.): PoE2 already running at the start – a note, no main window; in three languages.
+    #[test]
+    fn a_short_note_when_the_game_already_runs() {
+        assert_eq!(super::super::hello_text("de"), "loyd.gg läuft – Alt+E für deine Overlays");
+        assert!(super::super::hello_text("en").contains("Alt+E") && super::super::hello_text("fr").contains("Alt+E"));
+        let games = include_str!("../games.rs");
+        assert!(games.contains("if std::mem::take(&mut first_look) && seen.iter().any(|(_, r, _)| *r) {"));
+        // The main window only without a game (as before).
+        assert!(!crate::loyd::games::start_shown(Some("poe2"), false, true));
     }
 }

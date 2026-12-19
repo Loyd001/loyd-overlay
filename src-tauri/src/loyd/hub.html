@@ -2,7 +2,8 @@
 <!--
   loyd.gg Overlay – the main window (hub) at the app's start: menu on the left
   (Start, Overlays, News, Settings, Help), the page on the right. Start has the
-  PoE2 tile and the notes of the old start page (start.html); Overlays is the
+  PoE2 tile, the game's status, the profile chips, "Was ist neu" (/hub/news) and
+  the notes of the old start page (start.html); Overlays is the
   overlay library of the panel (panel.html, mode "library") with the same calls.
 
   Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
@@ -29,11 +30,14 @@ header h1 b { color: var(--accent); }
 #close .ico { width: 16px; height: 16px; }
 .wrap { flex: 1; display: flex; min-height: 0; }
 nav { width: 196px; flex: none; padding: 12px 10px; border-right: 1px solid var(--line-soft); background: rgba(0, 0, 0, .18); display: flex; flex-direction: column; gap: 4px; }
-nav button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent;
-  color: var(--soft); font: 600 var(--t-b) Inter, "Segoe UI", sans-serif; cursor: pointer; text-align: left; }
-nav button .ico { width: 18px; height: 18px; }
-nav button:hover { background: rgba(var(--accent-rgb), .08); color: var(--ink); }
-nav button.on { background: rgba(var(--accent-rgb), .14); border-color: var(--line); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+/* The menu entries are links, not buttons: their label says it all, so no Mini-Info
+   (its bubble covered the entry below). Enter on a focused entry still opens it. */
+nav a { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent;
+  color: var(--soft); font: 600 var(--t-b) Inter, "Segoe UI", sans-serif; cursor: pointer; text-align: left; text-decoration: none; -webkit-user-drag: none; }
+nav a .ico { width: 18px; height: 18px; }
+nav a:hover { background: rgba(var(--accent-rgb), .08); color: var(--ink); }
+nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+nav a.on { background: rgba(var(--accent-rgb), .14); border-color: var(--line); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
 nav .sp { flex: 1; }
 .status { border: 1px solid var(--line-soft); border-radius: 10px; padding: 9px 10px; background: var(--glass); font-size: var(--t-s); color: var(--soft); display: flex; gap: 8px; align-items: flex-start; }
 .dot { flex: none; width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; background: #6b5f50; }
@@ -56,7 +60,16 @@ h2 { font: 700 27px/1.1 "Cormorant Garamond", serif; }
 .gtile p { color: var(--mute); font-size: var(--t-m); }
 .gtile em { font-style: normal; color: #f0c869; font-size: var(--t-s); font-weight: 700; }
 .gtile span { color: var(--accent); font-size: var(--t-m); font-weight: 700; }
-.gstate { margin: 10px 0 12px; display: flex; gap: 8px; align-items: flex-start; color: var(--soft); font-size: var(--t-m); }
+.gstate { margin: 10px 0 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--soft); font-size: var(--t-m); }
+.gstate .dot { margin-top: 0; }
+.gstate .run { font-weight: 700; color: var(--ink); }
+.gstate .sp { flex: 1; }
+.gstate .prof { margin: 0; flex: none; align-items: center; }
+.gstate .prof .btn { flex: none; padding: 4px 10px; font-size: var(--t-s); }
+/* "Was ist neu": this version's notes. */
+.whatsnew { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--glass); }
+.whatsnew b { display: block; color: var(--accent); font-size: var(--t-m); margin-bottom: 3px; }
+.whatsnew p { color: var(--soft); font-size: var(--t-m); white-space: pre-line; max-height: 132px; overflow-y: auto; }
 /* Notes (live, update, launch, league …), as on the old start page. */
 .notes { display: flex; flex-direction: column; gap: 8px; }
 .note { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--glass);
@@ -93,7 +106,7 @@ button.note { cursor: pointer; }
 .cog .ico { width: 17px; height: 17px; }
 .sw { position: relative; width: 40px; height: 22px; border-radius: 11px; border: 0; background: rgba(255, 255, 255, .14); cursor: pointer; flex: none; }
 .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #d8cbb8; transition: left .15s; }
-.sw.on { background: var(--prim); }
+.sw.on { background: var(--prim); } /* loyd.gg orange, as everywhere */
 .sw.on::after { left: 21px; background: #1a1007; }
 .set { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line-soft); display: grid; gap: 7px; font-size: var(--t-s); color: var(--soft); }
 .set label { display: flex; align-items: center; gap: 6px; }
@@ -118,7 +131,7 @@ button.note { cursor: pointer; }
 const TOKEN = "__LOYD_TOKEN__";
 const T = {
   de: { menu: { home: "Start", overlays: "Overlays", news: "Neuigkeiten", settings: "Einstellungen", help: "Hilfe" },
-        lead: "Starte einfach dein Spiel – ich komme dann von selbst. Oder stell hier schon alles ein.", runOn: "PoE2 läuft – das Overlay ist da.", runOff: "PoE2 läuft noch nicht – ich warte auf dich.",
+        lead: "Starte einfach dein Spiel – ich komme dann von selbst. Oder stell hier schon alles ein.", runOn: "PoE2 läuft", runOff: "Ich warte auf PoE2", newsT: "Was ist neu in {v}", profL: "Profil:",
         open: "Öffnen", close: "Schließen",
         feat: "Was kann die App?", neu: "NEU", updReady: "Update {v} ist bereit.", updNow: "Jetzt installieren", updSure: "Ein Spiel läuft – das Overlay startet neu. Nochmal klicken",
         mustUpdateStore: "⚠️ Bitte aktualisieren – über den Microsoft Store.", updStore: "Im Store aktualisieren", mustUpdate: "⚠️ Bitte aktualisieren – diese Version ist zu alt.", updCheck: "Jetzt aktualisieren", launchIn: "Path of Exile 2 1.0 in {d}, {h} Std. – Start um {t} Uhr", day1: "{n} Tag", dayN: "{n} Tagen", launchDays: "Path of Exile 2 1.0 in {d} Tagen – am {date}, Uhrzeit folgt", launchDay1: "Path of Exile 2 1.0 morgen – Uhrzeit folgt", launchToday: "Path of Exile 2 1.0 startet heute um {t} Uhr!", launchNow: "Path of Exile 2 1.0 ist da!", streamToday: "📺 Loyd live heute ab {t} Uhr auf Twitch ↗", streamDay: "📺 Loyd live am {d} ab {t} Uhr auf Twitch ↗", liveNow: "🔴 Loyd ist JETZT live – schau rein! ↗", days: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"], buildCheck: "🩺 Ist mein Build tot? → loyd.gg/check ↗", leagueNote: "🏰 Neue Liga: Conquerors of Wraeclast – sammle in jedem Gebiet die Vorräte und bring sie zu Varric, um deine Armee aufzubauen.", launchLine: "Die App ist bereit – Route, Builds und Boss-Tipps warten auf dich.", tileSoon: "1.0 in {d}", tileToday: "1.0 heute {t} Uhr!",
@@ -129,12 +142,12 @@ const T = {
         edit: "Bearbeiten", done: "✓ Fertig", editOn: "Bearbeiten an: Zieh die Overlays im Spiel, wohin du willst – Ecke unten rechts = Größe. „Fertig“ sperrt sie wieder.",
         editHint: "Verschieben geht im Spiel: Bearbeiten drücken, dann die Overlays ziehen.",
         gear: "Einstellungen", opacity: "Deckkraft", size: "Größe", on: "Einschalten", off: "Ausschalten", itemKey: "Taste für den Item-Check:", keys: "Tasten",
-        cardNow: "Gerade ist alles in einer Karte.", toSingle: "Als einzelne Overlays", simple: "Einfach", pro: "Profi", reset: "Zurücksetzen", libWait: "Ich lade die Overlays …",
+        cardNow: "Gerade ist alles in einer Karte.", toSingle: "Als einzelne Overlays", simple: "Einfach", pro: "Profi", reset: "Anordnung zurücksetzen", libWait: "Ich lade die Overlays …",
         sz: { compact: "Kompakt", normal: "Normal", large: "Groß" },
         n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Endgame", bar: "Leiste", item: "Item-Check" },
-        w: { info: "Gebiet, Akt, Stufe, Uhr", quest: "Was jetzt? – dein nächster Schritt", boss: "nur wenn hier ein Boss kommt", build: "Nächster Punkt und Gemmen", times: "Akt-Zeiten und Bestzeiten", map: "Ziel, Weg, was sich lohnt – mit Skizze", keys: "Deine Tasten auf einen Blick", gear: "Was du trägst", endgame: "nur im Endgame", bar: "Funktionen, Lexikon, Sprache, Hilfe", item: "nach Strg+C, wie bisher" } },
+        w: { info: "Gebiet, Akt, Stufe, Uhr", quest: "Was jetzt? – dein nächster Schritt", boss: "nur wenn hier ein Boss kommt", build: "Nächster Punkt und Gemmen", times: "Akt-Zeiten und Bestzeiten", map: "Ziel, Weg, was sich lohnt", keys: "Deine Tasten auf einen Blick", gear: "Was du trägst", endgame: "nur im Endgame", bar: "Funktionen, Lexikon, Sprache, Hilfe", item: "nach Strg+C, wie bisher" } },
   en: { menu: { home: "Home", overlays: "Overlays", news: "News", settings: "Settings", help: "Help" },
-        lead: "Just start your game – I come by myself. Or set everything up here first.", runOn: "PoE2 is running – the overlay is there.", runOff: "PoE2 isn't running yet – I'm waiting for you.",
+        lead: "Just start your game – I come by myself. Or set everything up here first.", runOn: "PoE2 is running", runOff: "Waiting for PoE2", newsT: "What's new in {v}", profL: "Profile:",
         open: "Open", close: "Close",
         feat: "What can the app do?", neu: "NEW", updReady: "Update {v} is ready.", updNow: "Install now", updSure: "A game is running – the overlay restarts. Click again",
         mustUpdateStore: "⚠️ Please update – through the Microsoft Store.", updStore: "Update in the Store", mustUpdate: "⚠️ Please update – this version is too old.", updCheck: "Update now", launchIn: "Path of Exile 2 1.0 in {d}, {h} h – starts at {t}", day1: "{n} day", dayN: "{n} days", launchDays: "Path of Exile 2 1.0 in {d} days – on {date}, time to follow", launchDay1: "Path of Exile 2 1.0 tomorrow – time to follow", launchToday: "Path of Exile 2 1.0 starts today at {t}!", launchNow: "Path of Exile 2 1.0 is out!", streamToday: "📺 Loyd live today from {t} on Twitch ↗", streamDay: "📺 Loyd live on {d} from {t} on Twitch ↗", liveNow: "🔴 Loyd is live NOW – come watch! ↗", days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], buildCheck: "🩺 Is my build dead? → loyd.gg/check ↗", leagueNote: "🏰 New league: Conquerors of Wraeclast – collect the supply caches in each area and bring them to Varric to build your army.", launchLine: "The app is ready – route, builds and boss tips are waiting for you.", tileSoon: "1.0 in {d}", tileToday: "1.0 today {t}!",
@@ -145,12 +158,12 @@ const T = {
         edit: "Edit", done: "✓ Done", editOn: "Editing: drag the overlays in the game wherever you like – bottom right corner = size. “Done” locks them again.",
         editHint: "Moving works in the game: press Edit, then drag the overlays.",
         gear: "Settings", opacity: "Opacity", size: "Size", on: "Turn on", off: "Turn off", itemKey: "Key for the item check:", keys: "Keys",
-        cardNow: "Right now everything is in one card.", toSingle: "As single overlays", simple: "Simple", pro: "Pro", reset: "Reset", libWait: "I'm loading the overlays …",
+        cardNow: "Right now everything is in one card.", toSingle: "As single overlays", simple: "Simple", pro: "Pro", reset: "Reset layout", libWait: "I'm loading the overlays …",
         sz: { compact: "Compact", normal: "Normal", large: "Large" },
         n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Endgame", bar: "Bar", item: "Item check" },
-        w: { info: "area, act, level, clock", quest: "What now? – your next step", boss: "only when a boss is here", build: "Next point and gems", times: "Act times and best times", map: "goal, way, what's worth it – with a sketch", keys: "Your keys at a glance", gear: "What you wear", endgame: "only in the endgame", bar: "features, glossary, language, help", item: "after Ctrl+C, as before" } },
+        w: { info: "area, act, level, clock", quest: "What now? – your next step", boss: "only when a boss is here", build: "Next point and gems", times: "Act times and best times", map: "goal, way, what's worth it", keys: "Your keys at a glance", gear: "What you wear", endgame: "only in the endgame", bar: "features, glossary, language, help", item: "after Ctrl+C, as before" } },
   fr: { menu: { home: "Accueil", overlays: "Overlays", news: "Actualités", settings: "Paramètres", help: "Aide" },
-        lead: "Lance simplement ton jeu – j’arrive tout seul. Ou règle tout ici d’abord.", runOn: "PoE2 tourne – l’overlay est là.", runOff: "PoE2 ne tourne pas encore – je t’attends.",
+        lead: "Lance simplement ton jeu – j’arrive tout seul. Ou règle tout ici d’abord.", runOn: "PoE2 est lancé", runOff: "J’attends PoE2", newsT: "Nouveautés de la {v}", profL: "Profil :",
         open: "Ouvrir", close: "Fermer",
         feat: "Que sait faire l’appli ?", neu: "NOUVEAU", updReady: "La mise à jour {v} est prête.", updNow: "Installer maintenant", updSure: "Un jeu tourne – l’overlay redémarre. Clique encore",
         mustUpdateStore: "⚠️ Mets à jour – via le Microsoft Store.", updStore: "Mettre à jour dans le Store", mustUpdate: "⚠️ Mets à jour – cette version est trop ancienne.", updCheck: "Mettre à jour", launchIn: "Path of Exile 2 1.0 dans {d}, {h} h – début à {t}", day1: "{n} jour", dayN: "{n} jours", launchDays: "Path of Exile 2 1.0 dans {d} jours – le {date}, heure à venir", launchDay1: "Path of Exile 2 1.0 demain – heure à venir", launchToday: "Path of Exile 2 1.0 sort aujourd’hui à {t} !", launchNow: "Path of Exile 2 1.0 est sorti !", streamToday: "📺 Loyd en live aujourd’hui dès {t} sur Twitch ↗", streamDay: "📺 Loyd en live {d} dès {t} sur Twitch ↗", liveNow: "🔴 Loyd est en live MAINTENANT – viens voir ! ↗", days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], buildCheck: "🩺 Mon build est-il mort ? → loyd.gg/check ↗", leagueNote: "🏰 Nouvelle ligue : Conquerors of Wraeclast – récupère les réserves dans chaque zone et rapporte-les à Varric pour bâtir ton armée.", launchLine: "L’appli est prête – route, builds et conseils de boss t’attendent.", tileSoon: "1.0 dans {d}", tileToday: "1.0 aujourd’hui {t} !",
@@ -161,10 +174,10 @@ const T = {
         edit: "Modifier", done: "✓ Terminé", editOn: "Modification : fais glisser les overlays dans le jeu où tu veux – coin en bas à droite = taille. « Terminé » les verrouille.",
         editHint: "Le déplacement se fait dans le jeu : appuie sur Modifier, puis fais glisser les overlays.",
         gear: "Réglages", opacity: "Opacité", size: "Taille", on: "Activer", off: "Désactiver", itemKey: "Touche de la vérification d’objet :", keys: "Touches",
-        cardNow: "Pour l’instant, tout est dans une seule carte.", toSingle: "En overlays séparés", simple: "Simple", pro: "Pro", reset: "Réinitialiser", libWait: "Je charge les overlays …",
+        cardNow: "Pour l’instant, tout est dans une seule carte.", toSingle: "En overlays séparés", simple: "Simple", pro: "Pro", reset: "Réinitialiser la disposition", libWait: "Je charge les overlays …",
         sz: { compact: "Compact", normal: "Normal", large: "Grand" },
         n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Fin de jeu", bar: "Barre", item: "Vérification d’objet" },
-        w: { info: "zone, acte, niveau, chrono", quest: "Et maintenant ? – ta prochaine étape", boss: "seulement quand un boss est là", build: "Prochain point et gemmes", times: "Temps par acte et records", map: "objectif, chemin, ce qui vaut le coup – avec croquis", keys: "Tes touches d’un coup d’œil", gear: "Ce que tu portes", endgame: "seulement en fin de jeu", bar: "fonctions, lexique, langue, aide", item: "après Ctrl+C, comme avant" } },
+        w: { info: "zone, acte, niveau, chrono", quest: "Et maintenant ? – ta prochaine étape", boss: "seulement quand un boss est là", build: "Prochain point et gemmes", times: "Temps par acte et records", map: "objectif, chemin, ce qui vaut le coup", keys: "Tes touches d’un coup d’œil", gear: "Ce que tu portes", endgame: "seulement en fin de jeu", bar: "fonctions, lexique, langue, aide", item: "après Ctrl+C, comme avant" } },
 };
 // The PoE2 band, drawn as sharp vectors (the old start page's, a little taller).
 const BAND = `<svg viewBox="0 0 300 58" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -183,7 +196,9 @@ const ico = (n) => (window.LoydIco ? LoydIco(n) : "");
 // Every call with the page's token (the server asks it for all but the state).
 const call = (p) => fetch(p + (p.includes("?") ? "&" : "?") + "t=" + TOKEN, { cache: "no-store" });
 
-let page = "home", lang = "de", st = null, lib = null, open = "", updArmed = false, sliding = false, last = "";
+let page = "home", lang = "de", st = null, lib = null, news = null, open = "", updArmed = false, sliding = false, last = "";
+// The pages that show the library's state (the profile chips on Start, everything on Overlays).
+const withLib = () => page === "home" || page === "overlays";
 const $ = (id) => document.getElementById(id);
 $("close").innerHTML = ico("close");
 
@@ -218,19 +233,32 @@ function featBtn(s, t) {
 }
 
 function runLine(s, t) {
-  return `<span class="dot${s.gameRunning ? " on" : ""}"></span><span>${esc(s.gameRunning ? t.runOn : t.runOff)}</span>`;
+  return `<span class="dot${s.gameRunning ? " on" : ""}"></span><span class="run">${esc(s.gameRunning ? t.runOn : t.runOff)}</span>`;
+}
+
+/** The profile chips (Kampagne / Endgame / Stream) – the same calls as on the Overlays page. */
+function profChips(t) {
+  if (!lib || !(lib.profiles || []).length) return "";
+  return `<div class="prof">${lib.profiles.map((p) => `<button data-tip="libProfile" class="btn${lib.profile === p ? " on" : ""}" type="button" data-prof="${esc(p)}">${esc(t.prof[p] || p)}</button>`).join("")}</div>`;
+}
+
+/** "Was ist neu": this version's notes (/hub/news), only when there are some. */
+function whatsNew(t) {
+  if (!news || !news.text) return "";
+  return `<div class="whatsnew"><b>${esc(t.newsT.replace("{v}", news.version || ""))}</b><p>${esc(news.text)}</p></div>`;
 }
 
 function home(s, t) {
   const g = (s.games || []).find((x) => x.id === "poe2") || { id: "poe2", name: "Path of Exile 2", line: "" };
-  const L = s.launch;
-  const soon = L && L.days != null && !L.started ? `<em>⏳ ${esc(L.today ? t.tileToday.replace("{t}", L.clock || "20:00") : t.tileSoon.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)))}</em>` : "";
+  const L = s.launch, chips = profChips(t);
+  const soon =L && L.days != null && !L.started ? `<em>⏳ ${esc(L.today ? t.tileToday.replace("{t}", L.clock || "20:00") : t.tileSoon.replace("{d}", (L.days === 1 ? t.day1 : t.dayN).replace("{n}", L.days)))}</em>` : "";
   return `<h2>${esc(t.menu.home)}</h2><p class="lead">${esc(t.lead)}</p>` +
     `<button data-tip="hubGame" class="gtile${g.open ? " open" : ""}" type="button" data-act="open"><i class="band">${BAND}</i><h3>${esc(g.name)}</h3><p>${esc(g.line)}</p>${soon}<span>${esc(g.open ? t.close : t.open)} →</span></button>` +
-    `<div class="gstate">${runLine(s, t)}</div>` + notes(s, t);
+    `<div class="gstate">${runLine(s, t)}<span class="sp"></span>${chips ? `<span>${esc(t.profL)}</span>${chips}` : ""}</div>` +
+    whatsNew(t) + notes(s, t);
 }
 
-function news(s, t) {
+function newsPage(s, t) {
   return `<h2>${esc(t.menu.news)}</h2><p class="lead">${esc(t.newsLead)}</p><div style="margin-bottom:12px">${featBtn(s, t)}</div>` + notes(s, t);
 }
 
@@ -249,7 +277,7 @@ function overlays(t) {
   let h = `<h2>${esc(t.title)}</h2><p class="lead">${esc(t.sub)}</p>`;
   if (!lib || !lib.layout) return h + `<p class="hint">${esc(t.libWait)}</p>`;
   const lay = lib.layout, win = lay.windows;
-  h += `<div class="prof">${(lib.profiles || []).map((p) => `<button data-tip="libProfile" class="btn${lib.profile === p ? " on" : ""}" type="button" data-prof="${esc(p)}">${esc(t.prof[p] || p)}</button>`).join("")}</div>`;
+  h += profChips(t);
   if (lay.edit) h += `<div class="editbar">${esc(t.editOn)}</div>`;
   if (!win) {
     h += `<p class="hint">${esc(t.cardNow)}</p><div class="row"><button data-tip="pnPreset" class="btn prim" type="button" data-preset="pro">${esc(t.toSingle)}</button></div>`;
@@ -282,17 +310,17 @@ function overlays(t) {
 function render(force) {
   if (!st) return;
   const t = T[lang] || T.de;
-  const key = JSON.stringify([page, lang, st, page === "overlays" ? lib : null, open, updArmed]);
+  const key = JSON.stringify([page, lang, st, withLib() ? lib : null, page === "home" ? news : null, open, updArmed]);
   if (!force && (key === last || sliding)) return;
   last = key;
   document.documentElement.lang = lang;
   if (window.LoydTips) LoydTips.setLang(lang);
   for (const b of document.querySelectorAll("[data-lang]")) b.classList.toggle("on", b.dataset.lang === lang);
   $("close").title = t.close;
-  $("nav").innerHTML = PAGES.map(([p, i]) => `<button data-tip="hubNav" class="${p === page ? "on" : ""}" type="button" data-page="${p}">${ico(i)}<span>${esc(t.menu[p])}</span></button>`).join("") +
+  $("nav").innerHTML = PAGES.map(([p, i]) => `<a href="#${p}" class="${p === page ? "on" : ""}"${p === page ? ' aria-current="page"' : ""} draggable="false" data-page="${p}">${ico(i)}<span>${esc(t.menu[p])}</span></a>`).join("") +
     `<div class="sp"></div><div class="status">${runLine(st, t)}</div>`;
   const top = $("main").scrollTop;
-  $("main").innerHTML = page === "overlays" ? overlays(t) : page === "news" ? news(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t);
+  $("main").innerHTML = page === "overlays" ? overlays(t) : page === "news" ? newsPage(st, t) : page === "settings" ? settings(st, t) : page === "help" ? help(st, t) : home(st, t);
   $("main").scrollTop = top;
 }
 
@@ -300,11 +328,17 @@ async function poll() {
   if (document.hidden) return;
   try { st = await (await fetch("/start/state", { cache: "no-store" })).json(); } catch { return; }
   lang = T[st.lang] ? st.lang : "de";
-  if (page === "overlays") await loadLib();
+  if (withLib()) await loadLib();
+  if (!news || newsLang !== lang) await loadNews();
   render();
 }
 async function loadLib() {
   try { lib = await (await fetch("/panel/state?mode=library", { cache: "no-store" })).json(); } catch {}
+}
+// "Was ist neu" (this version's notes in the app's language) – again when the language changes.
+let newsLang = "";
+async function loadNews() {
+  try { news = await (await call("/hub/news")).json(); newsLang = lang; } catch {}
 }
 async function layout(p) {
   await call("/poe2/layout?" + p);
@@ -317,12 +351,13 @@ $("head").addEventListener("mousedown", (e) => {
   if (e.button === 0 && !e.target.closest("button")) { e.preventDefault(); call("/start/drag"); }
 });
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("button");
+  const b = e.target.closest("button, a[data-page]");
   if (!b) return;
+  if (b.tagName === "A") e.preventDefault();
   const d = b.dataset;
   if (b.id === "close") { call("/start/close"); return; }
   if (d.lang) { await call(`/poe2/lang?v=${d.lang}`); setTimeout(poll, 300); return; }
-  if (d.page) { page = d.page; open = ""; $("main").scrollTop = 0; if (page === "overlays") await loadLib(); render(true); return; }
+  if (d.page) { page = d.page; open = ""; $("main").scrollTop = 0; if (withLib()) await loadLib(); render(true); return; }
   if (d.prof) return layout(`do=profile&v=${encodeURIComponent(d.prof)}`);
   if (d.preset) return layout(`do=preset&v=${encodeURIComponent(d.preset)}`);
   if (d.lpart) return layout(`do=part&v=${encodeURIComponent(d.lpart)}&on=${d.on}`);

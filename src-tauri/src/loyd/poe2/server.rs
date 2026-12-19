@@ -35,6 +35,7 @@ const ICONS_JS: &str = include_str!("../icons.js");
 const START: &str = include_str!("../start.html");
 /// Umbau: the hub – the main window at the app's start (start.html stays for old links).
 pub const HUB: &str = include_str!("../hub.html");
+const RELEASE_NOTES: &str = include_str!("../../../../src/loyd/release-notes.json");
 const LOGO: &[u8] = include_bytes!("../../../../src/loyd/logo.png");
 const FONT: &[u8] = include_bytes!("../../../../src/loyd/fonts/CormorantGaramond-var-latin.woff2");
 
@@ -563,6 +564,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             }
                             ops.push(super::WindowOp::Parts("relayout"));
                         }
+                        // Umbau: the card players' note – „Rückgängig“ (the one card again) or × (seen).
+                        Some("undoCard") => {
+                            super::parts::undo_card(lay);
+                            ops.push(super::WindowOp::Parts("relayout"));
+                        }
+                        Some("cardNoteSeen") => lay.card_note = false,
                         // Umbau: a profile (Kampagne / Endgame / Stream).
                         Some("profile") => {
                             let mut ps = super::parts::Profiles::load(&dir);
@@ -967,6 +974,15 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
         "/hub" => {
             let page = HUB.replace("__LOYD_TOKEN__", token());
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
+        }
+        // Umbau: "Was ist neu" on the hub – this version's notes (release-notes.json), in the app's language.
+        "/hub/news" => {
+            let lang = super::language(state.lock().dir_path());
+            let all: serde_json::Value = serde_json::from_str(RELEASE_NOTES).unwrap_or_default();
+            let v = env!("CARGO_PKG_VERSION");
+            let text = all[v][lang.as_str()].as_str().or_else(|| all[v]["de"].as_str()).unwrap_or("");
+            let json = serde_json::json!({ "version": v, "text": text }).to_string();
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         // 2.2.0: the licence text the app comes with (GPL-3.0 §4), for "GPL-3.0 lesen".
         "/license" => respond(&mut stream, "200 OK", "text/plain; charset=utf-8", crate::loyd::settings::LICENSE.as_bytes()),

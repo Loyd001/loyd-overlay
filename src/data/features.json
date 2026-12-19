@@ -549,9 +549,9 @@
         "fr": "📌 Je porte ça"
       },
       "text": {
-        "de": "Merk dir im Item-Fenster dein angelegtes Teil – jedes neue zeigt dann sofort, was besser 🟢 oder schlechter 🔴 ist.",
-        "en": "Save the piece you wear in the item window – every new one then shows what's better 🟢 or worse 🔴.",
-        "fr": "Retiens ta pièce portée dans la fenêtre d’objet – chaque nouvelle montre ce qui est mieux 🟢 ou moins bien 🔴."
+        "de": "Merk dir im Item-Check dein angelegtes Teil – jedes neue zeigt dann sofort, was besser 🟢 oder schlechter 🔴 ist.",
+        "en": "Save the piece you wear in the item check – every new one then shows what's better 🟢 or worse 🔴.",
+        "fr": "Retiens ta pièce portée dans la vérification d’objet – chaque nouvelle montre ce qui est mieux 🟢 ou moins bien 🔴."
       }
     },
     {
@@ -777,9 +777,9 @@
         "fr": "Mon équipement"
       },
       "text": {
-        "de": "Alles, was du mit „📌 Das trage ich“ gemerkt hast. Ausgezogen? Mit × entfernen – im Item-Fenster je Platz oder in der Übersicht.",
-        "en": "Everything you saved with “📌 I wear this”. Took it off? Remove it with × – per place in the item window or in the overview.",
-        "fr": "Tout ce que tu as retenu avec « 📌 Je porte ça ». Retiré ? Enlève-le avec × – par emplacement dans la fenêtre d’objet ou dans la liste."
+        "de": "Alles, was du mit „📌 Das trage ich“ gemerkt hast. Ausgezogen? Mit × entfernen – im Item-Check je Platz oder in der Übersicht.",
+        "en": "Everything you saved with “📌 I wear this”. Took it off? Remove it with × – per place in the item check or in the overview.",
+        "fr": "Tout ce que tu as retenu avec « 📌 Je porte ça ». Retiré ? Enlève-le avec × – par emplacement dans la vérification d’objet ou dans la liste."
       }
     },
     {
