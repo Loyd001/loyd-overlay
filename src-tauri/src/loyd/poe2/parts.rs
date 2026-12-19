@@ -84,6 +84,10 @@ pub struct Layout {
     pub card_note: bool,
     /// Umbau: „Was zeigen“ – per overlay the lines hidden (`SUBS` ids).
     pub hide: BTreeMap<String, Vec<String>>,
+    /// Umbau (Stream-Profil): the overlays are left out of screen captures and recordings (OBS, Discord) –
+    /// Windows' own `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`, Windows 10 2004 and later; on the
+    /// screen they stay. Per profile (it is part of the layout).
+    pub capture_hidden: bool,
 }
 
 /// Umbau: profiles – a whole layout per name, switched with one click ("Kampagne", "Endgame", "Stream").
@@ -412,6 +416,7 @@ impl Layout {
             "tall": self.tall,
             "edit": self.edit,
             "cardNote": self.card_note,
+            "captureHidden": self.capture_hidden,
             "hide": self.hide,
             "subs": SUBS.iter().map(|(p, l)| (*p, *l)).collect::<BTreeMap<_, _>>(),
         })
@@ -765,6 +770,10 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
                 if want {
                     let _ = w.show();
                     let _ = w.set_ignore_cursor_events(true);
+                } else if closes(&lay, part) {
+                    // Umbau (Loyd: „ausgeschaltete Overlays ganz schließen“): switched off – the window goes, its
+                    // WebView with it (memory); switched on again, it is built anew.
+                    let _ = w.destroy();
                 } else {
                     let _ = w.hide();
                 }
@@ -772,6 +781,7 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
             }
             None if want => {
                 if let Some(w) = ensure(app, port, part, &lay, scale) {
+                    capture_hide(&w, lay.capture_hidden);
                     let _ = w.show();
                     let _ = w.set_ignore_cursor_events(true);
                     shown.insert(l, true);
@@ -782,6 +792,41 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
             }
         }
     }
+    drop(shown);
+    // Umbau (Stream-Profil): the capture setting changed (another profile, the switch) – every window of ours.
+    let mut cap = CAPTURE.lock();
+    if *cap != Some(lay.capture_hidden) {
+        *cap = Some(lay.capture_hidden);
+        for l in PARTS.iter().chain([KNOB].iter()).map(|p| label(p)).chain([super::WINDOW_LABEL.to_string(), super::ITEM_LABEL.to_string()]) {
+            if let Some(w) = app.get_webview_window(&l) {
+                capture_hide(&w, lay.capture_hidden);
+            }
+        }
+    }
+}
+
+/// Umbau (Stream-Profil): a window left out of captures, or back in. Only our own windows; nothing of the game.
+#[cfg(windows)]
+pub fn capture_hide(w: &tauri::WebviewWindow, hide: bool) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE};
+    if let Ok(h) = w.hwnd() {
+        unsafe {
+            let _ = SetWindowDisplayAffinity(HWND(h.0), if hide { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE });
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn capture_hide(_w: &tauri::WebviewWindow, _hide: bool) {}
+
+/// The capture setting applied last to the windows (none yet: apply).
+static CAPTURE: Mutex<Option<bool>> = Mutex::new(None);
+
+/// Umbau: a part window not wanted is closed (not only hidden) when the player switched it off or the
+/// one card is used; one that only has nothing to show right now (a boss gone) is hidden – it comes back often.
+pub fn closes(lay: &Layout, part: &str) -> bool {
+    part != KNOB && (!lay.windows() || !lay.is_on(part))
 }
 
 /// 2.1.37: which part windows show now, as `sync` set them (the mouse watcher
@@ -1625,5 +1670,42 @@ mod subs_tests {
             }
         }
         assert!(page.contains("classList.toggle(\"uhide\""));
+    }
+}
+
+#[cfg(test)]
+mod close_tests {
+    use super::*;
+
+    /// Umbau: switched off – closed (no memory); nothing to show right now – hidden; the knob stays.
+    #[test]
+    fn switched_off_overlays_are_closed() {
+        let mut l = Layout { preset: "pro".into(), ..Default::default() };
+        assert!(!closes(&l, "boss"), "on, maybe no boss now: only hidden");
+        l.set_on("boss", false);
+        assert!(closes(&l, "boss"));
+        assert!(!closes(&l, KNOB));
+        let card = Layout { preset: "card".into(), ..Default::default() };
+        assert!(closes(&card, "quest"), "the one card: no part windows at all");
+        assert!(include_str!("parts.rs").contains("} else if closes(&lay, part) {\n                    // Umbau"));
+    }
+}
+
+#[cfg(test)]
+mod capture_tests {
+    use super::*;
+
+    /// Umbau (Stream-Profil): left out of captures per profile – kept with the profile's layout, sent to the page.
+    #[test]
+    fn the_stream_profile_keeps_overlays_out_of_captures() {
+        let mut ps = Profiles { active: "campaign".into(), ..Default::default() };
+        let mut l = Layout { preset: "pro".into(), ..Default::default() };
+        assert!(ps.switch(&mut l, "stream"));
+        l.capture_hidden = true;
+        assert_eq!(l.json()["captureHidden"], true);
+        assert!(ps.switch(&mut l, "campaign") && !l.capture_hidden, "the campaign shows in captures");
+        assert!(ps.switch(&mut l, "stream") && l.capture_hidden, "the stream profile keeps it");
+        let src = include_str!("parts.rs");
+        assert!(src.contains("SetWindowDisplayAffinity(HWND(h.0), if hide { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE })"));
     }
 }

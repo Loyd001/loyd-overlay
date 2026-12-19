@@ -596,6 +596,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             ops.push(super::WindowOp::Parts("relayout"));
                         }
                         Some("cardNoteSeen") => lay.card_note = false,
+                        // Umbau (Stream-Profil): the overlays out of recordings and streams (on the screen they stay).
+                        Some("capture") => lay.capture_hidden = param("on").as_deref() == Some("1"),
                         // Umbau: „Was zeigen“ – a line of an overlay on or off.
                         Some("sub") => {
                             let (p, sub) = (param("v").unwrap_or_default(), param("s").unwrap_or_default());
