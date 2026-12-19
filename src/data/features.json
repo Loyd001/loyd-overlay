@@ -46,9 +46,9 @@
         "fr": "⚙️ Ta carte"
       },
       "text": {
-        "de": "Wie viel soll die Karte zeigen? Tipp an – ändern geht jederzeit übers Zahnrad. Sie verschwindet, wenn du zu Discord wechselst, und F7 blendet sie aus.",
-        "en": "How much should the card show? Tap one – change it any time with the gear. It hides when you switch to Discord, and F7 hides it too.",
-        "fr": "Combien la carte doit-elle montrer ? Choisis – modifiable à tout moment via l’engrenage. Elle se cache quand tu passes sur Discord, et F7 la masque."
+        "de": "Wie viel sollen deine Overlays zeigen? Tipp an – ändern geht jederzeit mit Alt+E. Sie verschwinden, wenn du zu Discord wechselst, und F7 blendet sie aus.",
+        "en": "How much should your overlays show? Tap one – change it any time with Alt+E. They hide when you switch to Discord, and F7 hides them too.",
+        "fr": "Combien tes overlays doivent-ils montrer ? Choisis – modifiable à tout moment avec Alt+E. Ils se cachent quand tu passes sur Discord, et F7 les masque."
       },
       "introOrder": 3,
       "introText": {
@@ -853,9 +853,9 @@
         "fr": "Modules : tes fenêtres"
       },
       "text": {
-        "de": "Quest, Boss, Build, Gebiets-Guide … jeder Teil als kleines Fenster, frei verschiebbar. Der loyd.gg-Knopf klappt alles ein; Rechtsklick öffnet das Menü.",
-        "en": "Quest, boss, build, area guide … each part as a small window you can move. The loyd.gg knob folds it all in; right click opens the menu.",
-        "fr": "Quête, boss, build, guide de zone … chaque partie dans une petite fenêtre déplaçable. Le bouton loyd.gg replie tout ; clic droit ouvre le menu."
+        "de": "Quest, Boss, Build, Gebiets-Guide … jeder Teil ist ein eigenes Overlay. Alt+E öffnet die Bibliothek: an/aus, ⚙ für Einstellungen, „Bearbeiten“ zum Verschieben. Der loyd.gg-Knopf klappt alles ein; Rechtsklick öffnet die Bibliothek.",
+        "en": "Quest, boss, build, area guide … each part is an overlay of its own. Alt+E opens the library: on/off, ⚙ for settings, “Edit” to move them. The loyd.gg knob folds it all in; right click opens the library.",
+        "fr": "Quête, boss, build, guide de zone … chaque partie est un overlay à part. Alt+E ouvre la bibliothèque : on/off, ⚙ pour les réglages, « Modifier » pour les déplacer. Le bouton loyd.gg replie tout ; clic droit ouvre la bibliothèque."
       }
     },
     {

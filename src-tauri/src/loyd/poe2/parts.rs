@@ -199,8 +199,21 @@ pub fn snap(r: (i32, i32, i32, i32), others: &[(i32, i32, i32, i32)], screens: &
 /// Umbau: the one card (`preset: "card"`) as single overlays – the same boxes on (`card_off`: the card's
 /// switches that are off, `loyd.poe2.card.<p>` = "false"), each a window; done once.
 pub fn from_card(l: &mut Layout, card_off: &[&str]) -> bool {
+    from_card_with(l, card_off, None)
+}
+
+/// The same, with the card's see-through for every overlay and its tip line kept off when it was off.
+pub fn from_card_with(l: &mut Layout, card_off: &[&str], opacity: Option<u8>) -> bool {
     if l.preset != "card" || l.from_card {
         return false;
+    }
+    if let Some(o) = opacity {
+        for p in PARTS {
+            l.set_opacity(p, o);
+        }
+    }
+    if card_off.contains(&"tips") {
+        l.set_sub("notes", "tip", false);
     }
     let off = |p: &str| card_off.contains(&p);
     l.preset = "pro".into();
@@ -293,6 +306,11 @@ impl Layout {
 
     pub fn set_preset(&mut self, preset: &str) {
         if PRESETS.contains(&preset) {
+            // Umbau: the one card picked by hand stays (never made single again at the next start).
+            if preset == "card" {
+                self.from_card = true;
+                self.card_note = false;
+            }
             self.preset = preset.into();
             self.on.clear();
             self.collapsed = false;
@@ -1033,7 +1051,8 @@ pub fn movable(l: &Layout) -> bool {
 
 pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
     use tauri::Manager;
-    if !movable(&state.lock().x.layout) {
+    // The Item-Check window comes only after Strg+C (never in the edit mode): it moves as before.
+    if part != ITEM && !movable(&state.lock().x.layout) {
         return;
     }
     let l = if part == ITEM { super::ITEM_LABEL.to_string() } else { label(part) };
@@ -1600,6 +1619,14 @@ mod umbau_tests {
         assert!(!from_card(&mut l, &[]), "„Rückgängig“ stays: never made single again");
         let mut pro = Layout { preset: "pro".into(), ..Default::default() };
         assert!(!from_card(&mut pro, &[]) && pro.preset == "pro" && !pro.from_card, "a Baukasten player keeps his");
+        // The card's see-through and its tip line come along.
+        let mut c = Layout { preset: "card".into(), ..Default::default() };
+        assert!(from_card_with(&mut c, &["tips"], Some(70)));
+        assert!(c.opacity("quest") == 70 && c.hide["notes"] == vec!["tip".to_string()]);
+        // The one card picked by hand later stays the card.
+        let mut d = Layout { preset: "pro".into(), ..Default::default() };
+        d.set_preset("card");
+        assert!(!from_card(&mut d, &[]) && d.preset == "card");
     }
 }
 

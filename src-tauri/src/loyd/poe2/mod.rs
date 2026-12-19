@@ -407,7 +407,8 @@ impl Extra {
                 let mut l = parts::Layout::load(dir, dir.join("poe2-run.json").exists());
                 // Umbau: the one card becomes single overlays once – the same boxes on.
                 let off: Vec<&str> = CARD_PARTS.iter().copied().filter(|p| setting(dir, &format!("loyd.poe2.card.{p}")).as_deref() == Some("false")).collect();
-                if parts::from_card(&mut l, &off) {
+                let opacity = setting(dir, "loyd.poe2.cardOpacity").and_then(|v| v.parse::<f64>().ok()).map(|v| if v <= 1.0 { v * 100.0 } else { v }).map(|v| v.round().clamp(40.0, 100.0) as u8);
+                if parts::from_card_with(&mut l, &off, opacity) {
                     l.save(dir);
                     crate::loyd::diag::line("parts: the card became single overlays");
                 }

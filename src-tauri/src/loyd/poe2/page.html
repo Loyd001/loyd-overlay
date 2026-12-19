@@ -460,6 +460,7 @@ body.editing .rgrip { opacity: 1; background: #f2c86e; }
 .editTag { position: fixed; left: 8px; top: 6px; z-index: 41; padding: 1px 8px; border-radius: 7px; background: #f2c86e; color: #1b1208; font: 700 11px/1.6 Inter, "Segoe UI", sans-serif; pointer-events: none; }
 .editTag[hidden] { display: none; }
 .uhide { display: none !important; }
+#knob.editing { box-shadow: 0 0 0 3px #f2c86e, 0 0 14px rgba(242, 200, 110, .8); }
 /* TEST-41: the new size while pulling the corner – a golden frame that follows the pointer. */
 .pullFrame { position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--accent); border-radius: 14px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 14px rgba(240, 200, 105, .45); }
 .pullFrame[hidden] { display: none; }
@@ -1465,6 +1466,8 @@ function draw() {
 /** The knob (2.1.37): the loyd.gg logo; folded in: grey. */
 function drawKnob(t) {
   $("knob").classList.toggle("folded", !!(s.layout && s.layout.collapsed));
+  // Umbau: in the edit mode the knob glows – a click is „Fertig“.
+  $("knob").classList.toggle("editing", !!(s.layout && s.layout.edit));
   setHtml($("knobCog"), ico("settings"));
   if (window.LoydTips) LoydTips.setLang(s.lang);
   const d = window.devicePixelRatio || 1, r = $("knobWrap").getBoundingClientRect();
@@ -2068,7 +2071,8 @@ document.addEventListener("click", async (e) => {
   if (PART && moved(e)) return;
   // The knob: a click folds everything in or out; the cog: the menu.
   if (e.target.closest("#knobCog")) { await call("/poe2/layout?do=menu"); return; }
-  if (e.target.closest("#knob")) { await call("/poe2/layout?do=collapse"); poll(); return; }
+  // Umbau: in the edit mode the knob is „Fertig“ (the library may be closed meanwhile).
+  if (e.target.closest("#knob")) { await call(s && s.layout && s.layout.edit ? "/poe2/layout?do=edit&on=0" : "/poe2/layout?do=collapse"); poll(); return; }
   // Who plays: the list of your characters; one picked, or a new one.
   if (e.target.closest("#who") && $("who").classList.contains("hit")) { charOpen = !charOpen; draw(); return; }
   const ch = e.target.closest("[data-char]");
@@ -2220,6 +2224,8 @@ for (const id of ["moreUp", "moreDown"]) $(id).addEventListener("click", (e) => 
   document.scrollingElement.scrollBy({ top: (id === "moreUp" ? -1 : 1) * Math.round(innerHeight * 0.7), behavior: "smooth" });
 });
 if (PART) document.addEventListener("mousedown", (e) => {
+  // 2.1.47: × hides this part window (on again in the ⚙ menu) – Umbau: also outside the edit mode.
+  if (e.button === 0 && !preview && e.target.closest("#partX") && PART && PART !== "knob") { e.preventDefault(); call(`/poe2/layout?do=part&v=${encodeURIComponent(PART)}&on=0`); return; }
   // Umbau: windows move only in the edit mode (Alt+E → Bearbeiten).
   if (e.button !== 0 || preview || !(s && s.layout && s.layout.edit)) return;
   if (e.target.closest(".moreInd")) { e.preventDefault(); return; }
@@ -2227,8 +2233,6 @@ if (PART) document.addEventListener("mousedown", (e) => {
   if (e.clientX >= document.documentElement.clientWidth) return;
   // 2.1.41: the corner pulls the window taller or shorter (parts.rs resize), no move.
   if (e.target.closest("#rgrip")) { e.preventDefault(); call("/poe2/partresize"); return; }
-  // 2.1.47: × hides this part window (on again in the ⚙ menu).
-  if (e.target.closest("#partX") && PART && PART !== "knob") { e.preventDefault(); call(`/poe2/layout?do=part&v=${encodeURIComponent(PART)}&on=0`); return; }
   // 2.1.53 (TEST-53: „den Pfeil ▾ kann man nicht anklicken – die Karte verschiebt sich“): the fold arrow in a box's
   // heading is a click, never a move (the move swallowed the click).
   if (e.target.closest(".bxh .chev")) return;

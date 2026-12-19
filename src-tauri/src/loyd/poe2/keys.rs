@@ -60,6 +60,14 @@ pub const PART_KEYS: [&str; 11] = [
     "loyd.poe2.key.part.notes",
 ];
 
+/// Umbau: a key PoE2 or Steam uses itself (Settings warns about the same ones): F1, F8, F12, Bild auf/ab, Leertaste,
+/// Tab, Enter, Shift+Tab – and a plain letter or digit (the game's skill and menu keys).
+pub fn game_key(label: &str) -> bool {
+    let l = label.trim().to_ascii_lowercase();
+    const TAKEN: [&str; 9] = ["f1", "f8", "f12", "pageup", "pagedown", "space", "tab", "enter", "shift+tab"];
+    TAKEN.contains(&l.as_str()) || (l.chars().count() == 1 && l.chars().all(|c| c.is_ascii_alphanumeric()))
+}
+
 /// Umbau: keys set twice (the same key for two things): the key and the things, for the player to see.
 pub fn conflicts(labels: &[(Action, String)]) -> Vec<(String, Vec<Action>)> {
     let mut out: Vec<(String, Vec<Action>)> = Vec::new();
@@ -291,13 +299,18 @@ mod part_key_tests {
         assert_eq!(conflicts(&twice).len(), 1, "F7 and f7 are one key");
         let out = crate::loyd::poe2::server::part_key(&dir, "build", "F7");
         assert_eq!((out["ok"].clone(), out["with"].clone()), (serde_json::json!(false), serde_json::json!("window")), "F7 is the overlay's on/off");
-        assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", "F8")["ok"], true);
+        assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", "F10")["ok"], true);
         assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", "")["ok"], true, "cleared");
         assert_eq!(crate::loyd::poe2::server::part_key(&dir, "nope", "F8")["why"], "part");
         assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", "Bogus+Key")["why"], "bad");
+        // The game's own keys are never taken: plain letters, Space, Tab, F1 …
+        for g in ["I", "q", "Space", "Tab", "F1"] {
+            assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", g)["why"], "game", "{g}");
+        }
+        assert_eq!(crate::loyd::poe2::server::part_key(&dir, "build", "Ctrl+I")["ok"], true, "with a modifier: fine");
         // Held only while PoE2 is in front (a keyboard key), like Alt+E.
-        assert!(wanted(true, false, &[(Action::Part(1), "F8".into())]).is_empty());
-        assert_eq!(wanted(true, true, &[(Action::Part(1), "F8".into())]).len(), 1);
+        assert!(wanted(true, false, &[(Action::Part(1), "F9".into())]).is_empty());
+        assert_eq!(wanted(true, true, &[(Action::Part(1), "F9".into())]).len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

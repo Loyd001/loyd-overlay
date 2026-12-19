@@ -47,6 +47,10 @@ pub fn part_key(dir: &std::path::Path, part: &str, label: &str) -> serde_json::V
     if !label.is_empty() && super::keys::parse(label).is_none() {
         return serde_json::json!({ "ok": false, "why": "bad" });
     }
+    // The game's (or Steam's) own keys: never taken from it (the same list as Settings, and plain letters/digits).
+    if super::keys::game_key(label) {
+        return serde_json::json!({ "ok": false, "why": "game" });
+    }
     let me = super::keys::Action::Part(i as u8);
     let mut labels = super::keys::labels(dir);
     for (a, l) in labels.iter_mut() {
