@@ -73,6 +73,110 @@ pub struct Layout {
     pub tall: BTreeMap<String, f64>,
     /// 2.1.50: a new install's "Einfach" – only "Was jetzt?" and the item check (lean.rs).
     pub lean: bool,
+    /// Umbau: the edit mode – every overlay that is on shows with its frame and name, moves and
+    /// resizes, snaps; "Fertig" locks again. Never kept (a start is never in the edit mode).
+    #[serde(skip)]
+    pub edit: bool,
+    /// Umbau: the one card became single overlays once (`from_card`).
+    pub from_card: bool,
+}
+
+/// Umbau: profiles – a whole layout per name, switched with one click ("Kampagne", "Endgame", "Stream").
+pub const PROFILES_FILE: &str = "poe2-profiles.json";
+pub const PROFILES: [&str; 3] = ["campaign", "endgame", "stream"];
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Profiles {
+    pub active: String,
+    pub saved: BTreeMap<String, Layout>,
+}
+
+impl Profiles {
+    pub fn load(dir: &Path) -> Profiles {
+        let mut p: Profiles = read_json(&dir.join(PROFILES_FILE));
+        if !PROFILES.contains(&p.active.as_str()) {
+            p.active = PROFILES[0].into();
+        }
+        p
+    }
+
+    pub fn save(&self, dir: &Path) {
+        if cfg!(test) {
+            return;
+        }
+        if let Ok(text) = serde_json::to_string_pretty(self) {
+            let _ = crate::atomic_file::write(&dir.join(PROFILES_FILE), text.as_bytes());
+        }
+    }
+
+    /// The layout of `to` in place of `lay` (kept under the active name first); a profile not used yet
+    /// starts as a copy of the layout now. Returns whether it changed.
+    pub fn switch(&mut self, lay: &mut Layout, to: &str) -> bool {
+        if !PROFILES.contains(&to) || self.active == to {
+            return false;
+        }
+        let edit = lay.edit;
+        let mut now = lay.clone();
+        now.edit = false;
+        self.saved.insert(self.active.clone(), now.clone());
+        let mut next = self.saved.get(to).cloned().unwrap_or(now);
+        next.edit = edit;
+        *lay = next;
+        self.active = to.into();
+        true
+    }
+}
+
+/// Umbau: how near (physical px) a window snaps to a screen edge or another window's edge.
+pub const SNAP: i32 = 14;
+
+/// Umbau: a window at `r` (x, y, w, h) let go: its place snapped to the screen's edges and the
+/// other windows' edges (theirs and beside them) when nearer than `SNAP`.
+pub fn snap(r: (i32, i32, i32, i32), others: &[(i32, i32, i32, i32)], screens: &[(i32, i32, i32, i32)]) -> (i32, i32) {
+    let (x, y, w, h) = r;
+    let mut xs: Vec<i32> = Vec::new();
+    let mut ys: Vec<i32> = Vec::new();
+    for s in screens {
+        xs.extend([s.0, s.0 + s.2 - w]);
+        ys.extend([s.1, s.1 + s.3 - h]);
+    }
+    for o in others {
+        // Edges in line (left with left, right with right) and side by side (my right at its left …).
+        xs.extend([o.0, o.0 + o.2 - w, o.0 + o.2, o.0 - w]);
+        ys.extend([o.1, o.1 + o.3 - h, o.1 + o.3, o.1 - h]);
+    }
+    let best = |v: i32, list: &[i32]| list.iter().copied().filter(|c| (c - v).abs() <= SNAP).min_by_key(|c| (c - v).abs()).unwrap_or(v);
+    (best(x, &xs), best(y, &ys))
+}
+
+/// Umbau: the one card (`preset: "card"`) as single overlays – the same boxes on (`card_off`: the card's
+/// switches that are off, `loyd.poe2.card.<p>` = "false"), each a window; done once.
+pub fn from_card(l: &mut Layout, card_off: &[&str]) -> bool {
+    if l.preset != "card" || l.from_card {
+        return false;
+    }
+    let off = |p: &str| card_off.contains(&p);
+    l.preset = "pro".into();
+    l.on.clear();
+    let pairs: [(&str, bool); 10] = [
+        ("info", true),
+        ("quest", !off("route")),
+        ("boss", !off("boss")),
+        ("build", !off("build")),
+        ("times", !off("times")),
+        ("map", false),
+        ("keys", !off("keys")),
+        ("gear", false),
+        ("endgame", !off("route")),
+        ("bar", !off("buttons")),
+    ];
+    for (p, on) in pairs {
+        l.on.insert(p.into(), on);
+    }
+    l.collapsed = false;
+    l.from_card = true;
+    true
 }
 
 /// 2.1.41: a part's size in the knob's menu.
@@ -257,6 +361,7 @@ impl Layout {
             // 2.1.41: Kompakt / Normal / Groß and a pulled height per part.
             "size": PARTS.iter().map(|p| (*p, self.size_of(p))).collect::<BTreeMap<_, _>>(),
             "tall": self.tall,
+            "edit": self.edit,
         })
     }
 }
@@ -587,11 +692,12 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
     };
     let Some(port) = port else { return };
     // 2.1.37b: at the character selection only the knob shows.
-    let parts_on = all && lay.windows() && !lay.collapsed && !in_menu;
+    // Umbau: in the edit mode every overlay that is on shows (folded in or not, with something to show or not).
+    let parts_on = all && lay.windows() && (!lay.collapsed || lay.edit) && !in_menu;
     // Only the parts that are on are asked whether they have something to show.
     let relevant: Vec<bool> = {
         let s = state.lock();
-        PARTS.iter().map(|p| parts_on && lay.is_on(p) && s.part_relevant(p)).collect()
+        PARTS.iter().map(|p| parts_on && lay.is_on(p) && (lay.edit || s.part_relevant(p))).collect()
     };
     let mut shown = SHOWN.lock();
     for (i, part) in PARTS.iter().chain([KNOB].iter()).enumerate() {
@@ -762,7 +868,7 @@ pub fn resize(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
     use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
     use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
-    if state.lock().x.layout.locked || !PARTS.contains(&part) {
+    if !movable(&state.lock().x.layout) || !PARTS.contains(&part) {
         return;
     }
     let Some(w) = app.get_webview_window(&label(part)) else { return };
@@ -817,9 +923,14 @@ pub fn resize(_app: &tauri::AppHandle, _state: &Arc<Mutex<Poe2>>, _part: &str) {
 
 /// Moved with the pointer while the button is held (not while "Fixieren"),
 /// then its place kept.
+/// Umbau: windows move in the edit mode, or while not locked (as before).
+pub fn movable(l: &Layout) -> bool {
+    l.edit || !l.locked
+}
+
 pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
     use tauri::Manager;
-    if state.lock().x.layout.locked {
+    if !movable(&state.lock().x.layout) {
         return;
     }
     let l = if part == ITEM { super::ITEM_LABEL.to_string() } else { label(part) };
@@ -833,8 +944,26 @@ pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
         // 2.1.37c: only a real move is kept – a click (to fold, to tick) is no move,
         // and the window keeps following the layout.
         if let Some(p) = w.outer_position().ok().filter(|p| moved(before, (p.x, p.y))) {
+            // Umbau: in the edit mode it snaps to the screen's and the other windows' edges.
+            let mut p = (p.x, p.y);
+            if state.lock().x.layout.edit {
+                if let Ok(size) = w.outer_size() {
+                    let others: Vec<(i32, i32, i32, i32)> = shown_labels()
+                        .iter()
+                        .filter(|l| l.as_str() != w.label())
+                        .filter_map(|l| w.app_handle().get_webview_window(l))
+                        .filter_map(|o| Some((o.outer_position().ok()?, o.outer_size().ok()?)))
+                        .map(|(a, b)| (a.x, a.y, b.width as i32, b.height as i32))
+                        .collect();
+                    let to = snap((p.0, p.1, size.width as i32, size.height as i32), &others, &screens(&w));
+                    if to != p {
+                        let _ = w.set_position(tauri::PhysicalPosition::new(to.0, to.1));
+                        p = to;
+                    }
+                }
+            }
             let mut s = state.lock();
-            s.x.layout.places.insert(part, (p.x, p.y));
+            s.x.layout.places.insert(part, p);
             let dir = s.dir_path().to_path_buf();
             s.x.layout.save(&dir);
         }
@@ -848,6 +977,19 @@ pub fn moved(before: Option<(i32, i32)>, after: (i32, i32)) -> bool {
 
 /// 2.1.37b: a part window is being dragged now (no layout meanwhile).
 static DRAGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Umbau: after a profile switch – every window to the place its profile kept (the others follow `relayout`).
+pub fn apply_places(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
+    use tauri::Manager;
+    let places = state.lock().x.layout.places.clone();
+    for (part, at) in places {
+        if let Some(w) = app.get_webview_window(&label(&part)) {
+            let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
+        }
+    }
+    *SHOWN.lock() = BTreeMap::new();
+    relayout(app, state);
+}
 
 /// Every window back where it starts ("Anordnung zurücksetzen").
 pub fn reset(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
@@ -977,7 +1119,7 @@ mod tests {
         let src = include_str!("parts.rs");
         let drag = &src[src.find("pub fn drag(").unwrap()..];
         let drag = &drag[..drag.find("\n}").unwrap()];
-        assert!(drag.contains("s.x.layout.places.insert(part, (p.x, p.y));") && drag.contains("s.x.layout.save(&dir);"));
+        assert!(drag.contains("s.x.layout.places.insert(part, p);") && drag.contains("s.x.layout.save(&dir);"));
         assert!(moved(Some((10, 10)), (30, 10)) && !moved(Some((10, 10)), (11, 12)));
         // And the place is written with the layout and read back.
         let mut l = Layout::default();
@@ -1284,5 +1426,70 @@ mod tests {
         assert!(page.contains("html.scrolls { overflow-y: auto; }") && page.contains("html.scrolls::-webkit-scrollbar { width: 13px; }"));
         let panel = include_str!("../panel.html");
         assert!(panel.contains("/poe2/layout?do=size&v=") && panel.matches("sz: { compact:").count() == 3);
+    }
+}
+
+#[cfg(test)]
+mod umbau_tests {
+    use super::*;
+
+    /// Umbau: let go near a screen edge or another overlay, it snaps; far away it stays.
+    #[test]
+    fn overlays_snap_to_edges_and_each_other() {
+        let screen = [(0, 0, 1920, 1080)];
+        assert_eq!(snap((9, 500, 290, 200), &[], &screen), (0, 500), "to the left edge");
+        assert_eq!(snap((1620, 875, 290, 200), &[], &screen), (1630, 880), "to the right and bottom edges");
+        assert_eq!(snap((400, 400, 290, 200), &[], &screen), (400, 400), "far from all: stays");
+        let other = [(100, 100, 290, 300)];
+        assert_eq!(snap((395, 108, 290, 200), &other, &screen), (390, 100), "beside it, tops in line");
+        assert_eq!(snap((104, 410, 290, 200), &other, &screen), (100, 400), "below it, lefts in line");
+        // On a second screen right of the first.
+        assert_eq!(snap((1925, 3, 290, 200), &[], &[(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]), (1920, 0));
+    }
+
+    /// Umbau: profiles keep a whole layout each; a new one starts as a copy; switching back brings it again.
+    #[test]
+    fn profiles_keep_a_layout_each() {
+        let mut ps = Profiles { active: "campaign".into(), ..Default::default() };
+        let mut l = Layout { preset: "pro".into(), ..Default::default() };
+        l.set_on("build", false);
+        assert!(ps.switch(&mut l, "stream"));
+        assert!(!l.is_on("build"), "a new profile: the layout as it was");
+        l.set_on("build", true);
+        l.places.insert("quest".into(), (5, 6));
+        assert!(ps.switch(&mut l, "campaign"));
+        assert!(!l.is_on("build") && !l.places.contains_key("quest"), "campaign as left");
+        assert!(ps.switch(&mut l, "stream"));
+        assert!(l.is_on("build") && l.places["quest"] == (5, 6), "stream as left");
+        assert!(!ps.switch(&mut l, "stream") && !ps.switch(&mut l, "nope"));
+    }
+
+    /// Umbau: the edit mode moves windows even when locked; outside it the lock holds.
+    #[test]
+    fn the_edit_mode_moves_even_when_locked() {
+        let mut l = Layout { locked: true, ..Default::default() };
+        assert!(!movable(&l));
+        l.edit = true;
+        assert!(movable(&l));
+        let text = serde_json::to_string(&l).unwrap();
+        assert!(!text.contains("\"edit\""), "never kept: {text}");
+        assert_eq!(l.json()["edit"], true);
+    }
+
+    /// Umbau: the one card becomes single overlays once, with the same boxes on; the Baukasten stays.
+    #[test]
+    fn the_card_becomes_single_overlays_once() {
+        let mut l = Layout { preset: "card".into(), collapsed: true, ..Default::default() };
+        assert!(from_card(&mut l, &["times", "buttons"]));
+        assert!(l.windows() && !l.collapsed && l.from_card);
+        for p in ["info", "quest", "boss", "build", "keys", ITEM] {
+            assert!(l.is_on(p), "{p} on as on the card");
+        }
+        for p in ["times", "bar", "map", "gear"] {
+            assert!(!l.is_on(p), "{p} off as on the card");
+        }
+        assert!(!from_card(&mut l, &[]), "once");
+        let mut pro = Layout { preset: "pro".into(), ..Default::default() };
+        assert!(!from_card(&mut pro, &[]) && pro.preset == "pro" && !pro.from_card, "a Baukasten player keeps his");
     }
 }

@@ -218,13 +218,13 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let on = |k: &str| super::setting(s.dir_path(), k).as_deref() != Some("false");
                     Some(serde_json::json!({ "lang": lang, "card": s.card_json(), "front": on(super::FRONT_KEY), "perf": super::setting(s.dir_path(), super::PERF_KEY).as_deref() == Some("true"), "liveNote": super::setting(s.dir_path(), super::attention::LIVE_NOTE_KEY).unwrap_or_else(|| "gross".into()), "keys": super::keys::labels(s.dir_path()).into_iter().find(|(a, _)| *a == super::keys::Action::Window).map(|(_, l)| l), "gear": s.x.worn.values().map(|m| m.len()).sum::<usize>() }))
                 }
-                // 2.1.37 Baukasten: the knob's menu.
-                Some("layout") => {
+                // 2.1.37 Baukasten: the knob's menu; Umbau: the overlay library.
+                Some("layout" | "library") => {
                     let s = state.lock();
                     // 2.1.37e: the Discord switch in the knob's menu.
                     let discord = crate::loyd::discord::Mode::from(super::setting(s.dir_path(), crate::loyd::discord::KEY).as_deref()) != crate::loyd::discord::Mode::Off;
                     // 2.1.51b „Lesbarkeit“: the size now for its slider.
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale }))
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
@@ -550,6 +550,25 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             ops.push(super::WindowOp::Parts("relayout"));
                         }
                         Some("menu") => ops.push(super::WindowOp::Parts("menu")),
+                        // Umbau: the edit mode – on: every overlay shows, moves, snaps; "Fertig": locked again.
+                        Some("edit") => {
+                            let on = param("on").as_deref() == Some("1");
+                            lay.edit = on;
+                            if on {
+                                lay.collapsed = false;
+                            } else {
+                                lay.locked = true;
+                            }
+                            ops.push(super::WindowOp::Parts("relayout"));
+                        }
+                        // Umbau: a profile (Kampagne / Endgame / Stream).
+                        Some("profile") => {
+                            let mut ps = super::parts::Profiles::load(&dir);
+                            if ps.switch(lay, &param("v").unwrap_or_default()) {
+                                ps.save(&dir);
+                                ops.push(super::WindowOp::Parts("places"));
+                            }
+                        }
                         _ => {}
                     }
                     s.x.layout.save(&dir);

@@ -5,6 +5,7 @@
     "poe2Ggg": "loyd.gg n’est pas affilié à Grinding Gear Games ni soutenu par GGG.",
     "poe2Keys": {
       "window": "Afficher / masquer l’overlay",
+      "library": "Bibliothèque d’overlays",
       "startPause": "Départ / pause",
       "split": "Acte terminé",
       "reset": "Remise à zéro (2 fois)",
@@ -156,6 +157,7 @@
       },
       "poe2Keys": {
         "window": "Afficher/masquer l’overlay · choisis une touche",
+        "library": "Ouvrir la bibliothèque d’overlays · chaque overlay on/off, les déplacer · par défaut Alt+E",
         "startPause": "Lancer/pauser le chrono · choisis une touche",
         "split": "Acte fini · choisis une touche",
         "reset": "Remise à zéro · appuyer deux fois",

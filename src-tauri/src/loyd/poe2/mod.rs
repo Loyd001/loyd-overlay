@@ -403,7 +403,16 @@ impl Extra {
             reports: reports::load(dir),
             report_seen: reports::load_seen(dir),
             others: read_json(&dir.join(OTHERS)),
-            layout: parts::Layout::load(dir, dir.join("poe2-run.json").exists()),
+            layout: {
+                let mut l = parts::Layout::load(dir, dir.join("poe2-run.json").exists());
+                // Umbau: the one card becomes single overlays once – the same boxes on.
+                let off: Vec<&str> = CARD_PARTS.iter().copied().filter(|p| setting(dir, &format!("loyd.poe2.card.{p}")).as_deref() == Some("false")).collect();
+                if parts::from_card(&mut l, &off) {
+                    l.save(dir);
+                    crate::loyd::diag::line("parts: the card became single overlays");
+                }
+                l
+            },
             sketches: sketches::Sketches::load(dir),
             ..Default::default()
         }
@@ -3434,9 +3443,15 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
                 parts::reset(app, state);
             }
         }
+        WindowOp::Parts("places") => {
+            if let Some(state) = STATE.get() {
+                parts::apply_places(app, state);
+            }
+        }
+        // Umbau: the knob's ⚙ / right click opens the overlay library (the old menu stays at mode=layout).
         WindowOp::Parts(_) => {
             if let Some(open) = crate::loyd::guide::PANEL.get() {
-                open(Some("/panel?mode=layout"));
+                open(Some("/panel?mode=library"));
             }
         }
         WindowOp::CardHeight(h) => {
@@ -4571,7 +4586,7 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
             }
             s.run.reset();
         }
-        keys::Action::Window | keys::Action::ItemCheck | keys::Action::Tree | keys::Action::PriceCheck => return false,
+        keys::Action::Window | keys::Action::ItemCheck | keys::Action::Tree | keys::Action::PriceCheck | keys::Action::Library => return false,
         keys::Action::Glossary => {
             s.glossary_open = !s.glossary_open;
             return true;
@@ -4597,6 +4612,13 @@ fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
     }
     if action == keys::Action::Tree {
         wins::tree_toggle(app, state);
+        return;
+    }
+    // Umbau: Alt+E – the overlay library.
+    if action == keys::Action::Library {
+        if let Some(open) = crate::loyd::guide::PANEL.get() {
+            open(Some("/panel?mode=library"));
+        }
         return;
     }
     if action == keys::Action::Glossary {

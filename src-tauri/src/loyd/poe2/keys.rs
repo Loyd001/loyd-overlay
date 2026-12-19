@@ -39,10 +39,12 @@ pub enum Action {
     /// press, one price. Held only while PoE2 is in front (`wanted`), so Ctrl+D stays the
     /// browser's bookmark key everywhere else.
     PriceCheck,
+    /// Umbau: the overlay library (every overlay on/off, its settings, the edit mode), Alt+E by default.
+    Library,
 }
 
 impl Action {
-    pub const ALL: [Action; 8] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck, Action::Tree, Action::PriceCheck];
+    pub const ALL: [Action; 9] = [Action::StartPause, Action::Split, Action::Reset, Action::Window, Action::Glossary, Action::ItemCheck, Action::Tree, Action::PriceCheck, Action::Library];
 
     /// The settings key.
     pub fn key(self) -> &'static str {
@@ -55,6 +57,7 @@ impl Action {
             Action::ItemCheck => "loyd.poe2.key.itemCheck",
             Action::Tree => "loyd.poe2.key.tree",
             Action::PriceCheck => "loyd.poe2.key.priceCheck",
+            Action::Library => "loyd.poe2.key.library",
         }
     }
 
@@ -65,6 +68,7 @@ impl Action {
             Action::ItemCheck => "Mouse4",
             Action::Tree => "F6",
             Action::PriceCheck => "Ctrl+D",
+            Action::Library => "Alt+E",
             _ => "",
         }
     }
@@ -130,7 +134,7 @@ pub fn wanted(game_running: bool, front: bool, labels: &[(Action, String)]) -> V
         labels
             .iter()
             .filter(|(_, l)| !l.is_empty())
-            .filter(|(a, l)| *a != Action::PriceCheck || front || matches!(parse(l), Some(Key::Mouse(_))))
+            .filter(|(a, l)| !matches!(a, Action::PriceCheck | Action::Library) || front || matches!(parse(l), Some(Key::Mouse(_))))
             .cloned()
             .collect()
     } else {
