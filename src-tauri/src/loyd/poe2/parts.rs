@@ -1208,6 +1208,8 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     if DRAGGING.load(std::sync::atomic::Ordering::SeqCst) {
         return;
     }
+    // Umbau (2.3.0): one at a time – each sees the places the one before kept (`free_spot` below).
+    let _one = RELAYOUT.lock();
     let (lay, scale) = { let s = state.lock(); (s.x.layout.clone(), s.scale) };
     if !lay.windows() {
         return;
@@ -1269,17 +1271,51 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     // Umbau 2 (Loyd: „im Bearbeiten-Modus lagen Endgame und Quest übereinander“): while editing, the endgame (it
     // shares the quest's place in the game) stands beside the columns, with a note on its header.
     let beside = plan.iter().filter(|(p, _)| **p != KNOB).map(|(_, (x, _, _))| *x).fold(0.0_f64, f64::max) + WIDTH * s + 8.0;
+    // Umbau (2.3.0, update from 2.2.0): never over an overlay the player moved. A 2.2.0 layout gets the new overlays
+    // (they follow the one they came out of) at their home places, which know nothing of the moved ones; an overlay
+    // switched on later as well. One that would lie over a moved one takes the nearest free spot and keeps it.
+    let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+    let follows_quest = |p: &str| p == "endgame" && lay.is_on("quest") && !lay.edit && !super::demo::on();
+    // Sizes as they will be, not as a window just made is (its content is not measured yet): at least its usual height.
+    let rect_of = |p: &str, at: (i32, i32)| {
+        let z = app.get_webview_window(&label(p)).and_then(|w| w.outer_size().ok()).map_or((0, 0), |z| (z.width as i32, z.height as i32));
+        let want = (heights.get(p).copied().unwrap_or(0.0).min(usual_height(p) * s * 2.0).max(usual_height(p) * s) * f) as i32;
+        (at.0, at.1, z.0.max((lay.width(p) * s * f) as i32), z.1.max(want))
+    };
+    let moved: Vec<(i32, i32, i32, i32)> = PARTS.iter().filter(|p| lay.is_on(p)).filter_map(|p| lay.places.get(*p).map(|at| rect_of(p, *at))).collect();
+    let mut others: Vec<(&str, (i32, i32, i32, i32))> = plan
+        .iter()
+        .filter(|(p, _)| **p != KNOB && !lay.places.contains_key(**p) && !follows_quest(p))
+        .map(|(p, (x, y, _))| (*p, rect_of(p, (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32))))
+        .collect();
+    let mut settled: Vec<(&str, (i32, i32), i32)> = Vec::new();
     for (part, (x, y, _)) in plan {
         if lay.places.contains_key(part) {
             continue;
         }
         let Some(w) = app.get_webview_window(&label(part)) else { continue };
-        let x = if part == "endgame" && shares_place(&lay) { beside } else { x };
+        let x = if part == "endgame" && apart(&lay, lay.edit || super::demo::on()) { beside } else { x };
         let mut at = (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32);
         // Umbau 2: the endgame follows the quest to where it was put (they share one place).
-        if part == "endgame" && !lay.edit && lay.is_on("quest") {
+        if part == "endgame" && !lay.edit && !super::demo::on() && lay.is_on("quest") {
             if let Some(q) = lay.places.get("quest") {
                 at = *q;
+            }
+        }
+        if part != KNOB && !follows_quest(part) && !moved.is_empty() {
+            let me = rect_of(part, at);
+            let fresh: Vec<(i32, i32, i32, i32)> = settled.iter().map(|(p, a, _)| rect_of(p, *a)).collect();
+            if moved.iter().chain(fresh.iter()).any(|r| hits(me, *r)) {
+                let taken: Vec<(i32, i32, i32, i32)> = moved.iter().copied().chain(others.iter().filter(|(p, _)| *p != part).map(|(_, r)| *r)).collect();
+                // Not over the middle of the game (a band of 40 % of its width) – unless there is no other room.
+                let step = (GRID * f).round().max(1.0) as i32;
+                let middle = (screen.0 + screen.2 * 3 / 10, screen.1, screen.2 * 4 / 10, screen.3);
+                let aside: Vec<(i32, i32, i32, i32)> = taken.iter().copied().chain([middle]).collect();
+                at = free_spot(at, (me.2, me.3), &aside, screen, step).or_else(|| free_spot(at, (me.2, me.3), &taken, screen, step)).unwrap_or(at);
+                if let Some(o) = others.iter_mut().find(|(p, _)| *p == part) {
+                    o.1 = (at.0, at.1, me.2, me.3);
+                }
+                settled.push((part, at, me.3));
             }
         }
         if let Ok(p) = w.outer_position() {
@@ -1288,13 +1324,74 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
             }
         }
     }
+    // The Vorführ-Modus keeps nothing: there the free spots are only used, not kept.
+    if !settled.is_empty() && !super::demo::on() {
+        let mut st = state.lock();
+        for (p, at, h) in &settled {
+            st.x.layout.places.insert(p.to_string(), *at);
+            // Like `freeze`: the height it got is kept too – more content scrolls inside, it never grows over the next one.
+            if !st.x.layout.tall.contains_key(*p) && *h as f64 / f / s >= TALL_MIN {
+                st.x.layout.set_tall(p, *h as f64 / f / s);
+            }
+        }
+        let dir = st.dir_path().to_path_buf();
+        st.x.layout.save(&dir);
+        st.dirty = true;
+        crate::loyd::diag::line(&format!("parts: kept off moved overlays: {}", settled.iter().map(|(p, _, _)| *p).collect::<Vec<_>>().join(", ")));
+    }
     check_overlaps(app, state);
+}
+
+/// Umbau (2.3.0): `relayout` one at a time (it is called from several places at once while the windows are made).
+static RELAYOUT: Mutex<()> = Mutex::new(());
+
+/// Whether two screen rects (x, y, w, h) lie over each other – edges touching (snapped side by side) are no overlap.
+pub fn hits(a: (i32, i32, i32, i32), b: (i32, i32, i32, i32)) -> bool {
+    let ix = (a.0 + a.2).min(b.0 + b.2) - a.0.max(b.0);
+    let iy = (a.1 + a.3).min(b.1 + b.3) - a.1.max(b.1);
+    ix > 3 && iy > 3
+}
+
+/// Umbau (2.3.0): the nearest spot to `at` on a grid of `step` px where a window of `size` lies wholly on `screen`
+/// and over none of `taken` (x, y, w, h); none when nothing is free.
+pub fn free_spot(at: (i32, i32), size: (i32, i32), taken: &[(i32, i32, i32, i32)], screen: (i32, i32, i32, i32), step: i32) -> Option<(i32, i32)> {
+    let step = step.max(1);
+    let (sx, sy, sw, sh) = screen;
+    let fits = |x: i32, y: i32| x >= sx && y >= sy && x + size.0 <= sx + sw && y + size.1 <= sy + sh && !taken.iter().any(|r| hits((x, y, size.0, size.1), *r));
+    let reach = (sw.max(sh) / step) + 1;
+    for ring in 0..=reach {
+        let mut best: Option<((i32, i32), i64)> = None;
+        for dy in -ring..=ring {
+            for dx in -ring..=ring {
+                if dx.abs() != ring && dy.abs() != ring {
+                    continue;
+                }
+                let (x, y) = (at.0 + dx * step, at.1 + dy * step);
+                if fits(x, y) {
+                    let d = (dx as i64).pow(2) + (dy as i64).pow(2);
+                    if best.is_none_or(|(_, bd)| d < bd) {
+                        best = Some(((x, y), d));
+                    }
+                }
+            }
+        }
+        if let Some((p, _)) = best {
+            return Some(p);
+        }
+    }
+    None
 }
 
 /// Umbau 2: the endgame and the quest share one place in the game (never both at once) – in the edit mode the endgame
 /// stands apart, its header says it.
 pub fn shares_place(lay: &Layout) -> bool {
-    lay.edit && lay.is_on("quest") && lay.is_on("endgame") && !lay.places.contains_key("endgame")
+    apart(lay, lay.edit)
+}
+
+/// Teil C: whether the endgame stands beside the quest when `both` show at once – the edit mode, the Vorführ-Modus
+/// (there both show; never one over the other).
+pub fn apart(lay: &Layout, both: bool) -> bool {
+    both && lay.is_on("quest") && lay.is_on("endgame") && !lay.places.contains_key("endgame")
 }
 
 /// Umbau 2: the game's screen (logical px) as the layout saw it last – the main window's editor draws the overlays
@@ -2299,6 +2396,8 @@ mod hub_tests {
         assert!(c.contains("background: transparent; color: var(--n-mute);"), "switches dark unless on");
         let hub = include_str!("../hub.html");
         assert!(hub.contains("function greeting()") && hub.contains("st.character") && hub.contains("function newsLine()"));
+        // 2.3.0: the line „Neu in … – ansehen“ leads to „Neuigkeiten“ – the notes are there, whole.
+        assert!(hub.contains("data-nav=\"news\"") && hub.contains("+ whatsNew(t, true) +") && hub.contains(".whatsnew.full p { max-height: none;"));
         assert!(hub.contains("function editor(t)") && hub.contains("\"LOYD1-\"") && hub.contains("do=place&v="));
         let srv = include_str!("server.rs");
         assert!(srv.contains("Some(\"place\") =>") && srv.contains("v[\"character\"]"));
@@ -2587,6 +2686,11 @@ mod umbau3_tests {
         assert!(shares_place(&l), "editing: the endgame apart");
         l.places.insert("endgame".into(), (1, 1));
         assert!(!shares_place(&l));
+        // Teil C: the Vorführ-Modus shows both at once – the endgame beside, as in the edit mode.
+        let mut d = Layout::default();
+        d.set_preset("pro");
+        assert!(apart(&d, true) && !apart(&d, false));
+        assert!(include_str!("parts.rs").contains("apart(&lay, lay.edit || super::demo::on())"));
     }
 }
 
@@ -2772,6 +2876,60 @@ mod split_all_tests {
             assert!(fits(p, camp) && !fits(p, eg) && Layout::default().fits_only(p), "{p}");
         }
         assert!(fits("egplan", eg) && !fits("egplan", camp) && Layout::default().fits_only("egplan"));
+    }
+
+    /// Update 2.2.0 → 2.3.0 (Loyd, 20.12.: „Einstellungen, Build, Fortschritt, Overlay-Plätze bleiben erhalten;
+    /// Bestandsnutzer behalten ihre Overlays“): the layout file as 2.2.0 wrote it reads with everything kept, the new
+    /// overlays follow the one they came out of, no set is picked for them; 2.2.0's lean „Einfach“ stays lean.
+    #[test]
+    fn a_layout_from_2_2_0_keeps_everything() {
+        let old = r#"{"preset":"pro","on":{"boss":false,"times":true},"places":{"quest":[120,180],"build":[1480,260]},"opacity":{"quest":70},"locked":true,"collapsed":false,"size":{"build":"large"},"tall":{"build":620.0},"lean":false}"#;
+        let l: Layout = serde_json::from_str(old).unwrap();
+        assert_eq!(l.places.get("quest"), Some(&(120, 180)));
+        assert_eq!(l.places.get("build"), Some(&(1480, 260)));
+        assert_eq!(l.opacity("quest"), 70);
+        assert_eq!(l.size_of("build"), "large");
+        assert_eq!(l.tall.get("build"), Some(&620.0));
+        assert!(l.locked && l.windows() && !l.is_lean());
+        assert!(!l.is_on("boss") && l.is_on("times") && l.is_on("quest") && l.is_on("build"));
+        for (p, from) in FOLLOWS {
+            assert_eq!(l.is_on(p), l.is_on(from), "{p} follows {from}");
+        }
+        assert!(l.is_on("gems") && l.is_on("plan") && l.is_on("race") && l.is_on("miss"));
+        assert!(l.json()["set"].is_null(), "a player from before has no set picked");
+        let lean: Layout = serde_json::from_str(r#"{"preset":"simple","on":{},"places":{},"opacity":{},"locked":false,"collapsed":false,"size":{},"tall":{},"lean":true}"#).unwrap();
+        assert!(lean.is_lean());
+        for p in PARTS {
+            assert_eq!(lean.is_on(p), super::super::lean::PARTS.contains(&p), "{p}");
+        }
+    }
+
+    /// Update 2.2.0 → 2.3.0: the new overlays start at their home places, which know nothing of the ones the player
+    /// moved – one that would lie over a moved one takes the nearest free spot on the grid and keeps it.
+    #[test]
+    fn a_new_overlay_never_lands_on_a_moved_one() {
+        let screen = (0, 0, 1920, 1080);
+        let moved = [(20, 100, 300, 400)];
+        assert_eq!(free_spot((400, 100), (300, 200), &moved, screen, 14), Some((400, 100)), "free: where it is");
+        let at = free_spot((40, 150), (300, 200), &moved, screen, 14).unwrap();
+        assert!(!hits((at.0, at.1, 300, 200), moved[0]), "{at:?}");
+        assert!(at.0 >= 0 && at.1 >= 0 && at.0 + 300 <= 1920 && at.1 + 200 <= 1080, "on the screen");
+        assert!((at.0 - 40).abs() <= 14 * 25 && (at.1 - 150).abs() <= 14 * 25, "near its home: {at:?}");
+        let two = [(20, 100, 300, 400), (330, 100, 300, 400)];
+        let b = free_spot((40, 150), (300, 200), &two, screen, 14).unwrap();
+        assert!(two.iter().all(|r| !hits((b.0, b.1, 300, 200), *r)), "{b:?}");
+        assert!(!hits((320, 100, 10, 10), moved[0]), "edges touching are no overlap");
+        assert_eq!(free_spot((5, 5), (300, 200), &[(0, 0, 1920, 1080)], screen, 14), None, "nothing free");
+        // Not over the middle of the game while there is room beside it.
+        let middle = (576, 0, 768, 1080);
+        let full_left = [(0, 0, 576, 1080)];
+        let c = free_spot((100, 100), (300, 200), &[full_left[0], middle], screen, 14).unwrap();
+        assert!(c.0 >= 576 + 768, "to the right of the middle: {c:?}");
+        let src = include_str!("parts.rs").replace("\r\n", "\n");
+        assert!(src.contains("at = free_spot(at, (me.2, me.3), &aside, screen, step).or_else(|| free_spot(at, (me.2, me.3), &taken, screen, step)).unwrap_or(at);"));
+        assert!(src.contains("st.x.layout.places.insert(p.to_string(), *at);"), "kept: nothing moves by itself afterwards");
+        assert!(src.contains("st.x.layout.set_tall(p, *h as f64 / f / s);"), "its height too: it never grows over the next one");
+        assert!(src.contains("let _one = RELAYOUT.lock();"), "one at a time");
     }
 
     /// Die fertigen Sets: ein Klick schaltet die Overlays, Plätze und Größen bleiben.

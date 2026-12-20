@@ -71,6 +71,8 @@ h2 { font: 700 27px/1.1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-se
 .whatsnew { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--glass); }
 .whatsnew b { display: block; color: var(--accent); font-size: var(--t-m); margin-bottom: 3px; }
 .whatsnew p { color: var(--soft); font-size: var(--t-m); white-space: pre-line; max-height: 132px; overflow-y: auto; }
+/* 2.3.0: on the page „Neuigkeiten“ the whole text, no scrolling. */
+.whatsnew.full p { max-height: none; line-height: 1.6; }
 /* Notes (live, update, launch, league …), as on the old start page. */
 .notes { display: flex; flex-direction: column; gap: 8px; }
 .note { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--glass);
@@ -539,9 +541,9 @@ function profChips(t) {
 }
 
 /** "Was ist neu": this version's notes (/hub/news), only when there are some. */
-function whatsNew(t) {
+function whatsNew(t, full) {
   if (!news || !news.text) return "";
-  return `<div class="whatsnew"><b>${esc(t.newsT.replace("{v}", news.version || ""))}</b><p>${esc(news.text)}</p></div>`;
+  return `<div class="whatsnew${full ? " full" : ""}"><b>${esc(t.newsT.replace("{v}", news.version || ""))}</b><p>${esc(news.text)}</p></div>`;
 }
 
 function greeting() {
@@ -575,7 +577,8 @@ function home(s, t) {
 }
 
 function newsPage(s, t) {
-  return `<h2>${esc(t.menu.news)}</h2><p class="lead">${esc(t.newsLead)}</p><div style="margin-bottom:12px">${featBtn(s, t)}</div>` + notes(s, t);
+  // 2.3.0 (update test: „Neu in 2.3.0 – ansehen“ led here, but the notes were not on the page): this version's notes first.
+  return `<h2>${esc(t.menu.news)}</h2><p class="lead">${esc(t.newsLead)}</p>` + whatsNew(t, true) + `<div style="margin-bottom:12px">${featBtn(s, t)}</div>` + notes(s, t);
 }
 
 function settings(s, t) {
