@@ -176,7 +176,7 @@ pub fn core_height(part: &str) -> f64 {
         "info" => 156.0,
         "quest" => 170.0,
         "miss" => 150.0,
-        "boss" => 250.0,
+        "boss" => 278.0,
         "build" => 372.0,
         "gems" => 272.0,
         "plan" => 264.0,
@@ -508,7 +508,31 @@ pub fn hit(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> bool {
 /// that shows nothing and one that shows but is cut: the ones that show stacked anew from the column's top, the cut
 /// ones get the room left (never more than they need), the others keep theirs. The new place and height of each one
 /// that changes; the rest stays where it is.
+///
+/// Spieltest j (Loyd: „Gemmen wächst im Spiel über den Gebiets-Guide“): two sharing one place (campaign and endgame) are
+/// one place – it is empty only when neither shows. Never does a box grow over a place where something shows.
 pub fn reflow(at: &BTreeMap<String, (f64, f64, f64)>, shown: &dyn Fn(&str) -> bool, need: &dyn Fn(&str) -> Option<f64>, gap: f64) -> BTreeMap<String, (f64, f64, f64)> {
+    // The places: those at the same spot together (their names joined by „+“).
+    let mut slots: BTreeMap<(i64, i64), (Vec<String>, (f64, f64, f64))> = BTreeMap::new();
+    for (p, r) in at {
+        let e = slots.entry(((r.0 / 2.0).round() as i64, (r.1 / 2.0).round() as i64)).or_insert((Vec::new(), *r));
+        e.0.push(p.clone());
+        e.1 .2 = e.1 .2.max(r.2);
+    }
+    let names: BTreeMap<String, Vec<String>> = slots.values().map(|(ps, _)| (ps.join("+"), ps.clone())).collect();
+    let at2: BTreeMap<String, (f64, f64, f64)> = slots.values().map(|(ps, r)| (ps.join("+"), *r)).collect();
+    let shown2 = |k: &str| names.get(k).is_some_and(|ps| ps.iter().any(|p| shown(p)));
+    let need2 = |k: &str| names.get(k).and_then(|ps| ps.iter().filter(|p| shown(p)).filter_map(|p| need(p)).reduce(f64::max));
+    let mut out = BTreeMap::new();
+    for (k, r) in reflow_slots(&at2, &shown2, &need2, gap) {
+        for p in &names[&k] {
+            out.insert(p.clone(), r);
+        }
+    }
+    out
+}
+
+fn reflow_slots(at: &BTreeMap<String, (f64, f64, f64)>, shown: &dyn Fn(&str) -> bool, need: &dyn Fn(&str) -> Option<f64>, gap: f64) -> BTreeMap<String, (f64, f64, f64)> {
     let mut out = BTreeMap::new();
     let mut by_x: BTreeMap<i64, Vec<(&String, (f64, f64, f64))>> = BTreeMap::new();
     for (p, r) in at {
@@ -858,6 +882,59 @@ mod tests {
         let none = reflow(&at, &|p| p != "miss", &|_| Some(100.0), 10.0);
         assert!(none.is_empty(), "no one cut: nothing moves");
         assert!(reflow(&at, &|_| true, &need, 10.0).is_empty(), "all shown: as placed");
+    }
+
+    /// Spieltest j (Loyd: „Bei Alles wächst Gemmen im Spiel über den Gebiets-Guide“): the endgame plan shares the guide's
+    /// place and does not show in the campaign – its place is not empty, the gems above must not grow into it.
+    #[test]
+    fn a_shared_place_is_not_empty() {
+        let mut at = BTreeMap::new();
+        at.insert("gems".to_string(), (561.0, 130.0, 430.0));
+        at.insert("map".to_string(), (561.0, 570.0, 120.0));
+        at.insert("egplan".to_string(), (561.0, 570.0, 120.0));
+        at.insert("times".to_string(), (561.0, 700.0, 250.0));
+        let need = |p: &str| if p == "gems" { Some(1100.0) } else { Some(100.0) };
+        let r = reflow(&at, &|p| p != "egplan", &need, 10.0);
+        assert!(r.is_empty(), "nothing moves: {r:?}");
+        // Neither shows (an empty guide in a map's town): then the gems may take it.
+        let r = reflow(&at, &|p| p == "gems" || p == "times", &need, 10.0);
+        assert!(r.contains_key("gems") && !r.contains_key("map"));
+    }
+
+    /// Spieltest j, F (Loyd: „Kein Kasten wird im Spiel jemals länger als sein zugewiesener Platz“): the game view after
+    /// „Fertig“ for every set on every screen – in the campaign (the endgame ones away), in town (boss, nothing to miss
+    /// away), in a map (the campaign ones away), each with long content (every box wants far more than its room) and with
+    /// some boxes empty. After the neighbours took the empty places: no two shown over each other, none in a game place.
+    #[test]
+    fn the_game_view_never_overlaps() {
+        for set in parts::SETS {
+            let (l, on) = set_layout(set);
+            for (name, sw, sh, dpi) in screens() {
+                let f = plan(&l, &on, sw, sh, first_scale(sh), dpi, &[]);
+                let at: BTreeMap<String, (f64, f64, f64)> = f.places.iter().filter(|(p, _)| **p != KNOB).map(|(p, r)| (p.to_string(), *r)).collect();
+                let views: [(&str, &dyn Fn(&str) -> bool); 4] = [
+                    ("Kampagne", &|p: &str| seen(&l, p) != Seen::Endgame),
+                    ("Stadt", &|p: &str| seen(&l, p) != Seen::Endgame && p != "boss" && p != "miss"),
+                    ("Karte", &|p: &str| seen(&l, p) != Seen::Campaign),
+                    ("leer", &|p: &str| seen(&l, p) != Seen::Endgame && !matches!(p, "miss" | "gear" | "notes" | "cheat")),
+                ];
+                for (view, shown) in views {
+                    let r = reflow(&at, shown, &|_| Some(4000.0), gap(sw));
+                    let now = |p: &str| r.get(p).copied().unwrap_or(at[p]);
+                    let rect = |p: &str| {
+                        let (x, y, h) = now(p);
+                        (x, y, l.width(p) * f.scale, h)
+                    };
+                    let vis: Vec<&String> = at.keys().filter(|p| shown(p)).collect();
+                    for (i, a) in vis.iter().enumerate() {
+                        assert!(!in_keep_out(rect(a), sw, sh), "{set} {name} {view}: {a} in a game place");
+                        for b in &vis[i + 1..] {
+                            assert!(!hit(rect(a), rect(b)), "{set} {name} {view}: {a} over {b}");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// Point 5 (Loyd: „Aus heißt aus“): an overlay that is off gives its content to no other box – gems, plan, race,

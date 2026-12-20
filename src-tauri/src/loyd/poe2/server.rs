@@ -724,6 +724,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         // Umbau (Stream-Profil): the overlays out of recordings and streams (on the screen they stay).
                         Some("capture") => lay.capture_hidden = param("on").as_deref() == Some("1"),
                         // Umbau, Teil D: an overlay „Immer“ or „Nur wenn passend“.
+                        // Spieltest j: „Bei offenen Spielfenstern ausblenden“ (a setting for every overlay).
+                        Some("paneHide") => {
+                            let on = param("on").as_deref() == Some("1");
+                            super::set_setting(super::panes::KEY, if on { "true" } else { "false" });
+                            super::panes::set_on(on);
+                        }
                         Some("fit") => lay.set_fit(&param("v").unwrap_or_default(), param("on").as_deref() == Some("1")),
                         // Umbau: „Was zeigen“ – a line of an overlay on or off.
                         Some("sub") => {

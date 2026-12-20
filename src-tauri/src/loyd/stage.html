@@ -86,6 +86,12 @@ const T = {
     live: "Voici l’overlay tel qu’il est maintenant – chaque changement s’y voit tout de suite.", sub: { gearH: "Titre", gcls: "Noms des emplacements", gl: "Objectif et chemin", skw: "Forme de la zone", amleg: "Légende", amnote: "Note sous la forme", actBar: "Progression de l’acte", infoLine: "Ligne du chrono", who: "Personnage", xp: "Feu XP", next: "Ensuite", way: "Chemin", legend: "Légende", restartRow: "Recommencer", miss: "À ne pas rater (zone)", actMiss: "À ne pas rater (acte)", bossNext: "Boss de la zone suivante", tips: "Conseils de boss", splits: "Temps par acte", loydLine: "Course contre Loyd", runRow: "Chrono, niveau, morts", share: "Partager", emap: "Carte en cours", etoday: "Aujourd’hui", ehist: "Historique", eplan: "Plan de fin de jeu", feat: "Fonctions", search: "Recherche de termes", langSeg: "Langue", guide: "Guide", phone: "Mobile", bug: "Signaler un bug", dropsl: "Drops Twitch", livel: "Info live", tip: "Astuces", foldtip: "Astuce repli", strip: "Nouvelles fonctions", kbWin: "Ligne overlay on/off", kbItem: "Ligne vérif. d’objet", kbTree: "Ligne arbre passif" } },
 };
 // Umbau, Teil D (Loyd, 20.12.: „auch ins Zahnrad“): „Immer / Nur wenn passend“ – the same words as the main window.
+// Spieltest j: one switch for every overlay – step aside while the game's inventory or gem cutting is open.
+const PANET = { de: { cap: "Spielfenster", lbl: "Bei offenen Spielfenstern ausblenden" }, en: { cap: "Game windows", lbl: "Hide while game windows are open" }, fr: { cap: "Fenêtres du jeu", lbl: "Masquer quand une fenêtre du jeu est ouverte" } };
+function paneRow(lay) {
+  const P = PANET[(st && st.lang) || "de"] || PANET.de, on = lay.paneHide !== false;
+  return `<span class="n-cap">${esc(P.cap)}</span><div class="subs"><label class="sub"><span>${esc(P.lbl)}</span><button type="button" data-tip="stPane" class="n-sw${on ? " on" : ""}" data-pane="${on ? 0 : 1}"></button></label></div>`;
+}
 const FITT = {
   de: { show: "Anzeigen", always: "Immer", only: "Nur wenn passend", rule: { boss: "Nur wenn hier ein Boss kommt – nie in Stadt oder Versteck.", quest: "Nur in der Kampagne.", map: "Nur in der Kampagne.", miss: "Nur in der Kampagne – nicht in Stadt oder Versteck.", race: "Nur in der Kampagne.", times: "Nur in der Kampagne.", endgame: "In Karten immer, sonst ab deiner ersten Karte.", egplan: "Nur im Endgame." } },
   en: { show: "Show", always: "Always", only: "Only when it fits", rule: { boss: "Only when a boss is here – never in a town or hideout.", quest: "Only in the campaign.", map: "Only in the campaign.", miss: "Only in the campaign – not in a town or hideout.", race: "Only in the campaign.", times: "Only in the campaign.", endgame: "Always in maps, else from your first map.", egplan: "Only in the endgame." } },
@@ -127,7 +133,7 @@ function draw() {
     `<div class="row"><span>${esc(t.opacity)}</span><input class="n-range" data-tip="stOp" type="range" id="op" min="40" max="100" value="${op}"><b class="val" id="opV">${op} %</b></div>` +
     `<div class="row"><span>${esc(t.size)}</span></div><div class="n-seg">${["compact", "normal", "large"].map((z) => `<button type="button" data-tip="stSize" data-sz="${z}" class="${!(lay.tall && lay.tall[p]) && size === z ? "on" : ""}">${esc(t.sz[z])}</button>`).join("")}</div>` +
     (subs.length ? `<span class="n-cap">${esc(t.show)}</span><div class="subs">${subs.map((id) => `<label class="sub"><span>${esc(t.sub[id] || id)}</span><button type="button" data-tip="stSub" class="n-sw${hidden.includes(id) ? "" : " on"}" data-sub="${id}" data-on="${hidden.includes(id) ? 1 : 0}"></button></label>`).join("")}</div>` : "") +
-    fitRow(p, lay) +
+    fitRow(p, lay) + paneRow(lay) +
     `<span class="n-cap">${esc(t.key)}</span><div class="key"><b>${esc(capturing ? t.press : key || t.none)}</b><button class="n-btn" type="button" id="kset" data-tip="stKey">${esc(t.set)}</button>${key ? `<button class="x" type="button" id="kclr" data-tip="stKeyClr">${ico("close")}</button>` : ""}</div>` +
     (msg ? `<div class="msg">${esc(msg)}</div>` : "") + `</div></div>`;
   // The live preview: the overlay itself (its real page, clicks off), as it shows with these settings.
@@ -144,6 +150,7 @@ function draw() {
   shownPart = p;
   $("gx").onclick = close;
   for (const b of document.querySelectorAll("[data-sz]")) b.onclick = () => act(`/poe2/layout?do=size&v=${p}&n=${b.dataset.sz}`);
+  for (const b of document.querySelectorAll("[data-pane]")) b.onclick = () => act(`/poe2/layout?do=paneHide&on=${b.dataset.pane}`);
   for (const b of document.querySelectorAll("[data-fit]")) b.onclick = () => act(`/poe2/layout?do=fit&v=${encodeURIComponent(p)}&on=${b.dataset.fit}`);
   for (const b of document.querySelectorAll("[data-sub]")) b.onclick = (e) => { e.preventDefault(); act(`/poe2/layout?do=sub&v=${p}&s=${b.dataset.sub}&on=${b.dataset.on}`); };
   const r = $("op");

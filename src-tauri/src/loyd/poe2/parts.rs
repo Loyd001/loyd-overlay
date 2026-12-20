@@ -623,6 +623,8 @@ impl Layout {
             "tidyAsk": self.tidy_ask,
             "tidyUndo": UNDO.lock().is_some(),
             "dropped": self.dropped,
+            // Spieltest j: „Bei offenen Spielfenstern ausblenden“ (a setting, shown here for the ⚙).
+            "paneHide": super::panes::on(),
             "captureHidden": self.capture_hidden,
             "hide": self.hide,
             "subs": SUBS.iter().map(|(p, l)| (*p, *l)).collect::<BTreeMap<_, _>>(),
@@ -951,10 +953,21 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
         // endgame) only the one that fits now: never two over each other.
         PARTS.iter().map(|p| parts_on && lay.is_on(p) && shows(&lay, p, super::demo::on(), &|q| s.part_relevant(q))).collect()
     };
+    // Spieltest j (Loyd: „Overlays, die unter einem offenen Spielfenster liegen, verschwinden kurz“): the ones under the
+    // game's inventory or gem cutting step aside while it is open (panes.rs; never in the edit mode or the Vorführ-Modus).
+    let open = if parts_on && super::panes::on() && !lay.edit && !super::demo::on() { super::panes::open_now() } else { Vec::new() };
+    let veiled: BTreeSet<String> = if open.is_empty() { BTreeSet::new() } else { veiled_now(app, &open) };
+    *VEILED.lock() = veiled.clone();
     let mut shown = SHOWN.lock();
+    let mut base = BASE.lock();
     let mut flipped = false;
     for (i, part) in PARTS.iter().chain([KNOB].iter()).enumerate() {
-        let want = if *part == KNOB { all } else { relevant[i] };
+        let want0 = if *part == KNOB { all } else { relevant[i] };
+        // Only a change of what shows by itself moves the neighbours – not stepping aside for a game window.
+        if *part != KNOB && base.insert(part.to_string(), want0) != Some(want0) {
+            flipped = true;
+        }
+        let want = want0 && !veiled.contains(*part);
         let l = label(part);
         // What we set last (only this code shows or hides them): no question to the window.
         if shown.get(&l).copied() == Some(want) {
@@ -972,7 +985,6 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
                 } else {
                     let _ = w.hide();
                 }
-                flipped |= *part != KNOB;
                 shown.insert(l, want);
             }
             None if want => {
@@ -989,6 +1001,7 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
         }
     }
     drop(shown);
+    drop(base);
     if flipped && !lay.edit {
         // Spieltest i, C: one shows or hides now – its neighbours get its room or give it back.
         let (app, state) = (app.clone(), state.clone());
@@ -1035,6 +1048,26 @@ pub fn closes(lay: &Layout, part: &str) -> bool {
 /// 2.1.37: which part windows show now, as `sync` set them (the mouse watcher
 /// looks only at these, without asking each window 16 times a second).
 static SHOWN: Mutex<BTreeMap<String, bool>> = Mutex::new(BTreeMap::new());
+/// Spieltest j: what would show without the game's windows (a change there moves the neighbours), and the ones stepped
+/// aside for a game window now.
+static BASE: Mutex<BTreeMap<String, bool>> = Mutex::new(BTreeMap::new());
+static VEILED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+/// Spieltest j: the overlays whose window lies under one of the game's windows `open` (their places on the screen
+/// against the game's picture).
+fn veiled_now(app: &tauri::AppHandle, open: &[super::panes::Pane]) -> BTreeSet<String> {
+    use tauri::Manager;
+    let Some((gx, gy, gw, gh)) = super::panes::game_rect() else { return BTreeSet::new() };
+    PARTS
+        .iter()
+        .filter_map(|p| {
+            let w = app.get_webview_window(&label(p))?;
+            let (pos, size) = (w.outer_position().ok()?, w.outer_size().ok()?);
+            let r = ((pos.x - gx) as f64, (pos.y - gy) as f64, size.width as f64, size.height as f64);
+            super::panes::covered(r, open, gw as f64, gh as f64).then(|| p.to_string())
+        })
+        .collect()
+}
 
 pub fn shown_labels() -> Vec<String> {
     SHOWN.lock().iter().filter(|(_, v)| **v).map(|(k, _)| k.clone()).collect()
@@ -1322,7 +1355,9 @@ fn reflow_now(state: &Arc<Mutex<Poe2>>, lay: &Layout, max: &mut BTreeMap<String,
         (s.x.part_empty.clone(), s.x.part_need.clone(), s.run.area_id.clone())
     };
     let at: BTreeMap<String, (f64, f64, f64)> = max.iter().filter_map(|(p, h)| lay.places.get(p).map(|xy| (p.clone(), (xy.0 as f64, xy.1 as f64, h * f)))).collect();
-    let shown: BTreeSet<String> = at.keys().filter(|p| shown_now.get(&label(p)) == Some(&true) && !empty.contains(*p)).cloned().collect();
+    // Stepped aside for a game window counts as shown (its place stays its own).
+    let veiled = VEILED.lock().clone();
+    let shown: BTreeSet<String> = at.keys().filter(|p| (shown_now.get(&label(p)) == Some(&true) || veiled.contains(*p)) && !empty.contains(*p)).cloned().collect();
     let mut r = REFLOWED.lock();
     let redo = match r.as_ref() {
         None => true,
@@ -2326,7 +2361,7 @@ mod hub_tests {
         assert!(c.contains("e.key === \"Escape\"") && c.contains("/poe2/openapp") && c.contains("const STEPS = [0.8, 0.9, 1, 1.15, 1.3];"));
         assert_eq!(c.matches("app: \"").count(), 3, "DE/EN/FR");
         let m = include_str!("mod.rs");
-        assert!(m.contains("let controls = p.starts_with(\"/control\");") && m.contains("fn dock_right("));
+        assert!(m.contains("let controls = p.starts_with(\"/control\");") && m.contains("fn dock_middle("));
         let srv = include_str!("server.rs");
         assert!(srv.contains("\"/control\" =>") && srv.contains("\"/stage\" =>") && srv.contains("\"/poe2/neo.css\" =>"));
     }

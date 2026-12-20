@@ -20,6 +20,10 @@ html, body { background: transparent; color: var(--ink); font: var(--t-m)/1.35 I
 /* Taller than the screen: the whole card scrolls (no inner scroll areas).
    2.1.32 (TEST-23): a wide bar with a bright grip, ▲▼ while there is more. */
 html.scrolls { overflow-y: auto; }
+/* Spieltest j (Loyd: „letzte Gemmen-Zeile leicht abgeschnitten“): while more lies below, the last line fades out instead of
+   being cut in half. */
+html.moreb body::after { content: ""; position: fixed; left: 8px; right: 16px; bottom: 0; height: 22px; z-index: 30; pointer-events: none;
+  background: linear-gradient(rgba(var(--bg), 0), rgba(var(--bg), .96)); }
 html.scrolls::-webkit-scrollbar { width: 13px; }
 html.scrolls::-webkit-scrollbar-track { background: rgba(var(--bg), .55); border-radius: 7px; }
 html.scrolls::-webkit-scrollbar-thumb { background: rgba(230, 220, 200, .55); border-radius: 7px; border: 2px solid transparent; background-clip: padding-box; min-height: 40px; }
@@ -2209,7 +2213,7 @@ const HEADED = ["quest", "boss", "build", "gems", "plan", "map", "times", "gear"
 const CORE_SEL = {
   info: "#hero", quest: "#areaRow, #autoMsg, #steps > li:nth-child(-n+2), #empty, #next",
   miss: "#missTitle, #missList > li:nth-child(-n+2), #actMissTitle, #actMissList > li:nth-child(-n+2)",
-  boss: "#bossH, .boss:first-child .bh, .boss:first-child .bb > .help, .boss:first-child .dm, .boss:first-child .dodge, .boss:first-child li:nth-child(-n+3)",
+  boss: "#bossH, .boss:first-child .bh, .boss:first-child .bb > .help, .boss:first-child .dm, .boss:first-child .dodge, .boss:first-child li:nth-child(-n+3), .boss:first-child .guide",
   build: ".build .bh, .build .ascnow .ah, .build .ascnow .arow, .build .asksk svg, .build > .row",
   gems: ".gemsSec > .row, .gemsSec .cutnext, .gemsSec .gall", plan: ".planSec .bprog, .planSec .plh",
   map: "#mapH, #mapBody .gk.ziel, #mapBody .gt.ziel, #mapBody .gk.weg, #mapBody .gt.weg, #mapBody .gk.lohnt, #mapBody .gt.lohnt",
@@ -2303,6 +2307,7 @@ function reportSize() {
   const se = document.scrollingElement;
   $("moreUp").hidden = !scrolls || se.scrollTop < 4;
   $("moreDown").hidden = !scrolls || se.scrollTop + innerHeight >= se.scrollHeight - 4;
+  document.documentElement.classList.toggle("moreb", !$("moreDown").hidden);
   if (Math.abs(h - lastSize) > 2 || (PART && (Math.abs(need - lastNeed) > 2 || Math.abs(core - lastCore) > 2 || empty !== lastEmpty))) {
     // 2.1.47 (Loyd live: old texts – "Händler", "Passivbaum" – showed through below a part that got shorter): the
     // transparent window draws itself anew once it is smaller, nothing old stays behind.

@@ -43,6 +43,19 @@ pub fn set(owner: &'static str, buttons: Vec<(u16, Box<dyn Fn() + Send>)>) {
     }
 }
 
+/// Spieltest j (panes.rs): left clicks (screen px), watched only – they still reach the game.
+pub type Click = Box<dyn Fn(i32, i32) + Send>;
+static CLICK: Mutex<Option<Arc<Mutex<Click>>>> = Mutex::new(None);
+/// Whether clicks are wanted now (cheap, asked in the hook: most clicks move the character and are not wanted).
+static CLICK_WANTED: Mutex<Option<fn() -> bool>> = Mutex::new(None);
+
+/// One watcher of left clicks (the game's windows closed at their ×), only while `wanted`; starts the hook.
+pub fn on_click(wanted: fn() -> bool, f: Click) {
+    *CLICK.lock() = Some(Arc::new(Mutex::new(f)));
+    *CLICK_WANTED.lock() = Some(wanted);
+    start_hook();
+}
+
 fn register(owner: &'static str, buttons: Vec<(u16, Box<dyn Fn() + Send>)>) {
     let mut w = WATCHED.lock();
     w.retain(|(o, _, _)| *o != owner);
@@ -69,6 +82,15 @@ fn run() {
     use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
     use windows::Win32::UI::WindowsAndMessaging::*;
     unsafe extern "system" fn proc_(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+        if code >= 0 && wparam.0 as u32 == WM_LBUTTONDOWN {
+            let wanted = CLICK_WANTED.lock().is_some_and(|w| w());
+            if let Some(c) = CLICK.lock().clone().filter(|_| wanted) {
+                let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
+                let (x, y) = (info.pt.x, info.pt.y);
+                // Out of the hook at once.
+                std::thread::spawn(move || (c.lock())(x, y));
+            }
+        }
         if code >= 0 && wparam.0 as u32 == WM_XBUTTONDOWN {
             let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
             let button = (info.mouseData >> 16) as u16;

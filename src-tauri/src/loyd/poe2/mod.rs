@@ -49,6 +49,7 @@ pub mod endgame;
 pub mod craft;
 pub mod searches;
 pub mod parts;
+pub mod panes;
 pub mod places;
 pub mod sketches;
 pub mod baum;
@@ -2553,6 +2554,10 @@ impl Poe2 {
                 self.x.after_select = true;
             }
             parser::Event::Area { id, level } => {
+                // Spieltest j: the loading screen closes the game's windows.
+                if live {
+                    panes::new_area();
+                }
                 changed |= self.x.in_menu;
                 self.x.in_menu = false;
                 // 2.1.37f: during the loading screen the pages load anew now and then.
@@ -3801,8 +3806,16 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     let mut only_front = true;
     let mut front_at = Instant::now();
     let mut race_at: Option<Instant> = None;
+    let mut panes_seen = panes::seq();
     loop {
-        std::thread::sleep(Duration::from_millis(250));
+        // Spieltest j (Loyd: „kommen sofort wieder, wenn es zu ist“): a game window opened or closed wakes the loop at once.
+        for _ in 0..10 {
+            std::thread::sleep(Duration::from_millis(25));
+            if panes::seq() != panes_seen {
+                break;
+            }
+        }
+        panes_seen = panes::seq();
         let slow = last_slow.elapsed() >= Duration::from_secs(2);
         // A folder picked by the player (Ordner auswählen): look again now.
         if std::mem::take(&mut state.lock().x.log_repick) {
@@ -3976,6 +3989,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 show_in_explorer(&path);
             }
             only_front = setting(&dir, FRONT_KEY).as_deref() != Some("false");
+            // Spieltest j: „Bei offenen Spielfenstern ausblenden“ (on by default).
+            panes::set_on(setting(&dir, panes::KEY).as_deref() != Some("false"));
             // "Karte anpassen" pressed in Settings: its window.
             let cp = setting(&dir, "loyd.poe2.cardPanel");
             if card_panel_seen.as_ref().is_some_and(|o| *o != cp) {
@@ -5625,15 +5640,53 @@ const PANEL_LABEL: &str = "loyd-panel";
 pub const CONTROLS_W: f64 = 336.0;
 
 /// Umbau: the controls at the right edge of the game's screen (its work area), 12 px from the edges.
-fn dock_right(w: &tauri::WebviewWindow) {
+/// Spieltest j (Loyd: „Das Panel liegt im Bearbeiten-Modus über den Kästen ganz rechts“): the controls stand in the
+/// middle of the game – the character's place, where no overlay ever stands (places.rs `KEEP_OUT` „Spielfigur“) –, as
+/// tall as that place; their list scrolls inside. So they never cover a box.
+fn dock_middle(w: &tauri::WebviewWindow) {
     let m = parts::game_monitor(w).or_else(|| w.current_monitor().ok().flatten());
     let Some(m) = m else { return };
     let f = m.scale_factor().max(0.5);
-    let wa = m.work_area();
-    let (lw, lh) = (CONTROLS_W, (wa.size.height as f64 / f - 24.0).max(400.0));
-    let _ = w.set_size(tauri::LogicalSize::new(lw, lh));
-    let x = wa.position.x + wa.size.width as i32 - ((lw + 12.0) * f) as i32;
-    let _ = w.set_position(tauri::PhysicalPosition::new(x, wa.position.y + (12.0 * f) as i32));
+    let (sw, sh) = (m.size().width as f64 / f, m.size().height as f64 / f);
+    let (x, y, lh) = controls_place(sw, sh);
+    let _ = w.set_size(tauri::LogicalSize::new(CONTROLS_W, lh));
+    let _ = w.set_position(tauri::PhysicalPosition::new(m.position().x + (x * f).round() as i32, m.position().y + (y * f).round() as i32));
+}
+
+/// Where the controls stand on a screen `sw`×`sh` (logical px): x, y, height – in the middle of the character's place.
+pub fn controls_place(sw: f64, sh: f64) -> (f64, f64, f64) {
+    let z = parts_zone("Spielfigur", sw, sh);
+    let g = places::gap(sw);
+    ((z.0 + (z.2 - CONTROLS_W) / 2.0).max(0.0), z.1 + g, (z.3 - 2.0 * g).max(360.0))
+}
+
+fn parts_zone(name: &str, sw: f64, sh: f64) -> (f64, f64, f64, f64) {
+    places::KEEP_OUT.iter().find(|z| z.0 == name).map_or((sw / 3.0, 0.0, sw / 3.0, sh), |z| places::zone(z, sw, sh))
+}
+
+#[cfg(test)]
+mod controls_tests {
+    use super::*;
+
+    /// Spieltest j (Loyd: „Das Panel liegt im Bearbeiten-Modus über den Kästen ganz rechts“): the controls stand in the
+    /// middle – over no overlay of any set on any screen, wholly on the screen.
+    #[test]
+    fn the_controls_cover_no_overlay() {
+        for set in parts::SETS {
+            let mut l = parts::Layout { preset: "pro".into(), ..Default::default() };
+            l.apply_set(set);
+            let on: Vec<&'static str> = parts::PARTS.iter().copied().filter(|p| l.is_on(p)).collect();
+            for (sw, sh, dpi) in [(1920.0, 1080.0, 1.0), (1536.0, 864.0, 1.25), (1280.0, 720.0, 1.5), (2560.0, 1440.0, 1.0), (2048.0, 1152.0, 1.25), (3840.0, 2160.0, 1.0)] {
+                let (x, y, h) = controls_place(sw, sh);
+                assert!(x >= 0.0 && y >= 0.0 && x + CONTROLS_W <= sw && y + h <= sh, "{set} {sw}: on the screen");
+                let f = places::plan(&l, &on, sw, sh, places::first_scale(sh), dpi, &[]);
+                for (p, (bx, by, bh)) in &f.places {
+                    let bw = if *p == parts::KNOB { *bh } else { l.width(p) * f.scale };
+                    assert!(!places::hit((x, y, CONTROLS_W, h), (*bx, *by, bw, *bh)), "{set} {sw}×{sh}: the controls over {p}");
+                }
+            }
+        }
+    }
 }
 
 /// Our dark window (guide.rs): opened on a path of the server, moved, or
@@ -5683,7 +5736,7 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             let controls = p.starts_with("/control");
             if let Some(w) = w {
                 if controls {
-                    dock_right(&w);
+                    dock_middle(&w);
                 } else {
                     let _ = w.set_size(tauri::LogicalSize::new(560.0, 480.0));
                     place_beside_card(app, &w);
@@ -5712,7 +5765,7 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             .focused(true)
             .build();
             match built {
-                Ok(w) if controls => dock_right(&w),
+                Ok(w) if controls => dock_middle(&w),
                 Ok(w) => place_beside_card(app, &w),
                 Err(e) => crate::loyd::diag::line(&format!("panel window: not created: {e}")),
             }
