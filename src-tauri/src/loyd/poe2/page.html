@@ -677,9 +677,12 @@ body.overlay .bar.obs-hide, body.overlay .foot.obs-hide { display: flex; }
 body.overlay .strip.obs-hide, body.overlay .filterl.obs-hide, body.overlay .foldtip.obs-hide, body.overlay .remotel.obs-hide, body.overlay .upd.obs-hide, body.overlay .ctxl.obs-hide, body.overlay .gearl1.obs-hide { display: flex; }
 body.overlay .loghelp.obs-hide { display: grid; }
 body.overlay .ctxl[hidden], body.overlay .gearl1[hidden] { display: none; }
+/* Umbau, Teil C: the Vorführ-Modus' small mark – example data, not the player's (hidden for a recording). */
+.demoB { position: fixed; top: 6px; right: 8px; z-index: 60; pointer-events: none; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #f2b75b; background: rgba(20, 12, 8, .82); border: 1px solid rgba(242, 183, 91, .55); border-radius: 9px; padding: 3px 7px; }
 </style>
 </head>
 <body>
+<div class="demoB" id="demoB" hidden></div>
 <div class="card">
   <div class="tour obs-hide" id="tour" hidden data-p="tour"></div>
   <div class="head" data-p="card">
@@ -888,17 +891,17 @@ document.body.classList.toggle("knob", PART === "knob");
 if (PART) document.body.classList.add("part-" + PART);
 // Text, language and look per part (DE/EN/FR).
 const T2 = {
-  de: { secMap: "Gebiets-Guide", gZiel: "Ziel hier", gWeg: "Weg", gLohnt: "Lohnt sich", gOptLohnt: "Optional, lohnt sich aber", gSkip: "Optional – kannst du auslassen", gSide: "{n} – Nebengebiet, nicht nötig", gWhole: "Ganzes Gebiet optional – keine dauerhafte Belohnung", gStart: "Start", gBy: "Skizze: {b} – Weg im Großen, Karte wird jedes Mal neu gebaut", lgBoss: "Boss", lgOpt: "optionaler Boss", lgSide: "Nebengebiet", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Für dieses Gebiet gibt’s noch keine Skizze – folge einfach dem Ziel oben.", mapNone: "Für dieses Gebiet gibt’s noch keinen Guide – folge einfach deinem nächsten Ziel.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
+  de: { demoB: "Beispiel", secMap: "Gebiets-Guide", gZiel: "Ziel hier", gWeg: "Weg", gLohnt: "Lohnt sich", gOptLohnt: "Optional, lohnt sich aber", gSkip: "Optional – kannst du auslassen", gSide: "{n} – Nebengebiet, nicht nötig", gWhole: "Ganzes Gebiet optional – keine dauerhafte Belohnung", gStart: "Start", gBy: "Skizze: {b} – Weg im Großen, Karte wird jedes Mal neu gebaut", lgBoss: "Boss", lgOpt: "optionaler Boss", lgSide: "Nebengebiet", mapShape: "Grundform – das Gebiet wird jedes Mal neu gebaut", mapCheck: "Für dieses Gebiet gibt’s noch keine Skizze – folge einfach dem Ziel oben.", mapNone: "Für dieses Gebiet gibt’s noch keinen Guide – folge einfach deinem nächsten Ziel.", mapTown: "Stadt – hier bist du sicher.", lgIn: "Eingang", lgOut: "weiter", lgSide: "Nebenweg", lgWp: "Wegpunkt", lgBoss: "Boss", lgGoal: "Ziel",
     shapes: { schlauch: "Schlauch", offen: "Offene Fläche", ring: "Ring", verzweigt: "Verzweigung", hoehle: "Höhle", stockwerke: "Stockwerke", stadt: "Stadt", arena: "Arena" },
     secGear: "Ausrüstung", gearNone: "Noch leer – drück im Item-Check auf „Das trage ich“, dann merk ich’s mir.", gearOpen: "Öffnen",
     restart: "↻ Neu starten", restartAsk: "Quest-Fortschritt von {n} auf null setzen?", yes: "Ja, neu starten", no: "Nein",
     unnamed: "Neuer Charakter – Name ab Stufe 2", tourNews: "✨ Neu: große Tour mit Pfeilen – und 🎮 dein Build direkt im Spiel. Ansehen?", tourNewsYes: "Ja", tourNewsNo: "Nein", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit", bClick: "Klick auf den Build, den du spielst – die App kann ihn nicht aus dem Spiel lesen.", prevNote: "Vorschau – so sieht es im Spiel aus. Danach erscheinen die Fenster nur, wenn du in PoE2 ein Gebiet betrittst.", prevOk: "Alles klar", waiting: "pausiert, bis dieser Charakter spielt", buildLater: "Die Builds deiner Klasse kommen mit deiner ersten Stufe." },
-  en: { secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gOptLohnt: "Optional, but worth it", gSkip: "Optional – you can leave it out", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b} – the way roughly, the map is built anew each time", lgBoss: "Boss", lgOpt: "optional boss", lgSide: "side area", mapShape: "Basic shape – the area is built anew each time", mapCheck: "No sketch for this area yet – just follow the goal above.", mapNone: "No guide for this area yet – just follow your next goal.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
+  en: { demoB: "Example", secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gOptLohnt: "Optional, but worth it", gSkip: "Optional – you can leave it out", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b} – the way roughly, the map is built anew each time", lgBoss: "Boss", lgOpt: "optional boss", lgSide: "side area", mapShape: "Basic shape – the area is built anew each time", mapCheck: "No sketch for this area yet – just follow the goal above.", mapNone: "No guide for this area yet – just follow your next goal.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
     shapes: { schlauch: "Corridor", offen: "Open area", ring: "Loop", verzweigt: "Branching", hoehle: "Cave", stockwerke: "Floors", stadt: "Town", arena: "Arena" },
     secGear: "Gear", gearNone: "Still empty – press “I wear this” in the item check and I’ll remember it.", gearOpen: "Open",
     restart: "↻ Start over", restartAsk: "Set the quest progress of {n} back to zero?", yes: "Yes, start over", no: "No",
     unnamed: "New character – name from level 2", tourNews: "✨ New: the big tour with arrows – and 🎮 your build right in the game. Watch it?", tourNewsYes: "Yes", tourNewsNo: "No", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready", bClick: "Click the build you play – the app can't read it from the game.", prevNote: "Preview – this is how it looks in the game. After this the windows only show once you enter an area in PoE2.", prevOk: "Got it", waiting: "paused until this character plays", buildLater: "Your class's builds come with your first level." },
-  fr: { secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gOptLohnt: "Facultatif, mais ça vaut le coup", gSkip: "Facultatif – tu peux laisser", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b} – le chemin en gros, la carte change à chaque fois", lgBoss: "Boss", lgOpt: "boss facultatif", lgSide: "zone annexe", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Pas encore de croquis ici – suis simplement l’objectif en haut.", mapNone: "Pas encore de guide ici – suis simplement ton prochain objectif.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
+  fr: { demoB: "Exemple", secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gOptLohnt: "Facultatif, mais ça vaut le coup", gSkip: "Facultatif – tu peux laisser", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b} – le chemin en gros, la carte change à chaque fois", lgBoss: "Boss", lgOpt: "boss facultatif", lgSide: "zone annexe", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Pas encore de croquis ici – suis simplement l’objectif en haut.", mapNone: "Pas encore de guide ici – suis simplement ton prochain objectif.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
     shapes: { schlauch: "Couloir", offen: "Zone ouverte", ring: "Boucle", verzweigt: "Embranchements", hoehle: "Grotte", stockwerke: "Étages", stadt: "Ville", arena: "Arène" },
     secGear: "Équipement", gearNone: "Encore vide – appuie sur « Je porte ça » dans la vérification d’objet, je m’en souviendrai.", gearOpen: "Ouvrir",
     restart: "↻ Recommencer", restartAsk: "Remettre à zéro la progression de quête de {n} ?", yes: "Oui, recommencer", no: "Non",
@@ -1363,6 +1366,15 @@ function draw() {
   document.documentElement.lang = s.lang;
   document.documentElement.style.setProperty("--scale", s.scale || 1);
   const L = look(), simple = isSimple();
+  // Umbau, Teil C: the Vorführ-Modus' mark (only while it runs; hidden for a recording on the main window).
+  $("demoB").hidden = !(s.demo && s.demo.badge && PART !== "knob" && !preview);
+  $("demoB").textContent = (T2[s.lang] || T2.de).demoB;
+  if (!$("demoB").hidden) {
+    // On the overlay's own top right edge (the window is a little wider than the overlay).
+    const c = document.querySelector(".card").getBoundingClientRect(), ed = document.body.classList.contains("editing");
+    $("demoB").style.right = Math.max(4, innerWidth - c.right + 10) + "px";
+    $("demoB").style.top = Math.max(0, ed ? c.top + 40 : c.top - 7) + "px";
+  }
   // 2.1.37: a part window by its own slider (the knob's menu), the card by its own.
   const lay = s.layout || {};
   document.documentElement.style.setProperty("--op", ((PART && lay.opacity && lay.opacity[PART]) || L.opacity || 88) / 100);

@@ -155,9 +155,13 @@ li.s3 .l { color: #ffb3bf; }
 .wear .wset { width: 100%; padding: 4px 0 2px; border-top: 1px solid var(--line); }
 .wear .pl.hand { padding-left: 10px; margin-top: 2px; }
 .wear .pl.hand .lb { color: var(--mute); font-size: 11px; flex: none; }
+/* Umbau, Teil C: the Vorführ-Modus' small mark – example data, not the player's (hidden for a recording). */
+.demoB { position: fixed; top: 6px; right: 8px; z-index: 60; pointer-events: none; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #f2b75b; background: rgba(20, 12, 8, .82); border: 1px solid rgba(242, 183, 91, .55); border-radius: 9px; padding: 3px 7px; }
+.demoB { top: 8px; right: 64px; }
 </style>
 </head>
 <body>
+<div class="demoB" id="demoB" hidden></div>
 <div class="box" id="box" hidden>
   <div class="top"><span class="t" id="title"></span><button id="grip" type="button" data-tip="itGrip">⠿</button><button id="close" type="button" data-tip="itClose">×</button></div>
   <!-- 2.1.50: one verdict line with its reason on top; the price below; the rest under "Details ▾". -->
@@ -759,6 +763,9 @@ async function poll(now) {
   let s = null;
   try { s = await (await fetch("/poe2/item/state", { cache: "no-store" })).json(); } catch {}
   if (!s) return;
+  // Umbau, Teil C: the Vorführ-Modus' mark.
+  $("demoB").hidden = !(s.demo && s.demo.badge && s.item);
+  $("demoB").textContent = ({ de: "Beispiel", en: "Example", fr: "Exemple" })[s.lang] || "Beispiel";
   if (s.seq !== seq || now === true) { const item = !last || !s.item || !last.item || last.item.name !== s.item.name; seq = s.seq; curOpen = false; if (item) { detailsOpen = false; searchOpen = false; } last = s; render(s); }
   // The whole box and its shadow (the last line was cut off, TEST-9 check).
   const h = Math.ceil($("box").getBoundingClientRect().bottom + document.body.scrollTop) + 14;

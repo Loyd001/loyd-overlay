@@ -196,7 +196,8 @@ pub fn start(dir: PathBuf) {
             loop {
                 std::thread::sleep(TICK);
                 let lang = setting(&dir, "dpsMeter.language").filter(|l| ["de", "en", "fr"].contains(&l.as_str())).unwrap_or_else(|| "de".into());
-                let mode = if crate::loyd::remote::off("discord") { Mode::Off } else { Mode::from(setting(&dir, KEY).as_deref()) };
+                // Umbau, Teil C: no Discord status while the Vorführ-Modus runs (a status shown is cleared).
+                let mode = if crate::loyd::remote::off("discord") || crate::loyd::poe2::demo::blocks() { Mode::Off } else { Mode::from(setting(&dir, KEY).as_deref()) };
                 let now = if crate::loyd::games::running(crate::loyd::games::POE2) {
                     crate::loyd::poe2::presence(&lang).map_or(Now::Nothing, Now::Poe2)
                 } else {

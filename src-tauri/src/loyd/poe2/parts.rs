@@ -947,7 +947,7 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
     // Only the parts that are on are asked whether they have something to show.
     let relevant: Vec<bool> = {
         let s = state.lock();
-        PARTS.iter().map(|p| parts_on && lay.is_on(p) && (lay.edit || s.part_relevant(p))).collect()
+        PARTS.iter().map(|p| parts_on && lay.is_on(p) && (lay.edit || super::demo::on() || s.part_relevant(p))).collect()
     };
     let mut shown = SHOWN.lock();
     for (i, part) in PARTS.iter().chain([KNOB].iter()).enumerate() {
@@ -2221,7 +2221,8 @@ mod hub_tests {
     #[test]
     fn never_on_the_desktop_and_a_normal_main_window() {
         let m = include_str!("mod.rs");
-        assert!(m.contains("let all = (by_hand || auto) && front && running;"));
+        // Umbau, Teil C: the one exception is the Vorführ-Modus Loyd switches on himself (only in memory, never kept).
+        assert!(m.contains("let all = demo::on() || (by_hand || auto) && front && running;"));
         let g = include_str!("../games.rs");
         assert!(g.contains(".decorations(true)") && g.contains(".resizable(true)") && g.contains(".maximizable(true)"));
         let hub = include_str!("../hub.html");

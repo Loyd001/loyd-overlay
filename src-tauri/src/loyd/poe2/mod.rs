@@ -73,6 +73,8 @@ pub mod gearsetup;
 // loyd-overlay 2.1.51b: „Kontext statt Menü“ – one small line on the card.
 pub mod context;
 pub mod support;
+// Umbau, Teil C: the Vorführ-Modus (example data for recordings, only in memory).
+pub mod demo;
 mod wins;
 
 use std::path::{Path, PathBuf};
@@ -3796,7 +3798,9 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             tail = None;
             last_search = Instant::now() - Duration::from_secs(60);
         }
-        if tail.is_none() && last_search.elapsed() >= Duration::from_secs(if game_running() { 10 } else { 30 }) {
+        // Umbau, Teil C: while the Vorführ-Modus runs the log is not read at all (what came meanwhile is read after).
+        let log_off = demo::blocks();
+        if !log_off && tail.is_none() && last_search.elapsed() >= Duration::from_secs(if game_running() { 10 } else { 30 }) {
             last_search = Instant::now();
             if let Some(path) = tail::find(override_path(&dir).as_deref()) {
                 if let Ok(t) = tail::Tail::at_end(path.clone()) {
@@ -3901,7 +3905,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
             }
         }
-        if let Some(t) = tail.as_mut() {
+        if let Some(t) = tail.as_mut().filter(|_| !log_off) {
             match t.read_new() {
                 Ok(lines) if !lines.is_empty() => {
                     let mut s = state.lock();
@@ -4196,21 +4200,23 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // 2.1.37: the card for "Alles in einer Karte", else the part windows
             // (and the knob always); folded in by the knob: only the knob.
             // Umbau (Loyd: „bei mir lagen sie auf dem Desktop“): only while PoE2 runs – never on the desktop.
-            let all = (by_hand || auto) && front && running;
+            // Umbau, Teil C: the Vorführ-Modus shows every overlay that is on – without the game.
+            let all = demo::on() || (by_hand || auto) && front && running;
             // 2.1.37b/c: at the login and the character selection – until the log shows an
             // area – only the knob; opened by hand (the preview after the first start) all.
             // (By hand without the game – the preview – all show; with the game the log decides.)
-            let (windows, collapsed, in_menu) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed, s.x.in_menu && s.game_running) };
+            let (windows, collapsed, in_menu) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed, s.x.in_menu && s.game_running && !demo::on()) };
             show_window(&app, all && !windows && !collapsed && !in_menu);
             parts::sync(&app, &state, all, in_menu);
             // 2.1.39: the big tour (its own window over the others) while the overlay shows.
-            tour::sync(&app, &state, all && !collapsed && !in_menu);
+            tour::sync(&app, &state, all && !collapsed && !in_menu && !demo::on());
             // The notes' window: while PoE2 is the game shown and they are on.
             // 2.1.47: a live or answer note shows also with callouts and the build off; it takes clicks.
             let kind = state.lock().note_kind_now(crate::clock::now_ms());
             let mine = matches!(kind, Some("live" | "reply" | "update"));
             // 2.1.50: live, answer and update show also with the overlay hidden (F7, the knob) – tips do not.
-            let notes = front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);
+            // Umbau, Teil C: no notes over the recording while the Vorführ-Modus runs.
+            let notes = !demo::on() && front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);
             state.lock().x.unseen = !((by_hand || auto_any) && front);
             show_callout_window(&app, notes, notes && mine, kind == Some("toast"));
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
@@ -4312,6 +4318,10 @@ pub fn open_in_browser(url: &str) {
 /// in another thread – only lines with the playing character's Ascendancy key, counted net – then taken in. The
 /// overlay never waits for it; the lock is held only to start and to take the result.
 pub fn scan_asc(state: &Arc<Mutex<Poe2>>) {
+    // Umbau, Teil C: no reading of the log while the Vorführ-Modus runs.
+    if demo::blocks() {
+        return;
+    }
     let (who, key, path, patterns, others) = {
         let mut s = state.lock();
         let (Some(who), Some(key), Some(path)) = (s.run.character.clone(), s.my_asc_key(), s.log_path.clone()) else { return };
@@ -4734,6 +4744,10 @@ fn hotkeys(_app: &tauri::AppHandle, _state: Arc<Mutex<Poe2>>, _labels: &[(keys::
 /// second press.
 pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
     let now = crate::clock::now_ms();
+    // Umbau, Teil C: the example's clock is no clock of the player's (Vorführ-Modus).
+    if demo::on() && matches!(action, keys::Action::StartPause | keys::Action::Split | keys::Action::Reset) {
+        return false;
+    }
     let mut s = state.lock();
     match action {
         keys::Action::StartPause => s.run.start_or_pause(now),
@@ -8479,6 +8493,7 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
     let down = |k: u16| unsafe { GetAsyncKeyState(k as i32) } as u16 & 0x8000 != 0;
     let mut last_seq = unsafe { GetClipboardSequenceNumber() };
     let (mut esc_was, mut click_was) = (false, false);
+    let mut demo_item = false;
     // Where the pointer was when the window came, and when it last touched it.
     let mut anchor: Option<(i32, i32)> = None;
     let mut touched = 0i64;
@@ -8495,6 +8510,20 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
         let on = state.lock().item_check_on();
         if !visible {
             example = false;
+        }
+        // Umbau, Teil C: the Vorführ-Modus' item check (its example boots) – once after switching it on, or on the
+        // main window's button; it stays until a click outside or Esc, and goes with the Vorführ-Modus.
+        if demo::take_item_ask() && on {
+            item_place(&app, &state, &w);
+            let _ = w.show();
+            example = true;
+            demo_item = true;
+            anchor = None;
+            touched = crate::clock::now_ms();
+            continue;
+        }
+        if !visible {
+            demo_item = false;
         }
         let shown = EXAMPLE_ITEM.lock().take();
         if let Some(text) = shown.filter(|_| on) {
@@ -8536,7 +8565,7 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
         }
         let (esc, click) = (down(VK_ESCAPE.0), down(VK_LBUTTON.0));
         if visible {
-            let mut close = (esc && !esc_was) || !on || (!game_running() && !example);
+            let mut close = (esc && !esc_was) || !on || (!game_running() && !example) || (demo_item && !demo::on());
             if click && !click_was {
                 let mut c = POINT::default();
                 let inside = unsafe { GetCursorPos(&mut c) }.is_ok()
@@ -8556,7 +8585,7 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                     touched = now;
                     anchor = None;
                 } else {
-                    close |= now - touched > ITEM_IDLE_MS;
+                    close |= now - touched > ITEM_IDLE_MS && !demo_item;
                     if let Some(a) = anchor {
                         close |= moved_away(a, c, rect);
                     }

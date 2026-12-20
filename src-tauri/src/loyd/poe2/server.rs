@@ -435,7 +435,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes())
         }
         "/poe2/item/state" => {
-            let json = state.lock().item_json().to_string();
+            let now = crate::clock::now_ms();
+            let json = if super::demo::on() { state.lock().showcase_item(now, super::demo::since()) } else { state.lock().item_json() }.to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         "/poe2/callout" => {
@@ -509,7 +510,9 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 match c.as_ref() {
                     Some((at, j)) if at.elapsed() < Duration::from_millis(STATE_CACHE_MS) => j.clone(),
                     _ => {
-                        let j = state.lock().state_json(crate::clock::now_ms()).to_string();
+                        // Umbau, Teil C: the Vorführ-Modus – the example's state, the player's untouched.
+                        let now = crate::clock::now_ms();
+                        let j = if super::demo::on() { state.lock().showcase_state(now, super::demo::since()) } else { state.lock().state_json(now) }.to_string();
                         *c = Some((std::time::Instant::now(), j.clone()));
                         j
                     }
@@ -526,17 +529,26 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
             }
             fresh_state();
+            // Umbau, Teil C: the example's clock is no clock of the player's.
+            if super::demo::on() {
+                return respond(&mut stream, "200 OK", "application/json", b"{\"done\":false}");
+            }
             let done = super::keys::Action::from_name(&p["/poe2/do/".len()..]).is_some_and(|a| super::act(state, a));
             give_focus(state, p);
             let body: &[u8] = if done { b"{\"done\":true}" } else { b"{\"done\":false}" };
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" | "/poe2/watch" | "/poe2/cheat" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" | "/poe2/watch" | "/poe2/cheat" | "/poe2/demo" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
                 return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+            }
+            // Umbau, Teil C: while the Vorführ-Modus runs only the look and the places change – a press on an
+            // example (a step, the build, the clock …) does nothing, so the player's own state stays as it was.
+            if super::demo::on() && !super::demo::may(path) {
+                return respond(&mut stream, "200 OK", "application/json", b"{}");
             }
             // Something was pressed: the next state is built anew (no old answer).
             if path != "/poe2/ui" && path != "/poe2/size" {
@@ -730,6 +742,18 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         Some("toggle") => s.x.watch.toggle(now),
                         Some("reset") => s.x.watch.reset(),
                         _ => {}
+                    }
+                }
+                // Umbau, Teil C: the Vorführ-Modus on/off, its mark, the item check's example.
+                "/poe2/demo" => {
+                    if let Some(on) = param("on") {
+                        super::demo::set(on == "1", crate::clock::now_ms());
+                    }
+                    if let Some(b) = param("badge") {
+                        super::demo::set_badge(b == "1");
+                    }
+                    if param("item").is_some() {
+                        super::demo::ask_item();
                     }
                 }
                 "/poe2/cheat" => {
@@ -1229,6 +1253,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             v["stream"] = crate::loyd::live::stream_line(crate::clock::now_ms()).unwrap_or_default();
             // 2.1.43: the test version's show of the beginner notes (starthilfe.rs), visible without the game.
             v["demo"] = serde_json::json!(super::starthilfe::demo_lines());
+            // Umbau, Teil C: the Vorführ-Modus (on, the mark).
+            v["showcase"] = super::demo::json();
             v["leagueNote"] = serde_json::json!(super::filter::one_oh_at(crate::clock::now_ms()) && super::setting(&dir, super::LEAGUE_NOTE_KEY).as_deref() != Some("true"));
             let json = v.to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())

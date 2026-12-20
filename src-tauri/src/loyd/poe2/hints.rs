@@ -297,6 +297,10 @@ pub fn milestone_post(what: &str, total: i64, level: u32, league: &str, class: &
 /// nowhere else; errors are logged without it.
 #[cfg(feature = "loyd-net")]
 pub fn send_time(body: &Value, key: &str, ua: &str) -> Result<u16, String> {
+    // Umbau, Teil C: nothing is sent while the Vorführ-Modus runs.
+    if super::demo::blocks() {
+        return Err("Vorführ-Modus".into());
+    }
     tauri::async_runtime::block_on(async {
         let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).user_agent(ua).build().map_err(|e| e.to_string())?;
         let resp = client

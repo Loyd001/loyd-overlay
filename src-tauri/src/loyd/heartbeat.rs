@@ -174,6 +174,10 @@ fn set_setting(app: &tauri::AppHandle, key: &str, value: &str) {
 /// True when loyd.gg took it (2xx).
 #[cfg(feature = "loyd-net")]
 fn send(body: &Value, me: &str) -> bool {
+    // Umbau, Teil C: no heartbeat while the Vorführ-Modus runs.
+    if crate::loyd::poe2::demo::blocks() {
+        return false;
+    }
     let ua = format!("loyd-overlay/{me}");
     let text = body.to_string();
     if text.len() > 1000 {
