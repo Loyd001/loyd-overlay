@@ -798,9 +798,9 @@ const WMIN = { egplan: 280, race: 280, quest: 270, keys: 270, endgame: 270, note
 // „Aufräumen“ lays every overlay that is on out anew without overlap, „Rückgängig“ brings the places back; after an update
 // once the question „Neue Anordnung ohne Überlappung übernehmen?“.
 const TIDY = {
-  de: { tidy: "Aufräumen", tidyT: "Alle eingeschalteten Overlays ohne Überlappung neu anordnen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen (Standard-Plätze)", keep: "Meine Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", updT: "Mit 2.3.0 hat jedes Overlay einen festen Platz, nichts liegt mehr übereinander.", yes: "Ja, übernehmen" },
-  en: { tidy: "Tidy up", tidyT: "Lay out every overlay that is on anew, without overlap", undo: "Undo", ask: "How to arrange?", std: "Tidy up (standard places)", keep: "Keep my places", upd: "Take the new layout without overlap?", updT: "With 2.3.0 every overlay has a fixed place, nothing lies over another any more.", yes: "Yes, take it" },
-  fr: { tidy: "Ranger", tidyT: "Réarranger tous les overlays activés, sans chevauchement", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger (places standard)", keep: "Garder mes places", upd: "Prendre la nouvelle disposition sans chevauchement ?", updT: "Avec la 2.3.0, chaque overlay a une place fixe, plus rien ne se chevauche.", yes: "Oui, la prendre" },
+  de: { drop: "{n} Overlays passen nicht – im Panel einzeln einschalten oder kleiner stellen:", drop1: "1 Overlay passt nicht – im Panel einzeln einschalten oder kleiner stellen:", tidy: "Aufräumen", tidyT: "Alle eingeschalteten Overlays ohne Überlappung neu anordnen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen (Standard-Plätze)", keep: "Meine Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", updT: "Mit 2.3.0 hat jedes Overlay einen festen Platz, nichts liegt mehr übereinander.", yes: "Ja, übernehmen" },
+  en: { drop: "{n} overlays don’t fit – switch them on one by one in the panel or make them smaller:", drop1: "1 overlay doesn’t fit – switch it on in the panel or make it smaller:", tidy: "Tidy up", tidyT: "Lay out every overlay that is on anew, without overlap", undo: "Undo", ask: "How to arrange?", std: "Tidy up (standard places)", keep: "Keep my places", upd: "Take the new layout without overlap?", updT: "With 2.3.0 every overlay has a fixed place, nothing lies over another any more.", yes: "Yes, take it" },
+  fr: { drop: "{n} overlays ne rentrent pas – active-les un par un dans le panneau ou réduis-les :", drop1: "1 overlay ne rentre pas – active-le dans le panneau ou réduis-le :", tidy: "Ranger", tidyT: "Réarranger tous les overlays activés, sans chevauchement", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger (places standard)", keep: "Garder mes places", upd: "Prendre la nouvelle disposition sans chevauchement ?", updT: "Avec la 2.3.0, chaque overlay a une place fixe, plus rien ne se chevauche.", yes: "Oui, la prendre" },
 };
 let pendingSet = "";
 const tidyT = () => TIDY[lang] || TIDY.de;
@@ -809,7 +809,9 @@ function tidyRow() {
   if (!lib || !lib.layout || !lib.layout.windows) return "";
   const T = tidyT();
   return `<div class="tidyrow"><button type="button" class="n-btn" data-tidy="1" data-tip="hbTidy">${ico("reset")}<span>${esc(T.tidy)}</span></button>` +
-    (lib.layout.tidyUndo ? `<button type="button" class="n-btn" data-untidy="1" data-tip="hbUntidy"><span>${esc(T.undo)}</span></button>` : "") + `</div>`;
+    (lib.layout.tidyUndo ? `<button type="button" class="n-btn" data-untidy="1" data-tip="hbUntidy"><span>${esc(T.undo)}</span></button>` : "") + `</div>` +
+    // Spieltest i: the overlays the arrangement had to leave out.
+    ((lib.layout.dropped || []).length ? `<div class="tidyrow"><span>${esc((lib.layout.dropped.length === 1 ? T.drop1 : T.drop).replace("{n}", lib.layout.dropped.length))} ${esc(lib.layout.dropped.map((p) => nt().n[p] || p).join(", "))}</span></div>` : "");
 }
 /** After an update from 2.2.0 (or an old test layout): once the question. */
 function tidyAsk() {

@@ -107,9 +107,9 @@ const DEMO = {
 // 2.3.0 (Loyd: „Jedes Overlay hat seinen eigenen festen Platz“): a set asks „Aufräumen“ or „Meine Plätze behalten“;
 // „Aufräumen“ lays every overlay that is on out anew without overlap (with „Rückgängig“); after an update once the question.
 const TIDY = {
-  de: { tidy: "Aufräumen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen", keep: "Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", yes: "Ja" },
-  en: { tidy: "Tidy up", undo: "Undo", ask: "How to arrange?", std: "Tidy up", keep: "Keep places", upd: "Take the new layout without overlap?", yes: "Yes" },
-  fr: { tidy: "Ranger", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger", keep: "Garder les places", upd: "Prendre la nouvelle disposition sans chevauchement ?", yes: "Oui" },
+  de: { drop: "{n} Overlays passen nicht – im Panel einzeln einschalten oder kleiner stellen:", drop1: "1 Overlay passt nicht – im Panel einzeln einschalten oder kleiner stellen:", tidy: "Aufräumen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen", keep: "Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", yes: "Ja" },
+  en: { drop: "{n} overlays don’t fit – switch them on one by one in the panel or make them smaller:", drop1: "1 overlay doesn’t fit – switch it on in the panel or make it smaller:", tidy: "Tidy up", undo: "Undo", ask: "How to arrange?", std: "Tidy up", keep: "Keep places", upd: "Take the new layout without overlap?", yes: "Yes" },
+  fr: { drop: "{n} overlays ne rentrent pas – active-les un par un dans le panneau ou réduis-les :", drop1: "1 overlay ne rentre pas – active-le dans le panneau ou réduis-le :", tidy: "Ranger", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger", keep: "Garder les places", upd: "Prendre la nouvelle disposition sans chevauchement ?", yes: "Oui" },
 };
 let pendingSet = "";
 // UI size 1–5: five steps of the whole overlay's size (the slider above fine-tunes it).
@@ -141,6 +141,8 @@ function draw() {
     `<span class="n-cap">${esc(SETN.title)}</span><div class="n-seg sets">${(lay.sets || []).map((n) => `<button type="button" data-tip="ctSet" data-set="${n}" class="${lay.set === n ? "on" : ""}">${esc(SETN[n] || n)}</button>`).join("")}</div>` +
     (pendingSet ? `<div class="tidyask"><b>${esc(TD.ask)} – ${esc(SETN[pendingSet] || pendingSet)}</b><div class="tidybtns"><button type="button" class="n-btn p" data-tip="ctTidy" data-settidy="1">${esc(TD.std)}</button><button type="button" class="n-btn" data-tip="ctTidyKeep" data-settidy="0">${esc(TD.keep)}</button></div></div>` : "") +
     (lay.windows ? `<div class="tidybtns"><button type="button" class="n-btn" data-tip="ctTidy" data-tidy="1">${ico("reset")}<span>${esc(TD.tidy)}</span></button>` + (lay.tidyUndo ? `<button type="button" class="n-btn" data-tip="ctUntidy" data-untidy="1">${esc(TD.undo)}</button>` : "") + `</div>` : "") +
+    // Spieltest i: the overlays the arrangement had to leave out.
+    ((lay.dropped || []).length ? `<div class="tidyask"><b>${esc((lay.dropped.length === 1 ? TD.drop1 : TD.drop).replace("{n}", lay.dropped.length))}</b>${esc(lay.dropped.map((p) => x.n[p] || p).join(", "))}</div>` : "") +
     `<span class="n-cap">${esc(x.overlays)}</span>`;
   if (!lay.windows) {
     h += `<div class="note">${esc(x.cardNow)}</div><div style="margin-top:8px"><button class="n-btn" data-tip="ctPart" data-preset="pro">${esc(x.toSingle)}</button></div>`;

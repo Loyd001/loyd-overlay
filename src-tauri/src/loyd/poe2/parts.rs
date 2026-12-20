@@ -133,6 +133,9 @@ pub struct Layout {
     pub v: u32,
     /// 2.3.0: that question is open.
     pub tidy_ask: bool,
+    /// Spieltest i (Loyd: „X Overlays passen nicht – im Panel einzeln einschalten oder kleiner stellen“): the overlays
+    /// the last arrangement left out (switched off) – said in the panel and the main window until the next one.
+    pub dropped: Vec<String>,
 }
 
 /// Umbau, Teil D: the overlays with a rule for „Nur wenn passend“, and its default – only from Client.txt (the area:
@@ -619,6 +622,7 @@ impl Layout {
             "room": self.room,
             "tidyAsk": self.tidy_ask,
             "tidyUndo": UNDO.lock().is_some(),
+            "dropped": self.dropped,
             "captureHidden": self.capture_hidden,
             "hide": self.hide,
             "subs": SUBS.iter().map(|(p, l)| (*p, *l)).collect::<BTreeMap<_, _>>(),
@@ -743,14 +747,16 @@ pub fn usual_height(part: &str) -> f64 {
         KNOB => KNOB_SIZE,
         "info" => 156.0,
         "quest" | "endgame" => 270.0,
-        "boss" => 260.0,
+        // Spieltest i (Loyd: „Wenn man ein Overlay aktiviert, soll es alles zeigen oder zumindest vieles“): what each
+        // shows whole in the Vorführ-Modus (measured); its least is its core (places::core_height).
+        "boss" => 280.0,
         // Umbau 2 (Loyd: „Dein Build war beim Start zu niedrig, Text abgeschnitten“): its usual content.
         // Umbau 3: without the gems (their own overlay) – the point, its way, the Ascendancy with its sketch.
-        "build" => 520.0,
-        "gems" => 420.0,
+        "build" => 620.0,
+        "gems" => 480.0,
         // Umbau 4: the parts out of the build, the quest, the endgame, the bar and the times.
         "plan" => 290.0,
-        "miss" => 130.0,
+        "miss" => 190.0,
         "egplan" => 300.0,
         "lex" => 200.0,
         "race" => 76.0,
@@ -759,7 +765,7 @@ pub fn usual_height(part: &str) -> f64 {
         "keys" => 94.0,
         "bar" => 132.0,
         "gear" => 220.0,
-        "notes" => 90.0,
+        "notes" => 120.0,
         // Umbau 2, Teil C: the XP light, the stopwatch, the Spickzettel.
         "xp" => 60.0,
         "watch" => 62.0,
@@ -946,6 +952,7 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
         PARTS.iter().map(|p| parts_on && lay.is_on(p) && shows(&lay, p, super::demo::on(), &|q| s.part_relevant(q))).collect()
     };
     let mut shown = SHOWN.lock();
+    let mut flipped = false;
     for (i, part) in PARTS.iter().chain([KNOB].iter()).enumerate() {
         let want = if *part == KNOB { all } else { relevant[i] };
         let l = label(part);
@@ -965,6 +972,7 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
                 } else {
                     let _ = w.hide();
                 }
+                flipped |= *part != KNOB;
                 shown.insert(l, want);
             }
             None if want => {
@@ -981,6 +989,11 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
         }
     }
     drop(shown);
+    if flipped && !lay.edit {
+        // Spieltest i, C: one shows or hides now – its neighbours get its room or give it back.
+        let (app, state) = (app.clone(), state.clone());
+        std::thread::spawn(move || relayout(&app, &state));
+    }
     // Umbau: the grid over the game while editing (and the ⚙ settings).
     stage(app, port, all && lay.windows() && lay.edit && !in_menu, lay.gear.is_some());
     // Umbau (Stream-Profil): the capture setting changed (another profile, the switch) – every window of ours.
@@ -1125,6 +1138,10 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         for p in &unplaced {
             let me = places::seen(&lay, p);
             let mut taken: Vec<(i32, i32, i32, i32)> = zones.clone();
+            // Spieltest i (Loyd: „Nichts unter den eigenen loyd.gg-Knopf“).
+            let (kx, ky, ks) = places::knob(lw, lh, scale);
+            let (kx, ky) = phys(kx, ky);
+            taken.push((kx, ky, (ks * f).round() as i32, (ks * f).round() as i32));
             for q in on.iter().filter(|q| *q != p && places::together(me, places::seen(&lay, q))) {
                 if let Some(at) = lay.places.get(*q) {
                     taken.push(rect(q, *at, lay.room.get(*q).copied()));
@@ -1133,8 +1150,9 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
                     taken.push(rect(q, *at, Some(*r)));
                 }
             }
-            let want = lay.tall.get(*p).copied().unwrap_or_else(|| usual_height(p));
-            let least = want.min(TALL_MIN);
+            // Never less than its core (Spieltest i).
+            let least = places::core_height(p);
+            let want = lay.tall.get(*p).copied().unwrap_or_else(|| usual_height(p)).max(least);
             let start = std.get(p).map_or(phys(lw * 0.012, lh * 0.2), |(x, y, _)| phys(*x, *y));
             let mut found = None;
             for room in [want, (want + least) / 2.0, least] {
@@ -1158,14 +1176,24 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
             }
         }
     }
+    let mut dropped: Vec<&'static str> = Vec::new();
     if whole {
+        // Spieltest i: one just switched on is never left out.
+        let keep: Vec<&str> = if unplaced.len() == on.len() { Vec::new() } else { unplaced.clone() };
         settled.clear();
         // Loyd (Punkt 12): a new install – no UI size chosen yet – starts with the one that fits the screen.
         if !state.lock().dir_path().join("poe2-scale.json").exists() {
             scale = places::first_scale(lh);
         }
-        let (plan, s_used, ok) = places::arrange_fit(&lay, &on, lw, lh, scale);
+        let fit = places::plan(&lay, &on, lw, lh, scale, f, &keep);
+        let (plan, s_used, ok) = (fit.places, fit.scale, fit.ok);
         if ok {
+            // Spieltest i (Loyd: „erst dann die unwichtigsten Overlays weglassen – mit klarem Hinweis im Panel“).
+            dropped = fit.dropped;
+            for p in &dropped {
+                lay.set_on(p, false);
+            }
+            lay.dropped = dropped.iter().map(|p| p.to_string()).collect();
             for p in &on {
                 if let Some((x, y, h)) = plan.get(p) {
                     settled.push((p, phys(*x, *y), h / s_used));
@@ -1195,7 +1223,16 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
             st.scale = scale;
             let _ = crate::atomic_file::write(&st.dir_path().join("poe2-scale.json"), scale.to_string().as_bytes());
         }
-        if !settled.is_empty() {
+        if whole && !dropped.is_empty() {
+            for p in &dropped {
+                st.x.layout.set_on(p, false);
+            }
+            st.x.layout.dropped = lay.dropped.clone();
+            crate::loyd::diag::line(&format!("parts: left out (no room): {}", dropped.join(", ")));
+        } else if whole {
+            st.x.layout.dropped.clear();
+        }
+        if !settled.is_empty() || (whole && !dropped.is_empty()) {
             for (p, at, room) in &settled {
                 st.x.layout.places.insert(p.to_string(), *at);
                 st.x.layout.room.insert(p.to_string(), *room);
@@ -1218,6 +1255,10 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         .map(|(p, r)| (p.to_string(), lay.fixed(p, heights.get(p).copied().unwrap_or(r), scale).map_or(r, |fx| r.min(fx)).max(40.0)))
         .collect();
     let capped: BTreeSet<String> = max.keys().cloned().collect();
+    // Spieltest i, C (Loyd: „Hat ein Overlay gerade nichts zu zeigen, bekommen seine Nachbarn in derselben Spalte seinen
+    // Platz; kommt wieder Inhalt, bekommt es ihn zurück“): the places and heights of now.
+    let mut max = max;
+    let moves = reflow_now(state, &lay, &mut max, f, places::gap(lw) * f);
     // 2.1.38: a window whose room changed gets its new height at once.
     let changed: Vec<(String, f64)> = {
         let mut st = state.lock();
@@ -1230,6 +1271,15 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     };
     for (part, m) in changed {
         size(app, &part, m, scale, Some(m), None);
+    }
+    for (p, to) in moves {
+        if let Some(w) = app.get_webview_window(&label(&p)) {
+            if let Ok(q) = w.outer_position() {
+                if (q.x - to.0).abs() > 2 || (q.y - to.1).abs() > 2 {
+                    glide(&w, (q.x, q.y), to);
+                }
+            }
+        }
     }
     // 2.1.41: a window moved by hand without a room of its own (kept from before 2.3.0) gets what it wants.
     for p in PARTS.iter().filter(|p| lay.places.contains_key(**p) && !capped.contains(**p)) {
@@ -1245,6 +1295,65 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         let (app, state) = (app.clone(), state.clone());
         std::thread::spawn(move || relayout(&app, &state));
     }
+}
+
+/// Spieltest i, C: what `places::reflow` gave last – for the places it was made on, in that area, with those shown.
+struct Reflowed {
+    base: BTreeMap<String, (f64, f64, f64)>,
+    area: Option<String>,
+    shown: BTreeSet<String>,
+    out: BTreeMap<String, (f64, f64, f64)>,
+}
+static REFLOWED: Mutex<Option<Reflowed>> = Mutex::new(None);
+
+/// Spieltest i, C: the neighbours of an overlay with nothing to show get its room (`places::reflow`) – anew only at an
+/// area change or when one shows again (then at once, it gets its room back); one that goes empty in the middle of a
+/// fight leaves its room as it is until the next area (Loyd: „ohne dass etwas springt, während der Spieler kämpft“).
+/// Never in the edit mode or the Vorführ-Modus (every one shows there). Changes `max` (logical px); each placed one's
+/// window place now (physical px).
+fn reflow_now(state: &Arc<Mutex<Poe2>>, lay: &Layout, max: &mut BTreeMap<String, f64>, f: f64, gap: f64) -> Vec<(String, (i32, i32))> {
+    if lay.edit || super::demo::on() {
+        *REFLOWED.lock() = None;
+        return Vec::new();
+    }
+    let shown_now = SHOWN.lock().clone();
+    let (empty, need, area) = {
+        let s = state.lock();
+        (s.x.part_empty.clone(), s.x.part_need.clone(), s.run.area_id.clone())
+    };
+    let at: BTreeMap<String, (f64, f64, f64)> = max.iter().filter_map(|(p, h)| lay.places.get(p).map(|xy| (p.clone(), (xy.0 as f64, xy.1 as f64, h * f)))).collect();
+    let shown: BTreeSet<String> = at.keys().filter(|p| shown_now.get(&label(p)) == Some(&true) && !empty.contains(*p)).cloned().collect();
+    let mut r = REFLOWED.lock();
+    let redo = match r.as_ref() {
+        None => true,
+        Some(x) => x.base != at || x.area != area || shown.iter().any(|p| !x.shown.contains(p)),
+    };
+    if redo {
+        let out = places::reflow(&at, &|p| shown.contains(p), &|p| need.get(p).map(|n| n * f), gap);
+        if !out.is_empty() {
+            crate::loyd::diag::line(&format!("parts: room of the empty ones to {}", out.keys().cloned().collect::<Vec<_>>().join(", ")));
+        }
+        *r = Some(Reflowed { base: at.clone(), area, shown, out });
+    }
+    let out = r.as_ref().map(|x| x.out.clone()).unwrap_or_default();
+    for (p, (_, _, h)) in &out {
+        max.insert(p.clone(), h / f);
+    }
+    at.iter().map(|(p, (x, y, _))| (p.clone(), out.get(p).map_or((*x as i32, *y as i32), |o| (o.0.round() as i32, o.1.round() as i32)))).collect()
+}
+
+/// Spieltest i, C („sanft“): a window moved to its new place in a few small steps.
+fn glide(w: &tauri::WebviewWindow, from: (i32, i32), to: (i32, i32)) {
+    let w = w.clone();
+    std::thread::spawn(move || {
+        for i in 1..=6 {
+            let k = i as f64 / 6.0;
+            let x = from.0 + ((to.0 - from.0) as f64 * k).round() as i32;
+            let y = from.1 + ((to.1 - from.1) as f64 * k).round() as i32;
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+    });
 }
 
 /// 2.3.0: an endgame overlay on the same place as a campaign one that is on (they share it; only one shows).
@@ -1282,6 +1391,7 @@ pub fn tidy(l: &mut Layout, scale: f64) {
     l.tall.clear();
     l.wide.clear();
     l.tidy_ask = false;
+    l.dropped.clear();
 }
 
 /// „Rückgängig“ after „Aufräumen“: everything as before; the UI size it had then (None: nothing to undo).
@@ -2271,9 +2381,9 @@ mod hub_tests {
     #[test]
     fn part_c_tools_are_wired() {
         assert!(preset_parts("simple").contains(&"xp") && preset_parts("pro").contains(&"xp"));
-        // 2.3.0: beside the game's controls – right of the middle, below the quest list, above the skills.
+        // Spieltest i: below the character, between the flasks and the skills, above the XP bar.
         let (x, y) = home("xp", &["xp"], 1920.0, 1080.0, 1.0);
-        assert!(x > 1280.0 && y > 723.0 && y < 853.0, "right, below the quest list: {x},{y}");
+        assert!(x > 578.0 && x + 290.0 < 1391.0 && y > 907.0 && y < 1047.0, "below the character: {x},{y}");
         let page = include_str!("page.html");
         assert!(page.contains("function drawTools()") && page.contains("data-gemcopy") && page.contains("navigator.clipboard.writeText(b.dataset.gemcopy)"));
         assert!(!page.contains("send_copy") && !page.contains("SendInput"), "never typed into the game");
@@ -2566,7 +2676,7 @@ mod gems_split_tests {
         // Its place: in the plan beside the build, a usual height, a narrowest width.
         let on: Vec<&str> = vec!["info", "quest", "boss", "build", "gems"];
         assert_ne!(home("gems", &on, 2560.0, 1440.0, 1.0), home("build", &on, 2560.0, 1440.0, 1.0));
-        assert_eq!(usual_height("gems"), 420.0);
+        assert_eq!(usual_height("gems"), 480.0);
         // The page: its own box; the build box without the gems while it is on.
         assert!(PAGE.contains(r#"<section class="box build gemsSec obs-hide" id="gemsSec" hidden data-p="gems"></section>"#));
         assert!(PAGE.contains("function drawGems(t)") && PAGE.contains("drawBuild(t);\n  drawGems(t);"));

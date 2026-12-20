@@ -603,6 +603,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             let p = param("v").unwrap_or_default();
                             lay.set_on(&p, param("on").as_deref() == Some("1"));
                             lay.collapsed = false;
+                            // Spieltest i: switched on by hand – no longer among the ones left out.
+                            lay.dropped.retain(|d| *d != p);
                         }
                         // Umbau 4: a ready set („Einsteiger“, „Standard“, „Alles“) – the overlays on/off, places and sizes stay.
                         Some("set") => {
@@ -1099,6 +1101,17 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     if let (Some(p), Some(need)) = (part, param("need").and_then(|n| n.parse::<f64>().ok())) {
                         // In steps of 60 px: small changes of the content never move the layout.
                         s.x.part_need.insert(p.to_string(), (need.clamp(30.0, 4000.0) / 60.0).ceil() * 60.0);
+                    }
+                    // Spieltest i: where its core ends, and whether it shows anything at all (places::reflow).
+                    if let Some(p) = part {
+                        if let Some(c) = param("core").and_then(|n| n.parse::<f64>().ok()) {
+                            s.x.part_core.insert(p.to_string(), c.clamp(0.0, 4000.0));
+                        }
+                        match param("empty").as_deref() {
+                            Some("1") => { s.x.part_empty.insert(p.to_string()); }
+                            Some(_) => { s.x.part_empty.remove(p); }
+                            None => {}
+                        }
                     }
                     ops.push(match part {
                         Some(p) => super::WindowOp::PartSize(p, h),

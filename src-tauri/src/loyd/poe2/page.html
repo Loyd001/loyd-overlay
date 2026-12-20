@@ -510,6 +510,10 @@ body.neo .card b, body.neo .card strong { font-weight: 600; }
 body.neo .card button, body.neo .card .b { border-radius: 6px !important; box-shadow: none !important; }
 body.neo .card .box { border-color: var(--line-soft) !important; }
 body.neo.editing .card { padding-top: 50px !important; }
+/* Spieltest i (Loyd: „Kästen zu niedrig, Inhalt abgeschnitten“): a box with a heading of its own – the edit head lies over
+   that heading instead of pushing the content down (places.rs, `headed`). */
+body.neo.editing.ehover .card { padding-top: 20px !important; }
+body.editing.ehover .card .bxh.ehid { visibility: hidden; }
 body.neo .bfnew, body.neo .bfok, body.neo .pnote { border: 1px solid rgba(var(--accent-rgb), .35); background: rgba(var(--accent-rgb), .07); border-radius: 8px; }
 body.neo .bfnew .bfh { font-size: 13px; font-weight: 600; color: var(--ink); }
 body.neo .bfnew .bfbig { background: var(--accent) !important; color: #1b1006 !important; font-weight: 600; font-size: 13px; border-radius: 6px !important; }
@@ -594,7 +598,8 @@ svg.ico { width: 1.15em; height: 1.15em; flex: none; }
 .build .bfnew.c { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12px; }
 .build .bfnew.c > span { flex: 1 1 6em; min-width: 6em; }
 .build .bfok.c { padding: 6px 28px 6px 8px; font-size: 12px; }
-.asksk svg { display: block; max-width: 100%; height: auto; }
+.asksk svg { display: block; max-width: 100%; height: auto; width: auto; }
+.asksk .asklg.fitoff { display: none; }
 .asklg { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 11px; color: var(--mute); }
 .asklg span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .asklg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -1400,6 +1405,11 @@ function draw() {
   const card0 = document.querySelector(".card");
   if (card0 && $("ehead").parentNode !== card0) card0.prepend($("ehead"));
   $("ehead").hidden = !editing;
+  // Spieltest i: the edit head over the box's own heading (no room lost); without one it pushes the content down.
+  for (const h of document.querySelectorAll(".bxh.ehid")) h.classList.remove("ehid");
+  const ownHead = editing && HEADED.includes(PART) ? [...document.querySelectorAll(".card .pon .bxh, .card > .bxh")].find((h) => h.offsetParent) : null;
+  document.body.classList.toggle("ehover", !!ownHead);
+  if (ownHead) ownHead.classList.add("ehid");
   if (card0 && $("eShare").parentNode !== card0) { $("ehead").after($("eShare")); card0.append($("eSample")); }
   // Umbau 2 (Loyd: „Endgame und Quest lagen übereinander“): the two share one place in the game – said in the edit mode.
   const shared = editing && (PART === "quest" || PART === "endgame") && lay.on && lay.on.quest && lay.on.endgame && !(lay.places && lay.places.endgame);
@@ -2180,7 +2190,7 @@ function tone(kind) {
 // under the boss box). Taller than the screen: the card as a whole scrolls
 // (TEST-22: at 150 % the route had its own small scroll bar, 2 lines) – a
 // thin bar on the right edge takes the mouse; elsewhere clicks still go to the game.
-let lastSize = 0, lastNeed = 0, smallSince = 0, pulling = false;
+let lastSize = 0, lastNeed = 0, lastCore = 0, lastEmpty = false, smallSince = 0, pulling = false;
 // TEST-41: while the corner is pulled (parts.rs resize) the frame of the new size, at once.
 window.__pull = (h, w) => {
   const f = $("pullFrame");
@@ -2197,9 +2207,61 @@ function repaintSoon() {
   clearTimeout(repaintAt);
   repaintAt = setTimeout(() => { const r = document.documentElement; r.style.opacity = "0.995"; requestAnimationFrame(() => requestAnimationFrame(() => { r.style.opacity = ""; })); }, 120);
 }
+// Spieltest i (Loyd: „Kerninhalt je Overlay festlegen = Mindesthöhe, nie kleiner“): the boxes with a heading of their
+// own (places.rs `headed`) and each overlay's core content – what it must show whole (places.rs `core_height`).
+const HEADED = ["quest", "boss", "build", "gems", "plan", "map", "times", "gear", "endgame"];
+const CORE_SEL = {
+  info: "#hero", quest: "#areaRow, #autoMsg, #steps > li:nth-child(-n+2), #empty, #next",
+  miss: "#missTitle, #missList > li:nth-child(-n+2), #actMissTitle, #actMissList > li:nth-child(-n+2)",
+  boss: "#bossH, .boss:first-child .bh, .boss:first-child .bb > .help, .boss:first-child .dm, .boss:first-child .dodge, .boss:first-child li:nth-child(-n+3)",
+  build: ".build .bh, .build .ascnow .ah, .build .ascnow .arow, .build .asksk svg, .build > .row",
+  gems: ".gemsSec > .row, .gemsSec .cutnext, .gemsSec .gall", plan: ".planSec .bprog, .planSec .plh",
+  map: "#mapH, #mapBody .gk.ziel, #mapBody .gt.ziel, #mapBody .gk.weg, #mapBody .gt.weg, #mapBody .gk.lohnt, #mapBody .gt.lohnt",
+  times: "#runH, #runRow, #tline, #actNow, #loydLine", race: "#raceSec", notes: ".card > .pon:not(.hwait)",
+  gear: "#gearH, #gearList > li:nth-child(-n+3), #gearSec .bb", lex: "#q", cheat: "#cheatS", bar: "#bar, #barBuild, #foot",
+  keys: "#keybar", xp: "#xpbar", watch: "#watchS", endgame: "#endgH, #emap, #etoday", egplan: ".eplan h4, .eplan ul.steps > li:nth-child(-n+3)",
+};
+/** Where the core content ends (window px, with the card's padding below it); 0: nothing to show. */
+function coreBottom() {
+  const sel = CORE_SEL[PART];
+  const card = document.querySelector(".card");
+  if (!sel || !card || document.body.classList.contains("empty")) return 0;
+  const els = [...card.querySelectorAll(sel)].filter((e) => e.offsetParent && !e.closest("[hidden]"));
+  // The build plan: its first three open steps.
+  if (PART === "plan") els.push(...[...card.querySelectorAll(".planSec ul.steps > li:not(.d)")].slice(0, 3));
+  let b = 0;
+  for (const e of els) b = Math.max(b, e.getBoundingClientRect().bottom);
+  if (!b) return 0;
+  const z = parseFloat(getComputedStyle(card).zoom) || 1;
+  if (PART === "cheat") b = Math.min(b, $("cheatS").getBoundingClientRect().top + 150 * z);
+  return Math.ceil(b + window.scrollY + 14 * z);
+}
+/** „Dein Build“ (Spieltest i: „die Skizze frisst den Platz“): the Ascendancy sketch smaller (its legend first) until the
+ *  next passive point below it shows in the window; never under 70 px. The px it saved (window px). */
+function fitSketch() {
+  if (PART !== "build") return 0;
+  const sv = document.querySelector(".build .asksk svg"), lg = document.querySelector(".build .asksk .asklg");
+  if (!sv) return 0;
+  sv.style.maxHeight = "";
+  if (lg) lg.classList.remove("fitoff");
+  const card = document.querySelector(".card"), z = parseFloat(getComputedStyle(card).zoom) || 1;
+  const row = document.querySelector(".build > .row");
+  const end = (row && row.offsetParent ? row.getBoundingClientRect().bottom : card.getBoundingClientRect().bottom) + 14 * z;
+  let over = end - innerHeight;
+  if (over <= 0 || innerHeight < 120) return 0;
+  let saved = 0;
+  if (lg && lg.offsetParent) { const h = lg.getBoundingClientRect().height + 4 * z; lg.classList.add("fitoff"); over -= h; saved += h; }
+  if (over > 0) {
+    const h = sv.getBoundingClientRect().height, to = Math.max(70 * z, h - over);
+    sv.style.maxHeight = to / z + "px";
+    saved += h - to;
+  }
+  return saved;
+}
 function reportSize() {
   if (!overlay || preview || pulling) return;
   const card = document.querySelector(".card");
+  const saved = fitSketch();
   // The coach box may reach below the card's own end: the window makes room.
   const coach = !$("coach").hidden ? $("coach").getBoundingClientRect().bottom : 0;
   let h = Math.ceil(Math.max(card.getBoundingClientRect().bottom, coach) + window.scrollY + 10);
@@ -2229,18 +2291,18 @@ function reportSize() {
   }
   // TEST-41: ▼ apart from the corner to pull – left of it, never on it.
   $("moreDown").style.right = PART && !$("rgrip").hidden ? Math.max(16, innerWidth - (parseFloat($("rgrip").style.left) || innerWidth) + 12) + "px" : "";
-  // 2.1.37c: what the content needs (before it scrolls) – the layout plans with it.
-  const need = h;
+  // 2.1.37c: what the content needs (before it scrolls) – the layout plans with it (the build with its whole sketch).
+  const need = Math.ceil(h + saved), core = PART ? coreBottom() : 0, empty = document.body.classList.contains("empty");
   if (scrolls) h = max;
   // ▲ / ▼ while there is more above or below (2.1.32).
   const se = document.scrollingElement;
   $("moreUp").hidden = !scrolls || se.scrollTop < 4;
   $("moreDown").hidden = !scrolls || se.scrollTop + innerHeight >= se.scrollHeight - 4;
-  if (Math.abs(h - lastSize) > 2 || (PART && Math.abs(need - lastNeed) > 2)) {
+  if (Math.abs(h - lastSize) > 2 || (PART && (Math.abs(need - lastNeed) > 2 || Math.abs(core - lastCore) > 2 || empty !== lastEmpty))) {
     // 2.1.47 (Loyd live: old texts – "Händler", "Passivbaum" – showed through below a part that got shorter): the
     // transparent window draws itself anew once it is smaller, nothing old stays behind.
     if (h < lastSize) repaintSoon();
-    lastSize = h; lastNeed = need; call(`/poe2/size?h=${h}${PART ? `&need=${need}` : ""}`);
+    lastSize = h; lastNeed = need; lastCore = core; lastEmpty = empty; call(`/poe2/size?h=${h}${PART ? `&need=${need}&core=${core}&empty=${empty ? 1 : 0}` : ""}`);
   }
 }
 addEventListener("scroll", () => { if (s) reportSize(); }, { passive: true });

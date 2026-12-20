@@ -298,6 +298,10 @@ pub struct Extra {
     pub part_need: std::collections::BTreeMap<String, f64>,
     /// Umbau 2: the shown overlays lying over another one (parts::check_overlaps) – a red frame in the edit mode.
     pub overlap: std::collections::BTreeSet<String>,
+    /// Spieltest i: where each overlay's core content ends (logical px, its page says it; places::core_height).
+    pub part_core: std::collections::BTreeMap<String, f64>,
+    /// Spieltest i: the overlays whose page has nothing to show now (their neighbours get the room, places::reflow).
+    pub part_empty: std::collections::BTreeSet<String>,
     /// 2.1.37f (the WebView2 memory growth with area changes, UEBERGABE.md): the
     /// overlay pages load anew at an area change (the game's loading screen) once
     /// `RELOAD_EVERY_MS` have passed – the pages see `reloadSeq` grow.
@@ -732,6 +736,10 @@ impl Poe2 {
         v["cheat"] = json!({ "files": pics, "i": self.x.cheat_i.min(pics.len().saturating_sub(1)) });
         v["partMax"] = json!(self.x.part_max);
         v["overlap"] = json!(self.x.overlap);
+        // Spieltest i (Loyd: „jedes sichtbare Overlay zeigt seinen Kerninhalt vollständig“): the shown ones whose core does
+        // not fit their window – none, when all is well.
+        let cut: Vec<&String> = self.x.part_core.iter().filter(|(p, c)| **c > 0.0 && !self.x.part_empty.contains(*p) && parts::shown_labels().contains(&parts::label(p)) && self.x.part_max.get(*p).is_some_and(|m| **c > m + 2.0)).map(|(p, _)| p).collect();
+        v["cut"] = json!(cut);
         if self.x.layout.windows() && self.x.layout.is_on("map") {
             v["areaMap"] = self.area_map_json();
         }
