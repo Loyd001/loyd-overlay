@@ -23,7 +23,7 @@ use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use super::{Poe2, read_json};
+use super::{places, Poe2, read_json};
 
 /// The parts that can be windows of their own, in their menu's order.
 /// Umbau: "notes" – the notes and tips (Twitch Drops, update, live, tips) as an overlay of their own.
@@ -62,6 +62,11 @@ pub const DEFAULT_OPACITY: u8 = 92;
 /// card (326) – three columns fit beside the game's controls on Full HD (TEST-29).
 pub const WIDTH: f64 = 290.0;
 const KNOB_SIZE: f64 = 64.0;
+
+/// The knob's size (logical px at zoom 1).
+pub fn knob_size() -> f64 {
+    KNOB_SIZE
+}
 
 /// What is on in each preset ("card": the one card, no part windows).
 pub fn preset_parts(preset: &str) -> &'static [&'static str] {
@@ -120,6 +125,14 @@ pub struct Layout {
     pub gear: Option<String>,
     /// Umbau, Teil D (Loyd, 20.12.): per overlay „Nur wenn passend“ (true) or „Immer“ (false); none: its default (`FIT`).
     pub fit: BTreeMap<String, bool>,
+    /// 2.3.0 (Loyd: „jedes Overlay hat seinen festen Platz“): the height kept with a place (logical px at zoom 1) – the
+    /// window never grows over the next one, more content scrolls inside (`places.rs`).
+    pub room: BTreeMap<String, f64>,
+    /// 2.3.0: the layout's format; below 3 (2.2.0 and the test versions before): once the question „Neue Anordnung
+    /// ohne Überlappung übernehmen?“ (`tidy_ask`).
+    pub v: u32,
+    /// 2.3.0: that question is open.
+    pub tidy_ask: bool,
 }
 
 /// Umbau, Teil D: the overlays with a rule for „Nur wenn passend“, and its default – only from Client.txt (the area:
@@ -148,10 +161,11 @@ pub struct Place {
 pub fn fits(part: &str, at: Place) -> bool {
     match part {
         "boss" => at.boss && !at.town,
-        "miss" => !at.endgame && !at.town,
+        "miss" => !at.endgame && !at.map && !at.town,
         "endgame" => at.endgame || at.map,
         "egplan" => at.endgame,
-        "quest" | "map" | "race" | "times" => !at.endgame,
+        // 2.3.0: never in a map either – exactly the other side of the endgame ones (they may share a place).
+        "quest" | "map" | "race" | "times" => !at.endgame && !at.map,
         _ => true,
     }
 }
@@ -257,7 +271,8 @@ impl Layout {
 }
 
 /// Umbau: how near (physical px) a window snaps to a screen edge or another window's edge.
-pub const SNAP: i32 = 14;
+/// 2.3.0 (Loyd: „Kästen rasten sauber an Rändern und neben anderen Kästen ein“): a little further than before (14).
+pub const SNAP: i32 = 22;
 
 /// Umbau: a window at `r` (x, y, w, h) let go: its place snapped to the screen's edges and the
 /// other windows' edges (theirs and beside them) when nearer than `SNAP`.
@@ -380,6 +395,13 @@ impl Layout {
     /// a new install starts with "Einfach".
     pub fn load(dir: &Path, played_before: bool) -> Layout {
         let mut l: Layout = read_json(&dir.join(FILE));
+        // 2.3.0 (Loyd: „beim ersten Start einmal anbieten: Neue Anordnung ohne Überlappung übernehmen?“): a layout from
+        // before with places of its own – once the question; a new one starts in the format of 2.3.0.
+        if l.v < 3 {
+            l.tidy_ask = !l.places.is_empty();
+            l.v = 3;
+            l.save(dir);
+        }
         if !PRESETS.contains(&l.preset.as_str()) {
             l.preset = if played_before { "card" } else { "simple" }.into();
             // 2.1.50: a new install's first start – lean, kept from now on.
@@ -593,6 +615,9 @@ impl Layout {
             "wide": self.wide,
             "edit": self.edit,
             "cardNote": self.card_note,
+            "room": self.room,
+            "tidyAsk": self.tidy_ask,
+            "tidyUndo": UNDO.lock().is_some(),
             "captureHidden": self.capture_hidden,
             "hide": self.hide,
             "subs": SUBS.iter().map(|(p, l)| (*p, *l)).collect::<BTreeMap<_, _>>(),
@@ -742,7 +767,7 @@ pub fn free_below(x: f64, ww: f64, y: f64, w: f64, h: f64) -> f64 {
 }
 
 /// How tall each part usually is (logical px at zoom 1), to lay them out.
-fn usual_height(part: &str) -> f64 {
+pub fn usual_height(part: &str) -> f64 {
     match part {
         KNOB => KNOB_SIZE,
         "info" => 96.0,
@@ -776,7 +801,7 @@ fn usual_height(part: &str) -> f64 {
 /// in groups, the first group first (the guide and the build), the quest last.
 /// Umbau 2 (Loyd: „Dein Build“ cut off at the start): the build gives way only after the guide, the gear, the times and
 /// the boss.
-const SHRINKS: [&[&str]; 4] = [&["map", "gear", "gems", "plan", "egplan", "lex"], &["times", "boss", "miss"], &["build"], &["quest", "endgame"]];
+pub const SHRINKS: [&[&str]; 4] = [&["map", "gear", "gems", "plan", "egplan", "lex"], &["times", "boss", "miss"], &["build"], &["quest", "endgame"]];
 /// Never shorter than this (logical px at zoom 1).
 const MIN_TALL: f64 = 110.0;
 
@@ -981,18 +1006,9 @@ pub fn screen_now() -> (f64, f64) {
 
 /// Umbau 2: `homes` on a screen of `sw`×`sh` logical px (the game's, as the layout saw it last).
 pub fn homes_on(lay: &Layout, scale: f64, (sw, sh): (f64, f64)) -> BTreeMap<&'static str, (f64, f64, f64)> {
+    // 2.3.0: the same arrangement the game gets (`places.rs`) – the knob left out.
     let on = on_parts(lay);
-    let s = scale.clamp(0.5, 2.0);
-    let planned = plan_with(&on, sw, sh, scale, &|p| usual_height(p) * s);
-    PARTS
-        .iter()
-        .filter(|p| lay.is_on(p))
-        .map(|p| {
-            let (x, y) = home(p, &on, sw, sh, scale);
-            let tall = planned.get(p).map_or(usual_height(p) * s, |(_, _, room)| room.min(usual_height(p) * s));
-            (*p, (x, y, tall))
-        })
-        .collect()
+    places::arrange_fit(lay, &on, sw, sh, scale).0.into_iter().filter(|(p, _)| *p != KNOB).collect()
 }
 
 fn on_parts(lay: &Layout) -> Vec<&'static str> {
@@ -1020,7 +1036,8 @@ fn home_physical(w: &tauri::WebviewWindow, part: &str, lay: &Layout, scale: f64)
         Some(m) => {
             let f = m.scale_factor().max(0.5);
             let (lw, lh) = (m.size().width as f64 / f, m.size().height as f64 / f);
-            let (x, y) = home(part, &on_parts(lay), lw, lh, scale);
+            // 2.3.0: its place in the arrangement of the overlays that are on (`places.rs`).
+            let (x, y) = places::arrange_fit(lay, &on_parts(lay), lw, lh, scale).0.get(part).map_or((lw * 0.012, lh * 0.2), |(x, y, _)| (*x, *y));
             (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32)
         }
         None => (40, 160),
@@ -1084,7 +1101,9 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
     // Only the parts that are on are asked whether they have something to show.
     let relevant: Vec<bool> = {
         let s = state.lock();
-        PARTS.iter().map(|p| parts_on && lay.is_on(p) && (lay.edit || super::demo::on() || s.part_relevant(p))).collect()
+        // 2.3.0: in the edit mode and the Vorführ-Modus every one that is on – but of two sharing a place (campaign and
+        // endgame) only the one that fits now: never two over each other.
+        PARTS.iter().map(|p| parts_on && lay.is_on(p) && (s.part_relevant(p) || ((lay.edit || super::demo::on()) && !twin(&lay, p)))).collect()
     };
     let mut shown = SHOWN.lock();
     for (i, part) in PARTS.iter().chain([KNOB].iter()).enumerate() {
@@ -1235,18 +1254,133 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     let need = state.lock().x.part_need.clone();
     // 2.1.41: as tall as each wants (Kompakt, a pulled height); Groß and pulled ones shrink last.
     let heights: BTreeMap<&str, f64> = PARTS.iter().map(|p| (*p, lay.want(p, need.get(*p).copied().unwrap_or(usual_height(p) * s), scale))).collect();
-    let plan = plan_sized(&on_parts(&lay), lw, lh, scale, &|p| heights.get(p).copied().unwrap_or(usual_height(p) * s), &|p| lay.keeps(p));
-    // How tall each may be at its home place (down to the next window or the game's
-    // places below); moved by hand: the screen.
-    let max: BTreeMap<String, f64> = plan
+    // 2.3.0 (Loyd: „Jedes Overlay hat seinen eigenen festen Platz. Wer es einschaltet, sieht es sofort am richtigen Platz –
+    // ohne Überlappung, ohne Verschieben.“): every overlay that is on gets a place and a height of its own, kept
+    // (`places.rs`). Nothing placed yet (a new install, „Aufräumen“, a set tidied): the whole arrangement. Else one
+    // switched on: its standard place – where it stands when all are on –, or, taken by one seen at the same time, the
+    // nearest free spot outside the game's places. No spot at all: everything anew. The Vorführ-Modus keeps nothing.
+    let mut lay = lay;
+    let mut scale = scale;
+    let demo = super::demo::on();
+    let on = on_parts(&lay);
+    let unplaced: Vec<&'static str> = on.iter().copied().filter(|p| !lay.places.contains_key(*p)).collect();
+    let phys = |x: f64, y: f64| (m.position().x + (x * f).round() as i32, m.position().y + (y * f).round() as i32);
+    let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
+    let mut settled: Vec<(&'static str, (i32, i32), f64)> = Vec::new();
+    let mut whole = !on.is_empty() && unplaced.len() == on.len();
+    if !whole && !unplaced.is_empty() {
+        let (std, _, _) = places::arrange_fit(&lay, &PARTS, lw, lh, scale);
+        let zones: Vec<(i32, i32, i32, i32)> = places::keep_out(lw, lh)
+            .iter()
+            .map(|z| {
+                let (x, y) = phys(z.0, z.1);
+                (x, y, (z.2 * f).round() as i32, (z.3 * f).round() as i32)
+            })
+            .collect();
+        let rect = |p: &str, at: (i32, i32), room: Option<f64>| {
+            let h = room.map_or_else(|| lay.tall.get(p).map_or(usual_height(p) * s, |t| t * s), |r| r * s);
+            (at.0, at.1, (lay.width(p) * s * f).round() as i32, (h * f).round() as i32)
+        };
+        let step = (GRID * f).round().max(1.0) as i32;
+        for p in &unplaced {
+            let me = places::seen(&lay, p);
+            let mut taken: Vec<(i32, i32, i32, i32)> = zones.clone();
+            for q in on.iter().filter(|q| *q != p && places::together(me, places::seen(&lay, q))) {
+                if let Some(at) = lay.places.get(*q) {
+                    taken.push(rect(q, *at, lay.room.get(*q).copied()));
+                }
+                if let Some((_, at, r)) = settled.iter().find(|(x, _, _)| x == q) {
+                    taken.push(rect(q, *at, Some(*r)));
+                }
+            }
+            let want = lay.tall.get(*p).copied().unwrap_or_else(|| usual_height(p));
+            let least = want.min(TALL_MIN);
+            let start = std.get(p).map_or(phys(lw * 0.012, lh * 0.2), |(x, y, _)| phys(*x, *y));
+            let mut found = None;
+            for room in [want, (want + least) / 2.0, least] {
+                let r = rect(p, start, Some(room));
+                let inside = r.0 >= screen.0 && r.1 >= screen.1 && r.0 + r.2 <= screen.0 + screen.2 && r.1 + r.3 <= screen.1 + screen.3;
+                if inside && !taken.iter().any(|t| hits(r, *t)) {
+                    found = Some((start, room));
+                    break;
+                }
+                if let Some(at) = free_spot(start, (r.2, r.3), &taken, screen, step) {
+                    found = Some((at, room));
+                    break;
+                }
+            }
+            match found {
+                Some((at, room)) => settled.push((p, at, room)),
+                None => {
+                    whole = true;
+                    break;
+                }
+            }
+        }
+    }
+    if whole {
+        settled.clear();
+        // Loyd (Punkt 12): a new install – no UI size chosen yet – starts with the one that fits the screen.
+        if !demo && !state.lock().dir_path().join("poe2-scale.json").exists() {
+            scale = places::first_scale(lh);
+        }
+        let (plan, s_used, ok) = places::arrange_fit(&lay, &on, lw, lh, scale);
+        if ok {
+            for p in &on {
+                if let Some((x, y, h)) = plan.get(p) {
+                    settled.push((p, phys(*x, *y), h / s_used));
+                }
+            }
+            scale = s_used;
+        }
+    }
+    let s = scale.clamp(0.5, 2.0);
+    for (p, at, room) in &settled {
+        lay.places.insert(p.to_string(), *at);
+        lay.room.insert(p.to_string(), *room);
+        if whole {
+            lay.tall.remove(*p);
+        }
+        if let Some(w) = app.get_webview_window(&label(p)) {
+            if w.outer_position().is_ok_and(|q| (q.x - at.0).abs() > 2 || (q.y - at.1).abs() > 2) {
+                let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
+            }
+        }
+    }
+    let scaled = {
+        let mut st = state.lock();
+        let scaled = (st.scale - scale).abs() > 0.001;
+        if scaled {
+            // Too little room for all of them: the whole overlay a little smaller (kept, unless it is only the example).
+            st.scale = scale;
+            if !demo {
+                let _ = crate::atomic_file::write(&st.dir_path().join("poe2-scale.json"), scale.to_string().as_bytes());
+            }
+        }
+        if !settled.is_empty() && !demo {
+            for (p, at, room) in &settled {
+                st.x.layout.places.insert(p.to_string(), *at);
+                st.x.layout.room.insert(p.to_string(), *room);
+                if whole {
+                    st.x.layout.tall.remove(*p);
+                }
+            }
+            let dir = st.dir_path().to_path_buf();
+            st.x.layout.save(&dir);
+            crate::loyd::diag::line(&format!("parts: placed {} ({})", settled.iter().map(|(p, _, _)| *p).collect::<Vec<_>>().join(", "), if whole { "all anew" } else { "standard place or the nearest free spot" }));
+        }
+        st.dirty = true;
+        scaled
+    };
+    // Each placed one no taller than its room (more content scrolls inside); a pulled height is its own.
+    let max: BTreeMap<String, f64> = on
         .iter()
-        .filter(|(p, _)| **p != KNOB && !lay.places.contains_key(**p))
-        // 2.1.41: Kompakt or a pulled height: no taller than that, even with room below.
-        .map(|(p, (_, _, mh))| (p.to_string(), lay.fixed(p, heights.get(*p).copied().unwrap_or(*mh), scale).map_or(*mh, |f| mh.min(f)).max(80.0)))
+        .filter(|p| lay.places.contains_key(**p) && !lay.tall.contains_key(**p))
+        .filter_map(|p| lay.room.get(*p).map(|r| (*p, r * s)))
+        .map(|(p, r)| (p.to_string(), lay.fixed(p, heights.get(p).copied().unwrap_or(r), scale).map_or(r, |fx| r.min(fx)).max(40.0)))
         .collect();
-    // 2.1.38: a window whose room changed gets its new height at once (the tour made
-    // the quest window taller for a while; afterwards the bar kept the room it had
-    // got then and lay over the life orb, as its own content had not changed).
+    let capped: BTreeSet<String> = max.keys().cloned().collect();
+    // 2.1.38: a window whose room changed gets its new height at once.
     let changed: Vec<(String, f64)> = {
         let mut st = state.lock();
         let changed = max.iter().filter(|(p, m)| st.x.part_max.get(*p).is_none_or(|o| (*o - **m).abs() > 1.0)).map(|(p, m)| (p.clone(), *m)).collect();
@@ -1259,87 +1393,51 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     for (part, m) in changed {
         size(app, &part, m, scale, Some(m), None);
     }
-    // 2.1.41: a window moved by hand gets what it wants (pulled, Kompakt, else its content):
-    // a size picked in the menu takes effect at once (TEST-41), also back to "Normal".
-    for p in PARTS.iter().filter(|p| lay.places.contains_key(**p)) {
+    // 2.1.41: a window moved by hand without a room of its own (kept from before 2.3.0) gets what it wants.
+    for p in PARTS.iter().filter(|p| lay.places.contains_key(**p) && !capped.contains(**p)) {
         if need.contains_key(*p) || lay.fixed(p, 0.0, scale).is_some() {
-            if let Some(f) = lay.own_height(p, need.get(*p).copied().unwrap_or(usual_height(p) * s), scale) {
-                size(app, p, f, scale, None, Some(f));
+            if let Some(fh) = lay.own_height(p, need.get(*p).copied().unwrap_or(usual_height(p) * s), scale) {
+                size(app, p, fh, scale, None, Some(fh));
             }
         }
-    }
-    // Umbau 2 (Loyd: „im Bearbeiten-Modus lagen Endgame und Quest übereinander“): while editing, the endgame (it
-    // shares the quest's place in the game) stands beside the columns, with a note on its header.
-    let beside = plan.iter().filter(|(p, _)| **p != KNOB).map(|(_, (x, _, _))| *x).fold(0.0_f64, f64::max) + WIDTH * s + 8.0;
-    // Umbau (2.3.0, update from 2.2.0): never over an overlay the player moved. A 2.2.0 layout gets the new overlays
-    // (they follow the one they came out of) at their home places, which know nothing of the moved ones; an overlay
-    // switched on later as well. One that would lie over a moved one takes the nearest free spot and keeps it.
-    let screen = (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32);
-    let follows_quest = |p: &str| p == "endgame" && lay.is_on("quest") && !lay.edit && !super::demo::on();
-    // Sizes as they will be, not as a window just made is (its content is not measured yet): at least its usual height.
-    let rect_of = |p: &str, at: (i32, i32)| {
-        let z = app.get_webview_window(&label(p)).and_then(|w| w.outer_size().ok()).map_or((0, 0), |z| (z.width as i32, z.height as i32));
-        let want = (heights.get(p).copied().unwrap_or(0.0).min(usual_height(p) * s * 2.0).max(usual_height(p) * s) * f) as i32;
-        (at.0, at.1, z.0.max((lay.width(p) * s * f) as i32), z.1.max(want))
-    };
-    let moved: Vec<(i32, i32, i32, i32)> = PARTS.iter().filter(|p| lay.is_on(p)).filter_map(|p| lay.places.get(*p).map(|at| rect_of(p, *at))).collect();
-    let mut others: Vec<(&str, (i32, i32, i32, i32))> = plan
-        .iter()
-        .filter(|(p, _)| **p != KNOB && !lay.places.contains_key(**p) && !follows_quest(p))
-        .map(|(p, (x, y, _))| (*p, rect_of(p, (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32))))
-        .collect();
-    let mut settled: Vec<(&str, (i32, i32), i32)> = Vec::new();
-    for (part, (x, y, _)) in plan {
-        if lay.places.contains_key(part) {
-            continue;
-        }
-        let Some(w) = app.get_webview_window(&label(part)) else { continue };
-        let x = if part == "endgame" && apart(&lay, lay.edit || super::demo::on()) { beside } else { x };
-        let mut at = (m.position().x + (x * f) as i32, m.position().y + (y * f) as i32);
-        // Umbau 2: the endgame follows the quest to where it was put (they share one place).
-        if part == "endgame" && !lay.edit && !super::demo::on() && lay.is_on("quest") {
-            if let Some(q) = lay.places.get("quest") {
-                at = *q;
-            }
-        }
-        if part != KNOB && !follows_quest(part) && !moved.is_empty() {
-            let me = rect_of(part, at);
-            let fresh: Vec<(i32, i32, i32, i32)> = settled.iter().map(|(p, a, _)| rect_of(p, *a)).collect();
-            if moved.iter().chain(fresh.iter()).any(|r| hits(me, *r)) {
-                let taken: Vec<(i32, i32, i32, i32)> = moved.iter().copied().chain(others.iter().filter(|(p, _)| *p != part).map(|(_, r)| *r)).collect();
-                // Not over the middle of the game (a band of 40 % of its width) – unless there is no other room.
-                let step = (GRID * f).round().max(1.0) as i32;
-                let middle = (screen.0 + screen.2 * 3 / 10, screen.1, screen.2 * 4 / 10, screen.3);
-                let aside: Vec<(i32, i32, i32, i32)> = taken.iter().copied().chain([middle]).collect();
-                at = free_spot(at, (me.2, me.3), &aside, screen, step).or_else(|| free_spot(at, (me.2, me.3), &taken, screen, step)).unwrap_or(at);
-                if let Some(o) = others.iter_mut().find(|(p, _)| *p == part) {
-                    o.1 = (at.0, at.1, me.2, me.3);
-                }
-                settled.push((part, at, me.3));
-            }
-        }
-        if let Ok(p) = w.outer_position() {
-            if (p.x - at.0).abs() > 2 || (p.y - at.1).abs() > 2 {
-                let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
-            }
-        }
-    }
-    // The Vorführ-Modus keeps nothing: there the free spots are only used, not kept.
-    if !settled.is_empty() && !super::demo::on() {
-        let mut st = state.lock();
-        for (p, at, h) in &settled {
-            st.x.layout.places.insert(p.to_string(), *at);
-            // Like `freeze`: the height it got is kept too – more content scrolls inside, it never grows over the next one.
-            if !st.x.layout.tall.contains_key(*p) && *h as f64 / f / s >= TALL_MIN {
-                st.x.layout.set_tall(p, *h as f64 / f / s);
-            }
-        }
-        let dir = st.dir_path().to_path_buf();
-        st.x.layout.save(&dir);
-        st.dirty = true;
-        crate::loyd::diag::line(&format!("parts: kept off moved overlays: {}", settled.iter().map(|(p, _, _)| *p).collect::<Vec<_>>().join(", ")));
     }
     check_overlaps(app, state);
+    if scaled {
+        // The widths with the new size – once this one has let go.
+        let (app, state) = (app.clone(), state.clone());
+        std::thread::spawn(move || relayout(&app, &state));
+    }
+}
+
+/// 2.3.0: an endgame overlay on the same place as a campaign one that is on (they share it; only one shows).
+pub fn twin(lay: &Layout, part: &str) -> bool {
+    places::seen(lay, part) == places::Seen::Endgame
+        && lay.places.get(part).is_some_and(|at| PARTS.iter().any(|q| *q != part && lay.is_on(q) && places::seen(lay, q) == places::Seen::Campaign && lay.places.get(*q) == Some(at)))
+}
+
+/// 2.3.0 (Loyd: „Aufräumen … mit Rückgängig“): the places, heights, widths and UI size before the last „Aufräumen“.
+type Undo = (BTreeMap<String, (i32, i32)>, BTreeMap<String, f64>, BTreeMap<String, f64>, BTreeMap<String, f64>, f64);
+static UNDO: Mutex<Option<Undo>> = Mutex::new(None);
+
+/// „Aufräumen“: every overlay that is on anew, without overlap (the places, heights and widths forgotten, `relayout`
+/// lays them out again); kept before it for „Rückgängig“. Answers the update's question too.
+pub fn tidy(l: &mut Layout, scale: f64) {
+    *UNDO.lock() = Some((l.places.clone(), l.room.clone(), l.tall.clone(), l.wide.clone(), scale));
+    l.places.clear();
+    l.room.clear();
+    l.tall.clear();
+    l.wide.clear();
+    l.tidy_ask = false;
+}
+
+/// „Rückgängig“ after „Aufräumen“: everything as before; the UI size it had then (None: nothing to undo).
+pub fn untidy(l: &mut Layout) -> Option<f64> {
+    let (places, room, tall, wide, scale) = UNDO.lock().take()?;
+    l.places = places;
+    l.room = room;
+    l.tall = tall;
+    l.wide = wide;
+    Some(scale)
 }
 
 /// Umbau (2.3.0): `relayout` one at a time (it is called from several places at once while the windows are made).
@@ -1665,6 +1763,29 @@ pub fn drag(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str, free: 
                     }
                 }
             }
+            // 2.3.0 (Loyd: „beim Loslassen auf einem anderen Kasten rutscht er auf den nächsten freien Platz“): let go over
+            // one that can show at the same time – the nearest free spot on this screen.
+            if let (Ok(size), Some(mon)) = (w.outer_size(), w.current_monitor().ok().flatten()) {
+                let lay = state.lock().x.layout.clone();
+                let me = places::seen(&lay, &part);
+                let near: Vec<(i32, i32, i32, i32)> = shown_labels()
+                    .iter()
+                    .filter(|l| part_of(l).is_some_and(|q| q != part && q != KNOB && places::together(me, places::seen(&lay, q))))
+                    .filter_map(|l| w.app_handle().get_webview_window(l))
+                    .filter_map(|o| Some((o.outer_position().ok()?, o.outer_size().ok()?)))
+                    .map(|(a, b)| (a.x, a.y, b.width as i32, b.height as i32))
+                    .collect();
+                let me_r = (p.0, p.1, size.width as i32, size.height as i32);
+                if near.iter().any(|o| hits(me_r, *o)) {
+                    let screen = (mon.position().x, mon.position().y, mon.size().width as i32, mon.size().height as i32);
+                    let step = (GRID * mon.scale_factor().max(0.5)).round().max(1.0) as i32;
+                    if let Some(to) = free_spot(p, (me_r.2, me_r.3), &near, screen, step) {
+                        let _ = w.set_position(tauri::PhysicalPosition::new(to.0, to.1));
+                        p = to;
+                        crate::loyd::diag::line(&format!("parts: {part} let go over another – to the nearest free spot"));
+                    }
+                }
+            }
             {
                 let mut s = state.lock();
                 s.x.layout.places.insert(part, p);
@@ -1712,8 +1833,10 @@ pub fn reset(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     let (lay, scale) = {
         let mut s = state.lock();
         s.x.layout.places.clear();
-        // Umbau 2: home places are laid out for the usual width.
+        // Umbau 2: home places are laid out for the usual width. 2.3.0: and with their standard heights.
         s.x.layout.wide.clear();
+        s.x.layout.room.clear();
+        s.x.layout.tall.clear();
         let dir = s.dir_path().to_path_buf();
         s.x.layout.save(&dir);
         (s.x.layout.clone(), s.scale)
@@ -1737,6 +1860,7 @@ pub fn reset_one(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, part: &str) {
         s.x.layout.places.remove(part);
         s.x.layout.tall.remove(part);
         s.x.layout.wide.remove(part);
+        s.x.layout.room.remove(part);
         let dir = s.dir_path().to_path_buf();
         s.x.layout.save(&dir);
         (s.x.layout.clone(), s.scale)
@@ -2690,7 +2814,14 @@ mod umbau3_tests {
         let mut d = Layout::default();
         d.set_preset("pro");
         assert!(apart(&d, true) && !apart(&d, false));
-        assert!(include_str!("parts.rs").contains("apart(&lay, lay.edit || super::demo::on())"));
+        // 2.3.0: sharing a place, in the edit mode and the Vorführ-Modus only the one that fits now shows (`twin`).
+        let mut t = Layout::default();
+        t.set_preset("pro");
+        t.places.insert("quest".into(), (10, 10));
+        t.places.insert("endgame".into(), (10, 10));
+        assert!(twin(&t, "endgame") && !twin(&t, "quest"));
+        t.places.insert("endgame".into(), (400, 10));
+        assert!(!twin(&t, "endgame"), "apart: both show");
     }
 }
 
@@ -2926,10 +3057,11 @@ mod split_all_tests {
         let c = free_spot((100, 100), (300, 200), &[full_left[0], middle], screen, 14).unwrap();
         assert!(c.0 >= 576 + 768, "to the right of the middle: {c:?}");
         let src = include_str!("parts.rs").replace("\r\n", "\n");
-        assert!(src.contains("at = free_spot(at, (me.2, me.3), &aside, screen, step).or_else(|| free_spot(at, (me.2, me.3), &taken, screen, step)).unwrap_or(at);"));
-        assert!(src.contains("st.x.layout.places.insert(p.to_string(), *at);"), "kept: nothing moves by itself afterwards");
-        assert!(src.contains("st.x.layout.set_tall(p, *h as f64 / f / s);"), "its height too: it never grows over the next one");
-        assert!(src.contains("let _one = RELAYOUT.lock();"), "one at a time");
+        assert!(src.contains(concat!("if let Some(at) = free_spot(start, (r.2, r.3), &taken,", " screen, step) {")), "relayout: the nearest free spot");
+        assert!(src.contains(concat!("st.x.layout.places.insert(p.to_string(),", " *at);")), "kept: nothing moves by itself afterwards");
+        assert!(src.contains(concat!("st.x.layout.room.insert(p.to_string(),", " *room);")), "its height too: it never grows over the next one");
+        assert!(src.contains(concat!("let _one = RELAYOUT", ".lock();")), "one at a time");
+        assert!(src.contains(concat!("if near.iter().any(|o| hits(me_r,", " *o)) {")), "the magnet: let go over another – the nearest free spot");
     }
 
     /// Die fertigen Sets: ein Klick schaltet die Overlays, Plätze und Größen bleiben.
@@ -2961,8 +3093,22 @@ mod split_all_tests {
         assert!(["quest", "boss", "build", "gems", "xp", ITEM].iter().all(|p| fresh.is_on(p)) && !fresh.is_on("map") && !fresh.is_on("info"));
         assert!(!super::super::lean::OFF_KEYS.contains(&super::super::builds::KEY), "„Dein Build“ works from the start");
         // The panel and the main window.
-        assert!(CONTROL.contains("data-set=\"${n}\"") && CONTROL.contains("/poe2/layout?do=set&v=${b.dataset.set}"));
-        assert!(HUB.contains("function setsRow()") && HUB.contains("if (d.lset) return layout(`do=set&v="));
+        // 2.3.0: a set asks first – „Aufräumen“ (tidy=1) or „Meine Plätze behalten“ (tidy=0); „Aufräumen“ and „Rückgängig“ beside.
+        assert!(CONTROL.contains("data-set=\"${n}\"") && CONTROL.contains("/poe2/layout?do=set&v=${v}&tidy=${b.dataset.settidy}"));
+        assert!(HUB.contains("function setsRow()") && HUB.contains("layout(`do=set&v=${encodeURIComponent(v)}&tidy=${d.lsettidy}`)"));
+        for s in [CONTROL, HUB] {
+            assert!(s.contains("do=tidy") && s.contains("do=untidy") && s.contains("do=tidyKeep"));
+            assert_eq!(s.matches("keep: \"").count(), 3, "DE, EN, FR");
+        }
+        let sv = include_str!("server.rs");
+        assert!(sv.contains("Some(\"tidy\") => {") && sv.contains("Some(\"untidy\") => {") && sv.contains("Some(\"tidyKeep\") => lay.tidy_ask = false,"));
+        let mut l = Layout { preset: "pro".into(), ..Layout::default() };
+        l.places.insert("quest".into(), (1, 2));
+        l.room.insert("quest".into(), 200.0);
+        tidy(&mut l, 1.15);
+        assert!(l.places.is_empty() && l.room.is_empty() && !l.tidy_ask);
+        assert_eq!(untidy(&mut l), Some(1.15));
+        assert_eq!(l.places.get("quest"), Some(&(1, 2)), "Rückgängig: the places back");
         assert!(include_str!("server.rs").contains("Some(\"set\") => {"));
         assert_eq!(include_str!("../tips.js").matches("\"ctSet\": \"").count(), 3);
         for s in [CONTROL, HUB] {

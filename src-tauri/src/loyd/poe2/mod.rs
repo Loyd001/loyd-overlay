@@ -49,6 +49,7 @@ pub mod endgame;
 pub mod craft;
 pub mod searches;
 pub mod parts;
+pub mod places;
 pub mod sketches;
 pub mod baum;
 pub mod names;
@@ -3295,7 +3296,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         glossary_open: false,
         splits_seen: 0,
         act_done: None,
-        scale: read_json::<Option<f64>>(&dir.join("poe2-scale.json")).unwrap_or(1.0).clamp(0.7, 1.6),
+        // 2.3.0: down to 50 % (the arrangement makes it smaller where the screen has too little room, places.rs).
+        scale: read_json::<Option<f64>>(&dir.join("poe2-scale.json")).unwrap_or(1.0).clamp(0.5, 1.6),
         window_op: Some(Arc::new({
             let app = app.clone();
             move |op| window_op(&app, op)

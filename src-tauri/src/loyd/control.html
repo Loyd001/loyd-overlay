@@ -45,6 +45,11 @@ main { flex: 1; overflow-y: auto; padding: 4px 14px 14px; }
 .val { width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: var(--n-ink); }
 .n-seg { margin-top: 2px; }
 .note { margin-top: 8px; color: var(--n-mute); font-size: 11.5px; }
+.tidyask { margin: 8px 0 4px; padding: 9px 10px; border: 1px solid rgba(var(--n-acc-rgb), .75); border-radius: 8px; background: rgba(var(--n-acc-rgb), .07); }
+.tidyask b { display: block; font-weight: 600; margin-bottom: 7px; }
+.tidybtns { display: flex; gap: 6px; margin-top: 6px; }
+.tidybtns .n-btn { flex: 1; white-space: nowrap; padding: 0 8px; }
+.tidybtns .ico { width: 14px; height: 14px; }
 /* Teil C (Loyd, 20.12.): the Vorführ-Modus here too – small, its name clear, in the accent while it runs. */
 .demo.on > span:first-child { color: var(--n-acc); }
 .demoitem { margin-top: 6px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
@@ -99,6 +104,14 @@ const DEMO = {
   en: { title: "Demo mode", lead: "Example data for recordings", on: "On – every overlay shows examples", badge: "“Example” mark", item: "Show the item check" },
   fr: { title: "Mode démo", lead: "Données d’exemple pour tes vidéos", on: "Actif – chaque overlay montre des exemples", badge: "Marque « Exemple »", item: "Montrer la vérif. d’objet" },
 };
+// 2.3.0 (Loyd: „Jedes Overlay hat seinen eigenen festen Platz“): a set asks „Aufräumen“ or „Meine Plätze behalten“;
+// „Aufräumen“ lays every overlay that is on out anew without overlap (with „Rückgängig“); after an update once the question.
+const TIDY = {
+  de: { tidy: "Aufräumen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen", keep: "Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", yes: "Ja" },
+  en: { tidy: "Tidy up", undo: "Undo", ask: "How to arrange?", std: "Tidy up", keep: "Keep places", upd: "Take the new layout without overlap?", yes: "Yes" },
+  fr: { tidy: "Ranger", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger", keep: "Garder les places", upd: "Prendre la nouvelle disposition sans chevauchement ?", yes: "Oui" },
+};
+let pendingSet = "";
 // UI size 1–5: five steps of the whole overlay's size (the slider above fine-tunes it).
 const STEPS = [0.8, 0.9, 1, 1.15, 1.3];
 let lastJ = "", st = null, sliding = false;
@@ -123,7 +136,11 @@ function draw() {
   $("done").textContent = x.done;
   // Umbau 4: the ready sets – one click, places and sizes stay.
   const SETN = (SETS[st.lang] || SETS.de);
-  let h = `<span class="n-cap">${esc(SETN.title)}</span><div class="n-seg sets">${(lay.sets || []).map((n) => `<button type="button" data-tip="ctSet" data-set="${n}" class="${lay.set === n ? "on" : ""}">${esc(SETN[n] || n)}</button>`).join("")}</div>` +
+  const TD = TIDY[st.lang] || TIDY.de;
+  let h = (lay.tidyAsk ? `<div class="tidyask"><b>${esc(TD.upd)}</b><div class="tidybtns"><button type="button" class="n-btn p" data-tip="ctTidy" data-tidy="1">${esc(TD.yes)}</button><button type="button" class="n-btn" data-tip="ctTidyKeep" data-tidykeep="1">${esc(TD.keep)}</button></div></div>` : "") +
+    `<span class="n-cap">${esc(SETN.title)}</span><div class="n-seg sets">${(lay.sets || []).map((n) => `<button type="button" data-tip="ctSet" data-set="${n}" class="${lay.set === n ? "on" : ""}">${esc(SETN[n] || n)}</button>`).join("")}</div>` +
+    (pendingSet ? `<div class="tidyask"><b>${esc(TD.ask)} – ${esc(SETN[pendingSet] || pendingSet)}</b><div class="tidybtns"><button type="button" class="n-btn p" data-tip="ctTidy" data-settidy="1">${esc(TD.std)}</button><button type="button" class="n-btn" data-tip="ctTidyKeep" data-settidy="0">${esc(TD.keep)}</button></div></div>` : "") +
+    (lay.windows ? `<div class="tidybtns"><button type="button" class="n-btn" data-tip="ctTidy" data-tidy="1">${ico("reset")}<span>${esc(TD.tidy)}</span></button>` + (lay.tidyUndo ? `<button type="button" class="n-btn" data-tip="ctUntidy" data-untidy="1">${esc(TD.undo)}</button>` : "") + `</div>` : "") +
     `<span class="n-cap">${esc(x.overlays)}</span>`;
   if (!lay.windows) {
     h += `<div class="note">${esc(x.cardNow)}</div><div style="margin-top:8px"><button class="n-btn" data-tip="ctPart" data-preset="pro">${esc(x.toSingle)}</button></div>`;
@@ -153,7 +170,11 @@ function draw() {
   if ($("demoi")) $("demoi").onclick = () => act("/poe2/demo?item=1");
   for (const b of document.querySelectorAll("[data-part]")) b.onclick = () => act(`/poe2/layout?do=part&v=${b.dataset.part}&on=${b.dataset.on}`);
   for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => act(`/poe2/layout?do=preset&v=${b.dataset.preset}`);
-  for (const b of document.querySelectorAll("[data-set]")) b.onclick = () => act(`/poe2/layout?do=set&v=${b.dataset.set}`);
+  for (const b of document.querySelectorAll("[data-set]")) b.onclick = () => { pendingSet = pendingSet === b.dataset.set ? "" : b.dataset.set; draw(); };
+  for (const b of document.querySelectorAll("[data-settidy]")) b.onclick = () => { const v = pendingSet; pendingSet = ""; act(`/poe2/layout?do=set&v=${v}&tidy=${b.dataset.settidy}`); };
+  for (const b of document.querySelectorAll("[data-tidy]")) b.onclick = () => act("/poe2/layout?do=tidy");
+  for (const b of document.querySelectorAll("[data-untidy]")) b.onclick = () => act("/poe2/layout?do=untidy");
+  for (const b of document.querySelectorAll("[data-tidykeep]")) b.onclick = () => act("/poe2/layout?do=tidyKeep");
   for (const b of document.querySelectorAll("[data-step]")) b.onclick = () => act(`/poe2/scale?v=${b.dataset.step}`);
   for (const b of document.querySelectorAll("[data-prof]")) b.onclick = () => act(`/poe2/layout?do=profile&v=${b.dataset.prof}`);
   if ($("cap")) $("cap").onclick = () => act(`/poe2/layout?do=capture&on=${lay.captureHidden ? 0 : 1}`);

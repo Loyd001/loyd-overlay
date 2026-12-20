@@ -586,6 +586,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 // see-through, "Fixieren", "Anordnung zurücksetzen".
                 "/poe2/layout" => {
                     let dir = s.dir_path().to_path_buf();
+                    let scale_now = s.scale;
+                    let mut scale_back: Option<f64> = None;
                     let lay = &mut s.x.layout;
                     match param("do").as_deref() {
                         Some("collapse") => lay.collapsed = !lay.collapsed,
@@ -605,9 +607,24 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         // Umbau 4: a ready set („Einsteiger“, „Standard“, „Alles“) – the overlays on/off, places and sizes stay.
                         Some("set") => {
                             if lay.apply_set(&param("v").unwrap_or_default()) {
-                                ops.push(super::WindowOp::Parts("relayout"));
+                                // 2.3.0 (Loyd: beim Set fragen „Aufräumen“ oder „Meine Plätze behalten“): tidy=1 – every one anew.
+                                if param("tidy").as_deref() == Some("1") {
+                                    super::parts::tidy(lay, scale_now);
+                                }
+                                ops.push(super::WindowOp::Parts("places"));
                             }
                         }
+                        // 2.3.0: „Aufräumen“ – every overlay that is on anew without overlap; „Rückgängig“; the update's
+                        // question answered „Meine Plätze behalten“.
+                        Some("tidy") => {
+                            super::parts::tidy(lay, scale_now);
+                            ops.push(super::WindowOp::Parts("places"));
+                        }
+                        Some("untidy") => {
+                            scale_back = super::parts::untidy(lay);
+                            ops.push(super::WindowOp::Parts("places"));
+                        }
+                        Some("tidyKeep") => lay.tidy_ask = false,
                         Some("opacity") => {
                             let v = param("n").and_then(|n| n.parse::<u8>().ok()).unwrap_or(super::parts::DEFAULT_OPACITY);
                             lay.set_opacity(&param("v").unwrap_or_default(), v);
@@ -722,6 +739,11 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         _ => {}
                     }
                     s.x.layout.save(&dir);
+                    if let Some(sc) = scale_back {
+                        s.scale = sc;
+                        let _ = crate::atomic_file::write(&dir.join("poe2-scale.json"), sc.to_string().as_bytes());
+                        ops.push(super::WindowOp::Scale(sc));
+                    }
                 }
                 // 2.1.37: who plays (one of yours, or "new"), and "↻ Neu starten".
                 "/poe2/char" => match param("name").as_deref() {
@@ -1101,7 +1123,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     // 2.1.51b „Lesbarkeit“: the slider sets the size itself (`v`, 0.7–1.6).
                     let to = param("v").and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(s.scale + d * 0.1);
                     s.scale = (to * 10.0).round() / 10.0;
-                    s.scale = s.scale.clamp(0.7, 1.6);
+                    // 2.3.0: down to 50 % – the arrangement makes it smaller where the screen has too little room.
+                    s.scale = s.scale.clamp(if to < 0.7 { 0.5 } else { 0.7 }, 1.6);
                     let _ = crate::atomic_file::write(&s.dir_path().join("poe2-scale.json"), s.scale.to_string().as_bytes());
                     ops.push(super::WindowOp::Scale(s.scale));
                 }

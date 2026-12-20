@@ -467,8 +467,9 @@ mod tests {
         at(&mut p, "G1_town");
         p.x.layout.set_fit("miss", false);
         assert!(p.part_relevant("miss"));
-        // The Vorführ-Modus shows every overlay that is on (parts::sync, not part_relevant).
-        assert!(include_str!("parts.rs").contains("(lay.edit || super::demo::on() || s.part_relevant(p))"));
+        // The Vorführ-Modus shows every overlay that is on (parts::sync, not part_relevant) – of two sharing a place
+        // (campaign and endgame, 2.3.0) only the one that fits now.
+        assert!(include_str!("parts.rs").contains(concat!("(s.part_relevant(p) || ((lay.edit || super::demo::on())", " && !twin(&lay, p)))")));
     }
 
     /// Loyd, 20.12.: the switch in the Alt+E panel too – the same call (so the same locks), small and named clearly,
@@ -510,7 +511,7 @@ mod tests {
         }
         // The main window: the switch in the editor, the line on the start page, its words in DE/EN/FR, small symbols.
         let hub = src("hub.html");
-        assert!(hub.contains("`<div class=\"edside\">${demoBox()}") && hub.contains("return demoLine() + `<div class=\"hello\">"));
+        assert!(hub.contains("`<div class=\"edside\">${demoBox()}") && hub.contains("return demoLine() + tidyAsk() + `<div class=\"hello\">"));
         assert!(hub.contains("call(`/poe2/demo?on=${d.demo}`)") && hub.contains("call(`/poe2/demo?badge=${d.demobadge}`)"));
         assert_eq!(hub.matches("demo: { title: ").count(), 3, "DE, EN, FR");
         assert!(hub.contains(".demobox .ico, .demoline .ico { width: 16px; height: 16px;"));
