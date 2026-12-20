@@ -142,7 +142,7 @@
         "loydRace": "Activé : la carte et la fin d’acte montrent mes temps pour comparer. Désactivé : sans comparaison.",
         "missWarn": "Activé : à la fin d’un acte, je te dis quelle récompense ★ tu as laissée. Désactivé : pas de note.",
         "onlyInFront": "Activé : la carte disparaît dès que tu passes à un autre programme (p. ex. Discord). Désactivé : elle reste toujours visible.",
-        "paneHide": "Activé : si tu ouvres l’inventaire (I) ou la taille des gemmes (G), les overlays dessous s’effacent. Je ne vois que tes touches, je ne lis rien à l’écran. Désactivé : ils restent.",
+        "paneHide": "Activé : si tu ouvres une fenêtre du jeu (p. ex. I, C, G, P, Échap), les overlays dessous s’effacent. Pour le savoir, je vérifie une fois quelques pixels au bord de la fenêtre après cette touche – jamais plus, jamais au clic. Désactivé : ils restent.",
         "openAreas": "Zones collectées · ouvrir le fichier",
         "price": "Activé : seulement sur un clic ou avec la touche prix, je demande au site d’échange officiel de GGG – directement, pas via loyd.gg. GGG voit l’objet, la ligue, la version de l’appli et ton adresse IP. Désactivé : pas de prix.",
         "resetPositions": "Fenêtres replacées · à leur place de départ",

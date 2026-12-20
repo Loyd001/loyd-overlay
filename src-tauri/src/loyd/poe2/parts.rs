@@ -636,6 +636,8 @@ impl Layout {
             "sets": SETS,
             // Umbau, Teil D: „Immer“ / „Nur wenn passend“ of each overlay with a rule.
             "fit": FIT.iter().map(|(p, _)| (*p, self.fits_only(p))).collect::<BTreeMap<_, _>>(),
+            // Spieltest k: the real places of the boxes beside the open controls (the stage draws them dashed).
+            "aside": ASIDE.lock().iter().map(|(p, r)| (p.clone(), [r.0, r.1, r.2, r.3])).collect::<BTreeMap<_, _>>(),
         })
     }
 }
@@ -956,6 +958,10 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
     // Spieltest j (Loyd: „Overlays, die unter einem offenen Spielfenster liegen, verschwinden kurz“): the ones under the
     // game's inventory or gem cutting step aside while it is open (panes.rs; never in the edit mode or the Vorführ-Modus).
     let open = if parts_on && super::panes::on() && !lay.edit && !super::demo::on() { super::panes::open_now() } else { Vec::new() };
+    if APP.get().is_none() {
+        let _ = APP.set(app.clone());
+        super::panes::set_ours(our_rects);
+    }
     let veiled: BTreeSet<String> = if open.is_empty() { BTreeSet::new() } else { veiled_now(app, &open) };
     *VEILED.lock() = veiled.clone();
     let mut shown = SHOWN.lock();
@@ -1064,7 +1070,28 @@ fn veiled_now(app: &tauri::AppHandle, open: &[super::panes::Pane]) -> BTreeSet<S
             let w = app.get_webview_window(&label(p))?;
             let (pos, size) = (w.outer_position().ok()?, w.outer_size().ok()?);
             let r = ((pos.x - gx) as f64, (pos.y - gy) as f64, size.width as f64, size.height as f64);
-            super::panes::covered(r, open, gw as f64, gh as f64).then(|| p.to_string())
+            super::panes::covered(p, r, open, gw as f64, gh as f64).then(|| p.to_string())
+        })
+        .collect()
+}
+
+/// Spieltest k: the boxes standing beside the open controls now, with their real places (logical px on the game's
+/// screen) – the stage draws those dashed.
+static ASIDE: Mutex<BTreeMap<String, (f64, f64, f64, f64)>> = Mutex::new(BTreeMap::new());
+
+/// Spieltest k: the app, for `our_rects` (asked by the one look of panes.rs, on its own thread).
+static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
+
+/// Spieltest k: our own windows on the screen now (physical px: x, y, w, h) – the look leaves out the points under them.
+fn our_rects() -> Vec<(i32, i32, i32, i32)> {
+    use tauri::Manager;
+    let Some(app) = APP.get() else { return Vec::new() };
+    app.webview_windows()
+        .into_values()
+        .filter(|w| w.is_visible().unwrap_or(false))
+        .filter_map(|w| {
+            let (p, z) = (w.outer_position().ok()?, w.outer_size().ok()?);
+            Some((p.x, p.y, z.width as i32, z.height as i32))
         })
         .collect()
 }
@@ -1321,6 +1348,33 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
                 size(app, p, fh, scale, None, Some(fh));
             }
         }
+    }
+    // Spieltest k (Loyd: „Panel ganz rechts. Kästen, deren Platz unter dem Panel liegt, werden nur solange das Panel offen
+    // ist links neben dem Panel angezeigt (echter Platz als gestrichelter Rahmen); bei ‚Fertig‘ springen sie zurück“): in
+    // the edit mode (the controls open) those boxes stand beside the controls; their place stays theirs. Done: the moves
+    // above (`reflow_now`) bring every window home.
+    let mut aside_now: BTreeMap<String, (f64, f64, f64, f64)> = BTreeMap::new();
+    if lay.edit {
+        let (cx, cy, ch) = super::controls_place(lw, lh);
+        let boxes: Vec<(&str, (f64, f64, f64, f64))> = on
+            .iter()
+            .filter_map(|p| {
+                let at = lay.places.get(*p)?;
+                let z = app.get_webview_window(&label(p))?.outer_size().ok()?;
+                Some((*p, ((at.0 - m.position().x) as f64 / f, (at.1 - m.position().y) as f64 / f, z.width as f64 / f, z.height as f64 / f)))
+            })
+            .collect();
+        for (p, (x, y)) in places::aside(&boxes, (cx, cy, super::CONTROLS_W, ch), lw, lh, places::gap(lw)) {
+            let Some(real) = boxes.iter().find(|b| b.0 == p).map(|b| b.1) else { continue };
+            if let Some(w) = app.get_webview_window(&label(&p)) {
+                let _ = w.set_position(tauri::PhysicalPosition::new(m.position().x + (x * f).round() as i32, m.position().y + (y * f).round() as i32));
+                aside_now.insert(p, real);
+            }
+        }
+    }
+    if *ASIDE.lock() != aside_now {
+        *ASIDE.lock() = aside_now;
+        state.lock().dirty = true;
     }
     check_overlaps(app, state);
     if scaled {
@@ -2361,7 +2415,9 @@ mod hub_tests {
         assert!(c.contains("e.key === \"Escape\"") && c.contains("/poe2/openapp") && c.contains("const STEPS = [0.8, 0.9, 1, 1.15, 1.3];"));
         assert_eq!(c.matches("app: \"").count(), 3, "DE/EN/FR");
         let m = include_str!("mod.rs");
-        assert!(m.contains("let controls = p.starts_with(\"/control\");") && m.contains("fn dock_middle("));
+        assert!(m.contains("let controls = p.starts_with(\"/control\");") && m.contains("fn dock_right(") && m.contains("fn controls_done("));
+        // Spieltest k: Alt+E closes it too; the knob's right click opens and closes it.
+        assert!(c.contains("e.altKey && e.code === \"KeyE\"") && m.contains("if controls_open() {\n                controls_done(app);"));
         let srv = include_str!("server.rs");
         assert!(srv.contains("\"/control\" =>") && srv.contains("\"/stage\" =>") && srv.contains("\"/poe2/neo.css\" =>"));
     }

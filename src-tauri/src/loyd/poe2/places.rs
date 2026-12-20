@@ -496,6 +496,45 @@ pub fn in_keep_out(r: (f64, f64, f64, f64), sw: f64, sh: f64) -> bool {
 }
 
 /// Two rects (x, y, w, h) over each other (edges touching are none).
+/// Spieltest k (Loyd: „Das Panel gehört ganz nach rechts. Kästen, deren Platz unter dem Panel liegt, werden nur solange
+/// das Panel offen ist links neben dem Panel angezeigt“): of the boxes (part, x, y, w, h; logical px) those under the
+/// controls `panel` get a spot left of it – the same height first, else a column further left, else higher or lower –
+/// over no other box and on the screen `sw`×`sh`. Their real place stays theirs (the stage draws it dashed).
+pub fn aside(boxes: &[(&str, (f64, f64, f64, f64))], panel: (f64, f64, f64, f64), sw: f64, sh: f64, gap: f64) -> Vec<(String, (f64, f64))> {
+    let wide = (panel.0 - gap, panel.1, panel.2 + gap, panel.3);
+    let mut under: Vec<&(&str, (f64, f64, f64, f64))> = boxes.iter().filter(|(_, r)| hit(*r, wide)).collect();
+    under.sort_by(|a, b| a.1 .1.total_cmp(&b.1 .1));
+    let mut taken: Vec<(f64, f64, f64, f64)> = boxes.iter().filter(|(_, r)| !hit(*r, wide)).map(|(_, r)| *r).collect();
+    taken.push(wide);
+    let free = |r: (f64, f64, f64, f64), taken: &[(f64, f64, f64, f64)]| {
+        r.0 >= 0.0 && r.1 >= 0.0 && r.0 + r.2 <= sw && r.1 + r.3 <= sh && !taken.iter().any(|t| hit((r.0 - gap / 2.0, r.1 - gap / 2.0, r.2 + gap, r.3 + gap), *t))
+    };
+    let step = parts::GRID;
+    let mut out = Vec::new();
+    for (p, r) in under {
+        let mut at = None;
+        'cols: for col in 0..6 {
+            let x = panel.0 - gap - r.2 - col as f64 * (r.2 + gap);
+            if x < 0.0 {
+                break;
+            }
+            for k in 0..((sh / step) as i32) {
+                // 0, +1, −1, +2, −2 … grid steps from its own height.
+                let dy = (if k % 2 == 1 { (k + 1) / 2 } else { -(k / 2) }) as f64 * step;
+                let c = (x, (r.1 + dy).clamp(0.0, (sh - r.3).max(0.0)), r.2, r.3);
+                if free(c, &taken) {
+                    at = Some((c.0, c.1));
+                    break 'cols;
+                }
+            }
+        }
+        let (x, y) = at.unwrap_or(((panel.0 - gap - r.2).max(0.0), r.1));
+        taken.push((x, y, r.2, r.3));
+        out.push((p.to_string(), (x, y)));
+    }
+    out
+}
+
 pub fn hit(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> bool {
     let ix = (a.0 + a.2).min(b.0 + b.2) - a.0.max(b.0);
     let iy = (a.1 + a.3).min(b.1 + b.3) - a.1.max(b.1);

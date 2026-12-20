@@ -142,7 +142,7 @@
         "loydRace": "An: Auf der Karte und am Akt-Ende siehst du meine Zeiten zum Vergleich. Aus: Ohne Vergleich.",
         "missWarn": "An: Am Akt-Ende sage ich, welche ★-Belohnung du liegen gelassen hast. Aus: Kein Hinweis.",
         "onlyInFront": "An: Die Karte verschwindet, sobald du zu einem anderen Programm wechselst (z. B. Discord). Aus: Sie bleibt immer sichtbar.",
-        "paneHide": "An: Öffnest du Inventar (I) oder Gemmenschneiden (G), gehen die Overlays darunter kurz weg. Ich merke das nur an deinen Tasten, ich lese nichts vom Bildschirm. Aus: Sie bleiben.",
+        "paneHide": "An: Öffnest du ein Spielfenster (z. B. I, C, G, P, Esc), gehen die Overlays darunter kurz weg. Dafür prüfe ich nach so einer Taste einmal ein paar Bildpunkte am Fensterrand – nie öfter, nie bei Mausklicks. Aus: Sie bleiben.",
         "openAreas": "Gesammelte Gebiete · Datei öffnen",
         "price": "An: Nur auf Klick oder mit der Preistaste frage ich die offizielle Handelsseite von GGG – direkt, nicht über loyd.gg. GGG sieht dabei Item, Liga, App-Version und deine IP-Adresse. Aus: Kein Preis.",
         "resetPositions": "Fenster zurück · alle an ihren Startplatz",

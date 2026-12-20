@@ -196,7 +196,8 @@ async function done() {
 $("done").onclick = done;
 $("x").onclick = done;
 $("app").onclick = () => call("/poe2/openapp");
-addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); done(); } });
+// Spieltest k (Loyd: „Alt+E und Esc schließen es ebenfalls“).
+addEventListener("keydown", (e) => { if (e.key === "Escape" || (e.altKey && e.code === "KeyE")) { e.preventDefault(); done(); } });
 // Opened: the edit mode starts (grid, frames, every overlay movable).
 call("/poe2/layout?do=edit&on=1").then(load);
 setInterval(load, 1500);

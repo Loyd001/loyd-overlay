@@ -3555,8 +3555,11 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
             }
         }
         // Umbau: the knob's ⚙ / right click opens the overlay library (the old menu stays at mode=layout).
+        // Spieltest k: and closes it again, as „Fertig“.
         WindowOp::Parts(_) => {
-            if let Some(open) = crate::loyd::guide::PANEL.get() {
+            if controls_open() {
+                controls_done(app);
+            } else if let Some(open) = crate::loyd::guide::PANEL.get() {
                 open(Some("/control"));
             }
         }
@@ -4828,9 +4831,11 @@ fn press(app: &tauri::AppHandle, state: &Mutex<Poe2>, action: keys::Action) {
         }
         return;
     }
-    // Umbau: Alt+E – the overlay library.
+    // Umbau: Alt+E – the overlay library; open (back in the game with it open): closed, as „Fertig“ (Spieltest k).
     if action == keys::Action::Library {
-        if let Some(open) = crate::loyd::guide::PANEL.get() {
+        if controls_open() {
+            controls_done(app);
+        } else if let Some(open) = crate::loyd::guide::PANEL.get() {
             open(Some("/control"));
         }
         return;
@@ -5639,11 +5644,10 @@ const PANEL_LABEL: &str = "loyd-panel";
 /// Umbau: the controls' width (logical px).
 pub const CONTROLS_W: f64 = 336.0;
 
-/// Umbau: the controls at the right edge of the game's screen (its work area), 12 px from the edges.
-/// Spieltest j (Loyd: „Das Panel liegt im Bearbeiten-Modus über den Kästen ganz rechts“): the controls stand in the
-/// middle of the game – the character's place, where no overlay ever stands (places.rs `KEEP_OUT` „Spielfigur“) –, as
-/// tall as that place; their list scrolls inside. So they never cover a box.
-fn dock_middle(w: &tauri::WebviewWindow) {
+/// Umbau: the controls at the right edge of the game's screen, 12 px from the edges, its whole height.
+/// Spieltest k (Loyd: „Das Panel gehört ganz nach rechts, nicht in die Mitte“): back at the right edge; the boxes whose
+/// place lies under it stand left of it while it is open (`places::aside`, `parts::relayout`) – so it covers none.
+fn dock_right(w: &tauri::WebviewWindow) {
     let m = parts::game_monitor(w).or_else(|| w.current_monitor().ok().flatten());
     let Some(m) = m else { return };
     let f = m.scale_factor().max(0.5);
@@ -5653,23 +5657,45 @@ fn dock_middle(w: &tauri::WebviewWindow) {
     let _ = w.set_position(tauri::PhysicalPosition::new(m.position().x + (x * f).round() as i32, m.position().y + (y * f).round() as i32));
 }
 
-/// Where the controls stand on a screen `sw`×`sh` (logical px): x, y, height – in the middle of the character's place.
+/// Where the controls stand on a screen `sw`×`sh` (logical px): x, y, height – at the right edge, 12 px in.
 pub fn controls_place(sw: f64, sh: f64) -> (f64, f64, f64) {
-    let z = parts_zone("Spielfigur", sw, sh);
-    let g = places::gap(sw);
-    ((z.0 + (z.2 - CONTROLS_W) / 2.0).max(0.0), z.1 + g, (z.3 - 2.0 * g).max(360.0))
+    ((sw - CONTROLS_W - 12.0).max(0.0), 12.0, (sh - 24.0).max(360.0))
 }
 
-fn parts_zone(name: &str, sw: f64, sh: f64) -> (f64, f64, f64, f64) {
-    places::KEEP_OUT.iter().find(|z| z.0 == name).map_or((sw / 3.0, 0.0, sw / 3.0, sh), |z| places::zone(z, sw, sh))
+/// Spieltest k (Loyd: „Rechtsklick auf den runden loyd.gg-Knopf öffnet UND schließt das Panel (wie ‚Fertig‘). Alt+E und
+/// Esc schließen es ebenfalls.“): the controls closed as by „Fertig“ – the edit mode ends (locked again), the boxes go
+/// back to their places, the panel goes.
+fn controls_done(app: &tauri::AppHandle) {
+    if let Some(state) = STATE.get() {
+        {
+            let mut s = state.lock();
+            s.x.layout.edit = false;
+            s.x.layout.gear = None;
+            s.x.layout.locked = true;
+            let dir = s.dir_path().to_path_buf();
+            s.x.layout.save(&dir);
+            s.dirty = true;
+        }
+        let (app, state) = (app.clone(), state.clone());
+        std::thread::spawn(move || parts::relayout(&app, &state));
+    }
+    if let Some(open) = crate::loyd::guide::PANEL.get() {
+        open(None);
+    }
+}
+
+/// Whether the controls are open (the edit mode runs only while they are).
+fn controls_open() -> bool {
+    STATE.get().is_some_and(|s| s.lock().x.layout.edit)
 }
 
 #[cfg(test)]
 mod controls_tests {
     use super::*;
 
-    /// Spieltest j (Loyd: „Das Panel liegt im Bearbeiten-Modus über den Kästen ganz rechts“): the controls stand in the
-    /// middle – over no overlay of any set on any screen, wholly on the screen.
+    /// Spieltest k (Loyd: „Panel ganz rechts; Kästen, deren Platz darunter liegt, solange links daneben“): the controls
+    /// at the right edge, wholly on the screen; every box of any set on any screen whose place lies under them stands
+    /// left of them – over no other box, on the screen; the others stay.
     #[test]
     fn the_controls_cover_no_overlay() {
         for set in parts::SETS {
@@ -5679,10 +5705,29 @@ mod controls_tests {
             for (sw, sh, dpi) in [(1920.0, 1080.0, 1.0), (1536.0, 864.0, 1.25), (1280.0, 720.0, 1.5), (2560.0, 1440.0, 1.0), (2048.0, 1152.0, 1.25), (3840.0, 2160.0, 1.0)] {
                 let (x, y, h) = controls_place(sw, sh);
                 assert!(x >= 0.0 && y >= 0.0 && x + CONTROLS_W <= sw && y + h <= sh, "{set} {sw}: on the screen");
+                assert!(x + CONTROLS_W > sw - 20.0, "{set} {sw}: at the right edge");
+                let panel = (x, y, CONTROLS_W, h);
                 let f = places::plan(&l, &on, sw, sh, places::first_scale(sh), dpi, &[]);
-                for (p, (bx, by, bh)) in &f.places {
-                    let bw = if *p == parts::KNOB { *bh } else { l.width(p) * f.scale };
-                    assert!(!places::hit((x, y, CONTROLS_W, h), (*bx, *by, bw, *bh)), "{set} {sw}×{sh}: the controls over {p}");
+                let boxes: Vec<(&str, (f64, f64, f64, f64))> = f
+                    .places
+                    .iter()
+                    .map(|(p, (bx, by, bh))| (*p, (*bx, *by, if *p == parts::KNOB { *bh } else { l.width(p) * f.scale }, *bh)))
+                    .collect();
+                let moved = places::aside(&boxes, panel, sw, sh, places::gap(sw));
+                let now: Vec<(&str, (f64, f64, f64, f64))> = boxes
+                    .iter()
+                    .map(|(p, r)| (*p, moved.iter().find(|m| m.0 == *p).map_or(*r, |m| (m.1 .0, m.1 .1, r.2, r.3))))
+                    .collect();
+                for (i, (p, r)) in now.iter().enumerate() {
+                    assert!(!places::hit(panel, *r), "{set} {sw}×{sh}: the controls over {p}");
+                    assert!(r.0 >= 0.0 && r.1 >= 0.0 && r.0 + r.2 <= sw + 0.5 && r.1 + r.3 <= sh + 0.5, "{set} {sw}×{sh}: {p} on the screen");
+                    for (j, (q, o)) in now.iter().enumerate().skip(i + 1) {
+                        // Two sharing one place (the endgame with a campaign one – never both shown) stay together.
+                        if boxes[i].1 == boxes[j].1 && r == o {
+                            continue;
+                        }
+                        assert!(!places::hit(*r, *o), "{set} {sw}×{sh}: {p} over {q} (beside the controls)");
+                    }
                 }
             }
         }
@@ -5736,7 +5781,7 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             let controls = p.starts_with("/control");
             if let Some(w) = w {
                 if controls {
-                    dock_middle(&w);
+                    dock_right(&w);
                 } else {
                     let _ = w.set_size(tauri::LogicalSize::new(560.0, 480.0));
                     place_beside_card(app, &w);
@@ -5765,7 +5810,7 @@ fn panel(app: &tauri::AppHandle, port: u16, path: Option<&str>) {
             .focused(true)
             .build();
             match built {
-                Ok(w) if controls => dock_middle(&w),
+                Ok(w) if controls => dock_right(&w),
                 Ok(w) => place_beside_card(app, &w),
                 Err(e) => crate::loyd::diag::line(&format!("panel window: not created: {e}")),
             }

@@ -1,20 +1,25 @@
-//! Spieltest j (Loyd, 20.12.: „Overlays, die unter einem offenen Spielfenster liegen, verschwinden kurz und kommen
-//! sofort wieder, wenn es zu ist“): the game's own windows – the inventory (right), the gem cutting (middle). Which one
-//! is open the app learns only from the player's own key presses and clicks: a low-level keyboard hook that only
-//! watches (the key still reaches the game, like the mouse buttons in `mouse.rs`) and a click on the window's ×.
-//! Nothing of the screen is read, nothing of the game's memory, nothing is sent to the game. (GGG's rules for apps
-//! next to the game: reading the screen at most once per manual key press – this reads none; listening to keys, as
-//! Awakened PoE Trade and Exiled Exchange 2 do, the rules do not forbid.)
+//! Spieltest j/k (Loyd, 20.12.: „Overlays, die unter einem offenen Spielfenster liegen, verschwinden kurz und kommen
+//! sofort wieder, wenn es zu ist“): the game's own windows – left (Charakter, Fertigkeitenübersicht, Truhe, Optionen),
+//! right (Inventar), the Esc menu in the middle, the full-screen ones (Passivbaum, Weltkarte, Atlas).
 //!
-//! - I opens and closes the inventory, G the gem cutting; Esc closes them; Enter opens and closes the chat (letters
-//!   typed there change nothing); with Ctrl or Alt held nothing changes (other keybinds).
-//! - A click on the window's × closes it; a new area closes all (the game's loading screen).
-//! - An overlay whose window lies under an open one steps aside until it is closed; the others stay.
+//! Spieltest k (Loyd: „Was GGG duldet, nutzen wir.“): GGG's rules for apps next to the game allow reading the screen
+//! once per manual key press. So: after a key that opens or closes a window of the game (its own keybinds, read once
+//! from its settings file – only read, never written), and after Esc, the app looks **once** at a few points of the
+//! screen (the windows' frames, measured on Loyd's screenshots as shares of the screen's height) and knows which windows
+//! are open. Never more than one look per key press, never a look without one (no timer, no look at a click, none at
+//! the space bar – it is pressed all the time in a fight), never the game's memory or network, nothing sent to the game.
+//! Until the look (and when it cannot tell, e.g. a point under one of our own overlays) the key alone decides.
+//!
+//! - Space („Alle Fenster schließen“) closes all, without a look; Enter opens and closes the chat (letters typed there
+//!   change nothing); Tab (the map overlay) and Alt (highlight) hide nothing.
+//! - A click on a window's × closes it, a click on „Zurück zum Spiel“ the Esc menu; a new area closes all.
+//! - An overlay whose window lies under an open one steps aside until it is closed; over the passive tree „Dein Build“
+//!   stays (Loyd: „nächster Punkt“).
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use parking_lot::Mutex;
 
@@ -23,23 +28,286 @@ use super::places::Edge;
 /// A window of the game an overlay can lie under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
-    Inventory,
-    GemCut,
+    /// Charakter, Fertigkeitenübersicht, Truhe, Optionen: the left side, the whole height.
+    Left,
+    /// Inventar (also with Truhe and Händler).
+    Right,
+    /// The Esc menu in the middle.
+    Menu,
+    /// Weltkarte, Atlas: the whole screen.
+    Full,
+    /// The passive tree: the whole screen – „Dein Build“ stays.
+    Passive,
 }
 
-/// Each window: its key (Windows key code), where it lies (edge, x, y, w, h in screen heights, as `places::KEEP_OUT`)
-/// and the middle of its × (x from the edge, y). Measured on Loyd's screenshots j-6 and j-7 (2560×1440): the inventory
-/// 1675…2560 × 0…1238 px, its × at 2515, 90; the gem cutting 800…1760 × 50…1245 px, its × at 1729, 108.
-pub const PANES: [(Pane, u32, Edge, f64, f64, f64, f64, f64, f64); 2] = [
-    (Pane::Inventory, 0x49, Edge::Right, 0.0, 0.0, 0.615, 0.86, 0.031, 0.0625),
-    (Pane::GemCut, 0x47, Edge::Middle, -0.333, 0.035, 0.666, 0.83, 0.312, 0.075),
+/// Where each window lies (edge, x, y, w, h in screen heights, as `places::KEEP_OUT`). Measured on Loyd's screenshots
+/// k-0b…k-9 (2560×1440): left windows 0…885 px, right 1675…2560 px (Loyd: „alle linken/rechten Overlays weg“, the whole
+/// height), the Esc menu 1045…1515 × 270…770 px.
+pub const AREAS: [(Pane, Edge, f64, f64, f64, f64); 5] = [
+    (Pane::Left, Edge::Left, 0.0, 0.0, 0.615, 1.0),
+    (Pane::Right, Edge::Right, 0.0, 0.0, 0.615, 1.0),
+    (Pane::Menu, Edge::Middle, -0.163, 0.1875, 0.327, 0.35),
+    (Pane::Full, Edge::Width, 0.0, 0.0, 1.0, 1.0),
+    (Pane::Passive, Edge::Width, 0.0, 0.0, 1.0, 1.0),
 ];
-/// How near the × a click counts (screen heights).
-const CLOSE_R: f64 = 0.022;
-const VK_ESCAPE: u32 = 0x1B;
-const VK_RETURN: u32 = 0x0D;
+/// Over the passive tree this one stays (Loyd, 20.12.).
+pub const OVER_PASSIVE: &str = "build";
 
-/// What the player has open, by his keys.
+/// What one look can see.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    Left,
+    Right,
+    Menu,
+    /// The × at the top middle of the passive tree, the world map and the atlas.
+    Full,
+}
+
+/// The points looked at (edge, x, y in screen heights, the colour there when the window is open). Found on Loyd's
+/// screenshots (2560×1440, UI brightness as he has it): the same in every one with that window open, smooth (they hold at
+/// other resolutions), rare elsewhere – where the sets put no overlay (the frames' top, the Esc menu's buttons, the ×
+/// of the full-screen windows); a point under one of our windows is left out. Checked in `loyd_s_screenshots` against 16 of them, also scaled to 1920×1080 and
+/// 1280×720 (scratchpad script, report 20.12.).
+pub const LOOKS: [(Look, Edge, f64, f64, [u8; 3]); 34] = [
+    (Look::Left, Edge::Left, 0.2437, 0.0653, [255, 245, 173]),
+    (Look::Left, Edge::Left, 0.3688, 0.0674, [232, 206, 133]),
+    (Look::Left, Edge::Left, 0.4375, 0.0569, [97, 87, 72]),
+    (Look::Left, Edge::Left, 0.1792, 0.0569, [90, 84, 73]),
+    (Look::Left, Edge::Left, 0.1333, 0.0507, [72, 70, 67]),
+    (Look::Left, Edge::Left, 0.0896, 0.0236, [53, 50, 45]),
+    (Look::Left, Edge::Left, 0.3167, 0.0340, [118, 111, 87]),
+    (Look::Left, Edge::Left, 0.4688, 0.0528, [77, 73, 63]),
+    (Look::Left, Edge::Left, 0.1479, 0.0236, [64, 60, 55]),
+    (Look::Left, Edge::Left, 0.2021, 0.0278, [53, 51, 45]),
+    (Look::Right, Edge::Right, 0.3757, 0.0632, [255, 250, 182]),
+    (Look::Right, Edge::Right, 0.2569, 0.0653, [237, 212, 140]),
+    (Look::Right, Edge::Right, 0.4778, 0.0736, [104, 103, 93]),
+    (Look::Right, Edge::Right, 0.1840, 0.0569, [107, 100, 77]),
+    (Look::Right, Edge::Right, 0.5132, 0.0757, [94, 94, 85]),
+    (Look::Right, Edge::Right, 0.1361, 0.0715, [109, 96, 64]),
+    (Look::Right, Edge::Right, 0.4361, 0.0528, [94, 87, 79]),
+    (Look::Right, Edge::Right, 0.4715, 0.0444, [80, 77, 70]),
+    (Look::Right, Edge::Right, 0.4944, 0.0278, [67, 64, 58]),
+    (Look::Right, Edge::Right, 0.1715, 0.0819, [65, 55, 35]),
+    (Look::Menu, Edge::Middle, -0.0097, 0.5076, [110, 51, 17]),
+    (Look::Menu, Edge::Middle, -0.0701, 0.5181, [98, 46, 12]),
+    (Look::Menu, Edge::Middle, 0.0674, 0.5181, [97, 46, 12]),
+    (Look::Menu, Edge::Middle, -0.0639, 0.3076, [63, 53, 29]),
+    (Look::Menu, Edge::Middle, -0.0931, 0.3076, [62, 52, 28]),
+    (Look::Menu, Edge::Middle, 0.0861, 0.1931, [72, 63, 46]),
+    (Look::Menu, Edge::Middle, -0.0014, 0.2618, [67, 55, 30]),
+    (Look::Menu, Edge::Middle, -0.0389, 0.3451, [64, 53, 29]),
+    (Look::Menu, Edge::Middle, 0.1007, 0.4285, [64, 53, 29]),
+    (Look::Menu, Edge::Middle, -0.1222, 0.3451, [63, 52, 29]),
+    (Look::Full, Edge::Middle, 0.2444, 0.0285, [104, 23, 0]),
+    (Look::Full, Edge::Middle, 0.2403, 0.0368, [66, 18, 2]),
+    (Look::Full, Edge::Middle, 0.2299, 0.0306, [75, 7, 1]),
+    (Look::Full, Edge::Middle, 0.0972, 0.0292, [185, 155, 101]),
+];
+/// How far a colour may be off (each of red, green, blue) and still count.
+const TOLERANCE: i32 = 26;
+/// How long after the key the look waits (the game draws its window first).
+const LOOK_AFTER_MS: u64 = 220;
+
+/// A point of `LOOKS` on the game's picture `sw`×`sh` (px).
+pub fn look_at(i: usize, sw: f64, sh: f64) -> (f64, f64) {
+    let (_, edge, x, y, _) = LOOKS[i];
+    let px = match edge {
+        Edge::Left => x * sh,
+        Edge::Right => sw - x * sh,
+        Edge::Middle => sw / 2.0 + x * sh,
+        Edge::Width => x * sw,
+    };
+    (px, y * sh)
+}
+
+/// What one look saw: per window open (true), shut (false) or not to tell (None: too many points under our overlays).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Seen {
+    pub left: Option<bool>,
+    pub right: Option<bool>,
+    pub menu: Option<bool>,
+    pub full: Option<bool>,
+}
+
+/// From the colours at the points of `LOOKS` (None: not looked at – under one of our own windows): which windows are
+/// open. Open when at least 4 of 5 points looked at match; at least 6 points needed (the × of the full-screen ones: 3 of
+/// its 4). All black (the capture got nothing, e.g. exclusive full screen): nothing to tell.
+pub fn judge(at: &[Option<[u8; 3]>]) -> Seen {
+    let got: Vec<&[u8; 3]> = at.iter().flatten().collect();
+    if got.is_empty() || got.iter().all(|c| c.iter().all(|v| *v < 8)) {
+        return Seen::default();
+    }
+    let one = |look: Look, least: usize| {
+        let mut used = 0;
+        let mut hit = 0;
+        for (i, z) in LOOKS.iter().enumerate().filter(|(_, z)| z.0 == look) {
+            if let Some(Some(c)) = at.get(i) {
+                used += 1;
+                if (0..3).all(|k| (c[k] as i32 - z.4[k] as i32).abs() <= TOLERANCE) {
+                    hit += 1;
+                }
+            }
+        }
+        (used >= least).then(|| hit * 5 >= used * 4)
+    };
+    Seen { left: one(Look::Left, 6), right: one(Look::Right, 6), menu: one(Look::Menu, 6), full: one(Look::Full, 3) }
+}
+
+/// What a key of the game does here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Does {
+    /// Opens or closes this window (and a look follows).
+    Pane(Pane),
+    /// Opens or closes another window of the game (where, only the look tells).
+    Window,
+    /// „Alle Fenster schließen“ – no look.
+    CloseAll,
+    /// The chat.
+    Chat,
+}
+
+/// The game's keybinds that matter here (its settings file: name, what it does).
+const NAMES: [(&str, Does); 22] = [
+    ("open_character_panel", Does::Pane(Pane::Left)),
+    ("open_skill_panel", Does::Pane(Pane::Left)),
+    ("open_options", Does::Pane(Pane::Left)),
+    ("open_inventory_panel", Does::Pane(Pane::Right)),
+    ("open_cosmetics_inventory", Does::Pane(Pane::Right)),
+    ("open_passive_skills_panel", Does::Pane(Pane::Passive)),
+    ("open_world_panel", Does::Pane(Pane::Full)),
+    ("open_atlas_screen", Does::Pane(Pane::Full)),
+    ("open_atlas_passives_screen", Does::Pane(Pane::Full)),
+    ("open_challenges_panel", Does::Window),
+    ("open_social_panel", Does::Window),
+    ("open_ladder_panel", Does::Window),
+    ("open_mtx_stash", Does::Window),
+    ("open_microtransaction_panel", Does::Window),
+    ("open_market_panel", Does::Window),
+    ("generic_league_key", Does::Window),
+    ("generic_league_panel_key", Does::Window),
+    ("open_expedition_panel", Does::Window),
+    ("open_faction_influence_panel", Does::Window),
+    ("open_poe2_events_panel", Does::Window),
+    ("close_panels", Does::CloseAll),
+    ("chat", Does::Chat),
+];
+
+/// A key: Windows key code and the modifier held (0 none, 1 Shift, 2 Ctrl, 3 Alt – as in the game's file).
+pub type Key = (u32, u8);
+
+/// The game's keys (from its settings file, else Loyd's: WASD, 20.12.).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Keys {
+    pub list: Vec<(Key, Does)>,
+    /// Read from the game's file (else the standard).
+    pub from_game: bool,
+}
+
+impl Default for Keys {
+    /// Loyd's keybinds (k-9-tastenbelegung-1…9): C, G, O left; I, K right; P passive tree; U, Ctrl+U map and atlas;
+    /// H, J, L, N, M, #, V, Ä, B other windows; Space closes all; Enter chat.
+    fn default() -> Self {
+        let p = |vk: u32, m: u8, d: Does| ((vk, m), d);
+        Keys {
+            list: vec![
+                p(0x43, 0, Does::Pane(Pane::Left)),
+                p(0x47, 0, Does::Pane(Pane::Left)),
+                p(0x4F, 0, Does::Pane(Pane::Left)),
+                p(0x49, 0, Does::Pane(Pane::Right)),
+                p(0x4B, 0, Does::Pane(Pane::Right)),
+                p(0x50, 0, Does::Pane(Pane::Passive)),
+                p(0x55, 0, Does::Pane(Pane::Full)),
+                p(0x55, 2, Does::Pane(Pane::Full)),
+                p(0x48, 0, Does::Window),
+                p(0x4A, 0, Does::Window),
+                p(0x4C, 0, Does::Window),
+                p(0x4E, 0, Does::Window),
+                p(0x4D, 0, Does::Window),
+                p(0xBF, 0, Does::Window),
+                p(0x56, 0, Does::Window),
+                p(0xDE, 0, Does::Window),
+                p(0x42, 0, Does::Window),
+                p(0x20, 0, Does::CloseAll),
+                p(0x0D, 0, Does::Chat),
+            ],
+            from_game: false,
+        }
+    }
+}
+
+impl Keys {
+    /// From the game's settings file (`poe2_production_Config.ini`): the section of the input mode in use
+    /// (`[GENERAL] user_input_mode=wasd` → `[WASD_ACTION_KEYS]`, else `[ACTION_KEYS]`; the other one if that is empty).
+    /// Values `73` or `85 2` (key code, modifier); `0`: not bound. Nothing usable: None.
+    pub fn from_config(text: &str) -> Option<Keys> {
+        let text = text.trim_start_matches('\u{feff}');
+        let mut section = String::new();
+        let mut wasd = false;
+        let mut sections: std::collections::BTreeMap<String, Vec<(String, String)>> = Default::default();
+        for line in text.lines() {
+            let line = line.trim();
+            if let Some(s) = line.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+                section = s.to_ascii_uppercase();
+                continue;
+            }
+            let Some((k, v)) = line.split_once('=') else { continue };
+            let (k, v) = (k.trim(), v.trim());
+            if section == "GENERAL" && k == "user_input_mode" {
+                wasd = v.eq_ignore_ascii_case("wasd");
+            }
+            sections.entry(section.clone()).or_default().push((k.to_string(), v.to_string()));
+        }
+        let read = |name: &str| -> Vec<(Key, Does)> {
+            let Some(rows) = sections.get(name) else { return Vec::new() };
+            let mut out = Vec::new();
+            for (k, v) in rows {
+                let Some((_, does)) = NAMES.iter().find(|(n, _)| *n == k.as_str()) else { continue };
+                let mut parts = v.split_whitespace();
+                let Some(vk) = parts.next().and_then(|x| x.parse::<u32>().ok()).filter(|vk| *vk > 0 && *vk < 256) else { continue };
+                let m = parts.next().and_then(|x| x.parse::<u8>().ok()).filter(|m| *m <= 3).unwrap_or(0);
+                out.push(((vk, m), *does));
+            }
+            out
+        };
+        let (first, second) = if wasd { ("WASD_ACTION_KEYS", "ACTION_KEYS") } else { ("ACTION_KEYS", "WASD_ACTION_KEYS") };
+        let mut list = read(first);
+        if list.is_empty() {
+            list = read(second);
+        }
+        if !list.iter().any(|(_, d)| matches!(d, Does::Pane(_))) {
+            return None;
+        }
+        // Loyd's space bar both rolls and closes all: closing wins (it never looks).
+        Some(Keys { list, from_game: true })
+    }
+
+    fn find(&self, key: Key) -> Option<Does> {
+        // „Alle Fenster schließen“ first (the same key often rolls too).
+        self.list.iter().filter(|(k, _)| *k == key).map(|(_, d)| *d).min_by_key(|d| !matches!(d, Does::CloseAll))
+    }
+}
+
+/// The game's settings file (Dokumente\My Games\Path of Exile 2\poe2_production_Config.ini).
+pub fn config_file() -> Option<std::path::PathBuf> {
+    crate::loyd::documents_dir().map(|d| d.join("My Games").join("Path of Exile 2").join("poe2_production_Config.ini"))
+}
+
+/// Read once at the start, only read: the game's keys, else Loyd's.
+pub fn load_keys() -> Keys {
+    config_file().and_then(|f| std::fs::read(f).ok()).and_then(|b| Keys::from_config(&String::from_utf8_lossy(&b))).unwrap_or_default()
+}
+
+const VK_ESCAPE: u32 = 0x1B;
+
+/// What a key press did: whether what is open changed, whether a look follows.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Press {
+    pub changed: bool,
+    pub look: bool,
+}
+
+/// What the player has open, by his keys and the looks.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct State {
     pub open: Vec<Pane>,
@@ -47,47 +315,134 @@ pub struct State {
     pub chat: bool,
     /// Keys held down now (a held key repeats – it counts once).
     held: Vec<u32>,
+    /// The key that opened the left window (another left key switches it, the same closes it).
+    left_by: Option<Key>,
+    /// The last window key was the passive tree's (a full-screen window seen is the tree, not the map).
+    passive_last: bool,
 }
 
 impl State {
-    /// A key pressed (`mods`: Ctrl or Alt held). Whether what is open changed.
-    pub fn key_down(&mut self, vk: u32, mods: bool) -> bool {
+    /// A key pressed (`mods`: 0 none, 1 Shift, 2 Ctrl, 3 Alt).
+    pub fn key_down(&mut self, vk: u32, mods: u8, keys: &Keys) -> Press {
         if self.held.contains(&vk) {
-            return false;
+            return Press::default();
         }
         self.held.push(vk);
         let before = self.open.clone();
-        match vk {
-            VK_RETURN if !mods => self.chat = !self.chat,
-            VK_ESCAPE if self.chat => self.chat = false,
-            VK_ESCAPE => self.open.clear(),
-            _ if self.chat || mods => {}
-            _ => {
-                if let Some((p, ..)) = PANES.iter().find(|x| x.1 == vk) {
-                    match self.open.iter().position(|o| o == p) {
-                        Some(i) => {
-                            self.open.remove(i);
-                        }
-                        None => self.open.push(*p),
-                    }
+        let mut look = false;
+        if vk == VK_ESCAPE {
+            if self.chat {
+                self.chat = false;
+            } else {
+                // Esc closes what is open, or opens the menu – the look tells.
+                if self.open.is_empty() {
+                    self.open.push(Pane::Menu);
+                } else {
+                    self.open.clear();
                 }
+                self.left_by = None;
+                look = true;
+            }
+        } else {
+            match keys.find((vk, mods)) {
+                Some(Does::Chat) => self.chat = !self.chat,
+                _ if self.chat => {}
+                Some(Does::CloseAll) => {
+                    self.open.clear();
+                    self.left_by = None;
+                }
+                Some(Does::Window) => {
+                    self.passive_last = false;
+                    look = true;
+                }
+                Some(Does::Pane(p)) => {
+                    self.passive_last = p == Pane::Passive;
+                    let had = self.open.contains(&p);
+                    match p {
+                        Pane::Left if had && self.left_by != Some((vk, mods)) => self.left_by = Some((vk, mods)),
+                        Pane::Left | Pane::Right => {
+                            self.open.retain(|o| !matches!(o, Pane::Full | Pane::Passive | Pane::Menu));
+                            if had {
+                                self.open.retain(|o| *o != p);
+                            } else {
+                                self.open.push(p);
+                            }
+                            if p == Pane::Left {
+                                self.left_by = (!had).then_some((vk, mods));
+                            }
+                        }
+                        _ => {
+                            self.open.clear();
+                            if !had {
+                                self.open.push(p);
+                            }
+                        }
+                    }
+                    look = true;
+                }
+                None => {}
             }
         }
-        self.open != before
+        Press { changed: self.open != before, look }
     }
 
     pub fn key_up(&mut self, vk: u32) {
         self.held.retain(|k| *k != vk);
     }
 
-    /// A left click at x, y in the game's picture (px, its size `sw`×`sh`): on the × of an open window, it closes.
+    /// What a look saw: it decides; what it could not tell stays as the key made it.
+    pub fn seen(&mut self, s: Seen) -> bool {
+        let before = self.open.clone();
+        match s.full {
+            Some(true) => {
+                let p = if self.passive_last { Pane::Passive } else { Pane::Full };
+                self.open.retain(|o| !matches!(o, Pane::Full | Pane::Passive));
+                self.open.push(p);
+            }
+            Some(false) => self.open.retain(|o| !matches!(o, Pane::Full | Pane::Passive)),
+            None => {}
+        }
+        for (p, on) in [(Pane::Left, s.left), (Pane::Right, s.right), (Pane::Menu, s.menu)] {
+            match on {
+                Some(true) if !self.open.contains(&p) => self.open.push(p),
+                Some(false) => self.open.retain(|o| *o != p),
+                _ => {}
+            }
+        }
+        if !self.open.contains(&Pane::Left) {
+            self.left_by = None;
+        }
+        self.open != before
+    }
+
+    /// A left click at x, y in the game's picture (px, its size `sw`×`sh`): on a window's ×, it closes; „Zurück zum
+    /// Spiel“ closes the Esc menu, „Optionen“ there opens the options (left). Nothing is looked at.
     pub fn click(&mut self, x: f64, y: f64, sw: f64, sh: f64) -> bool {
-        let before = self.open.len();
-        self.open.retain(|p| {
-            let (cx, cy) = close_at(*p, sw, sh);
-            ((x - cx).powi(2) + (y - cy).powi(2)).sqrt() > CLOSE_R * sh
-        });
-        self.open.len() != before
+        let before = self.open.clone();
+        let near = |cx: f64, cy: f64| ((x - cx).powi(2) + (y - cy).powi(2)).sqrt() <= CLOSE_R * sh;
+        let mid = sw / 2.0;
+        // The ×: left windows at 838, 90 px; the inventory at 2515, 90; the full-screen ones at 1622, 40 (2560×1440).
+        if self.open.contains(&Pane::Left) && near(0.582 * sh, 0.0625 * sh) {
+            self.open.retain(|o| *o != Pane::Left);
+        }
+        if self.open.contains(&Pane::Right) && near(sw - 0.031 * sh, 0.0625 * sh) {
+            self.open.retain(|o| *o != Pane::Right);
+        }
+        if near(mid + 0.2375 * sh, 0.028 * sh) {
+            self.open.retain(|o| !matches!(o, Pane::Full | Pane::Passive));
+        }
+        // The Esc menu's buttons: 1067…1493 px wide; „Zurück zum Spiel“ 338…382 px, „Optionen“ 405…450 px high.
+        if self.open.contains(&Pane::Menu) && (x - mid).abs() <= 0.148 * sh {
+            if (0.2347 * sh..=0.2653 * sh).contains(&y) {
+                self.open.retain(|o| *o != Pane::Menu);
+            } else if (0.281 * sh..=0.3125 * sh).contains(&y) && !self.open.contains(&Pane::Left) {
+                self.open.push(Pane::Left);
+            }
+        }
+        if !self.open.contains(&Pane::Left) {
+            self.left_by = None;
+        }
+        self.open != before
     }
 
     /// A new area (the loading screen closes the game's windows), or the game gone.
@@ -95,40 +450,37 @@ impl State {
         let was = !self.open.is_empty() || self.chat;
         self.open.clear();
         self.chat = false;
+        self.left_by = None;
         was
     }
 }
 
-fn pane(p: Pane) -> &'static (Pane, u32, Edge, f64, f64, f64, f64, f64, f64) {
-    PANES.iter().find(|x| x.0 == p).expect("every pane is listed")
+/// How near the × a click counts (screen heights).
+const CLOSE_R: f64 = 0.022;
+
+fn area(p: Pane) -> &'static (Pane, Edge, f64, f64, f64, f64) {
+    AREAS.iter().find(|x| x.0 == p).expect("every pane is listed")
 }
 
 /// Where a window of the game lies in its picture `sw`×`sh` (x, y, w, h).
 pub fn rect(p: Pane, sw: f64, sh: f64) -> (f64, f64, f64, f64) {
-    let z = pane(p);
-    super::places::zone(&("", z.2, z.3, z.4, z.5, z.6), sw, sh)
+    let z = area(p);
+    super::places::zone(&("", z.1, z.2, z.3, z.4, z.5), sw, sh)
 }
 
-/// The middle of its ×.
-fn close_at(p: Pane, sw: f64, sh: f64) -> (f64, f64) {
-    let z = pane(p);
-    let x = match z.2 {
-        Edge::Right => sw - z.7 * sh,
-        Edge::Middle => sw / 2.0 + z.7 * sh,
-        Edge::Left => z.7 * sh,
-        Edge::Width => z.7 * sw,
-    };
-    (x, z.8 * sh)
+/// Whether the overlay `part` at `r` (x, y, w, h in the game's picture) lies under one of the windows `open`.
+pub fn covered(part: &str, r: (f64, f64, f64, f64), open: &[Pane], sw: f64, sh: f64) -> bool {
+    open.iter().any(|p| !(*p == Pane::Passive && part == OVER_PASSIVE) && super::places::hit(r, rect(*p, sw, sh)))
 }
 
-/// Whether an overlay at `r` (x, y, w, h in the game's picture) lies under one of the windows `open`.
-pub fn covered(r: (f64, f64, f64, f64), open: &[Pane], sw: f64, sh: f64) -> bool {
-    open.iter().any(|p| super::places::hit(r, rect(*p, sw, sh)))
-}
-
-static STATE: Mutex<State> = Mutex::new(State { open: Vec::new(), chat: false, held: Vec::new() });
+static STATE: Mutex<State> = Mutex::new(State { open: Vec::new(), chat: false, held: Vec::new(), left_by: None, passive_last: false });
+static KEYS: Mutex<Option<Keys>> = Mutex::new(None);
 /// Counts every change (the windows' loop looks at once).
 static SEQ: AtomicU64 = AtomicU64::new(0);
+/// Counts the key presses that ask for a look; a look runs only for the newest (never more looks than presses).
+static ASKED: AtomicU64 = AtomicU64::new(0);
+/// Looks done (diagnosis, tests).
+static LOOKED: AtomicU64 = AtomicU64::new(0);
 
 /// The game's windows open now.
 pub fn open_now() -> Vec<Pane> {
@@ -139,12 +491,16 @@ pub fn seq() -> u64 {
     SEQ.load(Ordering::SeqCst)
 }
 
+pub fn looks_done() -> u64 {
+    LOOKED.load(Ordering::SeqCst)
+}
+
 fn changed() {
     SEQ.fetch_add(1, Ordering::SeqCst);
     ANY.store(!STATE.lock().open.is_empty(), Ordering::SeqCst);
 }
 
-static ANY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static ANY: AtomicBool = AtomicBool::new(false);
 
 /// Whether one of the game's windows is open (asked by the mouse hook for every click – only an atomic read).
 pub fn any_open() -> bool {
@@ -160,7 +516,7 @@ pub fn new_area() {
 
 /// The setting „Bei offenen Spielfenstern ausblenden“ (on by default).
 pub const KEY: &str = "loyd.poe2.paneHide";
-static ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static ON: AtomicBool = AtomicBool::new(false);
 
 /// The setting now (the windows' loop reads it now and then); on: the watching starts.
 pub fn set_on(on: bool) {
@@ -174,6 +530,14 @@ pub fn set_on(on: bool) {
 
 pub fn on() -> bool {
     ON.load(Ordering::SeqCst)
+}
+
+/// Our own windows on the screen now (physical px) – a point under one of them is not looked at. Set by `parts`.
+pub type Ours = fn() -> Vec<(i32, i32, i32, i32)>;
+static OURS: Mutex<Option<Ours>> = Mutex::new(None);
+
+pub fn set_ours(f: Ours) {
+    *OURS.lock() = Some(f);
 }
 
 /// The game's picture on the screen (physical px: x, y, w, h), its window's inside; none: no game.
@@ -197,10 +561,103 @@ pub fn game_rect() -> Option<(i32, i32, i32, i32)> {
     None
 }
 
+/// The one look: one copy of the game's picture from the screen, the colours at the points of `LOOKS` (mean of 3×3),
+/// none under our own windows. Nothing kept.
+#[cfg(windows)]
+fn look_once(g: (i32, i32, i32, i32), ours: &[(i32, i32, i32, i32)]) -> Option<Vec<Option<[u8; 3]>>> {
+    use windows::Win32::Graphics::Gdi::*;
+    let (gx, gy, gw, gh) = g;
+    let mut info = BITMAPINFO::default();
+    info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+    info.bmiHeader.biWidth = gw;
+    info.bmiHeader.biHeight = -gh;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB.0;
+    let mut px = vec![0u8; gw as usize * gh as usize * 4];
+    let ok = unsafe {
+        let screen = GetDC(None);
+        let mem = CreateCompatibleDC(Some(screen));
+        let bm = CreateCompatibleBitmap(screen, gw, gh);
+        let old = SelectObject(mem, bm.into());
+        let copied = BitBlt(mem, 0, 0, gw, gh, Some(screen), gx, gy, SRCCOPY).is_ok();
+        SelectObject(mem, old);
+        let rows = if copied { GetDIBits(mem, bm, 0, gh as u32, Some(px.as_mut_ptr().cast()), &mut info, DIB_RGB_COLORS) } else { 0 };
+        let _ = DeleteObject(bm.into());
+        let _ = DeleteDC(mem);
+        ReleaseDC(None, screen);
+        rows == gh
+    };
+    if !ok {
+        return None;
+    }
+    let (sw, sh) = (gw as f64, gh as f64);
+    Some(
+        (0..LOOKS.len())
+            .map(|i| {
+                let (x, y) = look_at(i, sw, sh);
+                let (ax, ay) = (gx + x.round() as i32, gy + y.round() as i32);
+                if ours.iter().any(|r| ax >= r.0 - 3 && ay >= r.1 - 3 && ax < r.0 + r.2 + 3 && ay < r.1 + r.3 + 3) {
+                    return None;
+                }
+                let mut s = [0u32; 3];
+                let mut n = 0u32;
+                for dy in -1..=1 {
+                    for dx in -1..=1 {
+                        let (qx, qy) = (x.round() as i32 + dx, y.round() as i32 + dy);
+                        if qx < 0 || qy < 0 || qx >= gw || qy >= gh {
+                            continue;
+                        }
+                        let o = (qy as usize * gw as usize + qx as usize) * 4;
+                        // BGRx
+                        s[0] += px[o + 2] as u32;
+                        s[1] += px[o + 1] as u32;
+                        s[2] += px[o] as u32;
+                        n += 1;
+                    }
+                }
+                (n > 0).then(|| [(s[0] / n) as u8, (s[1] / n) as u8, (s[2] / n) as u8])
+            })
+            .collect(),
+    )
+}
+
+#[cfg(not(windows))]
+fn look_once(_g: (i32, i32, i32, i32), _ours: &[(i32, i32, i32, i32)]) -> Option<Vec<Option<[u8; 3]>>> {
+    None
+}
+
+/// After a key press: one look, a little later (the game draws its window first) – unless another key press came in
+/// between (then only its look runs). Never more looks than key presses.
+fn look_soon() {
+    let me = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(LOOK_AFTER_MS));
+        if ASKED.load(Ordering::SeqCst) != me || !on() || !crate::loyd::games::poe2_in_front() {
+            return;
+        }
+        let Some(g) = game_rect() else { return };
+        let ours = OURS.lock().map(|f| f()).unwrap_or_default();
+        LOOKED.fetch_add(1, Ordering::SeqCst);
+        let Some(at) = look_once(g, &ours) else { return };
+        let s = judge(&at);
+        if STATE.lock().seen(s) {
+            changed();
+        }
+    });
+}
+
 /// Starts watching the keys (once) and the clicks; only while PoE2 is in front does anything count.
 pub fn start() {
     static STARTED: std::sync::Once = std::sync::Once::new();
     STARTED.call_once(|| {
+        let keys = load_keys();
+        crate::loyd::diag::line(&format!(
+            "panes: keys {} ({} window keys); one look at a few points of the screen after a window key or Esc, none at a click or the space bar",
+            if keys.from_game { "from the game's settings file (read only)" } else { "standard (Loyd's)" },
+            keys.list.iter().filter(|(_, d)| matches!(d, Does::Pane(_) | Does::Window)).count()
+        ));
+        *KEYS.lock() = Some(keys);
         let (tx, rx) = std::sync::mpsc::channel::<(u32, bool)>();
         *SENDER.lock() = Some(tx);
         std::thread::Builder::new()
@@ -214,15 +671,18 @@ pub fn start() {
                     if !crate::loyd::games::poe2_in_front() {
                         continue;
                     }
-                    let changed_now = STATE.lock().key_down(vk, mods_held());
-                    if changed_now {
+                    let keys = KEYS.lock().clone().unwrap_or_default();
+                    let p = STATE.lock().key_down(vk, mods_held(), &keys);
+                    if p.changed {
                         changed();
+                    }
+                    if p.look && on() {
+                        look_soon();
                     }
                 }
             })
             .ok();
         hook();
-        crate::loyd::diag::line("panes: watching the keys I, G, Esc, Enter and clicks on a game window's × (no screen read)");
         crate::loyd::mouse::on_click(any_open, Box::new(|x, y| {
             if !crate::loyd::games::poe2_in_front() {
                 return;
@@ -238,16 +698,25 @@ pub fn start() {
 
 static SENDER: Mutex<Option<std::sync::mpsc::Sender<(u32, bool)>>> = Mutex::new(None);
 
+/// The modifier held, as the game's file writes it: 2 Ctrl, 3 Alt, 1 Shift, 0 none.
 #[cfg(windows)]
-fn mods_held() -> bool {
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_MENU};
+fn mods_held() -> u8 {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_MENU, VK_SHIFT};
     let down = |k: u16| unsafe { GetAsyncKeyState(k as i32) } as u16 & 0x8000 != 0;
-    down(VK_CONTROL.0) || down(VK_MENU.0)
+    if down(VK_CONTROL.0) {
+        2
+    } else if down(VK_MENU.0) {
+        3
+    } else if down(VK_SHIFT.0) {
+        1
+    } else {
+        0
+    }
 }
 
 #[cfg(not(windows))]
-fn mods_held() -> bool {
-    false
+fn mods_held() -> u8 {
+    0
 }
 
 /// The keyboard hook on a thread of its own: it only passes each key on (to `start`'s thread) and lets it through.
@@ -291,73 +760,206 @@ fn hook() {}
 mod tests {
     use super::*;
 
-    const I: u32 = 0x49;
+    const C: u32 = 0x43;
     const G: u32 = 0x47;
+    const I: u32 = 0x49;
+    const P: u32 = 0x50;
+    const U: u32 = 0x55;
+    const SPACE: u32 = 0x20;
+    const ENTER: u32 = 0x0D;
 
-    fn press(s: &mut State, vk: u32) -> bool {
-        let c = s.key_down(vk, false);
-        s.key_up(vk);
-        c
+    fn press(s: &mut State, vk: u32) -> Press {
+        press_m(s, vk, 0)
     }
 
-    /// I opens and closes the inventory, G the gem cutting, Esc closes all; a held key counts once.
+    fn press_m(s: &mut State, vk: u32, m: u8) -> Press {
+        let p = s.key_down(vk, m, &Keys::default());
+        s.key_up(vk);
+        p
+    }
+
+    /// Loyd's keys (k-9): C/G left, I right, P tree, U map; another left key switches the left window, the same closes
+    /// it; a held key counts once; each window key asks for one look.
     #[test]
     fn keys_open_and_close() {
         let mut s = State::default();
-        assert!(press(&mut s, I) && s.open == vec![Pane::Inventory]);
-        assert!(press(&mut s, G) && s.open == vec![Pane::Inventory, Pane::GemCut]);
-        assert!(press(&mut s, G) && s.open == vec![Pane::Inventory]);
-        assert!(s.key_down(I, false) && s.open.is_empty());
-        assert!(!s.key_down(I, false), "held: it repeats, nothing changes");
+        let p = press(&mut s, C);
+        assert!(p.changed && p.look && s.open == vec![Pane::Left]);
+        assert!(press(&mut s, I).changed && s.open == vec![Pane::Left, Pane::Right]);
+        let p = press(&mut s, G);
+        assert!(!p.changed && p.look && s.open == vec![Pane::Left, Pane::Right], "G after C: still a left window");
+        assert!(press(&mut s, G).changed && s.open == vec![Pane::Right], "G again closes it");
+        assert!(s.key_down(I, 0, &Keys::default()).changed && s.open.is_empty());
+        assert_eq!(s.key_down(I, 0, &Keys::default()), Press::default(), "held: it repeats, nothing, no look");
         s.key_up(I);
-        press(&mut s, I);
-        press(&mut s, G);
-        assert!(press(&mut s, VK_ESCAPE) && s.open.is_empty(), "Esc closes all");
-        assert!(!press(&mut s, 0x41), "another key: nothing");
+        press(&mut s, C);
+        assert!(press(&mut s, P).changed && s.open == vec![Pane::Passive], "the tree takes the whole screen");
+        assert!(press(&mut s, U).changed && s.open == vec![Pane::Full]);
+        assert!(press_m(&mut s, U, 2).look, "Ctrl+U: the atlas");
+        assert!(!press(&mut s, 0x41).look, "A (walking): nothing, no look");
     }
 
-    /// Letters typed in the chat and keys with Ctrl/Alt change nothing; Esc in the chat only closes the chat.
+    /// Loyd (20.12.): the space bar closes all – without a look (it rolls all the time in a fight); Enter (chat), Tab
+    /// (map overlay) and Alt hide nothing and never look; letters in the chat count nothing; Esc there closes the chat.
     #[test]
-    fn chat_and_modifiers() {
+    fn space_chat_and_the_rest() {
         let mut s = State::default();
+        press(&mut s, C);
         press(&mut s, I);
-        press(&mut s, VK_RETURN);
-        assert!(s.chat);
-        assert!(!press(&mut s, I) && !press(&mut s, G), "typed in the chat");
-        assert!(!press(&mut s, VK_ESCAPE) && !s.chat && s.open == vec![Pane::Inventory], "Esc closes the chat only");
-        assert!(!s.key_down(G, true), "Alt+G or Ctrl+G is another keybind");
+        let p = press(&mut s, SPACE);
+        assert!(p.changed && !p.look && s.open.is_empty());
+        assert_eq!(press(&mut s, SPACE), Press::default(), "in a fight: nothing, never a look");
+        for vk in [0x09, 0x12] {
+            assert_eq!(press(&mut s, vk), Press::default(), "Tab, Alt");
+        }
+        press(&mut s, I);
+        assert!(!press(&mut s, ENTER).look && s.chat);
+        assert_eq!(press(&mut s, C), Press::default(), "typed in the chat");
+        assert!(!press(&mut s, VK_ESCAPE).look && !s.chat && s.open == vec![Pane::Right], "Esc closes the chat only");
+        assert!(!press_m(&mut s, C, 2).look, "Ctrl+C (item check) is no window key");
     }
 
-    /// A click on the ×: that window closes; elsewhere: nothing. A new area closes all.
+    /// Esc: with something open it closes, with nothing the menu – a look follows either way and decides.
     #[test]
-    fn the_close_button_and_a_new_area() {
+    fn escape_and_the_look() {
         let mut s = State::default();
+        let p = press(&mut s, VK_ESCAPE);
+        assert!(p.look && s.open == vec![Pane::Menu]);
+        // The look: the menu and the options (k-8).
+        assert!(s.seen(Seen { left: Some(true), right: Some(false), menu: Some(true), full: Some(false) }));
+        assert_eq!(s.open, vec![Pane::Menu, Pane::Left]);
+        // A look that cannot tell the menu (points under an overlay): the key's guess stays.
+        press(&mut s, VK_ESCAPE);
+        assert!(!s.seen(Seen { left: Some(false), right: Some(false), menu: None, full: Some(false) }));
+        assert!(s.open.is_empty());
+        // B (Runenbuch): only the look knows where it is.
+        let p = press(&mut s, 0x42);
+        assert!(p.look && !p.changed);
+        assert!(s.seen(Seen { left: Some(true), ..Default::default() }) && s.open == vec![Pane::Left]);
+        // P, then the look sees a full-screen window: the tree (Dein Build stays), U: the map.
+        press(&mut s, P);
+        s.seen(Seen { full: Some(true), left: Some(false), right: Some(false), menu: Some(false) });
+        assert_eq!(s.open, vec![Pane::Passive]);
+        press(&mut s, U);
+        s.seen(Seen { full: Some(true), ..Default::default() });
+        assert_eq!(s.open, vec![Pane::Full]);
+        // The look says shut although the key opened: the look wins (e.g. the key was typed somewhere else).
+        press(&mut s, SPACE);
         press(&mut s, I);
-        press(&mut s, G);
-        assert!(!s.click(1200.0, 700.0, 2560.0, 1440.0));
-        assert!(s.click(2515.0, 90.0, 2560.0, 1440.0) && s.open == vec![Pane::GemCut], "Loyd's j-6: the inventory's ×");
-        assert!(s.click(1729.0, 108.0, 2560.0, 1440.0) && s.open.is_empty(), "j-7: the gem cutting's ×");
+        assert!(s.seen(Seen { right: Some(false), ..Default::default() }) && s.open.is_empty());
+    }
+
+    /// Loyd's screenshots (2560×1440): the colours at the points of `LOOKS` (testdata/panes-samples.txt, only numbers)
+    /// – every window seen right, nothing seen where nothing is open (town, fight, NPC, Händler with inventory, map …).
+    #[test]
+    fn loyd_s_screenshots() {
+        let text = include_str!("testdata/panes-samples.txt");
+        let mut n = 0;
+        for line in text.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+            let mut f = line.split('|');
+            let (name, truth, cols) = (f.next().unwrap(), f.next().unwrap(), f.next().unwrap());
+            let at: Vec<Option<[u8; 3]>> = cols
+                .split_whitespace()
+                .map(|h| Some([0, 2, 4].map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap())))
+                .collect();
+            assert_eq!(at.len(), LOOKS.len(), "{name}");
+            let s = judge(&at);
+            let has = |w: &str| Some(truth.split_whitespace().any(|t| t == w));
+            assert_eq!((s.left, s.right, s.menu, s.full), (has("left"), has("right"), has("menu"), has("full")), "{name}");
+            // Our overlays over some points (e.g. one moved there): with 3 of 10 left, still right or „not to tell“.
+            let mut part = at.clone();
+            for i in (0..part.len()).step_by(3) {
+                part[i] = None;
+            }
+            let s = judge(&part);
+            for (got, w) in [(s.left, "left"), (s.right, "right"), (s.menu, "menu"), (s.full, "full")] {
+                assert!(got.is_none() || got == has(w), "{name} {w} with points covered");
+            }
+            n += 1;
+        }
+        assert!(n >= 16);
+        assert_eq!(judge(&vec![Some([0, 0, 0]); LOOKS.len()]), Seen::default(), "black (nothing captured): nothing to tell");
+        assert_eq!(judge(&vec![None; LOOKS.len()]), Seen::default(), "all under our overlays");
+    }
+
+    /// Every point of `LOOKS` lies on the screen, in a game place (Esc menu, top middle) or above the knob's line (the
+    /// frames' top) – where the sets put no overlay; one moved there by hand covers the point and it is left out
+    /// (`look_once`). On 16:9, 16:10 and 21:9.
+    #[test]
+    fn the_points_lie_where_no_overlay_is() {
+        for (sw, sh) in [(2560.0, 1440.0), (1920.0, 1080.0), (1920.0, 1200.0), (3440.0, 1440.0)] {
+            let zones = super::super::places::keep_out(sw, sh);
+            for i in 0..LOOKS.len() {
+                let (x, y) = look_at(i, sw, sh);
+                assert!(x > 0.0 && y > 0.0 && x < sw && y < sh, "{i} on the screen");
+                let in_zone = zones.iter().any(|z| x >= z.0 && x <= z.0 + z.2 && y >= z.1 && y <= z.1 + z.3);
+                let top = y < super::super::places::knob(sw, sh, 1.0).1;
+                assert!(in_zone || top, "{i} ({x}, {y}) {sw}×{sh}: in a game place or above the knob");
+            }
+        }
+    }
+
+    /// The game's settings file: WASD mode → its section; `85 2` is Ctrl+U; 0 is unbound; a BOM; nothing usable: None.
+    #[test]
+    fn keys_from_the_game_s_file() {
+        let ini = "\u{feff}[GENERAL]\nuser_input_mode=wasd\n[WASD_ACTION_KEYS]\nopen_inventory_panel=73\nopen_atlas_passives_screen=85 2\nopen_atlas_screen=0\nclose_panels=32\nuse_dodge_roll=32\nchat=13\nopen_character_panel=88\n[ACTION_KEYS]\nopen_inventory_panel=74\n";
+        let k = Keys::from_config(ini).expect("read");
+        assert!(k.from_game);
+        assert_eq!(k.find((73, 0)), Some(Does::Pane(Pane::Right)), "WASD section, not ACTION_KEYS");
+        assert_eq!(k.find((74, 0)), None);
+        assert_eq!(k.find((85, 2)), Some(Does::Pane(Pane::Full)));
+        assert_eq!(k.find((32, 0)), Some(Does::CloseAll), "space: closes (and rolls)");
+        assert_eq!(k.find((88, 0)), Some(Does::Pane(Pane::Left)), "a key changed by the player");
+        let click = "[GENERAL]\nuser_input_mode=click\n[ACTION_KEYS]\nopen_inventory_panel=74\n";
+        assert_eq!(Keys::from_config(click).unwrap().find((74, 0)), Some(Does::Pane(Pane::Right)));
+        assert!(Keys::from_config("[ACTION_KEYS]\nchat=13\n").is_none());
+        assert!(Keys::from_config("kaputt").is_none());
+        // With a changed key the state follows it.
+        let mut s = State::default();
+        assert!(s.key_down(88, 0, &k).changed && s.open == vec![Pane::Left]);
+    }
+
+    /// A click on the ×, on „Zurück zum Spiel“ or „Optionen“ in the Esc menu (k-8); elsewhere nothing. A new area
+    /// closes all.
+    #[test]
+    fn clicks_and_a_new_area() {
+        let (sw, sh) = (2560.0, 1440.0);
+        let mut s = State::default();
+        press(&mut s, C);
         press(&mut s, I);
+        assert!(!s.click(1200.0, 700.0, sw, sh));
+        assert!(s.click(838.0, 90.0, sw, sh) && s.open == vec![Pane::Right], "k-4: the left ×");
+        assert!(s.click(2515.0, 90.0, sw, sh) && s.open.is_empty(), "the inventory's ×");
+        press(&mut s, P);
+        assert!(s.click(1622.0, 40.0, sw, sh) && s.open.is_empty(), "k-5: the tree's ×");
+        press(&mut s, VK_ESCAPE);
+        assert!(s.click(1280.0, 427.0, sw, sh) && s.open == vec![Pane::Menu, Pane::Left], "„Optionen“");
+        assert!(s.click(1280.0, 360.0, sw, sh) && s.open == vec![Pane::Left], "„Zurück zum Spiel“");
         assert!(s.reset() && s.open.is_empty());
     }
 
-    /// Loyd's j-6 and j-7 (2560×1440): the inventory covers the overlays right (Spickzettel, Lexikon, Ausrüstung,
-    /// XP-Leiste, Stoppuhr), not the left ones nor the strip below the middle; the gem cutting covers the Stoppuhr, not
-    /// the Gemmen left of it.
+    /// What lies under which (Loyd's k-0b…k-5, 2560×1440): left windows take every left overlay, the inventory every
+    /// right one, the menu what is under it, the tree all but „Dein Build“.
     #[test]
     fn what_lies_under_which() {
         let (sw, sh) = (2560.0, 1440.0);
-        let inv = [Pane::Inventory];
-        for r in [(1755.0, 740.0, 233.0, 60.0), (2025.0, 740.0, 233.0, 60.0), (2295.0, 870.0, 233.0, 100.0), (2025.0, 930.0, 233.0, 40.0), (1705.0, 1085.0, 233.0, 45.0)] {
-            assert!(covered(r, &inv, sw, sh), "{r:?}");
+        let left_ones = [("info", (20.0, 195.0, 235.0, 120.0)), ("quest", (20.0, 385.0, 235.0, 140.0)), ("boss", (20.0, 640.0, 235.0, 250.0)), ("build", (290.0, 130.0, 235.0, 540.0)), ("plan", (290.0, 695.0, 235.0, 240.0)), ("gems", (561.0, 130.0, 235.0, 420.0)), ("times", (561.0, 850.0, 235.0, 240.0))];
+        let right_ones = [("cheat", (1760.0, 735.0, 235.0, 55.0)), ("lex", (2020.0, 735.0, 235.0, 60.0)), ("gear", (2290.0, 870.0, 235.0, 95.0)), ("xp", (2020.0, 925.0, 235.0, 40.0)), ("watch", (1705.0, 1085.0, 235.0, 45.0))];
+        let bottom = [("bar", (1060.0, 1230.0, 233.0, 120.0)), ("keys", (1330.0, 1230.0, 233.0, 80.0))];
+        for (p, r) in left_ones {
+            assert!(covered(p, r, &[Pane::Left], sw, sh) && !covered(p, r, &[Pane::Right], sw, sh), "{p}");
         }
-        for r in [(561.0, 130.0, 233.0, 700.0), (20.0, 200.0, 233.0, 300.0), (1060.0, 1230.0, 233.0, 120.0), (1330.0, 1230.0, 233.0, 80.0)] {
-            assert!(!covered(r, &inv, sw, sh), "{r:?}");
+        for (p, r) in right_ones {
+            assert!(covered(p, r, &[Pane::Right], sw, sh) && !covered(p, r, &[Pane::Left], sw, sh), "{p}");
         }
-        let gem = [Pane::GemCut];
-        assert!(covered((1705.0, 1085.0, 233.0, 45.0), &gem, sw, sh), "the Stoppuhr under the gem cutting");
-        assert!(!covered((561.0, 130.0, 233.0, 700.0), &gem, sw, sh), "the Gemmen beside it");
+        for (p, r) in bottom {
+            assert!(!covered(p, r, &[Pane::Left, Pane::Right, Pane::Menu], sw, sh), "{p}");
+            assert!(covered(p, r, &[Pane::Full], sw, sh));
+        }
+        assert!(!covered("build", (290.0, 130.0, 235.0, 540.0), &[Pane::Passive], sw, sh), "Dein Build over the tree");
+        assert!(covered("gems", (561.0, 130.0, 235.0, 420.0), &[Pane::Passive], sw, sh));
+        assert!(!covered("times", (561.0, 850.0, 235.0, 240.0), &[Pane::Menu], sw, sh), "the menu: only what is under it");
         // Full HD the same, by its height.
-        assert!(covered((1300.0, 600.0, 200.0, 100.0), &inv, 1920.0, 1080.0) && !covered((20.0, 200.0, 200.0, 300.0), &inv, 1920.0, 1080.0));
+        assert!(covered("info", (15.0, 150.0, 176.0, 90.0), &[Pane::Left], 1920.0, 1080.0) && !covered("info", (15.0, 150.0, 176.0, 90.0), &[Pane::Right], 1920.0, 1080.0));
     }
 }
