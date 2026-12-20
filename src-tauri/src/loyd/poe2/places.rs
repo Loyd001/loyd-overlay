@@ -505,7 +505,8 @@ pub fn aside(boxes: &[(&str, (f64, f64, f64, f64))], panel: (f64, f64, f64, f64)
     let mut under: Vec<&(&str, (f64, f64, f64, f64))> = boxes.iter().filter(|(_, r)| hit(*r, wide)).collect();
     under.sort_by(|a, b| a.1 .1.total_cmp(&b.1 .1));
     let mut taken: Vec<(f64, f64, f64, f64)> = boxes.iter().filter(|(_, r)| !hit(*r, wide)).map(|(_, r)| *r).collect();
-    taken.push(wide);
+    // The controls themselves (not `wide`: a box right beside them, `gap` away, would count as over them).
+    taken.push(panel);
     let free = |r: (f64, f64, f64, f64), taken: &[(f64, f64, f64, f64)]| {
         r.0 >= 0.0 && r.1 >= 0.0 && r.0 + r.2 <= sw && r.1 + r.3 <= sh && !taken.iter().any(|t| hit((r.0 - gap / 2.0, r.1 - gap / 2.0, r.2 + gap, r.3 + gap), *t))
     };
@@ -626,6 +627,22 @@ fn reflow_slots(at: &BTreeMap<String, (f64, f64, f64)>, shown: &dyn Fn(&str) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spieltest k: a box under the controls stands right beside them (the gap between), at its own height; a second
+    /// one there beside it, one column further left – never over the first.
+    #[test]
+    fn aside_right_beside_the_controls() {
+        let panel = (2212.0, 12.0, 336.0, 1416.0);
+        let g = gap(2560.0);
+        let boxes = [("notes", (2285.0, 730.0, 260.0, 124.0)), ("gear", (2285.0, 864.0, 260.0, 197.0)), ("quest", (15.0, 374.0, 260.0, 242.0))];
+        let moved = aside(&boxes, panel, 2560.0, 1440.0, g);
+        assert_eq!(moved.len(), 2, "{moved:?}");
+        let at = |p: &str| moved.iter().find(|m| m.0 == p).unwrap().1;
+        assert_eq!(at("notes"), (2212.0 - g - 260.0, 730.0));
+        assert_eq!(at("gear").0, 2212.0 - g - 260.0, "gear below notes, the same column");
+        assert!(at("gear").1 >= 730.0 + 124.0, "{:?}", at("gear"));
+    }
+
 
     /// The screens of Loyd's test (physical px) and Windows' scaling – logical px are what the app lays out in.
     pub fn screens() -> Vec<(&'static str, f64, f64, f64)> {

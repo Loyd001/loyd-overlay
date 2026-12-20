@@ -1332,6 +1332,7 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     for (part, m) in changed {
         size(app, &part, m, scale, Some(m), None);
     }
+    let homed: BTreeSet<String> = moves.iter().map(|m| m.0.clone()).collect();
     for (p, to) in moves {
         if let Some(w) = app.get_webview_window(&label(&p)) {
             if let Ok(q) = w.outer_position() {
@@ -1373,6 +1374,14 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         }
     }
     if *ASIDE.lock() != aside_now {
+        // Done (or no longer under the controls): one that stood aside goes back to its place – unless the moves above
+        // (`reflow_now`, none in the Vorführ-Modus) brought it already.
+        let back: Vec<String> = ASIDE.lock().keys().filter(|p| !aside_now.contains_key(*p) && !homed.contains(*p)).cloned().collect();
+        for p in back {
+            if let (Some(at), Some(w)) = (lay.places.get(&p), app.get_webview_window(&label(&p))) {
+                let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
+            }
+        }
         *ASIDE.lock() = aside_now;
         state.lock().dirty = true;
     }
