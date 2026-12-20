@@ -118,6 +118,41 @@ pub struct Layout {
     /// Umbau: the overlay whose ⚙ is open (the stage dims the game, its settings and a live preview). Never kept.
     #[serde(skip)]
     pub gear: Option<String>,
+    /// Umbau, Teil D (Loyd, 20.12.): per overlay „Nur wenn passend“ (true) or „Immer“ (false); none: its default (`FIT`).
+    pub fit: BTreeMap<String, bool>,
+}
+
+/// Umbau, Teil D: the overlays with a rule for „Nur wenn passend“, and its default – only from Client.txt (the area:
+/// town, hideout, map, campaign; the boss lines). Every other overlay always shows while it is on.
+/// On by default where the app already chose before (nothing changes for anyone): Boss, Quest, Gebiets-Guide,
+/// Nicht verpassen, Rennen, Karten-Tracker, Endgame-Plan. „Zeiten“ only when chosen.
+pub const FIT: [(&str, bool); 8] = [("boss", true), ("quest", true), ("map", true), ("miss", true), ("race", true), ("times", false), ("endgame", true), ("egplan", true)];
+
+/// Where the player is, as the log says – what „Nur wenn passend“ looks at.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Place {
+    /// A town or a hideout.
+    pub town: bool,
+    /// A map (endgame area) now.
+    pub map: bool,
+    /// In the endgame (a first map done).
+    pub endgame: bool,
+    /// A boss of the area you are in matters (the boss box has something).
+    pub boss: bool,
+}
+
+/// Umbau, Teil D: whether an overlay with „Nur wenn passend“ fits where the player is. In a town or hideout no boss
+/// and no „Nicht verpassen“ (gems, the bar and the XP bar stay); in a map always the map tracker; the endgame plan only
+/// in the endgame; quest, area guide, race and times only in the campaign.
+pub fn fits(part: &str, at: Place) -> bool {
+    match part {
+        "boss" => at.boss && !at.town,
+        "miss" => !at.endgame && !at.town,
+        "endgame" => at.endgame || at.map,
+        "egplan" => at.endgame,
+        "quest" | "map" | "race" | "times" => !at.endgame,
+        _ => true,
+    }
 }
 
 /// Umbau: profiles – a whole layout per name, switched with one click ("Kampagne", "Endgame", "Stream").
@@ -189,6 +224,22 @@ pub fn subs_of(part: &str) -> &'static [&'static str] {
 
 impl Layout {
     /// Umbau: a line of an overlay shown or hidden (only the known ones).
+    /// Umbau, Teil D: „Nur wenn passend“ of an overlay (its default if not chosen; false for one without a rule).
+    pub fn fits_only(&self, part: &str) -> bool {
+        let Some((_, def)) = FIT.iter().find(|(p, _)| *p == part) else { return false };
+        self.fit.get(part).copied().unwrap_or(*def)
+    }
+
+    /// „Immer“ (false) or „Nur wenn passend“ (true); only overlays with a rule, the default kept as nothing.
+    pub fn set_fit(&mut self, part: &str, only: bool) {
+        let Some((p, def)) = FIT.iter().find(|(p, _)| *p == part) else { return };
+        if only == *def {
+            self.fit.remove(*p);
+        } else {
+            self.fit.insert(p.to_string(), only);
+        }
+    }
+
     pub fn set_sub(&mut self, part: &str, sub: &str, show: bool) {
         if !subs_of(part).contains(&sub) {
             return;
@@ -550,7 +601,81 @@ impl Layout {
             "places": self.places,
             "set": self.set_now(),
             "sets": SETS,
+            // Umbau, Teil D: „Immer“ / „Nur wenn passend“ of each overlay with a rule.
+            "fit": FIT.iter().map(|(p, _)| (*p, self.fits_only(p))).collect::<BTreeMap<_, _>>(),
         })
+    }
+}
+
+#[cfg(test)]
+mod fit_tests {
+    use super::*;
+
+    /// Umbau, Teil D: in a town or hideout no boss and no „Nicht verpassen“; gems, the bar and the XP bar stay.
+    #[test]
+    fn town_hides_boss_and_dont_miss_keeps_gems_and_bars() {
+        let town = Place { town: true, boss: true, ..Place::default() };
+        assert!(!fits("boss", town) && !fits("miss", town));
+        for p in ["gems", "bar", "xp", "build", "plan", "quest", "map", "info"] {
+            assert!(fits(p, town), "{p} stays in town");
+        }
+        // Out in the campaign: the boss with a boss, „Nicht verpassen“ always.
+        assert!(fits("boss", Place { boss: true, ..Place::default() }) && !fits("boss", Place::default()));
+        assert!(fits("miss", Place::default()));
+    }
+
+    /// In a map the map tracker always – also before a first map was counted; the endgame plan only in the endgame.
+    #[test]
+    fn in_a_map_always_the_map_tracker() {
+        let map = Place { map: true, ..Place::default() };
+        assert!(fits("endgame", map) && !fits("endgame", Place::default()));
+        assert!(fits("endgame", Place { endgame: true, ..Place::default() }));
+        assert!(!fits("egplan", map) && fits("egplan", Place { endgame: true, map: true, ..Place::default() }));
+        // Campaign parts not in the endgame (with „Nur wenn passend“); „Zeiten“ too, once chosen.
+        for p in ["quest", "map", "race", "times", "miss"] {
+            assert!(!fits(p, Place { endgame: true, ..Place::default() }), "{p}");
+        }
+    }
+
+    /// Defaults: where the app chose before, „Nur wenn passend“; „Zeiten“ and every overlay without a rule „Immer“.
+    /// The choice is kept per overlay, the default as nothing; an old layout reads with the defaults.
+    #[test]
+    fn defaults_choice_and_old_layouts() {
+        let mut l = Layout::default();
+        for (p, d) in FIT {
+            assert_eq!(l.fits_only(p), d, "{p}");
+        }
+        for p in ["gems", "xp", "bar", "build", "plan", "lex", "cheat", "watch", "info", "keys", "gear", "notes"] {
+            assert!(!l.fits_only(p), "{p} has no rule");
+        }
+        l.set_fit("boss", false);
+        l.set_fit("times", true);
+        l.set_fit("gems", true);
+        assert!(!l.fits_only("boss") && l.fits_only("times") && !l.fits_only("gems"));
+        assert_eq!(l.fit.len(), 2, "only overlays with a rule are kept");
+        l.set_fit("boss", true);
+        assert!(l.fits_only("boss") && !l.fit.contains_key("boss"), "the default is kept as nothing");
+        let old: Layout = serde_json::from_str(r#"{"preset":"pro","on":{"boss":true}}"#).unwrap();
+        assert!(old.fits_only("boss") && !old.fits_only("times"));
+        let back: Layout = serde_json::from_str(&serde_json::to_string(&l).unwrap()).unwrap();
+        assert_eq!(back.fit, l.fit);
+        assert_eq!(l.json()["fit"]["times"], true);
+        assert_eq!(l.json()["fit"].as_object().map(|m| m.len()), Some(FIT.len()));
+    }
+
+    /// The setting on the overlay's own page in the main window (DE/EN/FR), and the server's call.
+    #[test]
+    fn the_setting_on_the_overlays_page() {
+        let hub = include_str!("../hub.html");
+        assert!(hub.contains("fitRow(p, lay)") && hub.contains("layout(`do=fit&v=${encodeURIComponent(p)}&on=${on}`)"));
+        assert_eq!(hub.matches("fit: { show: ").count(), 3, "DE, EN, FR");
+        for (p, _) in FIT {
+            assert_eq!(hub.matches(&format!("{p}: \"")).count() >= 3, true, "{p}: a rule sentence in each language");
+        }
+        let sv = include_str!("server.rs");
+        assert!(sv.contains("Some(\"fit\") => lay.set_fit("));
+        let m = include_str!("mod.rs");
+        assert!(m.contains("if !self.x.layout.fits_only(part) {\n            return true;"));
     }
 }
 
@@ -2628,8 +2753,13 @@ mod split_all_tests {
             assert!(x >= 0.0 && y >= 0.0, "{p} has a start place");
         }
         // Only where they fit: the endgame plan in maps, „Nicht verpassen“ and the race in the campaign.
-        let m = include_str!("mod.rs");
-        assert!(m.contains("\"endgame\" | \"egplan\" => endgame,") && m.contains("\"quest\" | \"map\" | \"miss\" | \"race\" => !endgame,"));
+        // (Umbau, Teil D: the rules are `fits` now, „Nur wenn passend“ by default for these.)
+        let camp = Place::default();
+        let eg = Place { endgame: true, ..Place::default() };
+        for p in ["miss", "race", "quest", "map"] {
+            assert!(fits(p, camp) && !fits(p, eg) && Layout::default().fits_only(p), "{p}");
+        }
+        assert!(fits("egplan", eg) && !fits("egplan", camp) && Layout::default().fits_only("egplan"));
     }
 
     /// Die fertigen Sets: ein Klick schaltet die Overlays, Plätze und Größen bleiben.

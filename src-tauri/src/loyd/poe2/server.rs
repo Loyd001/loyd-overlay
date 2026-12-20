@@ -704,6 +704,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         }
                         // Umbau (Stream-Profil): the overlays out of recordings and streams (on the screen they stay).
                         Some("capture") => lay.capture_hidden = param("on").as_deref() == Some("1"),
+                        // Umbau, Teil D: an overlay „Immer“ or „Nur wenn passend“.
+                        Some("fit") => lay.set_fit(&param("v").unwrap_or_default(), param("on").as_deref() == Some("1")),
                         // Umbau: „Was zeigen“ – a line of an overlay on or off.
                         Some("sub") => {
                             let (p, sub) = (param("v").unwrap_or_default(), param("s").unwrap_or_default());

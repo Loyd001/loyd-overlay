@@ -2729,19 +2729,20 @@ impl Poe2 {
     /// 2.1.37: whether a part window has something to show now. The boss only
     /// while a boss of the area you are in matters; the endgame only there;
     /// the quest and the area map only in the campaign.
+    /// Umbau, Teil D: each overlay „Immer“ or „Nur wenn passend“ (parts::FIT) – only from Client.txt: the area (town,
+    /// hideout, map), the endgame (maps done), the boss of the area.
     pub fn part_relevant(&self, part: &str) -> bool {
-        let endgame = self.x.maps.any(self.run.character.as_deref().unwrap_or("")) || crate::clock::now_ms() < self.x.example_until;
-        match part {
-            "boss" => {
-                let a = self.area_json();
-                !endgame && a.is_object() && (a["boss"] == true || a["bossBox"].as_array().is_some_and(|b| !b.is_empty()) || a["bossTips"].as_array().is_some_and(|b| !b.is_empty()))
-                    || (a["map"] == true && a["bossBox"].as_array().is_some_and(|b| !b.is_empty()))
-            }
-            // Umbau 4: the endgame plan with the map tracker; „Nicht verpassen“ and the race only in the campaign.
-            "endgame" | "egplan" => endgame,
-            "quest" | "map" | "miss" | "race" => !endgame,
-            _ => true,
+        if !self.x.layout.fits_only(part) {
+            return true;
         }
+        let endgame = self.x.maps.any(self.run.character.as_deref().unwrap_or("")) || crate::clock::now_ms() < self.x.example_until;
+        let area = self.run.area_id.as_deref().unwrap_or("");
+        let boss = part == "boss" && {
+            let a = self.area_json();
+            !endgame && a.is_object() && (a["boss"] == true || a["bossBox"].as_array().is_some_and(|b| !b.is_empty()) || a["bossTips"].as_array().is_some_and(|b| !b.is_empty()))
+                || (a["map"] == true && a["bossBox"].as_array().is_some_and(|b| !b.is_empty()))
+        };
+        parts::fits(part, parts::Place { town: !area.is_empty() && is_town_id(area), map: maps::is_map(area), endgame, boss })
     }
 
     /// 2.1.37 Gebietskarte: the sketch of the area you are in (null outside an area).

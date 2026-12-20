@@ -447,6 +447,30 @@ mod tests {
         assert!(super::super::items::parse(item_text("de")).is_some() && super::super::items::parse(item_text("en")).is_some());
     }
 
+    /// Umbau, Teil D in the app: only what Client.txt says (the area) – in a town or hideout no boss and no
+    /// „Nicht verpassen“, gems and the XP bar stay; in a map the map tracker; „Immer“ shows it everywhere.
+    #[test]
+    fn only_when_it_fits_by_the_area() {
+        let mut p = player();
+        let at = |p: &mut Poe2, id: &str| p.run.area_id = Some(id.into());
+        at(&mut p, "G1_town");
+        assert!(!p.part_relevant("miss") && !p.part_relevant("boss"));
+        assert!(p.part_relevant("gems") && p.part_relevant("xp") && p.part_relevant("bar") && p.part_relevant("quest"));
+        at(&mut p, "G1_hideout_1");
+        assert!(!p.part_relevant("miss"));
+        at(&mut p, "G1_5");
+        assert!(p.part_relevant("miss") && !p.part_relevant("endgame") && !p.part_relevant("egplan"));
+        at(&mut p, "MapSwampTower");
+        assert!(p.part_relevant("endgame"), "in a map always the map tracker");
+        assert!(!p.part_relevant("egplan"), "the plan only once in the endgame");
+        // „Immer“: everywhere.
+        at(&mut p, "G1_town");
+        p.x.layout.set_fit("miss", false);
+        assert!(p.part_relevant("miss"));
+        // The Vorführ-Modus shows every overlay that is on (parts::sync, not part_relevant).
+        assert!(include_str!("parts.rs").contains("(lay.edit || super::demo::on() || s.part_relevant(p))"));
+    }
+
     /// While it runs: no log read, nothing sent, no press on an example changes anything, never kept.
     #[test]
     fn showcase_blocks_reading_sending_and_presses() {
