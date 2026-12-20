@@ -469,7 +469,7 @@ mod tests {
         assert!(p.part_relevant("miss"));
         // The Vorführ-Modus shows every overlay that is on (parts::sync, not part_relevant) – of two sharing a place
         // (campaign and endgame, 2.3.0) only the one that fits now.
-        assert!(include_str!("parts.rs").contains(concat!("(s.part_relevant(p) || ((lay.edit || super::demo::on())", " && !twin(&lay, p)))")));
+        assert!(include_str!("parts.rs").contains(concat!("lay.is_on(p) && shows(&lay, p, super::demo::on(),", " &|q| s.part_relevant(q))")));
     }
 
     /// Loyd, 20.12.: the switch in the Alt+E panel too – the same call (so the same locks), small and named clearly,

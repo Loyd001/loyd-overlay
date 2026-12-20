@@ -737,62 +737,32 @@ pub fn known(part: &str) -> Option<&'static str> {
     PARTS.iter().chain([KNOB].iter()).copied().find(|x| *x == part)
 }
 
-/// 2.1.37b (TEST-29: at 2560×1440 windows lay over the game's quest tracker,
-/// both orbs, the flasks, the skill bar and the inventory's heading), 2.1.37c
-/// (TEST-30: the times over the big area name the game shows at the top, the
-/// bar and the keys near the character in the middle and over "Kontrollpunkt"):
-/// the game's own places, as parts of the screen (x, y, w, h – fractions of its
-/// width and height, PoE2 at 16:9 and 16:10). Nothing of ours starts there.
-pub const GAME_ZONES: [(&str, f64, f64, f64, f64); 10] = [
-    ("Buffs", 0.0, 0.0, 0.26, 0.065),
-    ("Boss-Leben", 0.33, 0.0, 0.34, 0.065),
-    ("Gebietsname (oben Mitte)", 0.3, 0.0, 0.4, 0.2),
-    ("Bildmitte (Charakter)", 1.0 / 3.0, 0.0, 1.0 / 3.0, 1.0),
-    ("Minikarte", 0.80, 0.0, 0.20, 0.30),
-    ("Quest-Anzeige", 0.76, 0.25, 0.24, 0.42),
-    ("Inventar (rechte Hälfte)", 0.5, 0.0, 0.5, 1.0),
-    ("Lebenskugel + Tränke", 0.0, 0.79, 0.31, 0.21),
-    ("Erfahrung + Menü", 0.31, 0.92, 0.31, 0.08),
-    ("Fertigkeiten + Manakugel", 0.62, 0.79, 0.38, 0.21),
-];
-
-/// How far down a window at `x` (`ww` wide) that starts at `y` may reach before
-/// the first of the game's places below it (logical px; the screen `w`×`h`).
-pub fn free_below(x: f64, ww: f64, y: f64, w: f64, h: f64) -> f64 {
-    GAME_ZONES
-        .iter()
-        .filter(|(_, zx, _, zw, _)| x < (zx + zw) * w && x + ww > zx * w)
-        .map(|(_, _, zy, _, _)| zy * h)
-        .filter(|zy| *zy > y + 1.0)
-        .fold(h, f64::min)
-}
-
 /// How tall each part usually is (logical px at zoom 1), to lay them out.
 pub fn usual_height(part: &str) -> f64 {
     match part {
         KNOB => KNOB_SIZE,
-        "info" => 96.0,
+        "info" => 156.0,
         "quest" | "endgame" => 270.0,
-        "boss" => 230.0,
+        "boss" => 260.0,
         // Umbau 2 (Loyd: „Dein Build war beim Start zu niedrig, Text abgeschnitten“): its usual content.
         // Umbau 3: without the gems (their own overlay) – the point, its way, the Ascendancy with its sketch.
-        "build" => 430.0,
-        "gems" => 300.0,
+        "build" => 520.0,
+        "gems" => 420.0,
         // Umbau 4: the parts out of the build, the quest, the endgame, the bar and the times.
-        "plan" => 260.0,
-        "miss" => 110.0,
-        "egplan" => 220.0,
+        "plan" => 290.0,
+        "miss" => 130.0,
+        "egplan" => 300.0,
         "lex" => 200.0,
-        "race" => 50.0,
-        "map" => 400.0,
-        "times" => 110.0,
-        "keys" => 90.0,
-        "bar" => 70.0,
+        "race" => 76.0,
+        "map" => 300.0,
+        "times" => 280.0,
+        "keys" => 94.0,
+        "bar" => 132.0,
         "gear" => 220.0,
-        "notes" => 110.0,
+        "notes" => 90.0,
         // Umbau 2, Teil C: the XP light, the stopwatch, the Spickzettel.
-        "xp" => 44.0,
-        "watch" => 56.0,
+        "xp" => 60.0,
+        "watch" => 62.0,
         "cheat" => 260.0,
         _ => 120.0,
     }
@@ -803,143 +773,12 @@ pub fn usual_height(part: &str) -> f64 {
 /// Umbau 2 (Loyd: „Dein Build“ cut off at the start): the build gives way only after the guide, the gear, the times and
 /// the boss.
 pub const SHRINKS: [&[&str]; 4] = [&["map", "gear", "gems", "plan", "egplan", "lex"], &["times", "boss", "miss"], &["build"], &["quest", "endgame"]];
-/// Never shorter than this (logical px at zoom 1).
-const MIN_TALL: f64 = 110.0;
-
-/// Where each part starts on a screen `w`×`h` (logical px) with the card's zoom
-/// `scale`, for the parts `on`: all in the left third, from the left edge (the
-/// middle, the top middle and every other game place stay free, `GAME_ZONES`).
-/// The knob top left below the buffs; under it the mini infos, the quest and the
-/// boss; the others in the next column(s), each where it fits best. Too little
-/// room (Full HD, Profi): the long ones get shorter and scroll.
-pub fn plan(on: &[&str], w: f64, h: f64, scale: f64) -> BTreeMap<&'static str, (f64, f64)> {
-    let s = scale.clamp(0.5, 2.0);
-    plan_with(on, w, h, scale, &|p| usual_height(p) * s).into_iter().map(|(k, (x, y, _))| (k, (x, y))).collect()
-}
-
-/// `plan` with each part's real height (logical px) where its window knows it.
-/// Each place: (x, y, how tall the window may be there – down to the next window
-/// or the game's places below; more content scrolls).
-pub fn plan_with(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str) -> f64) -> BTreeMap<&'static str, (f64, f64, f64)> {
-    plan_sized(on, w, h, scale, height, &|_| false)
-}
-
-/// 2.1.41: `plan_with`, the parts `keep` says (Groß, a pulled height) made shorter only
-/// when nothing else can give room any more.
-pub fn plan_sized(on: &[&str], w: f64, h: f64, scale: f64, height: &dyn Fn(&str) -> f64, keep: &dyn Fn(&str) -> bool) -> BTreeMap<&'static str, (f64, f64, f64)> {
-    let scale = scale.clamp(0.5, 2.0);
-    let (ww, gap) = (WIDTH * scale, 8.0_f64.max(w * 0.004));
-    let left = (w * 0.012).max(8.0);
-    let top = h * 0.075;
-    // The left third, minus a gap to the middle.
-    let third = w / 3.0 - gap;
-    let mut xs: Vec<f64> = Vec::new();
-    let mut x = left;
-    while x + ww <= third || xs.is_empty() {
-        xs.push(x);
-        x += ww + gap;
-    }
-    let bottom = |x: f64| free_below(x, ww, top, w, h);
-    // A column under one of the game's places at the top (the area's name) starts below it.
-    let below_top = |x: f64| {
-        GAME_ZONES
-            .iter()
-            .filter(|(_, zx, zy, zw, _)| *zy == 0.0 && x < (zx + zw) * w && x + ww > zx * w)
-            .map(|(_, _, zy, _, zh)| (zy + zh) * h + gap)
-            .fold(top, f64::max)
-    };
-    let first_top = below_top(xs[0]).max(top + KNOB_SIZE * scale + gap);
-    let col_top = |i: usize| if i == 0 { first_top } else { below_top(xs[i]) };
-    // The first column: the mini infos, the quest, the boss (in this order); the rest by best fit.
-    let core: Vec<&'static str> = ["info", "quest", "miss", "boss"].into_iter().filter(|p| on.contains(p)).collect();
-    // Umbau 2 (Loyd: „im Editor liegt nichts übereinander“): the notes overlay has its own place too (it lay on the
-    // mini infos before, a fallback place).
-    let rest_order = ["build", "gems", "plan", "map", "gear", "times", "race", "egplan", "notes", "keys", "bar", "lex"];
-    let rest: Vec<&'static str> = rest_order.into_iter().filter(|p| on.contains(p)).collect();
-    let min_t = MIN_TALL * scale;
-    // How much each part is made shorter (1 = not at all).
-    let mut factor: BTreeMap<&str, f64> = BTreeMap::new();
-    let mut best: Option<Vec<Vec<(&'static str, f64)>>> = None;
-    for _ in 0..60 {
-        let tall = |p: &str| {
-            let t = height(p).max(1.0);
-            (t * factor.get(p).copied().unwrap_or(1.0)).max(min_t.min(t))
-        };
-        let mut cols: Vec<Vec<(&'static str, f64)>> = vec![Vec::new(); xs.len()];
-        let used = |c: &Vec<(&'static str, f64)>, i: usize| col_top(i) + c.iter().map(|(_, t)| t + gap).sum::<f64>();
-        let mut ok = true;
-        for p in &core {
-            cols[0].push((p, tall(p)));
-        }
-        if used(&cols[0], 0) - gap > bottom(xs[0]) {
-            ok = false;
-        }
-        // Best fit, the tallest first: into the column with the least room that still holds it.
-        let mut sorted = rest.clone();
-        sorted.sort_by(|a, b| tall(b).total_cmp(&tall(a)));
-        for p in sorted {
-            let t = tall(p);
-            let pick = (0..xs.len()).filter(|&i| used(&cols[i], i) + t <= bottom(xs[i])).min_by(|&a, &b| (bottom(xs[a]) - used(&cols[a], a)).total_cmp(&(bottom(xs[b]) - used(&cols[b], b))));
-            match pick {
-                Some(i) => cols[i].push((p, t)),
-                None => {
-                    ok = false;
-                    let i = (0..xs.len()).max_by(|&a, &b| (bottom(xs[a]) - used(&cols[a], a)).total_cmp(&(bottom(xs[b]) - used(&cols[b], b)))).unwrap_or(0);
-                    cols[i].push((p, t));
-                }
-            }
-        }
-        best = Some(cols);
-        if ok {
-            break;
-        }
-        // The tallest of the first group that can still get shorter; then the next group.
-        let pick = |kept: bool| {
-            SHRINKS.iter().find_map(|group| {
-                group.iter().copied().filter(|p| on.contains(p) && keep(p) == kept && tall(p) > min_t.min(height(p)) + 1.0).max_by(|a, b| tall(a).total_cmp(&tall(b)))
-            })
-        };
-        let next = pick(false).or_else(|| pick(true));
-        match next {
-            Some(p) => *factor.entry(p).or_insert(1.0) *= 0.88,
-            None => break,
-        }
-    }
-    let mut out = BTreeMap::new();
-    out.insert(KNOB, (left, top, KNOB_SIZE * scale));
-    for (i, col) in best.unwrap_or_default().into_iter().enumerate() {
-        // Within a column in a fixed order: core first, then as the menu lists them.
-        let mut col = col;
-        col.sort_by_key(|(p, _)| ["info", "quest", "miss", "boss", "build", "gems", "plan", "map", "gear", "times", "race", "egplan", "notes", "keys", "bar", "lex"].iter().position(|x| x == p).unwrap_or(99));
-        let mut y = col_top(i);
-        let n = col.len();
-        for (k, (p, t)) in col.iter().enumerate() {
-            let next = if k + 1 < n { y + t + gap } else { bottom(xs[i]) + gap };
-            out.insert(*p, (xs[i], y, (next - gap - y).max(0.0)));
-            y += t + gap;
-        }
-    }
-    // The endgame shows where the quest is (never both: the campaign or the endgame).
-    if on.contains(&"endgame") {
-        let at = out.get("quest").copied().unwrap_or((xs[0], first_top, bottom(xs[0]) - first_top));
-        out.insert("endgame", at);
-    }
-    out
-}
-
 /// Where a part starts (see `plan`), never off the screen.
 pub fn home(part: &str, on: &[&str], w: f64, h: f64, scale: f64) -> (f64, f64) {
-    // Umbau 2, Teil C: the XP light at the bottom beside the skill bar, the stopwatch at the top in the middle, the
-    // Spickzettel on the right.
-    let own = match part {
-        "xp" => Some((w * 0.5 + 330.0, h - 66.0 * scale)),
-        "watch" => Some((w * 0.5 - 70.0 * scale, 10.0)),
-        "cheat" => Some((w - (WIDTH + 24.0) * scale, h * 0.22)),
-
-        _ => None,
-    };
-    let (x, y) = own.unwrap_or_else(|| plan(on, w, h, scale).get(part).copied().unwrap_or((w * 0.012, h * 0.2)));
-    (x.clamp(0.0, (w - 80.0).max(0.0)), y.clamp(0.0, (h - 60.0).max(0.0)))
+    // 2.3.0: its place in the arrangement of the overlays `on` (places.rs) – the same the game gets.
+    let lay = Layout { preset: "pro".into(), ..Layout::default() };
+    let on: Vec<&'static str> = PARTS.iter().copied().filter(|p| on.contains(p)).collect();
+    places::arrange_fit(&lay, &on, w, h, scale).0.get(part).map_or((w * 0.012, h * 0.2), |(x, y, _)| (*x, *y))
 }
 
 /// Whether a window at `place` with `size` can be reached: at least 60×30 px
@@ -1104,7 +943,7 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
         let s = state.lock();
         // 2.3.0: in the edit mode and the Vorführ-Modus every one that is on – but of two sharing a place (campaign and
         // endgame) only the one that fits now: never two over each other.
-        PARTS.iter().map(|p| parts_on && lay.is_on(p) && (s.part_relevant(p) || ((lay.edit || super::demo::on()) && !twin(&lay, p)))).collect()
+        PARTS.iter().map(|p| parts_on && lay.is_on(p) && shows(&lay, p, super::demo::on(), &|q| s.part_relevant(q))).collect()
     };
     let mut shown = SHOWN.lock();
     for (i, part) in PARTS.iter().chain([KNOB].iter()).enumerate() {
@@ -1259,10 +1098,10 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     // ohne Überlappung, ohne Verschieben.“): every overlay that is on gets a place and a height of its own, kept
     // (`places.rs`). Nothing placed yet (a new install, „Aufräumen“, a set tidied): the whole arrangement. Else one
     // switched on: its standard place – where it stands when all are on –, or, taken by one seen at the same time, the
-    // nearest free spot outside the game's places. No spot at all: everything anew. The Vorführ-Modus keeps nothing.
+    // nearest free spot outside the game's places. No spot at all: everything anew. Kept also in the Vorführ-Modus: the
+    // places are the player's layout (the same he gets in the game), no state of the game.
     let mut lay = lay;
     let mut scale = scale;
-    let demo = super::demo::on();
     let on = on_parts(&lay);
     let unplaced: Vec<&'static str> = on.iter().copied().filter(|p| !lay.places.contains_key(*p)).collect();
     let phys = |x: f64, y: f64| (m.position().x + (x * f).round() as i32, m.position().y + (y * f).round() as i32);
@@ -1322,7 +1161,7 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     if whole {
         settled.clear();
         // Loyd (Punkt 12): a new install – no UI size chosen yet – starts with the one that fits the screen.
-        if !demo && !state.lock().dir_path().join("poe2-scale.json").exists() {
+        if !state.lock().dir_path().join("poe2-scale.json").exists() {
             scale = places::first_scale(lh);
         }
         let (plan, s_used, ok) = places::arrange_fit(&lay, &on, lw, lh, scale);
@@ -1352,13 +1191,11 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
         let mut st = state.lock();
         let scaled = (st.scale - scale).abs() > 0.001;
         if scaled {
-            // Too little room for all of them: the whole overlay a little smaller (kept, unless it is only the example).
+            // Too little room for all of them: the whole overlay a little smaller (kept).
             st.scale = scale;
-            if !demo {
-                let _ = crate::atomic_file::write(&st.dir_path().join("poe2-scale.json"), scale.to_string().as_bytes());
-            }
+            let _ = crate::atomic_file::write(&st.dir_path().join("poe2-scale.json"), scale.to_string().as_bytes());
         }
-        if !settled.is_empty() && !demo {
+        if !settled.is_empty() {
             for (p, at, room) in &settled {
                 st.x.layout.places.insert(p.to_string(), *at);
                 st.x.layout.room.insert(p.to_string(), *room);
@@ -1414,6 +1251,22 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
 pub fn twin(lay: &Layout, part: &str) -> bool {
     places::seen(lay, part) == places::Seen::Endgame
         && lay.places.get(part).is_some_and(|at| PARTS.iter().any(|q| *q != part && lay.is_on(q) && places::seen(lay, q) == places::Seen::Campaign && lay.places.get(*q) == Some(at)))
+}
+
+/// 2.3.0: whether an overlay that is on shows now. In the game: by its rule („Nur wenn passend“). In the edit mode every
+/// one – of two sharing a place only the one that fits now. In the Vorführ-Modus every one – of two sharing a place the
+/// campaign one (the example plays in act 2). Never two over each other.
+pub fn shows(lay: &Layout, p: &str, demo: bool, relevant: &dyn Fn(&str) -> bool) -> bool {
+    if demo {
+        return !twin(lay, p);
+    }
+    if !lay.edit || twin(lay, p) {
+        return relevant(p);
+    }
+    match PARTS.iter().copied().find(|t| *t != p && twin(lay, t) && lay.places.get(*t) == lay.places.get(p)) {
+        Some(t) => !relevant(t),
+        None => true,
+    }
 }
 
 /// 2.3.0 (Loyd: „Aufräumen … mit Rückgängig“): the places, heights, widths and UI size before the last „Aufräumen“.
@@ -1530,7 +1383,9 @@ pub fn check_overlaps(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
             let w = app.get_webview_window(l)?;
             let at = w.outer_position().ok()?;
             let r = rects.get(l).and_then(|v| v.first().copied())?;
-            (r.2 > 0 && r.3 > 0).then(|| (p.to_string(), (at.x + r.0, at.y + r.1, r.2, r.3)))
+            // 2.3.0: what shows – a card taller than its window scrolls inside it, the rest is not on the screen.
+            let h = r.3.min(w.outer_size().ok()?.height as i32 - r.1);
+            (r.2 > 0 && h > 0).then(|| (p.to_string(), (at.x + r.0, at.y + r.1, r.2, h)))
         })
         .collect();
     let o = overlapping(&now);
@@ -2160,118 +2015,6 @@ mod tests {
         }
     }
 
-    /// Every window at its place with its height there (as tall as it is, at most
-    /// down to the next window or the game's places): checked against the screen,
-    /// the left third, the game's places and the other windows.
-    fn check_layout(on: &[&str], w: f64, h: f64, scale: f64, tall: &dyn Fn(&str) -> f64) {
-        let p = plan_with(on, w, h, scale, tall);
-        let ww = WIDTH * scale;
-        let rects: Vec<(&str, f64, f64, f64, f64)> = p
-            .iter()
-            .map(|(k, (x, y, max))| {
-                let (pw, ph) = if *k == KNOB { (KNOB_SIZE * scale, KNOB_SIZE * scale) } else { (ww, tall(k).min(*max)) };
-                (*k, *x, *y, pw, ph)
-            })
-            .collect();
-        for (part, x, y, pw, ph) in &rects {
-            let at = format!("{part} at {x:.0},{y:.0} ({ph:.0} tall) on {w}×{h} zoom {scale}");
-            assert!(*x >= 0.0 && *y >= 0.0 && x + pw <= w && y + ph <= h, "on the screen: {at}");
-            assert!(x + pw <= w / 3.0, "in the left third: {at}");
-            assert!(*ph >= tall(part).min(80.0), "keeps room: {at}");
-            for (zone, zx, zy, zw, zh) in GAME_ZONES {
-                let (zx, zy, zw, zh) = (zx * w, zy * h, zw * w, zh * h);
-                assert!(!(*x < zx + zw && x + pw > zx && *y < zy + zh && y + ph > zy), "{at} lies over {zone}");
-            }
-            for (other, ox, oy, ow, oh) in &rects {
-                if other == part || [*part, *other].iter().all(|p| ["quest", "endgame"].contains(p)) {
-                    continue;
-                }
-                assert!(!(x < &(ox + ow) && x + pw > *ox && y < &(oy + oh) && y + ph > *oy), "{at} lies over {other}");
-            }
-        }
-    }
-
-    /// TEST-29/TEST-30: every part starts in the left third – the right half
-    /// (inventory), the middle (the character, "Kontrollpunkt"), the top middle (the
-    /// area's name), both orbs, the flasks, the skill bar, the minimap and the quest
-    /// tracker stay free. Full HD, WQHD, 4K (100 % and 150 % Windows scaling),
-    /// 2048×1152 (WQHD at 125 %), 1920×1200; Einfach, Profi and every part; zoom 1 and 1.2.
-    #[test]
-    fn the_layout_keeps_the_games_places_free() {
-        let simple: Vec<&str> = preset_parts("simple").iter().copied().filter(|p| PARTS.contains(p)).collect();
-        let pro: Vec<&str> = preset_parts("pro").iter().copied().filter(|p| PARTS.contains(p)).collect();
-        let everything: Vec<&str> = PARTS.to_vec();
-        // Umbau 4: the sets „Einsteiger“ and „Standard“ fit everywhere; every one of the 20 overlays at once („Alles“) fits
-        // beside the game's places from WQHD on – on a smaller screen some then start over the game's places (moved by hand).
-        let beginner: Vec<&str> = SET_BEGINNER.iter().copied().filter(|p| PARTS.contains(p)).collect();
-        let standard: Vec<&str> = SET_STANDARD.iter().copied().filter(|p| PARTS.contains(p)).collect();
-        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0), (3840.0, 2160.0), (2048.0, 1152.0), (1920.0, 1200.0)] {
-            // Zoom 1.2 (bigger text) from WQHD on.
-            for scale in if h >= 1400.0 { vec![1.0, 1.2] } else { vec![1.0] } {
-                let sets: Vec<&Vec<&str>> = if h >= 2000.0 || (h >= 1400.0 && scale == 1.0) { vec![&simple, &pro, &beginner, &standard, &everything] } else { vec![&simple, &pro, &beginner, &standard] };
-                for on in sets {
-                    check_layout(on, w, h, scale, &|p| usual_height(p) * scale);
-                }
-            }
-        }
-    }
-
-    /// The real heights from the test instance (mini infos with notes, the times with
-    /// their act list, a long build): on Full HD Profi does not fit whole – the long
-    /// windows get shorter and scroll, none reaches over the game's places or another.
-    #[test]
-    fn real_heights_on_full_hd_stay_beside_the_games_places() {
-        let real = |p: &str| match p {
-            "info" => 219.0,
-            "quest" => 199.0,
-            "boss" => 242.0,
-            "build" => 507.0,
-            "times" => 292.0,
-            "keys" => 88.0,
-            "bar" => 119.0,
-            "map" => 407.0,
-            _ => usual_height(p),
-        };
-        let pro: Vec<&str> = preset_parts("pro").iter().copied().filter(|p| PARTS.contains(p)).collect();
-        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0), (3840.0, 2160.0)] {
-            check_layout(&pro, w, h, 1.0, &real);
-        }
-        // Short of room: the guide and the build get shorter first – the quest keeps
-        // its height (TEST-30 check: it scrolled at 161 px on WQHD).
-        let big = |p: &str| match p {
-            "quest" => 300.0,
-            "build" => 520.0,
-            "map" => 460.0,
-            _ => real(p),
-        };
-        let p = plan_with(&pro, 2560.0, 1440.0, 1.0, &big);
-        assert!(p["quest"].2 >= 300.0, "{:?}", p["quest"]);
-        assert!(p["info"].2 >= 219.0);
-        check_layout(&pro, 2560.0, 1440.0, 1.0, &big);
-    }
-
-    /// For the pictures (design-2.1.37b): the layout at three screen sizes as JSON.
-    /// `LOYD_PLAN_OUT=<folder> cargo test --lib write_the_layouts -- --ignored`
-    #[test]
-    #[ignore]
-    fn write_the_layouts() {
-        let Some(out) = std::env::var_os("LOYD_PLAN_OUT") else { return };
-        let mut all = serde_json::Map::new();
-        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0), (3840.0, 2160.0)] {
-            for preset in ["simple", "pro"] {
-                let on: Vec<&str> = preset_parts(preset).iter().copied().filter(|p| PARTS.contains(p)).collect();
-                let p = plan_with(&on, w, h, 1.0, &usual_height);
-                let v: serde_json::Map<String, serde_json::Value> = p.iter().map(|(k, (x, y, max))| {
-                    let (pw, ph) = if *k == KNOB { (KNOB_SIZE, KNOB_SIZE) } else { (WIDTH, usual_height(k).min(*max)) };
-                    (k.to_string(), json!([x.round(), y.round(), pw, ph]))
-                }).collect();
-                all.insert(format!("{w}x{h}-{preset}"), serde_json::Value::Object(v));
-            }
-        }
-        all.insert("zones".into(), json!(GAME_ZONES.iter().map(|(n, x, y, w, h)| json!([n, x, y, w, h])).collect::<Vec<_>>()));
-        std::fs::write(std::path::Path::new(&out).join("plan.json"), serde_json::to_string_pretty(&all).unwrap()).unwrap();
-    }
-
     /// TEST-30 check: a click on a window kept it as "moved by hand" – it no longer
     /// followed the layout. Only a real move is kept.
     #[test]
@@ -2328,12 +2071,6 @@ mod tests {
         let j = l.json();
         assert_eq!(j["size"]["build"], "normal");
         assert_eq!(j["tall"]["quest"], TALL_MIN);
-        // Little room: Groß (or pulled) shrinks last – Normal gives way first.
-        let on = ["info", "quest", "boss", "build", "map", "times", "keys", "bar"];
-        let tall = |p: &str| match p { "build" | "map" => 900.0, _ => usual_height(p) };
-        let plain = plan_with(&on, 1920.0, 1080.0, 1.0, &tall);
-        let kept = plan_sized(&on, 1920.0, 1080.0, 1.0, &tall, &|p| p == "build");
-        assert!(kept["build"].2 > plain["build"].2, "Groß: the build gets more room ({} > {})", kept["build"].2, plain["build"].2);
         // Pulling: from the window's top to the pointer, in range.
         assert_eq!(pulled_height(100.0, 600.0, 1.0, 1000.0), 500.0);
         assert_eq!(pulled_height(100.0, 120.0, 1.0, 1000.0), TALL_MIN);
@@ -2534,8 +2271,9 @@ mod hub_tests {
     #[test]
     fn part_c_tools_are_wired() {
         assert!(preset_parts("simple").contains(&"xp") && preset_parts("pro").contains(&"xp"));
+        // 2.3.0: beside the game's controls – right of the middle, below the quest list, above the skills.
         let (x, y) = home("xp", &["xp"], 1920.0, 1080.0, 1.0);
-        assert!(x > 960.0 && y > 1000.0, "bottom, right of the middle: {x},{y}");
+        assert!(x > 1280.0 && y > 723.0 && y < 853.0, "right, below the quest list: {x},{y}");
         let page = include_str!("page.html");
         assert!(page.contains("function drawTools()") && page.contains("data-gemcopy") && page.contains("navigator.clipboard.writeText(b.dataset.gemcopy)"));
         assert!(!page.contains("send_copy") && !page.contains("SendInput"), "never typed into the game");
@@ -2544,37 +2282,6 @@ mod hub_tests {
         assert!(include_str!("../settings.html").contains("[\"watch\", \"\", \"loyd.poe2Keys.watch\""));
         assert_eq!(super::super::keys::Action::from_name("watch"), Some(super::super::keys::Action::Watch));
         assert!(include_str!("mod.rs").contains("self.push_note(tools::best_line(&lang, act, done.ms - before), \"milestone\", 8_000, now);"));
-    }
-
-    /// Umbau 2 (Loyd: „Standard-Layout ohne Überlappungen“): every overlay of Profi (and the tools) at its start place on
-    /// Full HD and 1440p, none over another – the endgame shares the quest's place on purpose (never both at once).
-    #[test]
-    fn the_start_layout_has_no_overlaps() {
-        for (w, h) in [(1920.0, 1080.0), (2560.0, 1440.0)] {
-            let mut l = Layout::default();
-            l.set_preset("pro");
-            l.set_on("cheat", true);
-            l.set_on("watch", true);
-            let on = on_parts(&l);
-            let planned = plan_with(&on, w, h, 1.0, &usual_height);
-            let rect = |p: &str| {
-                let (x, y) = home(p, &on, w, h, 1.0);
-                let t = planned.get(p).map_or(usual_height(p), |(_, _, room)| room.min(usual_height(p)));
-                (x, y, WIDTH, t)
-            };
-            let parts: Vec<&str> = PARTS.iter().copied().filter(|p| l.is_on(p) && *p != "endgame").collect();
-            for (i, a) in parts.iter().enumerate() {
-                for b in &parts[i + 1..] {
-                    let (ax, ay, aw, ah) = rect(a);
-                    let (bx, by, bw, bh) = rect(b);
-                    let over = ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
-                    assert!(!over, "{w}x{h}: {a} {:?} over {b} {:?}", rect(a), rect(b));
-                }
-            }
-        }
-        let hub = include_str!("../hub.html");
-        // Umbau 2: on the game's own screen as the app saw it (`homeScreen`), the same as in the game.
-        assert!(hub.contains("if (hm) return { x: hm[0] / HW, y: hm[1] / HH, w: wl / HW, h: tl / HH };"), "the editor draws them at the same places and heights");
     }
 
     /// Umbau 2 (Loyd: „bei mir lagen sie auf dem Desktop“): the overlays only while PoE2 runs. The main window is a
@@ -2821,6 +2528,12 @@ mod umbau3_tests {
         t.places.insert("quest".into(), (10, 10));
         t.places.insert("endgame".into(), (10, 10));
         assert!(twin(&t, "endgame") && !twin(&t, "quest"));
+        t.edit = true;
+        let campaign = |q: &str| q != "endgame";
+        let endgame = |q: &str| q == "endgame";
+        assert!(shows(&t, "quest", false, &campaign) && !shows(&t, "endgame", false, &campaign), "edit mode in the campaign");
+        assert!(!shows(&t, "quest", false, &endgame) && shows(&t, "endgame", false, &endgame), "edit mode in a map");
+        assert!(shows(&t, "quest", true, &endgame) && !shows(&t, "endgame", true, &endgame), "Vorführ-Modus: the campaign one");
         t.places.insert("endgame".into(), (400, 10));
         assert!(!twin(&t, "endgame"), "apart: both show");
     }
@@ -2852,9 +2565,8 @@ mod gems_split_tests {
         assert!(!simple.is_on("gems") && !simple.is_on("build"));
         // Its place: in the plan beside the build, a usual height, a narrowest width.
         let on: Vec<&str> = vec!["info", "quest", "boss", "build", "gems"];
-        let p = plan(&on, 2560.0, 1440.0, 1.0);
-        assert!(p.contains_key("gems") && p.contains_key("build"));
-        assert_eq!(usual_height("gems"), 300.0);
+        assert_ne!(home("gems", &on, 2560.0, 1440.0, 1.0), home("build", &on, 2560.0, 1440.0, 1.0));
+        assert_eq!(usual_height("gems"), 420.0);
         // The page: its own box; the build box without the gems while it is on.
         assert!(PAGE.contains(r#"<section class="box build gemsSec obs-hide" id="gemsSec" hidden data-p="gems"></section>"#));
         assert!(PAGE.contains("function drawGems(t)") && PAGE.contains("drawBuild(t);\n  drawGems(t);"));
