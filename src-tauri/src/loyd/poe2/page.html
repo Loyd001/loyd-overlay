@@ -138,6 +138,8 @@ html.perf *, html.perf *::before, html.perf *::after { animation: none !importan
 html.perf .card { box-shadow: none !important; }
 .upd.long { border: 1px solid rgba(242, 200, 110, .8); background: rgba(242, 200, 110, .16); font-weight: 700; }
 .upd[hidden], .remotel[hidden], .loghelp[hidden], .filterl[hidden], .foldtip[hidden], .livel[hidden] { display: none; }
+/* 2.3.0: one hint at a time (oneHint) – the others wait. */
+.card > .hwait { display: none !important; }
 .remotel { display: flex; gap: 6px; align-items: center; padding: 5px 8px; border: 1px solid rgba(242, 200, 110, .7); background: rgba(242, 200, 110, .12); font-weight: 600; }
 .remotel span { flex: 1; }
 .loghelp { display: grid; gap: 3px; padding: 7px 9px; border: 1px solid var(--ember); background: rgba(255, 123, 58, .14); }
@@ -721,15 +723,15 @@ body.overlay .ctxl[hidden], body.overlay .gearl1[hidden] { display: none; }
   <div class="strip obs-hide" id="tourNews" hidden data-p="notes"><span id="tourNewsT"></span><button class="mini hit" id="tourNewsYes" type="button" data-tip="tourNewsYes"></button><button class="mini hit" id="tourNewsNo" type="button" data-tip="tourNewsNo"></button></div>
   <div class="strip obs-hide" id="strip" hidden data-p="notes"><button class="hit" id="stripOpen" type="button" data-tip="strip"></button><button class="mini x hit" id="stripX" type="button" data-tip="close">×</button></div>
   <!-- An update waiting: at the top, always in sight (TEST-11). -->
-  <div class="remotel obs-hide" id="remotel" hidden data-p="notes"><span id="remoteT" data-tip="remote"></span><button class="mini hit" id="remoteUp" type="button" hidden data-tip="update"></button></div>
-  <div class="loghelp obs-hide" id="loghelp" hidden data-p="notes"><b id="loghelpT"></b><small id="loghelpH"></small><button class="mini hit" id="logPick" type="button" data-tip="logPick"></button></div>
+  <div class="remotel obs-hide must" id="remotel" hidden data-p="notes"><span id="remoteT" data-tip="remote"></span><button class="mini hit" id="remoteUp" type="button" hidden data-tip="update"></button></div>
+  <div class="loghelp obs-hide must" id="loghelp" hidden data-p="notes"><b id="loghelpT"></b><small id="loghelpH"></small><button class="mini hit" id="logPick" type="button" data-tip="logPick"></button></div>
   <button class="livel hit obs-hide" id="livel" type="button" hidden data-tip="live" data-p="notes"></button>
   <button class="livel hit obs-hide" id="livelA" type="button" hidden data-tip="live" data-p="notes"></button>
   <div class="filterl obs-hide" id="filterl" hidden data-p="notes"><button class="hit" id="filterOpen" type="button" data-tip="filter"></button><button class="mini x hit" id="filterX" type="button" data-tip="close">×</button></div>
-  <div class="foldtip obs-hide" id="cardl" hidden data-p="notes"><span id="cardT"></span> <button class="mini hit" id="cardUndo" type="button" data-tip="undo"></button><button class="mini x hit" id="cardX" type="button" data-tip="close">×</button></div>
+  <div class="foldtip obs-hide must" id="cardl" hidden data-p="notes"><span id="cardT"></span> <button class="mini hit" id="cardUndo" type="button" data-tip="undo"></button><button class="mini x hit" id="cardX" type="button" data-tip="close">×</button></div>
   <div class="foldtip obs-hide" id="dropsl" hidden data-p="notes"><span id="dropsT"></span><button class="mini x hit" id="dropsX" type="button" data-tip="close">×</button></div>
   <div class="foldtip obs-hide" id="foldtip" hidden data-p="notes"><span id="foldtipT" data-tip="foldTip"></span><button class="mini x hit" id="foldtipX" type="button" data-tip="close">×</button></div>
-  <div class="upd obs-hide" id="upd" hidden data-p="notes"><span id="updText"></span><button class="mini hit" id="updNow" type="button" data-tip="update"></button></div>
+  <div class="upd obs-hide must" id="upd" hidden data-p="notes"><span id="updText"></span><button class="mini hit" id="updNow" type="button" data-tip="update"></button></div>
   <div class="gloss obs-hide" id="gloss" hidden data-p="bar">
     <input class="hit" id="q" type="search" autocomplete="off" spellcheck="false" data-tip="glossInput">
     <ul id="hits"></ul>
@@ -1064,7 +1066,8 @@ function drawNow(t) {
   if (autoN) setHtml($("autoMsg"), ico("check") + `<span>${esc(autoN === 1 ? t.autoOk1 : t.autoOkN.replace("{n}", autoN))}</span>`);
   // 2.1.39: no level warning in towns and hideouts (the log's level there means nothing).
   // Umbau 4 (Loyd: „die XP-Ampel in Quest kommt weg – es gibt die XP-Leiste“): only while the XP bar is off.
-  const xp = a && !simple && !a.town && !a.hideout && !(PART && s.layout && s.layout.on && s.layout.on.xp) ? xpNote(run.level, a.level, t) : "";
+  // 2.3.0: in the single overlays the XP only in the XP bar (off: nowhere).
+  const xp = a && !simple && !a.town && !a.hideout && !PART ? xpNote(run.level, a.level, t) : "";
   $("xp").hidden = !xp; $("xp").textContent = xp;
   // Steps, then the area's rewards (gold; ★ = permanent, "don't miss").
   const list = [...((a && a.steps) || []), ...((a && a.rewards) || []).map((r) => ({ ...r, isReward: true }))];
@@ -1653,10 +1656,13 @@ function draw() {
     splitParts();
     const els = [...document.querySelectorAll(".card > [data-p]")];
     // Umbau: the notes overlay shows the notes and the tip line too.
-    for (const el of els) el.classList.toggle("pon", el.dataset.p === PART || (el.dataset.p === "notes" && lay.notesIn === PART) || (PART === "notes" && el.id === "tip") || (el.dataset.p === "tour" && !!s.tour && s.tour.at === PART));
+    // 2.3.0 (Loyd: „Aus heißt aus“): the notes overlay off – only the notices the app needs (PoE2 not found, an update,
+    // a message, the card's „Rückgängig“: class `must`) go to the first overlay that is on; tips and offers nowhere.
+    for (const el of els) el.classList.toggle("pon", el.dataset.p === PART || (el.dataset.p === "notes" && lay.notesIn === PART && (PART === "notes" || el.classList.contains("must"))) || (PART === "notes" && el.id === "tip") || (el.dataset.p === "tour" && !!s.tour && s.tour.at === PART));
+    oneHint();
     // Nothing to show (a boss gone, a quest in the hideout): no frame, no place that takes the mouse.
     // Umbau: in the edit mode it shows anyway (its frame, its name), to be placed.
-    const nothing = !els.some((el) => el.classList.contains("pon") && !el.hidden);
+    const nothing = !els.some((el) => el.classList.contains("pon") && !el.hidden && !el.classList.contains("hwait"));
     document.body.classList.toggle("empty", !document.body.classList.contains("editing") && nothing);
     // Umbau 2 (Loyd: „Boss war ein leerer Rahmen“): empty in the edit mode – a short example, so its size shows.
     const sample = document.body.classList.contains("editing") && nothing;
@@ -1935,11 +1941,13 @@ function bfDoneHtml(t, b) {
     ? `<div class="bfok"><button class="mini x hit" id="bfOkX" type="button" data-tip="close">×</button><b>${esc(t.bFileOk)}</b><ol>${t.bfSteps.slice(1).map((x) => `<li>${bfName(x)}</li>`).join("")}</ol><div class="bfhide">✂️ ${esc(t.bfCut.replace("{n}", n))}</div><div class="bfhide">${esc(t.bfAsc)}</div><div class="bfhide">${esc(t.bfHide.split("{k}").join((s.keys && s.keys.window) || "F7"))}</div></div>`
     : `<div class="bfok c"><button class="mini x hit" id="bfOkX" type="button" data-tip="close">×</button>✓ ${bfName(t.bfShort)}</div>`;
 }
-/** Umbau 4: whether a part of a box is an overlay of its own in this window: its own window, or its parent's while it is on
- *  (the one card keeps everything together). */
-const apart = (p) => !!PART && (PART === p || !!(s && s.layout && s.layout.on && s.layout.on[p]));
+/** Umbau 4: whether a part of a box is an overlay of its own in this window (the one card keeps everything together).
+ *  2.3.0 (Loyd: „Aus heißt aus – ein Overlay = eine Aufgabe“): in the single overlays always – one that is off gives its
+ *  content to no other box (no gems or plan in „Dein Build“, no race in „Zeiten“, no hints in the mini infos …). */
+const apart = (p) => !!PART;
 const planApart = () => apart("plan");
-const barHasBuild = () => !!PART && PART !== "bar" && !!(s && s.layout && s.layout.on && s.layout.on.bar);
+// 2.3.0: the build's buttons only in the bar (off: nowhere) – never in „Dein Build“.
+const barHasBuild = () => !!PART && PART !== "bar";
 /** Umbau 4 (Loyd: „Build-Plan“): the progress, the next steps and the Ascendancy's order, „Ich bin weiter“ and the guide. In
  *  its own overlay the lists are open. */
 function planPartHtml(b, t, own) {
@@ -1963,6 +1971,22 @@ function drawPlan(t) {
 /** Umbau 4: parts of a box as overlays of their own – „Nicht verpassen“ (out of the quest), the Lexikon (out of the bar), the
  *  race against Loyd (out of the times), the endgame plan (out of the map tracker). A line that is a box's direct child gets
  *  the new overlay's name; one inside a box moves into the new overlay's own box (and back when that one is off). */
+// 2.3.0 (Loyd: „Immer nur EIN Hinweis gleichzeitig … verschwindet nach ein paar Sekunden von selbst, der nächste kommt
+// später“): of the hints in this window one at a time – a notice the app needs first, and it stays until it is done; a tip
+// or an offer 12 s (longer while the mouse is on it), each once per start, the next 45 s later.
+const HINT_SHOW = 12000, HINT_GAP = 45000, hintSeen = {};
+let hintNow = "", hintNextAt = 0;
+function oneHint() {
+  const els = [...document.querySelectorAll('.card > [data-p="notes"]')].filter((el) => el.classList.contains("pon") && !el.hidden);
+  const now = Date.now();
+  const cur = els.find((el) => el.id === hintNow);
+  const stays = !!cur && (cur.classList.contains("must") || now - hintSeen[cur.id] < HINT_SHOW || cur.matches(":hover"));
+  let pick = stays ? cur : els.find((el) => el.classList.contains("must"));
+  if (!stays && hintNow) { hintNow = ""; hintNextAt = now + HINT_GAP; }
+  if (!pick && now >= hintNextAt) pick = els.find((el) => !hintSeen[el.id]);
+  if (pick) { if (!hintSeen[pick.id]) hintSeen[pick.id] = now; hintNow = pick.id; }
+  for (const el of els) el.classList.toggle("hwait", el !== pick);
+}
 const HOMES = {};
 function splitParts() {
   for (const [id, np, from] of [["miss", "miss", "quest"], ["actMiss", "miss", "quest"], ["gloss", "lex", "bar"]]) $(id).dataset.p = apart(np) ? np : from;
@@ -1986,7 +2010,8 @@ function drawBarBuild(t) {
 
 /** Umbau 3 (Loyd, 19.12.: „ein Overlay = eine Aufgabe“): the gems apart from „Dein Build“ – the next gem, „Als Nächstes
  *  schneiden“, the skills and supports with their levels, the copy buttons. In „Dein Build“ only while this one is off. */
-const gemsApart = () => !PART || !!(s && s.layout && s.layout.on && s.layout.on.gems);
+// 2.3.0: the gems only in their own overlay (off: nowhere).
+const gemsApart = () => true;
 let lastGems = "", pickedAt = 0, bfTimer = 0, bfNewsAt = 0;
 function drawGems(t) {
   const box = $("gemsSec"), b = s.build;

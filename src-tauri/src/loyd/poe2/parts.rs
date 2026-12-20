@@ -568,7 +568,8 @@ impl Layout {
     /// The notes (update, new features, the log not found …) go into the
     /// first part that is on, so they are never lost.
     pub fn notes_in(&self) -> Option<&'static str> {
-        // Umbau: their own overlay when it is on.
+        // Umbau: their own overlay when it is on. 2.3.0 (Loyd: „Aus heißt aus“ – three hints made the mini infos huge): off,
+        // only the notices the app needs go there (the page, class `must`); tips and offers show in no other box.
         ["notes", "info", "quest", "build", "times", "bar", "map", "keys", "boss", "gear", "endgame"].into_iter().find(|p| self.is_on(p))
     }
 
@@ -3133,7 +3134,7 @@ mod split_all_tests {
         // 6. The race out of the times.
         assert!(PAGE.contains("[\"loydLine\", \"race\", \"raceSec\"]") && PAGE.contains("if ((timesOn || PART === \"race\") && Object.keys(ly).length) {"));
         // The one card keeps everything together.
-        assert!(PAGE.contains("const apart = (p) => !!PART && (PART === p ||"));
+        assert!(PAGE.contains("const apart = (p) => !!PART;"));
         // Names DE/EN/FR in every window; the endgame overlay is now the map tracker.
         for f in [PAGE, HUB, include_str!("../panel.html"), CONTROL, include_str!("../stage.html")] {
             for n in ["plan: \"Build-Plan\"", "miss: \"Nicht verpassen\"", "egplan: \"Endgame-Plan\"", "lex: \"Lexikon\"", "race: \"Rennen gegen Loyd\"", "plan: \"Build plan\"", "race: \"Course contre Loyd\"", "endgame: \"Karten-Tracker\""] {

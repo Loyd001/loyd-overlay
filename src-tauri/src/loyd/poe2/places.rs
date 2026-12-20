@@ -413,6 +413,42 @@ mod tests {
         }
     }
 
+    /// Point 5 (Loyd: „Aus heißt aus“): an overlay that is off gives its content to no other box – gems, plan, race,
+    /// endgame plan, glossary, the build's buttons, the XP; of the hints only the notices the app needs.
+    #[test]
+    fn off_means_off() {
+        let page = include_str!("page.html");
+        for s in ["const apart = (p) => !!PART;", "const gemsApart = () => true;", "const barHasBuild = () => !!PART && PART !== \"bar\";", "!a.town && !a.hideout && !PART ? xpNote("] {
+            assert!(page.contains(s), "{s}");
+        }
+        assert_eq!(page.matches(" must\" id=\"").count(), 4, "PoE2 not found, update, message, the card's undo");
+        assert!(page.contains("lay.notesIn === PART && (PART === \"notes\" || el.classList.contains(\"must\"))"));
+    }
+
+    /// Point 10: one hint at a time – a needed notice first; a tip 12 s, once per start, the next 45 s later.
+    #[test]
+    fn one_hint_at_a_time() {
+        let page = include_str!("page.html");
+        assert!(page.contains("const HINT_SHOW = 12000, HINT_GAP = 45000, hintSeen = {};"));
+        assert!(page.contains("for (const el of els) el.classList.toggle(\"hwait\", el !== pick);") && page.contains(".card > .hwait { display: none !important; }"));
+        assert!(page.contains("    oneHint();\n"), "called where the window decides what it shows");
+    }
+
+    /// Point 9: a layout from before 2.3.0 with places of its own asks once; a new one does not; the answer is kept.
+    #[test]
+    fn the_update_asks_once() {
+        let dir = std::env::temp_dir().join(format!("loyd-places-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        std::fs::write(dir.join(parts::FILE), r#"{"preset":"pro","on":{},"places":{"quest":[120,180]}}"#).unwrap();
+        let l = Layout::load(&dir, true);
+        assert!(l.tidy_ask && l.v == 3);
+        std::fs::write(dir.join(parts::FILE), r#"{"preset":"pro","on":{},"places":{}}"#).unwrap();
+        assert!(!Layout::load(&dir, true).tidy_ask, "nothing moved: nothing to ask");
+        std::fs::write(dir.join(parts::FILE), r#"{"preset":"pro","v":3,"tidy_ask":false,"places":{"quest":[1,2]}}"#).unwrap();
+        assert!(!Layout::load(&dir, true).tidy_ask, "answered: never again");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// For the pictures (u9-…): every set on every screen as JSON – `LOYD_PLACES_OUT=<file> cargo test … export -- --ignored`.
     #[test]
     #[ignore]
