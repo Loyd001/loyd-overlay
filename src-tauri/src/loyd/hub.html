@@ -304,6 +304,9 @@ label.n-btn { cursor: pointer; }
 .demoline .sp { flex: 1; }
 .fitseg { display: inline-flex; } .fitrule { flex-basis: 100%; margin-top: -2px; }
 .demobox b { display: flex; align-items: center; gap: 7px; }
+/* 2.3.0 (Store-Bild: „Vorführ-/Modus“ brach um): Überschrift und Zeile nehmen den Platz, nie umbrechen. */
+.demobox .edrow > b, .demobox .edrow > span:first-child { flex: 1 1 auto; white-space: nowrap; }
+.demobox .edrow > .sp { flex: 0 0 0; }
 .demobox .ico, .demoline .ico { width: 16px; height: 16px; flex: none; color: var(--accent); }
 .demobox .n-btn .ico { color: inherit; }
 </style>
