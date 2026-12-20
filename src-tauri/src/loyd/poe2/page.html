@@ -512,7 +512,7 @@ body.neo .card .box { border-color: var(--line-soft) !important; }
 body.neo.editing .card { padding-top: 50px !important; }
 /* Spieltest i (Loyd: „Kästen zu niedrig, Inhalt abgeschnitten“): a box with a heading of its own – the edit head lies over
    that heading instead of pushing the content down (places.rs, `headed`). */
-body.neo.editing.ehover .card { padding-top: 20px !important; }
+body.neo.editing.ehover .card, body.editing.ehover .card { padding-top: 20px !important; }
 body.editing.ehover .card .bxh.ehid { visibility: hidden; }
 body.neo .bfnew, body.neo .bfok, body.neo .pnote { border: 1px solid rgba(var(--accent-rgb), .35); background: rgba(var(--accent-rgb), .07); border-radius: 8px; }
 body.neo .bfnew .bfh { font-size: 13px; font-weight: 600; color: var(--ink); }
@@ -1405,11 +1405,6 @@ function draw() {
   const card0 = document.querySelector(".card");
   if (card0 && $("ehead").parentNode !== card0) card0.prepend($("ehead"));
   $("ehead").hidden = !editing;
-  // Spieltest i: the edit head over the box's own heading (no room lost); without one it pushes the content down.
-  for (const h of document.querySelectorAll(".bxh.ehid")) h.classList.remove("ehid");
-  const ownHead = editing && HEADED.includes(PART) ? [...document.querySelectorAll(".card .pon .bxh, .card > .bxh")].find((h) => h.offsetParent) : null;
-  document.body.classList.toggle("ehover", !!ownHead);
-  if (ownHead) ownHead.classList.add("ehid");
   if (card0 && $("eShare").parentNode !== card0) { $("ehead").after($("eShare")); card0.append($("eSample")); }
   // Umbau 2 (Loyd: „Endgame und Quest lagen übereinander“): the two share one place in the game – said in the edit mode.
   const shared = editing && (PART === "quest" || PART === "endgame") && lay.on && lay.on.quest && lay.on.endgame && !(lay.places && lay.places.endgame);
@@ -1685,6 +1680,7 @@ function draw() {
     for (const id of subs) { for (const el of $(id) ? [$(id)] : document.querySelectorAll(`.${id}`)) el.classList.toggle("uhide", off.includes(id)); }
     // 2.1.51b: a box with a heading moves by it (the mousedown below) – the cursor says so.
     document.body.classList.toggle("headed", [...document.querySelectorAll(".bxh")].some((h) => h.offsetParent));
+    ownHead();
   }
   reportHits();
   reportSize();
@@ -2221,6 +2217,15 @@ const CORE_SEL = {
   gear: "#gearH, #gearList > li:nth-child(-n+3), #gearSec .bb", lex: "#q", cheat: "#cheatS", bar: "#bar, #barBuild, #foot",
   keys: "#keybar", xp: "#xpbar", watch: "#watchS", endgame: "#endgH, #emap, #etoday", egplan: ".eplan h4, .eplan ul.steps > li:nth-child(-n+3)",
 };
+/** Spieltest i: the edit head over the box's own heading (no room lost); without one it pushes the content down. After
+ *  everything is drawn (some boxes draw their heading anew each time). */
+function ownHead() {
+  for (const h of document.querySelectorAll(".bxh.ehid")) h.classList.remove("ehid");
+  const on = document.body.classList.contains("editing") && HEADED.includes(PART);
+  const head = on ? [...document.querySelectorAll(".card .pon .bxh, .card > .bxh")].find((h) => h.offsetParent) : null;
+  document.body.classList.toggle("ehover", !!head);
+  if (head) head.classList.add("ehid");
+}
 /** Where the core content ends (window px, with the card's padding below it); 0: nothing to show. */
 function coreBottom() {
   const sel = CORE_SEL[PART];

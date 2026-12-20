@@ -177,7 +177,7 @@ pub fn core_height(part: &str) -> f64 {
         "quest" => 170.0,
         "miss" => 150.0,
         "boss" => 250.0,
-        "build" => 360.0,
+        "build" => 372.0,
         "gems" => 272.0,
         "plan" => 264.0,
         "map" => 190.0,
