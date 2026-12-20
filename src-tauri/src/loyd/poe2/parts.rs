@@ -125,8 +125,9 @@ pub struct Layout {
 /// Umbau, Teil D: the overlays with a rule for „Nur wenn passend“, and its default – only from Client.txt (the area:
 /// town, hideout, map, campaign; the boss lines). Every other overlay always shows while it is on.
 /// On by default where the app already chose before (nothing changes for anyone): Boss, Quest, Gebiets-Guide,
-/// Nicht verpassen, Rennen, Karten-Tracker, Endgame-Plan. „Zeiten“ only when chosen.
-pub const FIT: [(&str, bool); 8] = [("boss", true), ("quest", true), ("map", true), ("miss", true), ("race", true), ("times", false), ("endgame", true), ("egplan", true)];
+/// Nicht verpassen, Rennen, Karten-Tracker, Endgame-Plan. Loyd, 20.12.: „Zeiten“ too (in the endgame away) – the overlay
+/// stays on, nobody loses it; only its act times are not shown where there are no acts.
+pub const FIT: [(&str, bool); 8] = [("boss", true), ("quest", true), ("map", true), ("miss", true), ("race", true), ("times", true), ("endgame", true), ("egplan", true)];
 
 /// Where the player is, as the log says – what „Nur wenn passend“ looks at.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -637,7 +638,7 @@ mod fit_tests {
         }
     }
 
-    /// Defaults: where the app chose before, „Nur wenn passend“; „Zeiten“ and every overlay without a rule „Immer“.
+    /// Defaults: where the app chose before and „Zeiten“ (Loyd, 20.12.), „Nur wenn passend“; every overlay without a rule „Immer“.
     /// The choice is kept per overlay, the default as nothing; an old layout reads with the defaults.
     #[test]
     fn defaults_choice_and_old_layouts() {
@@ -648,22 +649,33 @@ mod fit_tests {
         for p in ["gems", "xp", "bar", "build", "plan", "lex", "cheat", "watch", "info", "keys", "gear", "notes"] {
             assert!(!l.fits_only(p), "{p} has no rule");
         }
+        assert!(l.fits_only("times"), "Loyd, 20.12.: Zeiten only when it fits by default");
         l.set_fit("boss", false);
-        l.set_fit("times", true);
+        l.set_fit("times", false);
         l.set_fit("gems", true);
-        assert!(!l.fits_only("boss") && l.fits_only("times") && !l.fits_only("gems"));
+        assert!(!l.fits_only("boss") && !l.fits_only("times") && !l.fits_only("gems"));
         assert_eq!(l.fit.len(), 2, "only overlays with a rule are kept");
         l.set_fit("boss", true);
         assert!(l.fits_only("boss") && !l.fit.contains_key("boss"), "the default is kept as nothing");
         let old: Layout = serde_json::from_str(r#"{"preset":"pro","on":{"boss":true}}"#).unwrap();
-        assert!(old.fits_only("boss") && !old.fits_only("times"));
+        assert!(old.fits_only("boss") && old.fits_only("times"), "an old layout: the overlay stays on, only the rule is new");
+        assert!(old.on.get("boss").copied().unwrap_or(false));
         let back: Layout = serde_json::from_str(&serde_json::to_string(&l).unwrap()).unwrap();
         assert_eq!(back.fit, l.fit);
-        assert_eq!(l.json()["fit"]["times"], true);
+        assert_eq!(l.json()["fit"]["times"], false);
         assert_eq!(l.json()["fit"].as_object().map(|m| m.len()), Some(FIT.len()));
     }
 
     /// The setting on the overlay's own page in the main window (DE/EN/FR), and the server's call.
+    #[test]
+    fn the_setting_in_the_panels_gear_too() {
+        // Loyd, 20.12.: also in the ⚙ of the Alt+E panel (the stage's settings), same call and words.
+        let st = include_str!("../stage.html");
+        assert!(st.contains("    fitRow(p, lay) +") && st.contains("do=fit&v=${encodeURIComponent(p)}&on=${b.dataset.fit}"));
+        assert_eq!(st.matches("rule: { boss: ").count(), 3, "DE, EN, FR");
+        assert!(st.contains("data-tip=\"stFit\""));
+    }
+
     #[test]
     fn the_setting_on_the_overlays_page() {
         let hub = include_str!("../hub.html");

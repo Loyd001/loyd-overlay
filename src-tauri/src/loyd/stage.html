@@ -45,6 +45,7 @@ body { font: 13px/1.4 var(--n-font); color: var(--n-ink); user-select: none; }
 .key { display: flex; align-items: center; gap: 8px; }
 .key b { flex: 1; font-weight: 600; }
 .msg { margin-top: 6px; color: var(--n-bad); font-size: 11.5px; }
+.rule { margin-top: 6px; color: var(--n-mute); font-size: 11.5px; }
 .prev { width: 360px; display: flex; flex-direction: column; }
 .prev header { display: flex; align-items: center; height: 46px; padding: 0 14px; border-bottom: 1px solid var(--n-line); }
 .prev header .n-cap { margin: 0; }
@@ -84,6 +85,12 @@ const T = {
     taken: "Cette touche sert déjà à autre chose.", bad: "Cette touche ne marche pas – prends-en une autre.", game: "PoE2 utilise cette touche – prends-en une avec Ctrl ou Alt.", preview: "Aperçu",
     live: "Voici l’overlay tel qu’il est maintenant – chaque changement s’y voit tout de suite.", sub: { gearH: "Titre", gcls: "Noms des emplacements", gl: "Objectif et chemin", skw: "Forme de la zone", amleg: "Légende", amnote: "Note sous la forme", actBar: "Progression de l’acte", infoLine: "Ligne du chrono", who: "Personnage", xp: "Feu XP", next: "Ensuite", way: "Chemin", legend: "Légende", restartRow: "Recommencer", miss: "À ne pas rater (zone)", actMiss: "À ne pas rater (acte)", bossNext: "Boss de la zone suivante", tips: "Conseils de boss", splits: "Temps par acte", loydLine: "Course contre Loyd", runRow: "Chrono, niveau, morts", share: "Partager", emap: "Carte en cours", etoday: "Aujourd’hui", ehist: "Historique", eplan: "Plan de fin de jeu", feat: "Fonctions", search: "Recherche de termes", langSeg: "Langue", guide: "Guide", phone: "Mobile", bug: "Signaler un bug", dropsl: "Drops Twitch", livel: "Info live", tip: "Astuces", foldtip: "Astuce repli", strip: "Nouvelles fonctions", kbWin: "Ligne overlay on/off", kbItem: "Ligne vérif. d’objet", kbTree: "Ligne arbre passif" } },
 };
+// Umbau, Teil D (Loyd, 20.12.: „auch ins Zahnrad“): „Immer / Nur wenn passend“ – the same words as the main window.
+const FITT = {
+  de: { show: "Anzeigen", always: "Immer", only: "Nur wenn passend", rule: { boss: "Nur wenn hier ein Boss kommt – nie in Stadt oder Versteck.", quest: "Nur in der Kampagne.", map: "Nur in der Kampagne.", miss: "Nur in der Kampagne – nicht in Stadt oder Versteck.", race: "Nur in der Kampagne.", times: "Nur in der Kampagne.", endgame: "In Karten immer, sonst ab deiner ersten Karte.", egplan: "Nur im Endgame." } },
+  en: { show: "Show", always: "Always", only: "Only when it fits", rule: { boss: "Only when a boss is here – never in a town or hideout.", quest: "Only in the campaign.", map: "Only in the campaign.", miss: "Only in the campaign – not in a town or hideout.", race: "Only in the campaign.", times: "Only in the campaign.", endgame: "Always in maps, else from your first map.", egplan: "Only in the endgame." } },
+  fr: { show: "Afficher", always: "Toujours", only: "Seulement si utile", rule: { boss: "Seulement s’il y a un boss ici – jamais en ville ou au repaire.", quest: "Seulement en campagne.", map: "Seulement en campagne.", miss: "Seulement en campagne – pas en ville ni au repaire.", race: "Seulement en campagne.", times: "Seulement en campagne.", endgame: "Toujours en carte, sinon dès ta première carte.", egplan: "Seulement en fin de jeu." } },
+};
 const ICON = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", notes: "info", xp: "up", cheat: "book", watch: "play", gems: "gem", plan: "check", miss: "warn", egplan: "flag", lex: "search", race: "crown" };
 let lastJ = "", st = null, shownPart = "", capturing = false, msg = "", sliding = false;
 const x = () => T[(st && st.lang) || "de"] || T.de;
@@ -98,6 +105,14 @@ async function load() {
 }
 const act = async (p) => { await call(p); await load(); };
 const close = () => act("/poe2/layout?do=gear&v=");
+// The overlay's „Anzeigen: Immer | Nur wenn passend“ and its rule in one sentence (only overlays with a rule).
+function fitRow(p, lay) {
+  if (!lay.fit || !(p in lay.fit)) return "";
+  const F = FITT[(st && st.lang) || "de"] || FITT.de, only = !!lay.fit[p];
+  return `<span class="n-cap">${esc(F.show)}</span><div class="n-seg">` +
+    `<button type="button" data-tip="stFit" data-fit="0" class="${only ? "" : "on"}">${esc(F.always)}</button>` +
+    `<button type="button" data-tip="stFit" data-fit="1" class="${only ? "on" : ""}">${esc(F.only)}</button></div><div class="rule">${esc(F.rule[p] || "")}</div>`;
+}
 function draw() {
   const lay = st.layout, p = lay.gear || "";
   if (window.LoydTips) LoydTips.setLang(st.lang || "de");
@@ -112,6 +127,7 @@ function draw() {
     `<div class="row"><span>${esc(t.opacity)}</span><input class="n-range" data-tip="stOp" type="range" id="op" min="40" max="100" value="${op}"><b class="val" id="opV">${op} %</b></div>` +
     `<div class="row"><span>${esc(t.size)}</span></div><div class="n-seg">${["compact", "normal", "large"].map((z) => `<button type="button" data-tip="stSize" data-sz="${z}" class="${!(lay.tall && lay.tall[p]) && size === z ? "on" : ""}">${esc(t.sz[z])}</button>`).join("")}</div>` +
     (subs.length ? `<span class="n-cap">${esc(t.show)}</span><div class="subs">${subs.map((id) => `<label class="sub"><span>${esc(t.sub[id] || id)}</span><button type="button" data-tip="stSub" class="n-sw${hidden.includes(id) ? "" : " on"}" data-sub="${id}" data-on="${hidden.includes(id) ? 1 : 0}"></button></label>`).join("")}</div>` : "") +
+    fitRow(p, lay) +
     `<span class="n-cap">${esc(t.key)}</span><div class="key"><b>${esc(capturing ? t.press : key || t.none)}</b><button class="n-btn" type="button" id="kset" data-tip="stKey">${esc(t.set)}</button>${key ? `<button class="x" type="button" id="kclr" data-tip="stKeyClr">${ico("close")}</button>` : ""}</div>` +
     (msg ? `<div class="msg">${esc(msg)}</div>` : "") + `</div></div>`;
   // The live preview: the overlay itself (its real page, clicks off), as it shows with these settings.
@@ -128,6 +144,7 @@ function draw() {
   shownPart = p;
   $("gx").onclick = close;
   for (const b of document.querySelectorAll("[data-sz]")) b.onclick = () => act(`/poe2/layout?do=size&v=${p}&n=${b.dataset.sz}`);
+  for (const b of document.querySelectorAll("[data-fit]")) b.onclick = () => act(`/poe2/layout?do=fit&v=${encodeURIComponent(p)}&on=${b.dataset.fit}`);
   for (const b of document.querySelectorAll("[data-sub]")) b.onclick = (e) => { e.preventDefault(); act(`/poe2/layout?do=sub&v=${p}&s=${b.dataset.sub}&on=${b.dataset.on}`); };
   const r = $("op");
   r.oninput = () => { sliding = true; $("opV").textContent = `${r.value} %`; };

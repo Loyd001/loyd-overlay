@@ -296,7 +296,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let labels = super::keys::labels(s.dir_path());
                     let part_keys: serde_json::Map<String, serde_json::Value> = labels.iter().filter_map(|(a, l)| match a { super::keys::Action::Part(i) => super::parts::PARTS.get(*i as usize).map(|p| (p.to_string(), serde_json::json!(l))), _ => None }).collect();
                     let twice: Vec<String> = super::keys::conflicts(&labels).into_iter().map(|(l, _)| l).collect();
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale), "homeScreen": super::parts::screen_size(), "cheat": super::tools::list(s.dir_path()) }))
+                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale), "homeScreen": super::parts::screen_size(), "cheat": super::tools::list(s.dir_path()), "showcase": super::demo::json() }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {

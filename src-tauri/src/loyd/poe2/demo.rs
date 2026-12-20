@@ -471,6 +471,20 @@ mod tests {
         assert!(include_str!("parts.rs").contains("(lay.edit || super::demo::on() || s.part_relevant(p))"));
     }
 
+    /// Loyd, 20.12.: the switch in the Alt+E panel too – the same call (so the same locks), small and named clearly,
+    /// in DE/EN/FR; the panel reads whether it runs from its own state.
+    #[test]
+    fn the_panel_has_the_switch_too() {
+        let c = include_str!("../control.html");
+        assert!(c.contains("/poe2/demo?on=") && c.contains("/poe2/demo?badge=") && c.contains("/poe2/demo?item=1"));
+        for t in ["title: \"Vorführ-Modus\"", "title: \"Demo mode\"", "title: \"Mode démo\""] {
+            assert!(c.contains(t), "{t}");
+        }
+        assert!(c.contains("data-tip=\"ctDemo\"") && c.contains("data-tip=\"ctDemoBadge\"") && c.contains("data-tip=\"ctDemoItem\""));
+        assert!(include_str!("server.rs").contains("\"showcase\": super::demo::json() }))"));
+        assert!(may("/poe2/demo") && may("/poe2/layout"), "the panel's own calls still work while it runs");
+    }
+
     /// While it runs: no log read, nothing sent, no press on an example changes anything, never kept.
     #[test]
     fn showcase_blocks_reading_sending_and_presses() {

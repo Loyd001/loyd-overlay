@@ -45,6 +45,10 @@ main { flex: 1; overflow-y: auto; padding: 4px 14px 14px; }
 .val { width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: var(--n-ink); }
 .n-seg { margin-top: 2px; }
 .note { margin-top: 8px; color: var(--n-mute); font-size: 11.5px; }
+/* Teil C (Loyd, 20.12.): the Vorführ-Modus here too – small, its name clear, in the accent while it runs. */
+.demo.on > span:first-child { color: var(--n-acc); }
+.demoitem { margin-top: 6px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+.demoitem .ico { width: 14px; height: 14px; flex: none; }
 footer { flex: none; display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--n-line); }
 footer .n-btn { flex: 1; padding: 0 10px; white-space: nowrap; }
 footer #app { flex: 1.25; }
@@ -89,6 +93,12 @@ const T = {
 const GROUPS = [["campaign", ["quest", "miss", "map", "boss", "times", "race", "info", "xp"]], ["build", ["build", "gems", "plan", "gear", "item"]], ["endgame", ["endgame", "egplan"]], ["tools", ["bar", "lex", "keys", "notes", "cheat", "watch"]]];
 const ICON = { info: "map", quest: "quest", boss: "boss", build: "build", times: "times", map: "map", keys: "key", gear: "gear", endgame: "endgame", bar: "features", notes: "info", item: "item", xp: "up", cheat: "book", watch: "play", gems: "gem", plan: "check", miss: "warn", egplan: "flag", lex: "search", race: "crown" };
 const SETS = { de: { title: "Fertige Sets", beginner: "Einsteiger", standard: "Standard", all: "Alles" }, en: { title: "Ready sets", beginner: "Beginner", standard: "Standard", all: "Everything" }, fr: { title: "Ensembles prêts", beginner: "Débutant", standard: "Standard", all: "Tout" } };
+// Umbau, Teil C (Loyd, 20.12.): the Vorführ-Modus from the panel too – the same switch and the same locks as the main window.
+const DEMO = {
+  de: { title: "Vorführ-Modus", lead: "Beispieldaten für Aufnahmen", on: "Läuft – alle Overlays zeigen Beispiele", badge: "Zeichen „Beispiel“", item: "Item-Check zeigen" },
+  en: { title: "Demo mode", lead: "Example data for recordings", on: "On – every overlay shows examples", badge: "“Example” mark", item: "Show the item check" },
+  fr: { title: "Mode démo", lead: "Données d’exemple pour tes vidéos", on: "Actif – chaque overlay montre des exemples", badge: "Marque « Exemple »", item: "Montrer la vérif. d’objet" },
+};
 // UI size 1–5: five steps of the whole overlay's size (the slider above fine-tunes it).
 const STEPS = [0.8, 0.9, 1, 1.15, 1.3];
 let lastJ = "", st = null, sliding = false;
@@ -133,7 +143,14 @@ function draw() {
     `<span class="n-cap">${esc(x.profile)}</span><div class="n-seg">${(st.profiles || []).map((p) => `<button type="button" data-tip="ctProf" data-prof="${p}" class="${st.profile === p ? "on" : ""}">${esc(x.prof[p] || p)}</button>`).join("")}</div>` +
     (st.profile === "stream" ? `<div class="row" style="margin-top:8px"><span>${esc(x.capture)}</span><button type="button" data-tip="ctCap" class="n-sw${lay.captureHidden ? " on" : ""}" id="cap"></button></div>` : "") +
     `<div class="note">${esc(x.edit)}</div>`;
+  const D = DEMO[st.lang] || DEMO.de, demo = st.showcase || {};
+  h += `<span class="n-cap">${esc(D.title)}</span><div class="row demo${demo.on ? " on" : ""}"><span>${esc(demo.on ? D.on : D.lead)}</span><button type="button" data-tip="ctDemo" class="n-sw${demo.on ? " on" : ""}" id="demo"></button></div>` +
+    (demo.on ? `<div class="row"><span>${esc(D.badge)}</span><button type="button" data-tip="ctDemoBadge" class="n-sw${demo.badge ? " on" : ""}" id="demob"></button></div>` +
+      `<button class="n-btn demoitem" type="button" data-tip="ctDemoItem" id="demoi">${ico("item")}<span>${esc(D.item)}</span></button>` : "");
   $("main").innerHTML = h;
+  $("demo").onclick = () => act(`/poe2/demo?on=${demo.on ? 0 : 1}`);
+  if ($("demob")) $("demob").onclick = () => act(`/poe2/demo?badge=${demo.badge ? 0 : 1}`);
+  if ($("demoi")) $("demoi").onclick = () => act("/poe2/demo?item=1");
   for (const b of document.querySelectorAll("[data-part]")) b.onclick = () => act(`/poe2/layout?do=part&v=${b.dataset.part}&on=${b.dataset.on}`);
   for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => act(`/poe2/layout?do=preset&v=${b.dataset.preset}`);
   for (const b of document.querySelectorAll("[data-set]")) b.onclick = () => act(`/poe2/layout?do=set&v=${b.dataset.set}`);
