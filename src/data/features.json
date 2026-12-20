@@ -932,6 +932,139 @@
         "en": "The app is free. If it helps you, you can support Loyd with 2, 5 or 10 € via PayPal.",
         "fr": "L’appli est gratuite. Si elle t’aide, tu peux soutenir Loyd avec 2, 5 ou 10 € via PayPal."
       }
+    },
+    {
+      "id": "panelAltE",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "🎮",
+      "status": "ok",
+      "since": "2.3.0",
+      "intro": false,
+      "title": {
+        "de": "Panel im Spiel (Alt+E)",
+        "en": "In-game panel (Alt+E)",
+        "fr": "Panneau en jeu (Alt+E)"
+      },
+      "text": {
+        "de": "Alt+E öffnet die Overlay-Steuerung am Rand: jedes Overlay mit einem Klick an oder aus, fertige Sets, Aufräumen, Größe und Deckkraft. ⚙ zeigt die Einstellungen eines Overlays mit Vorschau.",
+        "en": "Alt+E opens the overlay controls at the edge: every overlay on or off with one click, ready sets, tidy up, size and opacity. ⚙ shows an overlay’s settings with a preview.",
+        "fr": "Alt+E ouvre les commandes des overlays sur le bord : chaque overlay en un clic, ensembles prêts, ranger, taille et opacité. ⚙ montre les réglages d’un overlay avec un aperçu."
+      }
+    },
+    {
+      "id": "ownPlaces",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "📏",
+      "status": "ok",
+      "since": "2.3.0",
+      "intro": false,
+      "title": {
+        "de": "Jedes Overlay mit festem Platz",
+        "en": "Every overlay in a fixed place",
+        "fr": "Chaque overlay à sa place"
+      },
+      "text": {
+        "de": "Jedes Overlay hat seinen eigenen Platz neben dem Spiel – nie über Kugeln, Skill-Leiste, Minikarte oder Quest-Liste und nie über einem anderen. Verschieben und an der Ecke größer ziehen, wenn du willst.",
+        "en": "Every overlay has a place of its own beside the game – never over the orbs, skill bar, minimap or quest list and never over another one. Move it and pull its corner when you want.",
+        "fr": "Chaque overlay a sa propre place à côté du jeu – jamais sur les globes, la barre de compétences, la minicarte ou la liste de quêtes, ni sur un autre. Déplace-le et tire son coin si tu veux."
+      }
+    },
+    {
+      "id": "gemsOverlay",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "💎",
+      "status": "ok",
+      "since": "2.3.0",
+      "intro": false,
+      "title": {
+        "de": "Gemmen-Overlay",
+        "en": "Gems overlay",
+        "fr": "Overlay des gemmes"
+      },
+      "text": {
+        "de": "Die Gemmen deines Builds auf einen Blick: was du als Nächstes schneidest und verbindest, mit Such-Text für Truhe und Händler.",
+        "en": "Your build’s gems at a glance: what to cut and link next, with a search text for the stash and vendors.",
+        "fr": "Les gemmes de ton build d’un coup d’œil : quoi tailler et lier ensuite, avec un texte de recherche pour le coffre et les marchands."
+      }
+    },
+    {
+      "id": "readySets",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "🧩",
+      "status": "ok",
+      "since": "2.3.0",
+      "intro": false,
+      "title": {
+        "de": "Fertige Sets",
+        "en": "Ready sets",
+        "fr": "Ensembles prêts"
+      },
+      "text": {
+        "de": "Einsteiger, Standard oder Alles – ein Klick. Ich frage, ob ich aufräumen oder deine Plätze behalten soll.",
+        "en": "Beginner, Standard or Everything – one click. I ask whether to tidy up or keep your places.",
+        "fr": "Débutant, Standard ou Tout – un clic. Je demande si je range ou si je garde tes places."
+      }
+    },
+    {
+      "id": "onlyWhenFits",
+      "game": "poe2",
+      "cat": "campaign",
+      "icon": "🗺️",
+      "status": "ok",
+      "since": "2.3.0",
+      "intro": false,
+      "title": {
+        "de": "Nur zeigen, wenn passend",
+        "en": "Only when it fits",
+        "fr": "Seulement si utile"
+      },
+      "text": {
+        "de": "In der Stadt blende ich Boss und „Nicht verpassen“ aus, in Karten kommt der Karten-Tracker von selbst. Je Overlay einstellbar: Immer oder Nur wenn passend.",
+        "en": "In town I hide the boss and “Don’t miss”, in maps the map tracker comes by itself. For each overlay: always or only when it fits.",
+        "fr": "En ville je cache le boss et « À ne pas manquer », en carte le suivi des cartes vient tout seul. Pour chaque overlay : toujours ou seulement si utile."
+      }
+    },
+    {
+      "id": "demoMode",
+      "game": "poe2",
+      "cat": "extra",
+      "icon": "📷",
+      "status": "ok",
+      "since": "2.3.0",
+      "intro": false,
+      "title": {
+        "de": "Vorführ-Modus",
+        "en": "Demo mode",
+        "fr": "Mode démo"
+      },
+      "text": {
+        "de": "Alle Overlays zeigen Beispiele, auch ohne Spiel – für TikTok und Aufnahmen. Schalter im Overlay-Editor und im Panel (Alt+E).",
+        "en": "Every overlay shows examples, even without the game – for TikTok and recordings. Switch in the overlay editor and in the panel (Alt+E).",
+        "fr": "Chaque overlay montre des exemples, même sans le jeu – pour TikTok et tes vidéos. Interrupteur dans l’éditeur d’overlays et dans le panneau (Alt+E)."
+      }
+    },
+    {
+      "id": "mainWindow",
+      "game": "poe2",
+      "cat": "help",
+      "icon": "🖥",
+      "status": "ok",
+      "since": "2.3.0",
+      "intro": false,
+      "title": {
+        "de": "Neues Hauptfenster",
+        "en": "New main window",
+        "fr": "Nouvelle fenêtre principale"
+      },
+      "text": {
+        "de": "Startseite, Overlay-Editor mit Vorschau, jedes Overlay mit eigener Seite und Einstellungen. Dein Layout kannst du als Code teilen.",
+        "en": "Home page, overlay editor with a preview, every overlay with a page and settings of its own. You can share your layout as a code.",
+        "fr": "Accueil, éditeur d’overlays avec aperçu, chaque overlay avec sa page et ses réglages. Tu peux partager ta disposition avec un code."
+      }
     }
   ]
 }

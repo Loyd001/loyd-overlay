@@ -197,6 +197,7 @@ main > .inner { max-width: 1120px; margin: 0 auto; }
 .hstat .dot { width: 8px; height: 8px; margin: 0; border-radius: 50%; background: #55555e; box-shadow: none; }
 .hstat .dot.on { background: var(--n-good); box-shadow: 0 0 8px rgba(95, 212, 143, .6); }
 .newsline { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 16px; padding: 10px 14px; border: 1px solid var(--n-line); border-radius: 10px; background: #111114; color: var(--n-soft); font: 13px var(--n-font); cursor: pointer; text-align: left; }
+.tgh { margin: 14px 0 8px; font-size: var(--t-s, 12px); font-weight: 600; color: var(--n-soft, #bbb); }
 .newsline:hover { border-color: var(--n-line2); color: var(--n-ink); }
 .newsline span { flex: 1; }
 .newsline .ico { width: 15px; height: 15px; color: var(--n-acc); }
@@ -577,8 +578,9 @@ function home(s, t) {
     `<section class="editor"><div><div class="eh"><i>${ico("box")}</i><div><h3>${esc(n.editor)}</h3><div class="sub">${esc(prof)} · ${esc(n.of.replace("{a}", on.length).replace("{b}", total))}</div></div></div>` +
     `<div class="chips">${chips}</div>${setsRow()}<button type="button" data-tip="hbEdit" class="n-btn p" data-nav="overlays" data-kind="page">${ico("settings")}<span>${esc(n.edit)}</span></button><div class="how">${esc(n.how)}</div></div>${miniPreview()}</section>` +
     newsLine() + notes(s, t) +
-    `<div class="sec n-cap">${esc(n.gameSec)}</div>` + tiles([["quest", "quest", 'data-nav="quest" data-kind="part"'], ["map", "map", 'data-nav="map" data-kind="part"'], ["build", "build", 'data-nav="build" data-kind="part"'], ["gems", "gem", 'data-nav="gems" data-kind="part"'],
-      ["item", "item", 'data-nav="item" data-kind="part"'], ["times", "times", 'data-nav="times" data-kind="part"'], ["endgame", "endgame", 'data-nav="endgame" data-kind="part"']]) +
+    // 2.3.0 (Loyd: „Alle Overlays als Kacheln, nach Gruppen wie in der Seitenleiste“).
+    `<div class="sec n-cap">${esc(n.gameSec)}</div>` + NAV.filter(([g]) => ["campaign", "build", "endgame", "tools"].includes(g)).map(([g, items]) =>
+      `<div class="tgh">${esc(n.g[g])}</div>` + tiles(items.filter(([, , kind]) => kind === "part").map(([id, i]) => [id, i, `data-nav="${id}" data-kind="part"`]))).join("") +
     `<div class="sec n-cap">${esc(n.featSec)}</div>` + tiles([["features", "features", 'data-nav="features" data-kind="act"'], ["news", "star", 'data-nav="news" data-kind="page"'],
       ["help", "help", 'data-nav="help" data-kind="page"'], ["check", "link", 'data-nav="check" data-kind="act"']]);
 }
