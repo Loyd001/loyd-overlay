@@ -49,6 +49,10 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}\src-tauri\target-loyd
       LOYD_STORE_TARGET: ${{ github.workspace }}\src-tauri\target-store
     steps:
+      # 2.3.0: the tests read source text with "\n" – the Windows runner checks out with CRLF otherwise.
+      - name: Zeilenenden wie im Repo (LF)
+        run: git config --global core.autocrlf false
+
       - name: Code holen
         uses: actions/checkout@v4
 
