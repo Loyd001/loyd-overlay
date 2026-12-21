@@ -951,7 +951,8 @@ const PVT = {
 function pvReason(r) {
   if (!r.gameRunning) return "game";
   if (!(r.layout && r.layout.on && r.layout.on[PART])) return "off";
-  if (!(r.partsShown || []).includes(PART) || (r.partsEmpty || []).includes(PART)) return "when";
+  // Spieltest p: hidden only because the main window is in front – still live (`partsLive`).
+  if (!(r.partsLive || r.partsShown || []).includes(PART) || (r.partsEmpty || []).includes(PART)) return "when";
   return "";
 }
 /** The line above the preview and the overlay's size: as big as its box allows (at most 2.2×), in the middle. */

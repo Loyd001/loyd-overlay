@@ -270,7 +270,7 @@ pub fn show(id: &str) {
     }
 }
 
-const START_LABEL: &str = "loyd-start";
+pub const START_LABEL: &str = "loyd-start";
 
 /// "Position zurücksetzen": the start page in the middle.
 pub fn reset_places(app: &tauri::AppHandle) {

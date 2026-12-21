@@ -760,6 +760,9 @@ impl Poe2 {
         // 2.1.37f: which windows show (a hidden one neither asks nor draws) and the reload.
         v["reloadSeq"] = json!(self.x.reload_seq);
         v["partsShown"] = json!(parts::shown_labels().iter().filter_map(|l| parts::part_of(l)).collect::<Vec<_>>());
+        // loyd-overlay: Spieltest p – for the main window's preview: what shows in the game (also while the main window
+        // in front hides the overlays).
+        v["partsLive"] = LIVE_PARTS.lock().clone().map_or_else(|| v["partsShown"].clone(), |l| json!(l));
         // loyd-overlay: Spieltest o – the overlays that have nothing to show now (the main window's preview shows an example).
         v["partsEmpty"] = json!(self.x.part_empty);
         v["cardShown"] = json!(!self.x.layout.windows() && !self.x.layout.collapsed);
@@ -4245,8 +4248,21 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             let auto_any = crate::loyd::games::visible(crate::loyd::games::POE2) && show;
             // Alt-Tab to Discord or the browser: the card goes, and comes back
             // with PoE2 (not for a moment between windows: no flicker).
-            if !only_front || !running || front_ok() {
+            // loyd-overlay: Spieltest p (Loyd: „Overlays liegen über dem Hauptfenster“) – the main window in front is
+            // like Chrome or Discord: the overlays go (the overlays, the panel and its ⚙ windows still count as the game's).
+            let hub = tauri::Manager::get_webview_window(&app, crate::loyd::games::START_LABEL).and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize);
+            let (ok, hub_front) = front_ok(hub);
+            if !only_front || !running || ok {
                 front_at = Instant::now();
+            }
+            // What showed when the main window came to the front: its preview stays „Live“ for those.
+            {
+                let mut live = LIVE_PARTS.lock();
+                if !(hub_front && running) {
+                    *live = None;
+                } else if live.is_none() {
+                    *live = Some(parts::shown_labels().iter().filter_map(|l| parts::part_of(l)).map(str::to_string).collect());
+                }
             }
             let front = front_at.elapsed() < Duration::from_millis(1200);
             // 2.1.37: the card for "Alles in einer Karte", else the part windows
@@ -4280,26 +4296,36 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
     }
 }
 
-/// PoE2 in front, or one of our windows (the card, settings, the panel), or
-/// no window at all (between two).
+/// loyd-overlay: Spieltest p – the overlays that showed when the main window came to the front (None while it is not):
+/// hidden only because the main window is in front, its preview shows them „Live“, not as an example.
+static LIVE_PARTS: Mutex<Option<Vec<String>>> = parking_lot::const_mutex(None);
+
+/// Whether the overlays may show: PoE2 in front, one of our windows (the overlays, the panel, its ⚙ windows) – but not
+/// the main window (Spieltest p: it is like any other program) –, or no window at all (between two).
+pub fn front_is_ok(poe2: bool, none: bool, ours: bool, main_window: bool) -> bool {
+    poe2 || none || ours && !main_window
+}
+
+/// `front_is_ok` now, and whether the main window (`hub`, its handle) is the one in front.
 #[cfg(windows)]
-fn front_ok() -> bool {
+fn front_ok(hub: Option<isize>) -> (bool, bool) {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
     if crate::loyd::games::poe2_in_front() {
-        return true;
+        return (true, false);
     }
     let w = unsafe { GetForegroundWindow() };
     if w.0.is_null() {
-        return true;
+        return (true, false);
     }
     let mut pid = 0u32;
     unsafe { GetWindowThreadProcessId(w, Some(&mut pid)) };
-    pid == std::process::id()
+    let main_window = hub == Some(w.0 as isize);
+    (front_is_ok(false, false, pid == std::process::id(), main_window), main_window)
 }
 
 #[cfg(not(windows))]
-fn front_ok() -> bool {
-    true
+fn front_ok(_hub: Option<isize>) -> (bool, bool) {
+    (true, false)
 }
 
 /// Move `w` with the pointer while the left button is held; keep the place
@@ -4677,10 +4703,10 @@ fn create_callout_window(app: &tauri::AppHandle, port: u16) {
 
 /// Spieltest n: the hint's window (logical px) on a screen `sh` logical px high – inside the game's places at the top
 /// middle where no overlay ever stands (places.rs `KEEP_OUT` „Gebietsname“ and „Spielfigur“: 0.6 screen heights wide).
-/// loyd-overlay: Spieltest o (Loyd: „verdeckt Namen im Spiel dahinter“) – narrower and lower (two short lines, the
+/// loyd-overlay: Spieltest o/p (Loyd: „verdeckt Namen im Spiel dahinter“) – narrow and flat (one line, the
 /// button small), at the very top: the names of the things around the figure stand lower.
 pub fn hint_size(sh: f64) -> (f64, f64) {
-    (440.0_f64.min(0.5 * sh), 92.0)
+    (440.0_f64.min(0.5 * sh), 72.0)
 }
 
 /// Where the hint's window stands (physical px): its top at 0.015 screen heights, in the middle.
@@ -4736,9 +4762,10 @@ fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge
 pub fn pane_hint(lang: &str, inventory: Option<char>) -> (String, &'static str) {
     let key = |any: &str| inventory.map_or(any.to_string(), |c| c.to_string());
     match lang {
+        // loyd-overlay: Spieltest p (Loyd: „auf.“ allein in der zweiten Zeile) – one line at 440 px in every language.
         "en" => (format!("Chest or vendor open? Press Ctrl or {} – I'll tidy up.", key("your inventory key")), "× Don't show again"),
-        "fr" => (format!("Coffre ou marchand ouvert ? Appuie sur Ctrl ou {} – je range.", key("ta touche d’inventaire")), "× Ne plus afficher"),
-        _ => (format!("Truhe oder Händler offen? Drück Strg oder {} – ich räume auf.", key("die Inventar-Taste")), "× Nicht mehr anzeigen"),
+        "fr" => (format!("Coffre ou marchand ouvert ? Ctrl ou {} – je range.", key("ta touche d’inventaire")), "× Ne plus afficher"),
+        _ => (format!("Truhe oder Händler offen? Strg oder {} – ich räume auf.", key("die Inventar-Taste")), "× Nicht mehr anzeigen"),
     }
 }
 
@@ -5776,7 +5803,8 @@ mod controls_tests {
         }
         for (lang, key) in [("de", "Strg oder I –"), ("en", "Ctrl or I –"), ("fr", "Ctrl ou I –")] {
             let (t, never) = pane_hint(lang, Some('I'));
-            assert!(t.contains(key) && t.chars().count() <= 64 && !never.is_empty(), "{lang}: {t}");
+            // Spieltest p: one line at 440 px (measured with Edge: DE 407, EN 375, FR 367 px wide).
+            assert!(t.contains(key) && t.chars().count() <= 54 && !never.is_empty(), "{lang}: {t}");
         }
         assert!(pane_hint("de", None).0.contains("die Inventar-Taste"));
     }
@@ -7112,6 +7140,22 @@ mod tests {
         let area = &src[src.find("                panes::set_calm(is_town_id(id));").unwrap()..];
         assert!(area[..120].contains("panes::set_world(true);"));
         assert!(src.contains(&["panes::set_world({ let s = state.lock(); !s.x.in_menu && s.game_running ", "});"].concat()));
+    }
+
+    /// Spieltest p (Loyd: „Overlays liegen über dem Hauptfenster, nur bei ihm“): the main window in front hides the
+    /// overlays like Chrome or Discord; PoE2, the overlays, the panel and its ⚙ windows (ours) keep them; between two
+    /// windows nothing changes. The preview stays „Live“ for what showed before (`partsLive`).
+    #[test]
+    fn the_main_window_in_front_hides_the_overlays() {
+        assert!(front_is_ok(true, false, false, false), "PoE2");
+        assert!(front_is_ok(false, false, true, false), "an overlay, the panel, a ⚙ window");
+        assert!(!front_is_ok(false, false, true, true), "the main window: like any other program");
+        assert!(!front_is_ok(false, false, false, false), "Chrome, Discord");
+        assert!(front_is_ok(false, true, false, false), "no window (between two)");
+        let src = include_str!("mod.rs");
+        assert!(src.contains(&["let (ok, hub_front) = front_ok(hub);\n            if !only_front || !running || ", "ok {"].concat()));
+        assert!(src.contains(&["tauri::Manager::get_webview_window(&app, crate::loyd::games::START_LABEL).and_then(|w| w.hwnd().ok())", ".map(|h| h.0 as isize);"].concat()));
+        assert!(include_str!("page.html").contains("(r.partsLive || r.partsShown || []).includes(PART)"));
     }
 
     #[test]
