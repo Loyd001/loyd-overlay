@@ -928,18 +928,10 @@ pub fn hint_key(ctrl_or_inventory: bool) -> bool {
 
 /// After a look: tried, and a chest (a left window) or the vendor is open now – learned, off for good.
 pub fn hint_after_look(open: &[Pane]) {
-    if HINT_TRIED.swap(false, Ordering::SeqCst) && open.iter().any(|p| matches!(p, Pane::Left | Pane::Vendor)) {
+    // Spieltest r: the waypoint's window (full screen, „Teleportieren“) counts too.
+    if HINT_TRIED.swap(false, Ordering::SeqCst) && open.iter().any(|p| matches!(p, Pane::Left | Pane::Vendor | Pane::Full)) {
         HINT_OFF.store(true, Ordering::SeqCst);
     }
-}
-
-/// The key that opens the inventory (the game's file, else Loyd's I) as a letter or digit – for the hint.
-pub fn inventory_key() -> Option<char> {
-    let keys = KEYS.lock().clone().unwrap_or_default();
-    keys.list
-        .iter()
-        .find(|((vk, m), d)| *d == Does::Pane(Pane::Right) && *m == 0 && ((0x30..=0x39).contains(vk) || (0x41..=0x5A).contains(vk)))
-        .and_then(|((vk, _), _)| char::from_u32(*vk))
 }
 
 /// Starts watching the keys (once) and the clicks; only while PoE2 is in front does anything count.
@@ -1318,6 +1310,10 @@ mod tests {
         assert!(hint_click(true, hint_armed()) && hint_key(true));
         hint_after_look(&[Pane::Right, Pane::Vendor]);
         assert!(take_hint_off() && !take_hint_off(), "learned: off for good (once)");
+        set_calm(true);
+        assert!(hint_click(true, hint_armed()) && hint_key(true));
+        hint_after_look(&[Pane::Full]);
+        assert!(take_hint_off(), "Spieltest r: the waypoint (Ctrl) counts as learned too");
         set_calm(true);
         assert!(hint_click(true, hint_armed()));
         hint_never();

@@ -1524,7 +1524,7 @@ impl Poe2 {
     pub fn callout_json(&self, now: i64) -> serde_json::Value {
         let sound = self.sound_json();
         if self.note_kind_now(now) == Some("pane") {
-            let (text, never) = pane_hint(&language(&self.dir), panes::inventory_key());
+            let (text, never) = pane_hint(&language(&self.dir));
             return json!({ "text": text, "left": panes::hint_left(now), "kind": "pane", "buttons": [never], "sound": sound });
         }
         if let Some((text, until)) = self.callout.as_ref().filter(|(_, u)| *u > now) {
@@ -4762,15 +4762,16 @@ fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge
     }
 }
 
-/// Spieltest n: the hint's words (Ich-Form, the player's own inventory key) and its button.
-pub fn pane_hint(lang: &str, inventory: Option<char>) -> (String, &'static str) {
-    let key = |any: &str| inventory.map_or(any.to_string(), |c| c.to_string());
-    match lang {
-        // loyd-overlay: Spieltest p (Loyd: „auf.“ allein in der zweiten Zeile) – one line at 440 px in every language.
-        "en" => (format!("Chest or vendor open? Press Ctrl or {} – I'll tidy up.", key("your inventory key")), "× Don't show again"),
-        "fr" => (format!("Coffre ou marchand ouvert ? Ctrl ou {} – je range.", key("ta touche d’inventaire")), "× Ne plus afficher"),
-        _ => (format!("Truhe oder Händler offen? Strg oder {} – ich räume auf.", key("die Inventar-Taste")), "× Nicht mehr anzeigen"),
-    }
+/// Spieltest n: the hint's words (Ich-Form) and its button.
+/// loyd-overlay: Spieltest p – one line at 440 px in every language. Spieltest r (Loyd: „Wegpunkt per Klick – die Overlays
+/// bleiben“): the waypoint too, and only Ctrl (the inventory key would open the inventory there).
+pub fn pane_hint(lang: &str) -> (String, &'static str) {
+    let (text, never) = match lang {
+        "en" => ("Chest, vendor or waypoint open? Ctrl – I'll tidy up.", "× Don't show again"),
+        "fr" => ("Coffre, marchand ou point de passage ? Ctrl – je range.", "× Ne plus afficher"),
+        _ => ("Truhe, Händler, Wegpunkt offen? Strg – ich räume auf.", "× Nicht mehr anzeigen"),
+    };
+    (text.to_string(), never)
 }
 
 /// Settings → "Gesammelte Gebiete öffnen": its value changes with each press.
@@ -5805,12 +5806,11 @@ mod controls_tests {
                 }
             }
         }
-        for (lang, key) in [("de", "Strg oder I –"), ("en", "Ctrl or I –"), ("fr", "Ctrl ou I –")] {
-            let (t, never) = pane_hint(lang, Some('I'));
-            // Spieltest p: one line at 440 px (measured with Edge: DE 407, EN 375, FR 367 px wide).
-            assert!(t.contains(key) && t.chars().count() <= 54 && !never.is_empty(), "{lang}: {t}");
+        for (lang, key, waypoint) in [("de", "? Strg –", "Wegpunkt"), ("en", "? Ctrl –", "waypoint"), ("fr", "? Ctrl –", "point de passage")] {
+            let (t, never) = pane_hint(lang);
+            // Spieltest p/r: one line at 440 px (measured with Edge: DE 409, EN 381, FR 412 px wide); the waypoint, only Ctrl.
+            assert!(t.contains(key) && t.contains(waypoint) && t.chars().count() <= 56 && !never.is_empty(), "{lang}: {t}");
         }
-        assert!(pane_hint("de", None).0.contains("die Inventar-Taste"));
     }
 
     /// Spieltest k (Loyd: „Panel ganz rechts; Kästen, deren Platz darunter liegt, solange links daneben“): the controls
