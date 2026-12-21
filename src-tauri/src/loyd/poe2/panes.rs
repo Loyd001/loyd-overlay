@@ -172,7 +172,11 @@ pub fn judge(at: &[Option<[u8; 3]>]) -> Seen {
         }
         (used >= least).then(|| hit * 5 >= used * 4)
     };
-    Seen { left: one(Look::Left, 6), right: one(Look::Right, 6), menu: one(Look::Menu, 6), full: one(Look::Full, 3), vendor: one(Look::Vendor, 6) }
+    // Spieltest n: the menu's points lie inside the vendor's window (n-2 scaled matched 8 of 10) – with the vendor open the
+    // menu is not told (Esc closes the vendor first).
+    let vendor = one(Look::Vendor, 6);
+    let menu = if vendor == Some(true) { None } else { one(Look::Menu, 6) };
+    Seen { left: one(Look::Left, 6), right: one(Look::Right, 6), menu, full: one(Look::Full, 3), vendor }
 }
 
 /// A colour seen near enough the one of the point.
@@ -1119,7 +1123,8 @@ mod tests {
             assert_eq!(at.len(), LOOKS.len(), "{name}");
             let s = judge(&at);
             let has = |w: &str| Some(truth.split_whitespace().any(|t| t == w));
-            assert_eq!((s.left, s.right, s.menu, s.full, s.vendor), (has("left"), has("right"), has("menu"), has("full"), has("vendor")), "{name}");
+            let menu = if has("vendor") == Some(true) { None } else { has("menu") };
+            assert_eq!((s.left, s.right, s.menu, s.full, s.vendor), (has("left"), has("right"), menu, has("full"), has("vendor")), "{name}");
             // Our overlays over some points (e.g. one moved there): with 3 of 10 left, still right or „not to tell“.
             let mut part = at.clone();
             for i in (0..part.len()).step_by(3) {
@@ -1131,7 +1136,7 @@ mod tests {
             }
             n += 1;
         }
-        assert!(n >= 29);
+        assert!(n >= 31);
         assert_eq!(judge(&vec![Some([0, 0, 0]); LOOKS.len()]), Seen::default(), "black (nothing captured): nothing to tell");
         assert_eq!(judge(&vec![None; LOOKS.len()]), Seen::default(), "all under our overlays");
         assert!(told(&vec![Some([0, 0, 0]); LOOKS.len()], Seen::default()).ends_with("0 under our windows (not seen through), all black"));
@@ -1159,8 +1164,7 @@ mod tests {
             for i in 0..LOOKS.len() {
                 let (x, y) = look_at(i, sw, sh);
                 assert!(x > 0.0 && y > 0.0 && x < sw && y < sh, "{i} on the screen");
-                // The vendor's title plate lies where a set may put an overlay: covered there, it is left out (and the
-                // vendor not told – as before Spieltest m).
+                // The vendor's title plate lies in the column the sets fill: checked below (`the_vendor_s_plate_is_free`).
                 if LOOKS[i].0 == Look::Vendor {
                     continue;
                 }
@@ -1258,6 +1262,33 @@ mod tests {
         let f = &src[src.find("on_click(click_wanted").unwrap()..];
         let f = &f[..f.find("}));").unwrap()];
         assert!(!f.contains("look_soon") && f.contains("hint_click("));
+    }
+
+    /// Spieltest n (Loyd: „Prüfpunkte so wählen, dass sie mit den Standard-Plätzen aller Sets nie verdeckt sind“): of
+    /// the vendor's 12 points at most 1 lies under a box of any set on 16:9 and 16:10 screens – far more than the 6 needed.
+    /// Not 21:9: there the beginners' set fills that place (and where the vendor stands there is not measured yet).
+    #[test]
+    fn the_vendor_s_plate_is_free() {
+        use super::super::{parts, places};
+        for set in parts::SETS {
+            let mut l = parts::Layout { preset: "pro".into(), ..Default::default() };
+            l.apply_set(set);
+            let on: Vec<&'static str> = parts::PARTS.iter().copied().filter(|p| l.is_on(p)).collect();
+            for (sw, sh, dpi) in [(1920.0, 1080.0, 1.0), (1536.0, 864.0, 1.25), (1280.0, 720.0, 1.5), (2560.0, 1440.0, 1.0), (2048.0, 1152.0, 1.25), (3840.0, 2160.0, 1.0), (1920.0, 1200.0, 1.0)] {
+                let f = places::plan(&l, &on, sw, sh, places::first_scale(sh), dpi, &[]);
+                let under = (0..LOOKS.len())
+                    .filter(|i| LOOKS[*i].0 == Look::Vendor)
+                    .filter(|i| {
+                        let (x, y) = look_at(*i, sw, sh);
+                        f.places.iter().any(|(p, (bx, by, bh))| {
+                            let bw = if *p == parts::KNOB { *bh } else { l.width(p) * f.scale };
+                            x >= *bx && x <= bx + bw && y >= *by && y <= by + bh
+                        })
+                    })
+                    .count();
+                assert!(under <= 1, "{set} {sw}×{sh}: {under} of the vendor's points under a box");
+            }
+        }
     }
 
     /// The game's settings file: WASD mode → its section; `85 2` is Ctrl+U; 0 is unbound; a BOM; nothing usable: None.
