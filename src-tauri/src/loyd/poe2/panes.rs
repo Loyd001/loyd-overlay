@@ -38,17 +38,21 @@ pub enum Pane {
     Full,
     /// The passive tree: the whole screen – „Dein Build“ stays.
     Passive,
+    /// Spieltest m: the vendor's window („Handel“, opened with a click), middle left – with the inventory.
+    Vendor,
 }
 
 /// Where each window lies (edge, x, y, w, h in screen heights, as `places::KEEP_OUT`). Measured on Loyd's screenshots
 /// k-0b…k-9 (2560×1440): left windows 0…885 px, right 1675…2560 px (Loyd: „alle linken/rechten Overlays weg“, the whole
 /// height), the Esc menu 1045…1515 × 270…770 px.
-pub const AREAS: [(Pane, Edge, f64, f64, f64, f64); 5] = [
+/// The vendor (k-2, l-9, m-4): 380…1295 × 245…1210 px.
+pub const AREAS: [(Pane, Edge, f64, f64, f64, f64); 6] = [
     (Pane::Left, Edge::Left, 0.0, 0.0, 0.615, 1.0),
     (Pane::Right, Edge::Right, 0.0, 0.0, 0.615, 1.0),
     (Pane::Menu, Edge::Middle, -0.163, 0.1875, 0.327, 0.35),
     (Pane::Full, Edge::Width, 0.0, 0.0, 1.0, 1.0),
     (Pane::Passive, Edge::Width, 0.0, 0.0, 1.0, 1.0),
+    (Pane::Vendor, Edge::Left, 0.264, 0.170, 0.635, 0.670),
 ];
 /// Over the passive tree this one stays (Loyd, 20.12.).
 pub const OVER_PASSIVE: &str = "build";
@@ -61,6 +65,8 @@ pub enum Look {
     Menu,
     /// The × at the top middle of the passive tree, the world map and the atlas.
     Full,
+    /// The vendor's title plate („Handel“): bright gold, nowhere else there.
+    Vendor,
 }
 
 /// The points looked at (edge, x, y in screen heights, the colour there when the window is open). Found on Loyd's
@@ -70,7 +76,7 @@ pub enum Look {
 /// top every left window has (character, skills, options, chest, social: the same ornament, only the title differs).
 /// Checked in `loyd_s_screenshots` against 25 of them; all 45 (h–l) also scaled to 1920×1080 and 1280×720 (scratchpad
 /// script, reports 20. and 21.12.). Not the × itself: too small to hold when scaled.
-pub const LOOKS: [(Look, Edge, f64, f64, [u8; 3]); 34] = [
+pub const LOOKS: [(Look, Edge, f64, f64, [u8; 3]); 46] = [
     (Look::Left, Edge::Left, 0.2437, 0.0653, [255, 245, 173]),
     (Look::Left, Edge::Left, 0.3688, 0.0674, [232, 206, 133]),
     (Look::Left, Edge::Left, 0.4375, 0.0569, [97, 87, 72]),
@@ -105,6 +111,18 @@ pub const LOOKS: [(Look, Edge, f64, f64, [u8; 3]); 34] = [
     (Look::Full, Edge::Middle, 0.2403, 0.0368, [66, 18, 2]),
     (Look::Full, Edge::Middle, 0.2299, 0.0306, [75, 7, 1]),
     (Look::Full, Edge::Middle, 0.0972, 0.0292, [185, 155, 101]),
+    (Look::Vendor, Edge::Left, 0.6160, 0.1889, [240, 217, 152]),
+    (Look::Vendor, Edge::Left, 0.6347, 0.1972, [235, 212, 147]),
+    (Look::Vendor, Edge::Left, 0.6347, 0.1910, [237, 207, 136]),
+    (Look::Vendor, Edge::Left, 0.5701, 0.1847, [224, 197, 130]),
+    (Look::Vendor, Edge::Left, 0.5972, 0.1847, [224, 198, 130]),
+    (Look::Vendor, Edge::Left, 0.6285, 0.1910, [223, 193, 126]),
+    (Look::Vendor, Edge::Left, 0.5972, 0.2014, [227, 194, 124]),
+    (Look::Vendor, Edge::Left, 0.5785, 0.1847, [219, 192, 127]),
+    (Look::Vendor, Edge::Left, 0.6410, 0.1910, [214, 183, 123]),
+    (Look::Vendor, Edge::Left, 0.6285, 0.1847, [212, 180, 107]),
+    (Look::Vendor, Edge::Left, 0.6472, 0.1910, [202, 173, 102]),
+    (Look::Vendor, Edge::Left, 0.6285, 0.1993, [195, 159, 94]),
 ];
 /// How far a colour may be off (each of red, green, blue) and still count.
 const TOLERANCE: i32 = 26;
@@ -130,6 +148,7 @@ pub struct Seen {
     pub right: Option<bool>,
     pub menu: Option<bool>,
     pub full: Option<bool>,
+    pub vendor: Option<bool>,
 }
 
 /// From the colours at the points of `LOOKS` (None: not looked at – under one of our own windows): which windows are
@@ -153,7 +172,7 @@ pub fn judge(at: &[Option<[u8; 3]>]) -> Seen {
         }
         (used >= least).then(|| hit * 5 >= used * 4)
     };
-    Seen { left: one(Look::Left, 6), right: one(Look::Right, 6), menu: one(Look::Menu, 6), full: one(Look::Full, 3) }
+    Seen { left: one(Look::Left, 6), right: one(Look::Right, 6), menu: one(Look::Menu, 6), full: one(Look::Full, 3), vendor: one(Look::Vendor, 6) }
 }
 
 /// A colour seen near enough the one of the point.
@@ -177,11 +196,12 @@ pub fn told(at: &[Option<[u8; 3]>], s: Seen) -> String {
     let under = at.iter().filter(|c| c.is_none()).count();
     let black = at.iter().flatten().all(|c| c.iter().all(|v| *v < 8));
     format!(
-        "{}, {}, {}, {}; {under} under our windows{}",
+        "{}, {}, {}, {}, {}; {under} under our windows{}",
         one(Look::Left, "left", s.left),
         one(Look::Right, "right", s.right),
         one(Look::Menu, "menu", s.menu),
         one(Look::Full, "full", s.full),
+        one(Look::Vendor, "vendor", s.vendor),
         if black { ", all black" } else { "" }
     )
 }
@@ -354,6 +374,10 @@ pub struct State {
     left_by: Option<Key>,
     /// The last window key was the passive tree's (a full-screen window seen is the tree, not the map).
     passive_last: bool,
+    /// Spieltest m: the last key opened the inventory (by the key; the look may catch it closing for a moment).
+    right_by_key: bool,
+    /// The last key was Esc – only then can the Esc menu have opened (a look after another key never opens it).
+    esc_last: bool,
 }
 
 impl State {
@@ -365,6 +389,8 @@ impl State {
         self.held.push(vk);
         let before = self.open.clone();
         let mut look = false;
+        self.right_by_key = false;
+        self.esc_last = vk == VK_ESCAPE && !self.chat;
         if vk == VK_ESCAPE {
             if self.chat {
                 self.chat = false;
@@ -401,6 +427,7 @@ impl State {
                                 self.open.retain(|o| *o != p);
                             } else {
                                 self.open.push(p);
+                                self.right_by_key = p == Pane::Right;
                             }
                             if p == Pane::Left {
                                 self.left_by = (!had).then_some((vk, mods));
@@ -437,7 +464,13 @@ impl State {
             Some(false) => self.open.retain(|o| !matches!(o, Pane::Full | Pane::Passive)),
             None => {}
         }
-        for (p, on) in [(Pane::Left, s.left), (Pane::Right, s.right), (Pane::Menu, s.menu)] {
+        // Spieltest m (a chest open, I pressed: the look saw the inventory shut, the game had it open again a moment
+        // later – a chest or the vendor never stands without the inventory): opened by the key, with one of those seen
+        // open, the inventory stays open.
+        let right = if s.right == Some(false) && self.right_by_key && (s.left == Some(true) || s.vendor == Some(true)) { None } else { s.right };
+        // The Esc menu opens only with Esc (Spieltest m: Loyd's town matched 7 of its 9 points once).
+        let menu = if s.menu == Some(true) && !self.esc_last && !self.open.contains(&Pane::Menu) { None } else { s.menu };
+        for (p, on) in [(Pane::Left, s.left), (Pane::Right, right), (Pane::Menu, menu), (Pane::Vendor, s.vendor)] {
             match on {
                 Some(true) if !self.open.contains(&p) => self.open.push(p),
                 Some(false) => self.open.retain(|o| *o != p),
@@ -462,6 +495,10 @@ impl State {
         }
         if self.open.contains(&Pane::Right) && near(sw - 0.031 * sh, 0.0625 * sh) {
             self.open.retain(|o| *o != Pane::Right);
+        }
+        // Spieltest m: the vendor's × at 1268, 270 px.
+        if self.open.contains(&Pane::Vendor) && near(0.8806 * sh, 0.1875 * sh) {
+            self.open.retain(|o| *o != Pane::Vendor);
         }
         if near(mid + 0.2375 * sh, 0.028 * sh) {
             self.open.retain(|o| !matches!(o, Pane::Full | Pane::Passive));
@@ -508,7 +545,7 @@ pub fn covered(part: &str, r: (f64, f64, f64, f64), open: &[Pane], sw: f64, sh: 
     open.iter().any(|p| !(*p == Pane::Passive && part == OVER_PASSIVE) && super::places::hit(r, rect(*p, sw, sh)))
 }
 
-static STATE: Mutex<State> = Mutex::new(State { open: Vec::new(), chat: false, held: Vec::new(), left_by: None, passive_last: false });
+static STATE: Mutex<State> = Mutex::new(State { open: Vec::new(), chat: false, held: Vec::new(), left_by: None, passive_last: false, right_by_key: false, esc_last: false });
 static KEYS: Mutex<Option<Keys>> = Mutex::new(None);
 /// Counts every change (the windows' loop looks at once).
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -560,21 +597,6 @@ pub fn set_on(on: bool) {
     }
     if ON.swap(on, Ordering::SeqCst) != on {
         changed();
-    }
-}
-
-/// The key that opens the inventory (the game's file, else Loyd's I) as a letter or digit – for the one-time hint.
-pub fn inventory_key() -> Option<char> {
-    KEYS.lock().as_ref().and_then(Keys::inventory)
-}
-
-impl Keys {
-    /// The first key of the inventory (`open_inventory_panel`, then the cosmetics), as a letter or digit.
-    pub fn inventory(&self) -> Option<char> {
-        self.list
-            .iter()
-            .find(|((vk, m), d)| *d == Does::Pane(Pane::Right) && *m == 0 && ((0x30..=0x39).contains(vk) || (0x41..=0x5A).contains(vk)))
-            .and_then(|((vk, _), _)| char::from_u32(*vk))
     }
 }
 
@@ -704,7 +726,7 @@ fn look_once(_g: (i32, i32, i32, i32), _ours: &[(i32, i32, i32, i32)]) -> Option
 
 /// After a key press: one look, a little later (the game draws its window first) – unless another key press came in
 /// between (then only its look runs). Never more looks than key presses.
-fn look_soon() {
+fn look_soon() -> u64 {
     let me = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(LOOK_AFTER_MS));
@@ -727,6 +749,38 @@ fn look_soon() {
             changed();
         }
     });
+    me
+}
+
+/// Spieltest m (Loyd: „An Truhe und Händler drückt praktisch jeder Strg“ – Strg+Klick moves and sells): in town and in
+/// the hideout a press on Ctrl alone is a key press too – one look (Ctrl going down, not its repeat; none in the chat).
+/// Never in a fight (other areas), never at a click.
+pub fn ctrl_looks(vk: u32, fresh: bool, calm: bool, chat: bool) -> bool {
+    matches!(vk, 0x11 | 0xA2 | 0xA3) && fresh && calm && !chat
+}
+
+/// Shift, Ctrl, Alt (either side) and the Windows keys.
+fn is_modifier(vk: u32) -> bool {
+    matches!(vk, 0x10 | 0x11 | 0x12 | 0xA0..=0xA5 | 0x5B | 0x5C)
+}
+
+/// The look a Ctrl press asked for (0: none).
+static CTRL_LOOK: AtomicU64 = AtomicU64::new(0);
+
+/// Another key came with the Ctrl (Ctrl+C …): its look does not run.
+fn cancel_ctrl_look() {
+    let me = CTRL_LOOK.swap(0, Ordering::SeqCst);
+    // A newer number than the look's: it does not run (`look_soon` runs only the newest).
+    if me != 0 {
+        let _ = ASKED.compare_exchange(me, me + 1, Ordering::SeqCst, Ordering::SeqCst);
+    }
+}
+
+/// In town or in the hideout now (the last area of the log) – only there Ctrl asks for a look.
+static CALM: AtomicBool = AtomicBool::new(false);
+
+pub fn set_calm(calm: bool) {
+    CALM.store(calm, Ordering::SeqCst);
 }
 
 /// Starts watching the keys (once) and the clicks; only while PoE2 is in front does anything count.
@@ -735,7 +789,7 @@ pub fn start() {
     STARTED.call_once(|| {
         let keys = load_keys();
         crate::loyd::diag::line(&format!(
-            "panes: keys {} ({} window keys); one look at a few points of the screen after a window key or Esc, none at a click or the space bar",
+            "panes: keys {} ({} window keys); one look at a few points of the screen after a window key or Esc (in town and hideout also after Ctrl alone), none at a click, the space bar or Ctrl+C",
             if keys.from_game { "from the game's settings file (read only)" } else { "standard (Loyd's)" },
             keys.list.iter().filter(|(_, d)| matches!(d, Does::Pane(_) | Does::Window)).count()
         ));
@@ -753,6 +807,11 @@ pub fn start() {
                     if !crate::loyd::games::poe2_in_front() {
                         continue;
                     }
+                    let fresh = !STATE.lock().held.contains(&vk);
+                    // Ctrl and another key (Ctrl+C: the item check reads the clipboard): no look for the Ctrl.
+                    if !is_modifier(vk) {
+                        cancel_ctrl_look();
+                    }
                     let keys = KEYS.lock().clone().unwrap_or_default();
                     let p = STATE.lock().key_down(vk, mods_held(), &keys);
                     if p.changed {
@@ -760,6 +819,9 @@ pub fn start() {
                     }
                     if p.look && on() {
                         look_soon();
+                    } else if ctrl_looks(vk, fresh, CALM.load(Ordering::SeqCst), STATE.lock().chat) && on() {
+                        let me = look_soon();
+                        CTRL_LOOK.store(me, Ordering::SeqCst);
                     }
                 }
             })
@@ -815,7 +877,9 @@ fn hook() {
                     let msg = wparam.0 as u32;
                     let down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
                     let up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
-                    if down || up {
+                    // Only the player's own presses – not keys an app sends (our item check sends Ctrl+C).
+                    let made = info.flags.0 & LLKHF_INJECTED.0 != 0;
+                    if (down || up) && !made {
                         if let Some(tx) = SENDER.lock().as_ref() {
                             let _ = tx.send((info.vkCode, down));
                         }
@@ -908,11 +972,11 @@ mod tests {
         let p = press(&mut s, VK_ESCAPE);
         assert!(p.look && s.open == vec![Pane::Menu]);
         // The look: the menu and the options (k-8).
-        assert!(s.seen(Seen { left: Some(true), right: Some(false), menu: Some(true), full: Some(false) }));
+        assert!(s.seen(Seen { left: Some(true), right: Some(false), menu: Some(true), full: Some(false), ..Default::default() }));
         assert_eq!(s.open, vec![Pane::Menu, Pane::Left]);
         // A look that cannot tell the menu (points under an overlay): the key's guess stays.
         press(&mut s, VK_ESCAPE);
-        assert!(!s.seen(Seen { left: Some(false), right: Some(false), menu: None, full: Some(false) }));
+        assert!(!s.seen(Seen { left: Some(false), right: Some(false), menu: None, full: Some(false), ..Default::default() }));
         assert!(s.open.is_empty());
         // B (Runenbuch): only the look knows where it is.
         let p = press(&mut s, 0x42);
@@ -920,7 +984,7 @@ mod tests {
         assert!(s.seen(Seen { left: Some(true), ..Default::default() }) && s.open == vec![Pane::Left]);
         // P, then the look sees a full-screen window: the tree (Dein Build stays), U: the map.
         press(&mut s, P);
-        s.seen(Seen { full: Some(true), left: Some(false), right: Some(false), menu: Some(false) });
+        s.seen(Seen { full: Some(true), left: Some(false), right: Some(false), menu: Some(false), ..Default::default() });
         assert_eq!(s.open, vec![Pane::Passive]);
         press(&mut s, U);
         s.seen(Seen { full: Some(true), ..Default::default() });
@@ -947,19 +1011,19 @@ mod tests {
             assert_eq!(at.len(), LOOKS.len(), "{name}");
             let s = judge(&at);
             let has = |w: &str| Some(truth.split_whitespace().any(|t| t == w));
-            assert_eq!((s.left, s.right, s.menu, s.full), (has("left"), has("right"), has("menu"), has("full")), "{name}");
+            assert_eq!((s.left, s.right, s.menu, s.full, s.vendor), (has("left"), has("right"), has("menu"), has("full"), has("vendor")), "{name}");
             // Our overlays over some points (e.g. one moved there): with 3 of 10 left, still right or „not to tell“.
             let mut part = at.clone();
             for i in (0..part.len()).step_by(3) {
                 part[i] = None;
             }
             let s = judge(&part);
-            for (got, w) in [(s.left, "left"), (s.right, "right"), (s.menu, "menu"), (s.full, "full")] {
+            for (got, w) in [(s.left, "left"), (s.right, "right"), (s.menu, "menu"), (s.full, "full"), (s.vendor, "vendor")] {
                 assert!(got.is_none() || got == has(w), "{name} {w} with points covered");
             }
             n += 1;
         }
-        assert!(n >= 16);
+        assert!(n >= 29);
         assert_eq!(judge(&vec![Some([0, 0, 0]); LOOKS.len()]), Seen::default(), "black (nothing captured): nothing to tell");
         assert_eq!(judge(&vec![None; LOOKS.len()]), Seen::default(), "all under our overlays");
         assert!(told(&vec![Some([0, 0, 0]); LOOKS.len()], Seen::default()).ends_with("0 under our windows, all black"));
@@ -987,11 +1051,67 @@ mod tests {
             for i in 0..LOOKS.len() {
                 let (x, y) = look_at(i, sw, sh);
                 assert!(x > 0.0 && y > 0.0 && x < sw && y < sh, "{i} on the screen");
+                // The vendor's title plate lies where a set may put an overlay: covered there, it is left out (and the
+                // vendor not told – as before Spieltest m).
+                if LOOKS[i].0 == Look::Vendor {
+                    continue;
+                }
                 let in_zone = zones.iter().any(|z| x >= z.0 && x <= z.0 + z.2 && y >= z.1 && y <= z.1 + z.3);
                 let top = y < super::super::places::knob(sw, sh, 1.0).1;
                 assert!(in_zone || top, "{i} ({x}, {y}) {sw}×{sh}: in a game place or above the knob");
             }
         }
+    }
+
+    /// Spieltest m: Ctrl alone asks for one look in town and hideout (its press, not its repeat; not in the chat, not in a
+    /// fight); another key with it (Ctrl+C) takes the look back. A chest with I: the look catching the inventory shut for a
+    /// moment does not close it. The Esc menu only after Esc. The vendor: seen, closed by its ×, by Esc, by space.
+    #[test]
+    fn ctrl_the_chest_and_the_vendor() {
+        assert!(ctrl_looks(0xA2, true, true, false) && ctrl_looks(0x11, true, true, false) && ctrl_looks(0xA3, true, true, false));
+        assert!(!ctrl_looks(0xA2, false, true, false), "held: its repeat");
+        assert!(!ctrl_looks(0xA2, true, false, false), "not in town: never (a fight)");
+        assert!(!ctrl_looks(0xA2, true, true, true), "the chat");
+        assert!(!ctrl_looks(0x43, true, true, false) && !ctrl_looks(0xA0, true, true, false), "C, Shift");
+        assert!(is_modifier(0xA2) && is_modifier(0xA0) && is_modifier(0xA4) && !is_modifier(0x43));
+        // Ctrl, then C before its look: the look does not run.
+        let me = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
+        CTRL_LOOK.store(me, Ordering::SeqCst);
+        cancel_ctrl_look();
+        assert_ne!(ASKED.load(Ordering::SeqCst), me, "taken back");
+        assert_eq!(CTRL_LOOK.load(Ordering::SeqCst), 0);
+        // m-2/m-3: chest and inventory open by a click; I: the look sees the chest, the inventory shut for a moment.
+        let mut s = State::default();
+        press(&mut s, I);
+        s.seen(Seen { left: Some(true), right: Some(false), menu: Some(false), full: Some(false), vendor: Some(false) });
+        assert_eq!(s.open, vec![Pane::Right, Pane::Left], "one I is enough");
+        // C open, I closes the inventory: shut means shut.
+        let mut s = State::default();
+        press(&mut s, C);
+        press(&mut s, I);
+        press(&mut s, I);
+        s.seen(Seen { left: Some(true), right: Some(false), ..Default::default() });
+        assert_eq!(s.open, vec![Pane::Left]);
+        // The Esc menu seen after Ctrl (Loyd's town matched 7 of 9 points): not taken; after Esc it is.
+        let mut s = State::default();
+        press(&mut s, 0xA2);
+        s.seen(Seen { menu: Some(true), ..Default::default() });
+        assert!(s.open.is_empty());
+        // m-4: the vendor with the inventory, seen at a Ctrl; its × closes it, Esc closes all.
+        press(&mut s, 0xA2);
+        assert!(s.seen(Seen { left: Some(false), right: Some(true), menu: Some(false), full: Some(false), vendor: Some(true) }));
+        assert_eq!(s.open, vec![Pane::Right, Pane::Vendor]);
+        assert!(s.click(1268.0, 270.0, 2560.0, 1440.0) && s.open == vec![Pane::Right], "the vendor's ×");
+        press(&mut s, VK_ESCAPE);
+        assert!(s.open.is_empty());
+        // What lies under the vendor: Dein Build (285…545) yes, the quest at the left edge (15…255) no.
+        let v = [Pane::Vendor];
+        assert!(covered("build", (285.0, 123.0, 260.0, 555.0), &v, 2560.0, 1440.0));
+        assert!(!covered("quest", (15.0, 374.0, 240.0, 242.0), &v, 2560.0, 1440.0));
+        assert!(covered("gems", (555.0, 123.0, 260.0, 430.0), &v, 2560.0, 1440.0));
+        // Only the player's presses: keys an app sends are not watched.
+        let src = include_str!("panes.rs");
+        assert!(src.contains(&["let made = info.flags.0 & ", "LLKHF_INJECTED.0 != 0;"].concat()));
     }
 
     /// The game's settings file: WASD mode → its section; `85 2` is Ctrl+U; 0 is unbound; a BOM; nothing usable: None.
@@ -1009,10 +1129,9 @@ mod tests {
         assert_eq!(Keys::from_config(click).unwrap().find((74, 0)), Some(Does::Pane(Pane::Right)));
         assert!(Keys::from_config("[ACTION_KEYS]\nchat=13\n").is_none());
         assert!(Keys::from_config("kaputt").is_none());
-        // Spieltest l: Loyd's file has the cosmetics (K) before the inventory (I) – the hint says I.
+        // Spieltest l: in the order of `NAMES` (Loyd's file has the cosmetics before the inventory).
         let both = "[GENERAL]\nuser_input_mode=wasd\n[WASD_ACTION_KEYS]\nopen_cosmetics_inventory=75\nopen_inventory_panel=73\n";
-        assert_eq!(Keys::from_config(both).unwrap().inventory(), Some('I'));
-        assert_eq!(Keys::default().inventory(), Some('I'), "Loyd's keys");
+        assert_eq!(Keys::from_config(both).unwrap().list.first().map(|k| k.0), Some((73, 0)));
         // With a changed key the state follows it.
         let mut s = State::default();
         assert!(s.key_down(88, 0, &k).changed && s.open == vec![Pane::Left]);

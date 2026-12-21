@@ -517,8 +517,6 @@ pub const CARD_OPACITY_KEY: &str = "loyd.poe2.cardOpacity";
 pub const CARD_FOLD_KEY: &str = "loyd.poe2.cardFold";
 /// The tip about folding, shown once (on until "false").
 pub const FOLD_TIP_KEY: &str = "loyd.poe2.foldTip";
-/// Spieltest l: the one-time hint „Truhe offen? Drück kurz I …“ (on until "false": shown once, or ×).
-pub const PANE_TIP_KEY: &str = "loyd.poe2.paneTip";
 /// 2.1.40: "🎁 Twitch Drops aktiv" closed (×) on this day ("2026-12-12"): back the next day.
 pub const DROPS_KEY: &str = "loyd.poe2.dropsHidden";
 /// 2.1.40: the one-time note about the new league (start page and card) was shown/closed.
@@ -718,10 +716,6 @@ impl Poe2 {
         // 2.1.40 (PoE2 1.0): the note at the build's way and "Im Spiel anzeigen" (remote.rs);
         // "🎁 Twitch Drops aktiv" (from the launch to 26.12.; × hides it for the day). Apart: json!'s limit.
         v["buildNote"] = json!(crate::loyd::remote::build_note(now));
-        // Spieltest l (Loyd: „einmal beim ersten Stadtbesuch“): a chest opened with a click is not seen (no look at a
-        // click) – once, in town, the hint that a press on the inventory key tidies up.
-        v["paneTip"] = json!(self.on(PANE_TIP_KEY) && self.game_running && panes::on() && self.run.area_id.as_deref().is_some_and(is_town_id));
-        v["paneKey"] = json!(panes::inventory_key().map(|c| c.to_string()));
         // 2.1.48: "Rennen läuft!" only in a real race (Loyd live, his act time of the last 3 hours).
         v["raceLive"] = json!(v["raceOn"] == true && hints::race_live(v["live"]["live"] == true && v["live"]["test"] != true, self.x.loyd_stand, now));
         // 2.1.50: lean "Einfach" (one line in "Was jetzt?"); "Mehr Funktionen? → Funktionen" once.
@@ -2564,6 +2558,8 @@ impl Poe2 {
                 if live {
                     panes::new_area();
                 }
+                // Spieltest m: Ctrl asks for a look only in town and in the hideout.
+                panes::set_calm(is_town_id(id));
                 changed |= self.x.in_menu;
                 self.x.in_menu = false;
                 // 2.1.37f: during the loading screen the pages load anew now and then.
