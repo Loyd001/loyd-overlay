@@ -196,7 +196,7 @@ pub fn told(at: &[Option<[u8; 3]>], s: Seen) -> String {
     let under = at.iter().filter(|c| c.is_none()).count();
     let black = at.iter().flatten().all(|c| c.iter().all(|v| *v < 8));
     format!(
-        "{}, {}, {}, {}, {}; {under} under our windows{}",
+        "{}, {}, {}, {}, {}; {under} under our windows (not seen through){}",
         one(Look::Left, "left", s.left),
         one(Look::Right, "right", s.right),
         one(Look::Menu, "menu", s.menu),
@@ -694,9 +694,7 @@ fn look_once(g: (i32, i32, i32, i32), ours: &[(i32, i32, i32, i32)]) -> Option<V
             .map(|i| {
                 let (x, y) = look_at(i, sw, sh);
                 let (ax, ay) = (gx + x.round() as i32, gy + y.round() as i32);
-                if ours.iter().any(|r| ax >= r.0 - 3 && ay >= r.1 - 3 && ax < r.0 + r.2 + 3 && ay < r.1 + r.3 + 3) {
-                    return None;
-                }
+                let under = ours.iter().any(|r| ax >= r.0 - 3 && ay >= r.1 - 3 && ax < r.0 + r.2 + 3 && ay < r.1 + r.3 + 3);
                 let mut s = [0u32; 3];
                 let mut n = 0u32;
                 for dy in -1..=1 {
@@ -713,7 +711,11 @@ fn look_once(g: (i32, i32, i32, i32), ours: &[(i32, i32, i32, i32)]) -> Option<V
                         n += 1;
                     }
                 }
-                (n > 0).then(|| [(s[0] / n) as u8, (s[1] / n) as u8, (s[2] / n) as u8])
+                let c = (n > 0).then(|| [(s[0] / n) as u8, (s[1] / n) as u8, (s[2] / n) as u8])?;
+                // Spieltest n (the vendor's plate under the see-through part of one of our windows – 11 of its 12
+                // points left out): under one of our windows a point counts when it has the colour of the game's window
+                // open – ours shows nothing there; else it is left out (ours drawn there).
+                (!under || fits(&c, &LOOKS[i].4)).then_some(c)
             })
             .collect(),
     )
@@ -745,7 +747,12 @@ fn look_soon() -> u64 {
         if n <= 40 {
             crate::loyd::diag::line(&format!("panes: look {n}: {}", told(&at, s)));
         }
-        if STATE.lock().seen(s) {
+        let (moved, open) = {
+            let mut st = STATE.lock();
+            (st.seen(s), st.open.clone())
+        };
+        hint_after_look(&open);
+        if moved {
             changed();
         }
     });
@@ -781,6 +788,100 @@ static CALM: AtomicBool = AtomicBool::new(false);
 
 pub fn set_calm(calm: bool) {
     CALM.store(calm, Ordering::SeqCst);
+    // A new area: the hint may come once again (in the next town), the one showing goes.
+    HINT_HERE.store(false, Ordering::SeqCst);
+    if HINT_NOW.swap(false, Ordering::SeqCst) {
+        changed();
+    }
+}
+
+/// Spieltest n (Loyd: „Sofort-Hinweis“): a click in town or hideout with no game window known open – a chest or the
+/// vendor may have opened (a click is never looked at) – brings at once, at the top middle: „Truhe oder Händler offen?
+/// Drück kurz Strg oder I …“. It stays until Ctrl or the inventory key is pressed or „× Nicht mehr anzeigen“ is
+/// clicked; at most once per town visit. Off for good once the player did it (the key, and the look then saw a chest or
+/// the vendor) or with ×; Settings turn it on again.
+pub const HINT_KEY: &str = "loyd.poe2.paneHint";
+static HINT_ON: AtomicBool = AtomicBool::new(true);
+/// Shown in this town visit already.
+static HINT_HERE: AtomicBool = AtomicBool::new(false);
+/// Showing now.
+static HINT_NOW: AtomicBool = AtomicBool::new(false);
+/// Ctrl or the inventory key pressed while it showed: the next look tells whether it worked.
+static HINT_TRIED: AtomicBool = AtomicBool::new(false);
+/// Done (or „Nicht mehr anzeigen“): to be kept off (`take_hint_off`).
+static HINT_OFF: AtomicBool = AtomicBool::new(false);
+
+pub fn set_hint_on(on: bool) {
+    HINT_ON.store(on, Ordering::SeqCst);
+}
+
+/// The hint shows now.
+pub fn hint_now() -> bool {
+    HINT_NOW.load(Ordering::SeqCst)
+}
+
+/// „× Nicht mehr anzeigen“.
+pub fn hint_never() {
+    HINT_NOW.store(false, Ordering::SeqCst);
+    HINT_OFF.store(true, Ordering::SeqCst);
+    changed();
+}
+
+/// Whether the hint is to be switched off for good now (once).
+pub fn take_hint_off() -> bool {
+    HINT_OFF.swap(false, Ordering::SeqCst)
+}
+
+/// A click would bring the hint now (never in the edit mode or the Vorführ-Modus).
+fn hint_armed() -> bool {
+    HINT_ON.load(Ordering::SeqCst) && CALM.load(Ordering::SeqCst) && !HINT_HERE.load(Ordering::SeqCst) && on() && !super::demo::on() && !EDITING.load(Ordering::SeqCst)
+}
+
+/// The overlays' edit mode is on (the controls open).
+static EDITING: AtomicBool = AtomicBool::new(false);
+
+pub fn set_editing(on: bool) {
+    EDITING.store(on, Ordering::SeqCst);
+}
+
+/// The mouse hook asks this for every click (atomics only): a game window known open, or the hint armed.
+fn click_wanted() -> bool {
+    any_open() || hint_armed()
+}
+
+/// A left click (never looked at): with nothing known open and the hint armed, it shows.
+pub fn hint_click(nothing_open: bool, armed: bool) -> bool {
+    if !(nothing_open && armed) {
+        return false;
+    }
+    HINT_HERE.store(true, Ordering::SeqCst);
+    HINT_NOW.store(true, Ordering::SeqCst);
+    true
+}
+
+/// A key: Ctrl or the inventory key while the hint shows – it goes, the look decides whether it worked.
+pub fn hint_key(ctrl_or_inventory: bool) -> bool {
+    if ctrl_or_inventory && HINT_NOW.swap(false, Ordering::SeqCst) {
+        HINT_TRIED.store(true, Ordering::SeqCst);
+        return true;
+    }
+    false
+}
+
+/// After a look: tried, and a chest (a left window) or the vendor is open now – learned, off for good.
+pub fn hint_after_look(open: &[Pane]) {
+    if HINT_TRIED.swap(false, Ordering::SeqCst) && open.iter().any(|p| matches!(p, Pane::Left | Pane::Vendor)) {
+        HINT_OFF.store(true, Ordering::SeqCst);
+    }
+}
+
+/// The key that opens the inventory (the game's file, else Loyd's I) as a letter or digit – for the hint.
+pub fn inventory_key() -> Option<char> {
+    let keys = KEYS.lock().clone().unwrap_or_default();
+    keys.list
+        .iter()
+        .find(|((vk, m), d)| *d == Does::Pane(Pane::Right) && *m == 0 && ((0x30..=0x39).contains(vk) || (0x41..=0x5A).contains(vk)))
+        .and_then(|((vk, _), _)| char::from_u32(*vk))
 }
 
 /// Starts watching the keys (once) and the clicks; only while PoE2 is in front does anything count.
@@ -789,7 +890,7 @@ pub fn start() {
     STARTED.call_once(|| {
         let keys = load_keys();
         crate::loyd::diag::line(&format!(
-            "panes: keys {} ({} window keys); one look at a few points of the screen after a window key or Esc (in town and hideout also after Ctrl alone), none at a click, the space bar or Ctrl+C",
+            "panes: keys {} ({} window keys); one look at a few points of the screen after a window key or Esc (in town and hideout also after Ctrl alone), none at a click, the space bar or Ctrl+C; a click in town with nothing open may bring the hint (noticed, not looked at)",
             if keys.from_game { "from the game's settings file (read only)" } else { "standard (Loyd's)" },
             keys.list.iter().filter(|(_, d)| matches!(d, Does::Pane(_) | Does::Window)).count()
         ));
@@ -813,6 +914,9 @@ pub fn start() {
                         cancel_ctrl_look();
                     }
                     let keys = KEYS.lock().clone().unwrap_or_default();
+                    if fresh && hint_key(matches!(vk, 0x11 | 0xA2 | 0xA3) || keys.find((vk, mods_held())) == Some(Does::Pane(Pane::Right))) {
+                        changed();
+                    }
                     let p = STATE.lock().key_down(vk, mods_held(), &keys);
                     if p.changed {
                         changed();
@@ -827,7 +931,7 @@ pub fn start() {
             })
             .ok();
         hook();
-        crate::loyd::mouse::on_click(any_open, Box::new(|x, y| {
+        crate::loyd::mouse::on_click(click_wanted, Box::new(|x, y| {
             if !crate::loyd::games::poe2_in_front() {
                 return;
             }
@@ -835,6 +939,10 @@ pub fn start() {
                 if STATE.lock().click((x - gx) as f64, (y - gy) as f64, gw as f64, gh as f64) {
                     changed();
                 }
+            }
+            // Spieltest n: noticed only – never a look at a click.
+            if hint_click(STATE.lock().open.is_empty(), hint_armed()) {
+                changed();
             }
         }));
     });
@@ -1026,7 +1134,7 @@ mod tests {
         assert!(n >= 29);
         assert_eq!(judge(&vec![Some([0, 0, 0]); LOOKS.len()]), Seen::default(), "black (nothing captured): nothing to tell");
         assert_eq!(judge(&vec![None; LOOKS.len()]), Seen::default(), "all under our overlays");
-        assert!(told(&vec![Some([0, 0, 0]); LOOKS.len()], Seen::default()).ends_with("0 under our windows, all black"));
+        assert!(told(&vec![Some([0, 0, 0]); LOOKS.len()], Seen::default()).ends_with("0 under our windows (not seen through), all black"));
     }
 
     /// Spieltest l (J and the chest never seen: Loyd's main window stood maximized behind the game, every point under
@@ -1112,6 +1220,44 @@ mod tests {
         // Only the player's presses: keys an app sends are not watched.
         let src = include_str!("panes.rs");
         assert!(src.contains(&["let made = info.flags.0 & ", "LLKHF_INJECTED.0 != 0;"].concat()));
+    }
+
+    /// Spieltest n: the hint – a click in town with nothing open brings it (once per visit, never while editing),
+    /// Ctrl or the inventory key takes it away, and when the look then sees a chest or the vendor it is off for good;
+    /// a new area may bring it once more; „Nicht mehr anzeigen“ switches it off too.
+    #[test]
+    fn the_hint_after_a_click_in_town() {
+        set_on(true);
+        set_hint_on(true);
+        set_editing(false);
+        set_calm(false);
+        assert!(!hint_armed(), "not in a fight");
+        set_calm(true);
+        assert!(hint_armed());
+        set_editing(true);
+        assert!(!hint_armed(), "the controls open");
+        set_editing(false);
+        assert!(!hint_click(false, hint_armed()), "a game window known open: no hint");
+        assert!(hint_click(true, hint_armed()) && hint_now());
+        assert!(!hint_armed(), "once per town visit");
+        assert!(!hint_key(false) && hint_now(), "another key: it stays");
+        assert!(hint_key(true) && !hint_now(), "Ctrl or I: it goes");
+        hint_after_look(&[Pane::Right]);
+        assert!(!take_hint_off(), "only the inventory: not learned yet");
+        set_calm(true);
+        assert!(hint_click(true, hint_armed()) && hint_key(true));
+        hint_after_look(&[Pane::Right, Pane::Vendor]);
+        assert!(take_hint_off() && !take_hint_off(), "learned: off for good (once)");
+        set_calm(true);
+        assert!(hint_click(true, hint_armed()));
+        hint_never();
+        assert!(!hint_now() && take_hint_off(), "„Nicht mehr anzeigen“");
+        set_calm(false);
+        // Only noticed: the click never looks.
+        let src = include_str!("panes.rs");
+        let f = &src[src.find("on_click(click_wanted").unwrap()..];
+        let f = &f[..f.find("}));").unwrap()];
+        assert!(!f.contains("look_soon") && f.contains("hint_click("));
     }
 
     /// The game's settings file: WASD mode → its section; `85 2` is Ctrl+U; 0 is unbound; a BOM; nothing usable: None.

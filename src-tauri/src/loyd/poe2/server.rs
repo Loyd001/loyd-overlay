@@ -452,6 +452,11 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             }
             let now = crate::clock::now_ms();
             let kind = state.lock().note_kind_now(now);
+            // Spieltest n: „× Nicht mehr anzeigen“ on the hint – off for good (Settings turn it on again).
+            if kind == Some("pane") {
+                super::panes::hint_never();
+                return respond(&mut stream, "200 OK", "text/plain", b"ok");
+            }
             if param("op").as_deref() == Some("open") && kind == Some("live") {
                 super::open_in_browser(crate::loyd::live::TWITCH);
             }

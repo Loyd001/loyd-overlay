@@ -1516,6 +1516,10 @@ impl Poe2 {
     /// The note showing now, for the callout window.
     pub fn callout_json(&self, now: i64) -> serde_json::Value {
         let sound = self.sound_json();
+        if self.note_kind_now(now) == Some("pane") {
+            let (text, never) = pane_hint(&language(&self.dir), panes::inventory_key());
+            return json!({ "text": text, "left": 60_000, "kind": "pane", "buttons": [never], "sound": sound });
+        }
         if let Some((text, until)) = self.callout.as_ref().filter(|(_, u)| *u > now) {
             return json!({ "text": text, "left": until - now, "kind": "warn", "sound": sound });
         }
@@ -1887,6 +1891,10 @@ impl Poe2 {
 
     /// 2.1.47: the kind of the note showing now (a live or answer note is clickable, with ×).
     pub fn note_kind_now(&self, now: i64) -> Option<&'static str> {
+        // Spieltest n: the hint „Truhe oder Händler offen?“ – first, until a key or its button.
+        if panes::hint_now() && !demo::on() {
+            return Some("pane");
+        }
         if self.callout.as_ref().is_some_and(|(_, u)| *u > now) {
             return Some("warn");
         }
@@ -3996,6 +4004,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             only_front = setting(&dir, FRONT_KEY).as_deref() != Some("false");
             // Spieltest j: „Bei offenen Spielfenstern ausblenden“ (on by default).
             panes::set_on(setting(&dir, panes::KEY).as_deref() != Some("false"));
+            // Spieltest n: the hint „Truhe oder Händler offen?“ – on until done once or „Nicht mehr anzeigen“.
+            panes::set_hint_on(setting(&dir, panes::HINT_KEY).as_deref() != Some("false"));
+            panes::set_editing(state.lock().x.layout.edit);
+            if panes::take_hint_off() {
+                set_setting(panes::HINT_KEY, "false");
+            }
             // "Karte anpassen" pressed in Settings: its window.
             let cp = setting(&dir, "loyd.poe2.cardPanel");
             if card_panel_seen.as_ref().is_some_and(|o| *o != cp) {
@@ -4244,12 +4258,12 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // The notes' window: while PoE2 is the game shown and they are on.
             // 2.1.47: a live or answer note shows also with callouts and the build off; it takes clicks.
             let kind = state.lock().note_kind_now(crate::clock::now_ms());
-            let mine = matches!(kind, Some("live" | "reply" | "update"));
+            let mine = matches!(kind, Some("live" | "reply" | "update" | "pane"));
             // 2.1.50: live, answer and update show also with the overlay hidden (F7, the knob) – tips do not.
             // Umbau, Teil C: no notes over the recording while the Vorführ-Modus runs.
             let notes = !demo::on() && front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);
             state.lock().x.unseen = !((by_hand || auto_any) && front);
-            show_callout_window(&app, notes, notes && mine, kind == Some("toast"));
+            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), kind == Some("pane"));
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
             let trades = !state.lock().x.trades.is_empty();
             wins::show_trade_window(&app, trades);
@@ -4652,6 +4666,19 @@ fn create_callout_window(app: &tauri::AppHandle, port: u16) {
     }
 }
 
+/// Spieltest n: the hint's window (logical px) on a screen `sh` logical px high – inside the game's place at the top
+/// middle where no overlay ever stands (places.rs `KEEP_OUT` „Spielfigur“: 0.6 screen heights wide, from 0.115 down).
+pub fn hint_size(sh: f64) -> (f64, f64) {
+    (660.0_f64.min(0.56 * sh), 120.0)
+}
+
+/// Where the hint's window stands (physical px): its top at 0.12 screen heights, in the middle.
+pub fn hint_place(monitor: (f64, f64, f64, f64), scale: f64) -> (i32, i32) {
+    let (mx, my, mw, mh) = monitor;
+    let w = hint_size(mh / scale.max(0.5)).0 * scale;
+    ((mx + (mw - w) / 2.0) as i32, (my + mh * 0.12) as i32)
+}
+
 /// Umbau 3: where the notes' window stands – at the top middle, or (a small note, `edge`) at the right edge of the screen.
 pub fn callout_place(monitor: (f64, f64, f64, f64), scale: f64, edge: bool) -> (i32, i32) {
     let (mx, my, mw, mh) = monitor;
@@ -4662,15 +4689,22 @@ pub fn callout_place(monitor: (f64, f64, f64, f64), scale: f64, edge: bool) -> (
     }
 }
 
-fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge: bool) {
+fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge: bool, small: bool) {
     use tauri::Manager;
     // 2.1.47: clicks pass through – except while a live or answer note shows (6–10 s, its own small window).
     static CLICKS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     static EDGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    // Spieltest n: the hint „Truhe oder Händler offen?“ takes clicks (its button) – only as large as it is, so the
+    // game keeps the clicks around it.
+    static SMALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let Some(w) = app.get_webview_window(CALLOUT_LABEL) else { return };
-    if show && EDGE.swap(edge, std::sync::atomic::Ordering::SeqCst) != edge {
+    let small_changed = show && SMALL.swap(small, std::sync::atomic::Ordering::SeqCst) != small;
+    if show && (EDGE.swap(edge, std::sync::atomic::Ordering::SeqCst) != edge || small_changed) {
         if let Ok(Some(m)) = w.primary_monitor() {
-            let (x, y) = callout_place((m.position().x as f64, m.position().y as f64, m.size().width as f64, m.size().height as f64), m.scale_factor(), edge);
+            let screen = (m.position().x as f64, m.position().y as f64, m.size().width as f64, m.size().height as f64);
+            let (cw, ch) = if small { hint_size(screen.3 / m.scale_factor().max(0.5)) } else { (900.0, 150.0) };
+            let _ = w.set_size(tauri::LogicalSize::new(cw, ch));
+            let (x, y) = if small { hint_place(screen, m.scale_factor()) } else { callout_place(screen, m.scale_factor(), edge) };
             let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
         }
     }
@@ -4684,6 +4718,16 @@ fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge
     }
     if show && CLICKS.swap(clickable, std::sync::atomic::Ordering::SeqCst) != clickable {
         let _ = w.set_ignore_cursor_events(!clickable);
+    }
+}
+
+/// Spieltest n: the hint's words (Ich-Form, the player's own inventory key) and its button.
+pub fn pane_hint(lang: &str, inventory: Option<char>) -> (String, &'static str) {
+    let key = |any: &str| inventory.map_or(any.to_string(), |c| c.to_string());
+    match lang {
+        "en" => (format!("Chest or vendor open? Press Ctrl or {} once and I'll tidy up.", key("your inventory key")), "× Don't show again"),
+        "fr" => (format!("Coffre ou marchand ouvert ? Appuie sur Ctrl ou {}, et je range.", key("ta touche d’inventaire")), "× Ne plus afficher"),
+        _ => (format!("Truhe oder Händler offen? Drück kurz Strg oder {}, dann räume ich auf.", key("die Inventar-Taste")), "× Nicht mehr anzeigen"),
     }
 }
 
@@ -5694,6 +5738,34 @@ fn controls_open() -> bool {
 #[cfg(test)]
 mod controls_tests {
     use super::*;
+
+    /// Spieltest n: the hint at the top middle covers no overlay of any set on any screen; its words in three
+    /// languages with the player's inventory key (not K), short.
+    #[test]
+    fn the_hint_covers_no_overlay() {
+        for set in parts::SETS {
+            let mut l = parts::Layout { preset: "pro".into(), ..Default::default() };
+            l.apply_set(set);
+            let on: Vec<&'static str> = parts::PARTS.iter().copied().filter(|p| l.is_on(p)).collect();
+            for (sw, sh, dpi) in [(1920.0, 1080.0, 1.0), (1536.0, 864.0, 1.25), (1280.0, 720.0, 1.5), (2560.0, 1440.0, 1.0), (2048.0, 1152.0, 1.25), (3840.0, 2160.0, 1.0)] {
+                let (hx, hy) = hint_place((0.0, 0.0, sw, sh), 1.0);
+                let (hw, hh) = hint_size(sh);
+                let hint = (hx as f64, hy as f64, hw, hh);
+                let figure = places::zone(&places::KEEP_OUT[2], sw, sh);
+                assert!(hint.0 >= figure.0 && hint.0 + hw <= figure.0 + figure.2 && hint.1 >= figure.1 && hint.1 + hh <= figure.1 + figure.3, "{sw}×{sh}: in the figure's place");
+                let f = places::plan(&l, &on, sw, sh, places::first_scale(sh), dpi, &[]);
+                for (p, (bx, by, bh)) in &f.places {
+                    let bw = if *p == parts::KNOB { *bh } else { l.width(p) * f.scale };
+                    assert!(!places::hit(hint, (*bx, *by, bw, *bh)), "{set} {sw}×{sh}: the hint over {p}");
+                }
+            }
+        }
+        for (lang, key) in [("de", "Strg oder I,"), ("en", "Ctrl or I once"), ("fr", "Ctrl ou I,")] {
+            let (t, never) = pane_hint(lang, Some('I'));
+            assert!(t.contains(key) && t.chars().count() <= 80 && !never.is_empty(), "{lang}: {t}");
+        }
+        assert!(pane_hint("de", None).0.contains("die Inventar-Taste"));
+    }
 
     /// Spieltest k (Loyd: „Panel ganz rechts; Kästen, deren Platz darunter liegt, solange links daneben“): the controls
     /// at the right edge, wholly on the screen; every box of any set on any screen whose place lies under them stands
