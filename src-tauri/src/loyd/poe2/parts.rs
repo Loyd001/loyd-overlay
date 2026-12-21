@@ -230,7 +230,7 @@ pub const SUBS: [(&str, &[&str]); 10] = [
     ("endgame", &["emap", "etoday", "ehist", "eplan"]),
     ("bar", &["feat", "search", "langSeg", "guide", "phone", "bug"]),
     ("notes", &["dropsl", "livel", "tip", "foldtip", "strip"]),
-    ("keys", &["kbWin", "kbItem", "kbTree"]),
+    ("keys", &["kbWin", "kbItem", "kbTree", "kbCtrl"]),
     ("gear", &["gearH", "gcls"]),
     ("map", &["gl", "skw", "amleg", "amnote"]),
 ];
@@ -766,7 +766,8 @@ pub fn usual_height(part: &str) -> f64 {
         "race" => 76.0,
         "map" => 300.0,
         "times" => 280.0,
-        "keys" => 94.0,
+        // loyd-overlay: Spieltest s – four lines (Ctrl in town).
+        "keys" => 112.0,
         "bar" => 132.0,
         "gear" => 220.0,
         "notes" => 120.0,

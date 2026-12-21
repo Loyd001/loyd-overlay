@@ -762,6 +762,8 @@ impl Poe2 {
         v["partsShown"] = json!(parts::shown_labels().iter().filter_map(|l| parts::part_of(l)).collect::<Vec<_>>());
         // loyd-overlay: Spieltest p – for the main window's preview: what shows in the game (also while the main window
         // in front hides the overlays).
+        // loyd-overlay: Spieltest s – „Bei offenen Spielfenstern ausblenden“ on: the key bar names Ctrl.
+        v["paneHide"] = json!(panes::on());
         v["partsLive"] = LIVE_PARTS.lock().clone().map_or_else(|| v["partsShown"].clone(), |l| json!(l));
         // loyd-overlay: Spieltest o – the overlays that have nothing to show now (the main window's preview shows an example).
         v["partsEmpty"] = json!(self.x.part_empty);

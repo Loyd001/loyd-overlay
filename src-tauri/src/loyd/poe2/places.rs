@@ -188,7 +188,8 @@ pub fn core_height(part: &str) -> f64 {
         "lex" => 80.0,
         "cheat" => 150.0,
         "bar" => 132.0,
-        "keys" => 94.0,
+        // loyd-overlay: Spieltest s – a fourth line (Ctrl in town): 98 px measured, as much room to spare as before.
+        "keys" => 112.0,
         "xp" => 60.0,
         "watch" => 62.0,
         "endgame" => 130.0,
@@ -759,6 +760,30 @@ mod tests {
             }
         }
         assert_eq!(table.len(), 27);
+    }
+
+    /// Spieltest s (Loyd: „Strg-Zeile in der Tasten-Box, sie darf über nichts wachsen“): the key bar's four lines (measured
+    /// with Edge at UI 100 %: 98 px, three lines 80 px) fit its room in every set on every screen; the sets stay without
+    /// overlap and off the game's places (the test above, with the new height).
+    #[test]
+    fn the_key_bar_has_room_for_the_ctrl_line() {
+        assert!(core_height("keys") >= 98.0 + 14.0 - 1e-9 && parts::usual_height("keys") >= 112.0 - 1e-9);
+        let mut seen = 0;
+        for set in parts::SETS {
+            let (l, on) = set_layout(set);
+            if !on.contains(&"keys") {
+                continue;
+            }
+            for (name, sw, sh, dpi) in screens() {
+                let f = plan(&l, &on, sw, sh, first_scale(sh), dpi, &[]);
+                if let Some((_, _, h)) = f.places.get("keys") {
+                    assert!(*h + 1e-6 >= 98.0 * f.scale, "{set} on {name}: the key bar {h} px < {} px", 98.0 * f.scale);
+                    assert!(problems(&l, &f.places, f.scale, sw, sh).is_empty(), "{set} on {name}");
+                    seen += 1;
+                }
+            }
+        }
+        assert!(seen > 0, "the key bar is in a set");
     }
 
     /// Other shapes (not in Loyd's test, the HUD hangs on the edges): 21:9 and 16:10 – the same rules hold.
