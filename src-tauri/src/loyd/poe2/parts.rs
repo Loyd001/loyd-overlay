@@ -958,10 +958,6 @@ pub fn sync(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, all: bool, in_menu
     // Spieltest j (Loyd: „Overlays, die unter einem offenen Spielfenster liegen, verschwinden kurz“): the ones under the
     // game's inventory or gem cutting step aside while it is open (panes.rs; never in the edit mode or the Vorführ-Modus).
     let open = if parts_on && super::panes::on() && !lay.edit && !super::demo::on() { super::panes::open_now() } else { Vec::new() };
-    if APP.get().is_none() {
-        let _ = APP.set(app.clone());
-        super::panes::set_ours(our_rects);
-    }
     let veiled: BTreeSet<String> = if open.is_empty() { BTreeSet::new() } else { veiled_now(app, &open) };
     *VEILED.lock() = veiled.clone();
     let mut shown = SHOWN.lock();
@@ -1079,22 +1075,6 @@ fn veiled_now(app: &tauri::AppHandle, open: &[super::panes::Pane]) -> BTreeSet<S
 /// screen) – the stage draws those dashed.
 static ASIDE: Mutex<BTreeMap<String, (f64, f64, f64, f64)>> = Mutex::new(BTreeMap::new());
 
-/// Spieltest k: the app, for `our_rects` (asked by the one look of panes.rs, on its own thread).
-static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
-
-/// Spieltest k: our own windows on the screen now (physical px: x, y, w, h) – the look leaves out the points under them.
-fn our_rects() -> Vec<(i32, i32, i32, i32)> {
-    use tauri::Manager;
-    let Some(app) = APP.get() else { return Vec::new() };
-    app.webview_windows()
-        .into_values()
-        .filter(|w| w.is_visible().unwrap_or(false))
-        .filter_map(|w| {
-            let (p, z) = (w.outer_position().ok()?, w.outer_size().ok()?);
-            Some((p.x, p.y, z.width as i32, z.height as i32))
-        })
-        .collect()
-}
 
 pub fn shown_labels() -> Vec<String> {
     SHOWN.lock().iter().filter(|(_, v)| **v).map(|(k, _)| k.clone()).collect()

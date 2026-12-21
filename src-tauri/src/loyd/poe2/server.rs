@@ -1027,6 +1027,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         super::attention::LIVE_NOTE_KEY => super::attention::LIVE_MODES.contains(&v.as_str()),
                         super::CARD_FOLD_KEY => super::fold_ok(&v),
                         super::FOLD_TIP_KEY => v == "false",
+                        super::PANE_TIP_KEY => v == "false",
                         // 2.1.40: the Drops note closed for this day ("2026-12-12").
                         super::DROPS_KEY => v.len() == 10 && v.chars().all(|c| c.is_ascii_digit() || c == '-'),
                         super::GUIDE_BTN_KEY => v == "true" || v == "false",

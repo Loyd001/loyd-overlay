@@ -65,9 +65,11 @@ pub enum Look {
 
 /// The points looked at (edge, x, y in screen heights, the colour there when the window is open). Found on Loyd's
 /// screenshots (2560×1440, UI brightness as he has it): the same in every one with that window open, smooth (they hold at
-/// other resolutions), rare elsewhere – where the sets put no overlay (the frames' top, the Esc menu's buttons, the ×
-/// of the full-screen windows); a point under one of our windows is left out. Checked in `loyd_s_screenshots` against 16 of them, also scaled to 1920×1080 and
-/// 1280×720 (scratchpad script, report 20.12.).
+/// other resolutions), rare elsewhere – where the sets put no overlay (the frames' top, the Esc menu, the × of the
+/// full-screen windows); a point under one of our windows over the game is left out. The left ones lie on the frame's
+/// top every left window has (character, skills, options, chest, social: the same ornament, only the title differs).
+/// Checked in `loyd_s_screenshots` against 25 of them; all 45 (h–l) also scaled to 1920×1080 and 1280×720 (scratchpad
+/// script, reports 20. and 21.12.). Not the × itself: too small to hold when scaled.
 pub const LOOKS: [(Look, Edge, f64, f64, [u8; 3]); 34] = [
     (Look::Left, Edge::Left, 0.2437, 0.0653, [255, 245, 173]),
     (Look::Left, Edge::Left, 0.3688, 0.0674, [232, 206, 133]),
@@ -89,16 +91,16 @@ pub const LOOKS: [(Look, Edge, f64, f64, [u8; 3]); 34] = [
     (Look::Right, Edge::Right, 0.4715, 0.0444, [80, 77, 70]),
     (Look::Right, Edge::Right, 0.4944, 0.0278, [67, 64, 58]),
     (Look::Right, Edge::Right, 0.1715, 0.0819, [65, 55, 35]),
-    (Look::Menu, Edge::Middle, -0.0097, 0.5076, [110, 51, 17]),
-    (Look::Menu, Edge::Middle, -0.0701, 0.5181, [98, 46, 12]),
-    (Look::Menu, Edge::Middle, 0.0674, 0.5181, [97, 46, 12]),
-    (Look::Menu, Edge::Middle, -0.0639, 0.3076, [63, 53, 29]),
-    (Look::Menu, Edge::Middle, -0.0931, 0.3076, [62, 52, 28]),
-    (Look::Menu, Edge::Middle, 0.0861, 0.1931, [72, 63, 46]),
-    (Look::Menu, Edge::Middle, -0.0014, 0.2618, [67, 55, 30]),
-    (Look::Menu, Edge::Middle, -0.0389, 0.3451, [64, 53, 29]),
-    (Look::Menu, Edge::Middle, 0.1007, 0.4285, [64, 53, 29]),
-    (Look::Menu, Edge::Middle, -0.1222, 0.3451, [63, 52, 29]),
+    (Look::Menu, Edge::Middle, -0.0285, 0.3063, [54, 44, 26]),
+    (Look::Menu, Edge::Middle, -0.1056, 0.4708, [39, 33, 20]),
+    (Look::Menu, Edge::Middle, -0.0847, 0.3063, [54, 44, 26]),
+    (Look::Menu, Edge::Middle, 0.0424, 0.4729, [49, 40, 24]),
+    (Look::Menu, Edge::Middle, 0.1111, 0.4708, [39, 33, 20]),
+    (Look::Menu, Edge::Middle, 0.0069, 0.3896, [53, 44, 25]),
+    (Look::Menu, Edge::Middle, 0.0403, 0.4396, [32, 30, 25]),
+    (Look::Menu, Edge::Middle, -0.0972, 0.4271, [54, 44, 26]),
+    (Look::Menu, Edge::Middle, 0.0757, 0.4271, [54, 44, 26]),
+    (Look::Menu, Edge::Middle, 0.0715, 0.2583, [45, 38, 23]),
     (Look::Full, Edge::Middle, 0.2444, 0.0285, [104, 23, 0]),
     (Look::Full, Edge::Middle, 0.2403, 0.0368, [66, 18, 2]),
     (Look::Full, Edge::Middle, 0.2299, 0.0306, [75, 7, 1]),
@@ -144,7 +146,7 @@ pub fn judge(at: &[Option<[u8; 3]>]) -> Seen {
         for (i, z) in LOOKS.iter().enumerate().filter(|(_, z)| z.0 == look) {
             if let Some(Some(c)) = at.get(i) {
                 used += 1;
-                if (0..3).all(|k| (c[k] as i32 - z.4[k] as i32).abs() <= TOLERANCE) {
+                if fits(c, &z.4) {
                     hit += 1;
                 }
             }
@@ -152,6 +154,36 @@ pub fn judge(at: &[Option<[u8; 3]>]) -> Seen {
         (used >= least).then(|| hit * 5 >= used * 4)
     };
     Seen { left: one(Look::Left, 6), right: one(Look::Right, 6), menu: one(Look::Menu, 6), full: one(Look::Full, 3) }
+}
+
+/// A colour seen near enough the one of the point.
+fn fits(c: &[u8; 3], want: &[u8; 3]) -> bool {
+    (0..3).all(|k| (c[k] as i32 - want[k] as i32).abs() <= TOLERANCE)
+}
+
+/// One look in a few words, for the diagnosis file (counts only, nothing of the picture): per window the points that
+/// matched of those looked at and what that made of it, how many lay under our windows, whether all was black.
+pub fn told(at: &[Option<[u8; 3]>], s: Seen) -> String {
+    let one = |look: Look, name: &str, r: Option<bool>| {
+        let (mut used, mut hit) = (0, 0);
+        for (i, z) in LOOKS.iter().enumerate().filter(|(_, z)| z.0 == look) {
+            if let Some(Some(c)) = at.get(i) {
+                used += 1;
+                hit += usize::from(fits(c, &z.4));
+            }
+        }
+        format!("{name} {hit}/{used} {}", match r { Some(true) => "open", Some(false) => "shut", None => "?" })
+    };
+    let under = at.iter().filter(|c| c.is_none()).count();
+    let black = at.iter().flatten().all(|c| c.iter().all(|v| *v < 8));
+    format!(
+        "{}, {}, {}, {}; {under} under our windows{}",
+        one(Look::Left, "left", s.left),
+        one(Look::Right, "right", s.right),
+        one(Look::Menu, "menu", s.menu),
+        one(Look::Full, "full", s.full),
+        if black { ", all black" } else { "" }
+    )
 }
 
 /// What a key of the game does here.
@@ -262,13 +294,16 @@ impl Keys {
             let Some(rows) = sections.get(name) else { return Vec::new() };
             let mut out = Vec::new();
             for (k, v) in rows {
-                let Some((_, does)) = NAMES.iter().find(|(n, _)| *n == k.as_str()) else { continue };
+                let Some(at) = NAMES.iter().position(|(n, _)| *n == k.as_str()) else { continue };
+                let does = &NAMES[at].1;
                 let mut parts = v.split_whitespace();
                 let Some(vk) = parts.next().and_then(|x| x.parse::<u32>().ok()).filter(|vk| *vk > 0 && *vk < 256) else { continue };
                 let m = parts.next().and_then(|x| x.parse::<u8>().ok()).filter(|m| *m <= 3).unwrap_or(0);
-                out.push(((vk, m), *does));
+                out.push((at, ((vk, m), *does)));
             }
-            out
+            // In the order of `NAMES`, not the file's (Loyd's has the cosmetics before the inventory).
+            out.sort_by_key(|(at, _)| *at);
+            out.into_iter().map(|(_, k)| k).collect::<Vec<(Key, Does)>>()
         };
         let (first, second) = if wasd { ("WASD_ACTION_KEYS", "ACTION_KEYS") } else { ("ACTION_KEYS", "WASD_ACTION_KEYS") };
         let mut list = read(first);
@@ -528,16 +563,56 @@ pub fn set_on(on: bool) {
     }
 }
 
+/// The key that opens the inventory (the game's file, else Loyd's I) as a letter or digit – for the one-time hint.
+pub fn inventory_key() -> Option<char> {
+    KEYS.lock().as_ref().and_then(Keys::inventory)
+}
+
+impl Keys {
+    /// The first key of the inventory (`open_inventory_panel`, then the cosmetics), as a letter or digit.
+    pub fn inventory(&self) -> Option<char> {
+        self.list
+            .iter()
+            .find(|((vk, m), d)| *d == Does::Pane(Pane::Right) && *m == 0 && ((0x30..=0x39).contains(vk) || (0x41..=0x5A).contains(vk)))
+            .and_then(|((vk, _), _)| char::from_u32(*vk))
+    }
+}
+
 pub fn on() -> bool {
     ON.load(Ordering::SeqCst)
 }
 
-/// Our own windows on the screen now (physical px) – a point under one of them is not looked at. Set by `parts`.
-pub type Ours = fn() -> Vec<(i32, i32, i32, i32)>;
-static OURS: Mutex<Option<Ours>> = Mutex::new(None);
+/// Spieltest l (the left windows never seen: Loyd's main window stood maximized *behind* the game, and every point under
+/// it was left out): our own windows that stand *over* the game now (physical px: x, y, w, h) – only those hide a point.
+/// The windows above the game's in the order of windows, ours (this process), shown and not minimized.
+#[cfg(windows)]
+fn ours_over_game() -> Vec<(i32, i32, i32, i32)> {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_HWNDPREV};
+    use windows::core::w;
+    let Some(game) = unsafe { FindWindowW(None, w!("Path of Exile 2")) }.ok().filter(|h| !h.0.is_null()) else { return Vec::new() };
+    let me = std::process::id();
+    let mut out = Vec::new();
+    let mut above = unsafe { GetWindow(game, GW_HWNDPREV) }.ok();
+    for _ in 0..4096 {
+        let Some(h) = above.filter(|h| !h.0.is_null()) else { break };
+        above = unsafe { GetWindow(h, GW_HWNDPREV) }.ok();
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
+        if pid != me || !unsafe { IsWindowVisible(h) }.as_bool() || unsafe { IsIconic(h) }.as_bool() {
+            continue;
+        }
+        let mut r = RECT::default();
+        if unsafe { GetWindowRect(h, &mut r) }.is_ok() {
+            out.push((r.left, r.top, r.right - r.left, r.bottom - r.top));
+        }
+    }
+    out
+}
 
-pub fn set_ours(f: Ours) {
-    *OURS.lock() = Some(f);
+#[cfg(not(windows))]
+fn ours_over_game() -> Vec<(i32, i32, i32, i32)> {
+    Vec::new()
 }
 
 /// The game's picture on the screen (physical px: x, y, w, h), its window's inside; none: no game.
@@ -637,10 +712,17 @@ fn look_soon() {
             return;
         }
         let Some(g) = game_rect() else { return };
-        let ours = OURS.lock().map(|f| f()).unwrap_or_default();
-        LOOKED.fetch_add(1, Ordering::SeqCst);
-        let Some(at) = look_once(g, &ours) else { return };
+        let ours = ours_over_game();
+        let n = LOOKED.fetch_add(1, Ordering::SeqCst) + 1;
+        let Some(at) = look_once(g, &ours) else {
+            crate::loyd::diag::line("panes: a look got no picture");
+            return;
+        };
         let s = judge(&at);
+        // What it saw, for the next game test (the first looks of a start only; never anything of the picture).
+        if n <= 40 {
+            crate::loyd::diag::line(&format!("panes: look {n}: {}", told(&at, s)));
+        }
         if STATE.lock().seen(s) {
             changed();
         }
@@ -880,6 +962,19 @@ mod tests {
         assert!(n >= 16);
         assert_eq!(judge(&vec![Some([0, 0, 0]); LOOKS.len()]), Seen::default(), "black (nothing captured): nothing to tell");
         assert_eq!(judge(&vec![None; LOOKS.len()]), Seen::default(), "all under our overlays");
+        assert!(told(&vec![Some([0, 0, 0]); LOOKS.len()], Seen::default()).ends_with("0 under our windows, all black"));
+    }
+
+    /// Spieltest l (J and the chest never seen: Loyd's main window stood maximized behind the game, every point under
+    /// it was left out): only our windows *over* the game hide a point – found in the order of windows, not all of ours.
+    #[test]
+    fn only_our_windows_over_the_game_hide_a_point() {
+        let src = include_str!("panes.rs");
+        let f = &src[src.find("fn ours_over_game()").unwrap()..];
+        let f = &f[..f.find("\n}\n").unwrap()];
+        assert!(f.contains("GetWindow(game, GW_HWNDPREV)") && f.contains("std::process::id()") && f.contains("IsIconic"));
+        assert!(src.contains("let ours = ours_over_game();"));
+        assert!(!src.contains(&["webview", "_windows()"].concat()), "never every window of ours");
     }
 
     /// Every point of `LOOKS` lies on the screen, in a game place (Esc menu, top middle) or above the knob's line (the
@@ -914,6 +1009,10 @@ mod tests {
         assert_eq!(Keys::from_config(click).unwrap().find((74, 0)), Some(Does::Pane(Pane::Right)));
         assert!(Keys::from_config("[ACTION_KEYS]\nchat=13\n").is_none());
         assert!(Keys::from_config("kaputt").is_none());
+        // Spieltest l: Loyd's file has the cosmetics (K) before the inventory (I) – the hint says I.
+        let both = "[GENERAL]\nuser_input_mode=wasd\n[WASD_ACTION_KEYS]\nopen_cosmetics_inventory=75\nopen_inventory_panel=73\n";
+        assert_eq!(Keys::from_config(both).unwrap().inventory(), Some('I'));
+        assert_eq!(Keys::default().inventory(), Some('I'), "Loyd's keys");
         // With a changed key the state follows it.
         let mut s = State::default();
         assert!(s.key_down(88, 0, &k).changed && s.open == vec![Pane::Left]);

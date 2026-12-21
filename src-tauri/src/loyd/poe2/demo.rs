@@ -312,7 +312,7 @@ impl Poe2 {
         for k in ["tip", "updateReady", "actDone", "logHelp", "newStrip", "reportDone", "gearSetup", "support", "context", "buildBack", "buildNote", "remote", "tour", "lastActDone"] {
             v[k] = Value::Null;
         }
-        for k in ["filterTodo", "foldTip", "drops", "moreHint", "coach", "tourNews", "bfNews", "updateLong", "gearOffer", "hasRecap", "raceLive", "resetArmed", "fullscreen", "unnamed", "waiting", "inMenu", "preview"] {
+        for k in ["filterTodo", "foldTip", "paneTip", "drops", "moreHint", "coach", "tourNews", "bfNews", "updateLong", "gearOffer", "hasRecap", "raceLive", "resetArmed", "fullscreen", "unnamed", "waiting", "inMenu", "preview"] {
             v[k] = json!(false);
         }
         v["marks"] = json!([]);
