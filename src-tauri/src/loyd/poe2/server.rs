@@ -507,6 +507,20 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             crate::loyd::guide::with(|g| g.used("vendor"));
             respond(&mut stream, "200 OK", "text/plain; charset=utf-8", text.as_bytes())
         }
+        // loyd-overlay: Spieltest o (Loyd: „Vorschau sieht so leer aus“) – the main window's preview of an overlay that would
+        // show nothing in the game now: the Vorführ-Modus' example (the player's state untouched, nothing kept, not cached).
+        "/poe2/state" if target.split_once('?').is_some_and(|(_, q)| q.split('&').any(|kv| kv == "example=1")) => {
+            let now = crate::clock::now_ms();
+            let json = {
+                let mut s = state.lock();
+                s.x.example_all = true;
+                let v = s.showcase_state(now, now);
+                s.x.example_all = false;
+                v
+            }
+            .to_string();
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
         "/poe2/state" => {
             // 2.1.37: the card and every part window ask once a second – one answer
             // serves all of them for a moment (dropped at once by any change, `fresh_state`).

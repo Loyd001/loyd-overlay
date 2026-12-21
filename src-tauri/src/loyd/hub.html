@@ -268,6 +268,12 @@ main > .inner { max-width: 1120px; margin: 0 auto; }
 .sw.big { transform: scale(1.25); margin-top: 10px; }
 .ppg { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(280px, 380px); gap: 18px; align-items: start; }
 .ppv .pvslot { height: 640px; margin: 10px 0 8px; border-radius: 10px; background: radial-gradient(circle at 30% 20%, #2a2620, #0c0c0f 70%); border: 1px solid var(--n-line); }
+/* loyd-overlay: Spieltest o – under the preview: what it shows, when, its keys, tips (Ich-Form). */
+.ppx { display: grid; gap: 8px; margin-top: 4px; }
+.ppx p { margin: 0; color: var(--n-soft); line-height: 1.45; }
+.ppx p b { color: var(--n-ink); font-weight: 600; margin-right: 6px; }
+.ppx ul { margin: 0; padding-left: 18px; color: var(--n-soft); line-height: 1.45; }
+.ppx kbd { padding: 1px 6px; border: 1px solid var(--n-line2); border-radius: 5px; font: 12px var(--n-font); color: var(--n-ink); }
 .pvframe { position: fixed; z-index: 5; border: 0; background: transparent; pointer-events: none; }
 .pvframe[hidden] { display: none; }
 .sets { display: grid; gap: 6px; margin: 4px 0 12px; }
@@ -847,6 +853,90 @@ function demoLine() {
   if (!(st && st.showcase && st.showcase.on)) return "";
   return `<div class="demoline">${ico("play")}<span>${esc(D.on)}</span><span class="sp"></span><button type="button" class="n-btn" data-tip="hbDemo" data-demo="0">${esc(D.off)}</button></div>`;
 }
+/** loyd-overlay: Spieltest o (Loyd: „sieht so leer aus, bei Questlog nicht“) – under each overlay's preview, in my words:
+ *  what it shows, when it shows, its keys and two or three tips. */
+const PX = {
+  de: { what: "Was ich zeige", when: "Wann", keys: "Tasten", tips: "Tipps", own: "Eigene Taste: {k} – schaltet es an und aus.", noOwn: "Noch keine eigene Taste – rechts kannst du eine festlegen.", panel: "Alt+E öffnet im Spiel das Panel: an/aus, ⚙ Einstellungen, Platz und Größe. F7 blendet alle Overlays aus und ein.",
+    p: {
+      quest: ["Deinen nächsten Schritt in der Kampagne und was danach kommt.", "In der Kampagne, ab dem ersten Gebiet.", ["Ich folge dir von Gebiet zu Gebiet – du musst nichts abhaken.", "„Neu starten“ beginnt die Kampagne für einen neuen Charakter von vorn."]],
+      boss: ["Die gefährlichsten Angriffe des Bosses und wie du ausweichst.", "Nur in Gebieten mit Boss – nie in Stadt oder Versteck.", ["Ohne Boss bleibt der Platz frei, andere Overlays nutzen ihn.", "Lies es kurz vor dem Kampf – ein Blick reicht."]],
+      map: ["Ziel, Weg und was sich im Gebiet lohnt.", "In der Kampagne, für jedes Gebiet neu.", ["Ich halte es kurz, damit du weiterspielen kannst.", "Zu wenig Platz? Im Panel (Alt+E) an der Ecke ziehen."]],
+      build: ["Deinen nächsten Passivpunkt mit Weg dorthin und deinen nächsten Aszendenz-Punkt.", "Immer, sobald du einen Build gewählt hast.", ["„Wechseln“ wählt einen anderen Build von loyd.gg.", "F6 zeigt dir deinen Passivbaum."]],
+      gems: ["Deine nächste Gemme, was du als Nächstes schneidest, und alle Gemmen deines Builds.", "Immer, sobald du einen Build gewählt hast.", ["Ein Klick kopiert den Such-Text – in Truhe oder beim Händler mit Strg+F einfügen.", "Die Liste klappst du auf, wenn du sie brauchst."]],
+      plan: ["Deinen Build-Fortschritt, die nächsten Schritte und die Aszendenz-Reihenfolge.", "Immer, sobald du einen Build gewählt hast.", ["Hak erledigte Schritte mit ✓ ab.", "„Ganzer Build-Guide“ öffnet den Build auf loyd.gg."]],
+      times: ["Deine Spielzeit je Akt und deine Bestzeiten.", "Nur in der Kampagne – rechts umstellbar.", ["„Pause“ hält die Uhr an, „Akt fertig“ schließt einen Akt von Hand ab.", "Deine Bestzeiten bleiben auf diesem PC."]],
+      race: ["Deine Akt-Zeit gegen Loyds – schneller oder langsamer.", "Nur in der Kampagne.", ["Die Uhr läuft mit deinen Akt-Zeiten mit.", "Am Akt-Ende siehst du, wie viele Minuten du vorn liegst."]],
+      miss: ["Belohnungen im Gebiet und im Akt, die du nicht liegen lassen solltest.", "Nur in der Kampagne, nicht in Stadt oder Versteck.", ["Steht nichts an, bleibe ich unsichtbar.", "Besonders wichtig: Punkte für Passivbaum und Aszendenz."]],
+      xp: ["Deine Stufe gegen die Gebietsstufe: volle XP oder weniger.", "Immer im Spiel – in der Stadt steht „hier gibt es keine XP“.", ["▼ heißt: hier bekommst du weniger XP – ein Gebiet weiter lohnt sich.", "Schmal und flach – passt gut an einen Rand."]],
+      endgame: ["Die Karte, auf der du gerade bist, und deine Karten heute.", "In Karten immer, sonst ab deiner ersten Karte.", ["Alles kommt aus der Log-Datei des Spiels – du trägst nichts ein.", "Teilt sich im Spiel den Platz mit der Quest, nie beide gleichzeitig."]],
+      egplan: ["Deinen Weg durchs Endgame zum Abhaken.", "Nur im Endgame – rechts umstellbar.", ["Hak erledigte Schritte ab – ich merke sie mir.", "In der Kampagne bleibt der Platz frei."]],
+      info: ["Gebiet, Akt, Stufe und Spielzeit auf einen Blick.", "Immer im Spiel.", ["„Funktionen“ öffnet alles, was die App kann."]],
+      keys: ["Die wichtigsten Tasten der App.", "Immer im Spiel.", ["Tasten änderst du im Hauptfenster unter Einstellungen."]],
+      bar: ["Knöpfe für Funktionen, Sprache und „Fehler melden“.", "Immer im Spiel.", ["DE / EN / FR stellt die Sprache der Overlays um."]],
+      notes: ["Kurze Hinweise und Tipps, z. B. zu Updates oder zum Loot-Filter.", "Nur wenn es etwas Neues gibt.", ["Ist es aus, zeige ich nur nötige Meldungen im ersten Overlay."]],
+      gear: ["Deine Ausrüstung, die du im Item-Check als „Das trage ich“ markiert hast.", "Immer im Spiel.", ["Drück im Item-Check auf „Das trage ich“ – dann merke ich es mir."]],
+      cheat: ["Deine eigenen Bilder, z. B. Route oder Boss-Taktik.", "Immer im Spiel, sobald du Bilder hinzugefügt hast.", ["Bilder fügst du hier unter „Spickzettel“ hinzu – sie bleiben auf diesem PC."]],
+      watch: ["Eine Stoppuhr für Läufe und Versuche.", "Immer im Spiel.", ["Start und Stopp per Knopf oder mit eigener Taste (Einstellungen)."]],
+      lex: ["Begriffe aus dem Spiel auf Deutsch und Englisch.", "Immer im Spiel.", ["Tipp ins Suchfeld – ein Teil des Wortes reicht."]],
+      item: ["Ob ein Item zu deinem Build passt und was es wert ist.", "Nach Maus 4 oder Strg+C über einem Item.", ["Strg+D fragt direkt nach dem Preis.", "Esc oder ein Klick ins Spiel schließt es."]],
+    } },
+  en: { what: "What I show", when: "When", keys: "Keys", tips: "Tips", own: "Own key: {k} – turns it on and off.", noOwn: "No own key yet – you can set one on the right.", panel: "Alt+E opens the panel in the game: on/off, ⚙ settings, place and size. F7 hides and shows all overlays.",
+    p: {
+      quest: ["Your next step in the campaign and what comes after.", "In the campaign, from the first area.", ["I follow you from area to area – you don’t tick anything.", "“Start over” starts the campaign over for a new character."]],
+      boss: ["The boss’s most dangerous attacks and how to dodge them.", "Only in areas with a boss – never in a town or hideout.", ["Without a boss the place stays free, other overlays use it.", "Read it just before the fight – one glance is enough."]],
+      map: ["Goal, way and what’s worth it in the area.", "In the campaign, new for every area.", ["I keep it short so you can keep playing.", "Too little room? Pull its corner in the panel (Alt+E)."]],
+      build: ["Your next passive point with the way there and your next Ascendancy point.", "Always, once you picked a build.", ["“Change” picks another build from loyd.gg.", "F6 shows you your passive tree."]],
+      gems: ["Your next gem, what to cut next, and all gems of your build.", "Always, once you picked a build.", ["One click copies the search text – paste it with Ctrl+F in your stash or at a vendor.", "Unfold the list when you need it."]],
+      plan: ["Your build’s progress, the next steps and the Ascendancy order.", "Always, once you picked a build.", ["Tick finished steps with ✓.", "“Full build guide” opens the build on loyd.gg."]],
+      times: ["Your play time per act and your best times.", "Only in the campaign – you can change it on the right.", ["“Pause” stops the clock, “Act done” ends an act by hand.", "Your best times stay on this PC."]],
+      race: ["Your act time against Loyd’s – faster or slower.", "Only in the campaign.", ["The clock runs with your act times.", "At the end of an act you see how many minutes ahead you are."]],
+      miss: ["Rewards in the area and the act you shouldn’t leave behind.", "Only in the campaign, not in a town or hideout.", ["With nothing due I stay invisible.", "Most important: points for the passive tree and the Ascendancy."]],
+      xp: ["Your level against the area level: full XP or less.", "Always in the game – in town it says “no XP here”.", ["▼ means: you get less XP here – one area further pays off.", "Slim and flat – fits well at an edge."]],
+      endgame: ["The map you’re on and your maps today.", "Always in maps, else from your first map.", ["Everything comes from the game’s log file – you enter nothing.", "Shares its place with the quest in the game, never both at once."]],
+      egplan: ["Your way through the endgame to tick off.", "Only in the endgame – you can change it on the right.", ["Tick finished steps – I remember them.", "In the campaign the place stays free."]],
+      info: ["Area, act, level and play time at a glance.", "Always in the game.", ["“Features” opens everything the app can do."]],
+      keys: ["The app’s most important keys.", "Always in the game.", ["Change keys in the main window under Settings."]],
+      bar: ["Buttons for features, language and “Report a bug”.", "Always in the game.", ["DE / EN / FR switches the overlays’ language."]],
+      notes: ["Short notes and tips, e.g. about updates or the loot filter.", "Only when there is something new.", ["When it’s off I show only needed notices in the first overlay."]],
+      gear: ["Your gear that you marked “I wear this” in the item check.", "Always in the game.", ["Press “I wear this” in the item check – then I remember it."]],
+      cheat: ["Your own pictures, e.g. a route or boss tactics.", "Always in the game, once you added pictures.", ["Add pictures here under “Cheat sheet” – they stay on this PC."]],
+      watch: ["A stopwatch for runs and tries.", "Always in the game.", ["Start and stop with its button or a key of your own (Settings)."]],
+      lex: ["Game terms in German and English.", "Always in the game.", ["Type into the search box – part of the word is enough."]],
+      item: ["Whether an item fits your build and what it’s worth.", "After Mouse 4 or Ctrl+C over an item.", ["Ctrl+D asks for the price right away.", "Esc or a click into the game closes it."]],
+    } },
+  fr: { what: "Ce que j’affiche", when: "Quand", keys: "Touches", tips: "Astuces", own: "Touche propre : {k} – l’active et le désactive.", noOwn: "Pas encore de touche propre – tu peux en choisir une à droite.", panel: "Alt+E ouvre le panneau en jeu : activer, ⚙ réglages, place et taille. F7 masque et affiche tous les overlays.",
+    p: {
+      quest: ["Ta prochaine étape de la campagne et ce qui vient après.", "En campagne, dès la première zone.", ["Je te suis de zone en zone – tu n’as rien à cocher.", "« Recommencer » relance la campagne pour un nouveau personnage."]],
+      boss: ["Les attaques les plus dangereuses du boss et comment les esquiver.", "Seulement dans les zones avec un boss – jamais en ville ni au repaire.", ["Sans boss, la place reste libre pour les autres overlays.", "Lis-le juste avant le combat – un coup d’œil suffit."]],
+      map: ["Objectif, chemin et ce qui vaut le coup dans la zone.", "En campagne, pour chaque zone.", ["Je reste bref pour que tu continues à jouer.", "Pas assez de place ? Tire le coin dans le panneau (Alt+E)."]],
+      build: ["Ton prochain point passif avec son chemin et ton prochain point d’Ascendance.", "Toujours, dès que tu as choisi un build.", ["« Changer » choisit un autre build de loyd.gg.", "F6 affiche ton arbre passif."]],
+      gems: ["Ta prochaine gemme, ce que tu tailles ensuite et toutes les gemmes de ton build.", "Toujours, dès que tu as choisi un build.", ["Un clic copie le texte de recherche – colle-le avec Ctrl+F dans ton coffre ou chez un marchand.", "Déplie la liste quand tu en as besoin."]],
+      plan: ["La progression de ton build, les prochaines étapes et l’ordre d’Ascendance.", "Toujours, dès que tu as choisi un build.", ["Coche les étapes faites avec ✓.", "« Guide complet du build » ouvre le build sur loyd.gg."]],
+      times: ["Ton temps de jeu par acte et tes meilleurs temps.", "Seulement en campagne – modifiable à droite.", ["« Pause » arrête l’horloge, « Acte fini » termine un acte à la main.", "Tes meilleurs temps restent sur ce PC."]],
+      race: ["Ton temps d’acte contre celui de Loyd – plus rapide ou plus lent.", "Seulement en campagne.", ["L’horloge suit tes temps d’acte.", "À la fin d’un acte, tu vois de combien de minutes tu es en avance."]],
+      miss: ["Les récompenses de la zone et de l’acte à ne pas laisser derrière toi.", "Seulement en campagne, pas en ville ni au repaire.", ["S’il n’y a rien, je reste invisible.", "Le plus important : les points d’arbre passif et d’Ascendance."]],
+      xp: ["Ton niveau face au niveau de la zone : XP complète ou moins.", "Toujours en jeu – en ville, il est écrit « pas d’XP ici ».", ["▼ veut dire : moins d’XP ici – une zone plus loin vaut le coup.", "Fine et plate – elle tient bien au bord."]],
+      endgame: ["La carte où tu es et tes cartes du jour.", "Toujours en carte, sinon dès ta première carte.", ["Tout vient du fichier log du jeu – tu ne saisis rien.", "Partage sa place avec la quête en jeu, jamais les deux à la fois."]],
+      egplan: ["Ton chemin dans la fin de jeu, à cocher.", "Seulement en fin de jeu – modifiable à droite.", ["Coche les étapes faites – je m’en souviens.", "En campagne, la place reste libre."]],
+      info: ["Zone, acte, niveau et temps de jeu d’un coup d’œil.", "Toujours en jeu.", ["« Fonctions » ouvre tout ce que l’appli sait faire."]],
+      keys: ["Les touches les plus importantes de l’appli.", "Toujours en jeu.", ["Tu changes les touches dans la fenêtre principale, sous Réglages."]],
+      bar: ["Des boutons pour les fonctions, la langue et « Signaler un bug ».", "Toujours en jeu.", ["DE / EN / FR change la langue des overlays."]],
+      notes: ["De courtes infos et astuces, p. ex. sur les mises à jour ou le filtre à butin.", "Seulement s’il y a du nouveau.", ["Désactivé, je n’affiche que les messages nécessaires dans le premier overlay."]],
+      gear: ["Ton équipement marqué « Je porte ça » dans la vérification d’objet.", "Toujours en jeu.", ["Appuie sur « Je porte ça » dans la vérification d’objet – je m’en souviens."]],
+      cheat: ["Tes propres images, p. ex. une route ou une tactique de boss.", "Toujours en jeu, dès que tu as ajouté des images.", ["Ajoute des images ici sous « Aide-mémoire » – elles restent sur ce PC."]],
+      watch: ["Un chronomètre pour tes runs et tes essais.", "Toujours en jeu.", ["Démarrer et arrêter avec son bouton ou ta propre touche (Réglages)."]],
+      lex: ["Les termes du jeu en allemand et en anglais.", "Toujours en jeu.", ["Tape dans le champ de recherche – une partie du mot suffit."]],
+      item: ["Si un objet va avec ton build et ce qu’il vaut.", "Après Souris 4 ou Ctrl+C sur un objet.", ["Ctrl+D demande directement le prix.", "Échap ou un clic dans le jeu le ferme."]],
+    } },
+};
+function partExplain(p) {
+  const X = PX[lang] || PX.de, e = X.p[p];
+  if (!e) return "";
+  const k = ((lib && lib.partKeys) || {})[p] || "";
+  const keys = (p === "item" ? "" : (k ? X.own.replace("{k}", k) : X.noOwn) + " ") + X.panel;
+  return `<div class="ppx"><p><b>${esc(X.what)}</b>${esc(e[0])}</p><p><b>${esc(X.when)}</b>${esc(e[1])}</p><p><b>${esc(X.keys)}</b>${esc(keys)}</p>` +
+    `<div><b class="n-cap">${esc(X.tips)}</b><ul>${e[2].map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
+}
 function partPage(p, t) {
   const n = nt(), P = n.pp, tl = n.tiles[p] || [n.n[p] || p, ""];
   if (!lib || !lib.layout) return `<h2>${esc(tl[0])}</h2><p class="hint">${esc(t.libWait)}</p>`;
@@ -862,7 +952,7 @@ function partPage(p, t) {
   return `<div class="pph"><i>${ico(PICO[p] || "box")}</i><div><h2>${esc(tl[0])}</h2><p class="lead">${esc(tl[1])}</p></div><span class="sp"></span>` +
     `<button data-tip="libSwitch" class="sw big${on ? " on" : ""}" type="button" data-lpart="${esc(p)}" data-on="${on ? 0 : 1}" aria-label="${esc(on ? t.off : t.on)}"></button></div>` +
     (win ? "" : `<p class="hint">${esc(P.card)}</p>`) +
-    `<div class="ppg">` + (p === "item" ? "" : `<div class="edbox ppv"><div class="n-cap">${esc(P.preview)}</div><div class="pvslot" id="pvslot" data-part="${esc(p)}"></div><small class="hint">${esc(P.live)}</small></div>`) +
+    `<div class="ppg">` + (p === "item" ? `<div class="edbox ppv">${partExplain(p)}</div>` : `<div class="edbox ppv"><div class="n-cap">${esc(P.preview)}</div><div class="pvslot" id="pvslot" data-part="${esc(p)}"></div>${partExplain(p)}</div>`) +
     `<div class="edbox"><div class="n-cap">${esc(P.set)}</div>${set}` + (p === "item" ? "" : `<button type="button" class="n-btn" data-tip="hbEdit" data-nav="overlays" data-kind="page" style="margin-top:12px">${ico("box")}<span>${esc(P.inEditor)}</span></button>`) + `</div></div>`;
 }
 // The preview: the overlay's own page (clicks off), one frame kept over its place – the page around it is written anew
@@ -873,7 +963,7 @@ document.body.appendChild(pvFrame);
 function placePreview() {
   const slot = $("pvslot");
   if (!slot) { pvFrame.hidden = true; return; }
-  const src = `/poe2?view=overlay&part=${encodeURIComponent(slot.dataset.part)}&preview=1`;
+  const src = `/poe2?view=overlay&part=${encodeURIComponent(slot.dataset.part)}&preview=1&hub=1`;
   if (pvFrame.dataset.src !== src) { pvFrame.dataset.src = src; pvFrame.src = src; }
   const r = slot.getBoundingClientRect(), m = $("main").getBoundingClientRect();
   const vis = r.bottom > m.top + 4 && r.top < m.bottom - 4;

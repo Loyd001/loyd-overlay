@@ -2855,9 +2855,39 @@ mod gems_split_tests {
         for want in ["data-lpart=", "data-lop=", "data-lsz=", "keyRow(p, t)", "showRow(p, lay, t)", "id=\"pvslot\"", "tl[1]"] {
             assert!(pp.contains(want), "{want}");
         }
-        assert!(HUB.contains("/poe2?view=overlay&part=${encodeURIComponent(slot.dataset.part)}&preview=1"));
-        assert_eq!(HUB.matches("gems: [\"").count(), 3, "its tile DE/EN/FR");
+        assert!(HUB.contains("/poe2?view=overlay&part=${encodeURIComponent(slot.dataset.part)}&preview=1&hub=1"));
+        assert_eq!(HUB.matches("gems: [\"").count(), 6, "its tile and its explanation DE/EN/FR");
         assert_eq!(HUB.matches(" pp: { preview: ").count(), 3);
+    }
+
+    /// Spieltest o (Loyd: „Overlay-Seiten sehen so leer aus, bei Questlog nicht“): under every overlay's preview what it
+    /// shows, when, its keys and tips – in DE/EN/FR, in my words; the preview never empty (the example when it would show
+    /// nothing in the game now, with a line saying so) and big in the middle of its box.
+    #[test]
+    fn every_overlay_page_explains_and_never_looks_empty() {
+        let px = &HUB[HUB.find("const PX = {").unwrap()..HUB.find("function partExplain(p) {").unwrap()];
+        let langs: Vec<&str> = px.split("\n  en: {").flat_map(|a| a.split("\n  fr: {")).collect();
+        assert_eq!(langs.len(), 3);
+        for l in &langs {
+            for p in PARTS.iter().copied().chain([ITEM]) {
+                let at = l.find(&format!("      {p}: [\"")).unwrap_or_else(|| panic!("{p}: its explanation"));
+                let line = &l[at..at + l[at..].find('\n').unwrap()];
+                assert!(line.matches("\", \"").count() >= 1 && line.contains("\", [\"") && line.contains("\"]]"), "{p}: what, when, tips");
+            }
+            for k in ["what: ", "when: ", "keys: ", "tips: ", "own: ", "noOwn: ", "panel: "] {
+                assert!(l.contains(k), "{k}");
+            }
+        }
+        assert!(!px.contains("Bann") && !px.to_lowercase().contains("questlog"));
+        let pp = &HUB[HUB.find("function partPage(p, t) {").unwrap()..HUB.find("const pvFrame").unwrap()];
+        assert!(pp.matches("partExplain(p)").count() == 2, "under the preview, and for the item check without one");
+        let page = include_str!("page.html");
+        assert!(page.contains("if (pvWhy) text = await (await fetch(\"/poe2/state?example=1\""));
+        assert!(page.contains("if (!r.gameRunning) return \"game\";") && page.contains("(r.partsEmpty || []).includes(PART)"));
+        assert!(page.contains("const k = Math.max(Math.min(wide, 1 / z), Math.min(2.2, wide, room / r.height));") && page.contains("body.pvx { display: flex;"));
+        assert_eq!(page.matches("    w: { egplan: ").count(), 3, "the example's line DE/EN/FR");
+        let server = include_str!("server.rs");
+        assert!(server.contains("s.x.example_all = true;\n                let v = s.showcase_state(now, now);\n                s.x.example_all = false;"));
     }
 
     /// Punkt 9: die Daten der Handelsseite und builds.json nur einmal im Programm.

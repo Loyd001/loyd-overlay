@@ -232,6 +232,8 @@ pub struct Extra {
     /// "Beispiel zeigen" (Was kann die App?): the card shows made-up maps
     /// and the plan until then (nothing is kept).
     pub example_until: i64,
+    /// loyd-overlay: Spieltest o – the main window's preview asks for the example: every overlay's data, also of those off.
+    pub example_all: bool,
     /// 2.1.36: steps ticked by the app on entering an area further on (count, when).
     pub auto_tick: Option<(usize, i64)>,
     /// 2.1.35: the numbers of reports sent from here; one loyd.gg answered "erledigt".
@@ -741,10 +743,10 @@ impl Poe2 {
         // not fit their window – none, when all is well.
         let cut: Vec<&String> = self.x.part_core.iter().filter(|(p, c)| **c > 0.0 && !self.x.part_empty.contains(*p) && parts::shown_labels().contains(&parts::label(p)) && self.x.part_max.get(*p).is_some_and(|m| **c > m + 2.0)).map(|(p, _)| p).collect();
         v["cut"] = json!(cut);
-        if self.x.layout.windows() && self.x.layout.is_on("map") {
+        if self.x.example_all || self.x.layout.windows() && self.x.layout.is_on("map") {
             v["areaMap"] = self.area_map_json();
         }
-        if self.x.layout.windows() && self.x.layout.is_on("gear") {
+        if self.x.example_all || self.x.layout.windows() && self.x.layout.is_on("gear") {
             let mine = self.x.worn.get(self.run.character.as_deref().unwrap_or(""));
             v["gear"] = json!(mine.map(|m| m.iter().filter_map(|(k, text)| {
                 let it = items::parse(text)?;
@@ -758,6 +760,8 @@ impl Poe2 {
         // 2.1.37f: which windows show (a hidden one neither asks nor draws) and the reload.
         v["reloadSeq"] = json!(self.x.reload_seq);
         v["partsShown"] = json!(parts::shown_labels().iter().filter_map(|l| parts::part_of(l)).collect::<Vec<_>>());
+        // loyd-overlay: Spieltest o – the overlays that have nothing to show now (the main window's preview shows an example).
+        v["partsEmpty"] = json!(self.x.part_empty);
         v["cardShown"] = json!(!self.x.layout.windows() && !self.x.layout.collapsed);
         // 2.1.37c: the short preview after the first start's questions (its note, "Alles klar").
         v["preview"] = json!(crate::loyd::games::preview_on());
@@ -1518,7 +1522,7 @@ impl Poe2 {
         let sound = self.sound_json();
         if self.note_kind_now(now) == Some("pane") {
             let (text, never) = pane_hint(&language(&self.dir), panes::inventory_key());
-            return json!({ "text": text, "left": 60_000, "kind": "pane", "buttons": [never], "sound": sound });
+            return json!({ "text": text, "left": panes::hint_left(now), "kind": "pane", "buttons": [never], "sound": sound });
         }
         if let Some((text, until)) = self.callout.as_ref().filter(|(_, u)| *u > now) {
             return json!({ "text": text, "left": until - now, "kind": "warn", "sound": sound });
@@ -2560,6 +2564,8 @@ impl Poe2 {
                 changed |= !self.x.in_menu;
                 self.x.in_menu = true;
                 self.x.after_select = true;
+                // loyd-overlay: Spieltest o – at the login or the character selection no hint and no Ctrl look.
+                panes::set_world(false);
             }
             parser::Event::Area { id, level } => {
                 // Spieltest j: the loading screen closes the game's windows.
@@ -2568,6 +2574,7 @@ impl Poe2 {
                 }
                 // Spieltest m: Ctrl asks for a look only in town and in the hideout.
                 panes::set_calm(is_town_id(id));
+                panes::set_world(true);
                 changed |= self.x.in_menu;
                 self.x.in_menu = false;
                 // 2.1.37f: during the loading screen the pages load anew now and then.
@@ -4251,6 +4258,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // area – only the knob; opened by hand (the preview after the first start) all.
             // (By hand without the game – the preview – all show; with the game the log decides.)
             let (windows, collapsed, in_menu) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.collapsed, s.x.in_menu && s.game_running && !demo::on()) };
+            // loyd-overlay: Spieltest o – in the game world only with the game running and an area since the last login.
+            panes::set_world({ let s = state.lock(); !s.x.in_menu && s.game_running });
             show_window(&app, all && !windows && !collapsed && !in_menu);
             parts::sync(&app, &state, all, in_menu);
             // 2.1.39: the big tour (its own window over the others) while the overlay shows.
@@ -4666,17 +4675,19 @@ fn create_callout_window(app: &tauri::AppHandle, port: u16) {
     }
 }
 
-/// Spieltest n: the hint's window (logical px) on a screen `sh` logical px high – inside the game's place at the top
-/// middle where no overlay ever stands (places.rs `KEEP_OUT` „Spielfigur“: 0.6 screen heights wide, from 0.115 down).
+/// Spieltest n: the hint's window (logical px) on a screen `sh` logical px high – inside the game's places at the top
+/// middle where no overlay ever stands (places.rs `KEEP_OUT` „Gebietsname“ and „Spielfigur“: 0.6 screen heights wide).
+/// loyd-overlay: Spieltest o (Loyd: „verdeckt Namen im Spiel dahinter“) – narrower and lower (two short lines, the
+/// button small), at the very top: the names of the things around the figure stand lower.
 pub fn hint_size(sh: f64) -> (f64, f64) {
-    (660.0_f64.min(0.56 * sh), 120.0)
+    (440.0_f64.min(0.5 * sh), 92.0)
 }
 
-/// Where the hint's window stands (physical px): its top at 0.12 screen heights, in the middle.
+/// Where the hint's window stands (physical px): its top at 0.015 screen heights, in the middle.
 pub fn hint_place(monitor: (f64, f64, f64, f64), scale: f64) -> (i32, i32) {
     let (mx, my, mw, mh) = monitor;
     let w = hint_size(mh / scale.max(0.5)).0 * scale;
-    ((mx + (mw - w) / 2.0) as i32, (my + mh * 0.12) as i32)
+    ((mx + (mw - w) / 2.0) as i32, (my + mh * 0.015) as i32)
 }
 
 /// Umbau 3: where the notes' window stands – at the top middle, or (a small note, `edge`) at the right edge of the screen.
@@ -4725,9 +4736,9 @@ fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge
 pub fn pane_hint(lang: &str, inventory: Option<char>) -> (String, &'static str) {
     let key = |any: &str| inventory.map_or(any.to_string(), |c| c.to_string());
     match lang {
-        "en" => (format!("Chest or vendor open? Press Ctrl or {} once and I'll tidy up.", key("your inventory key")), "× Don't show again"),
-        "fr" => (format!("Coffre ou marchand ouvert ? Appuie sur Ctrl ou {}, et je range.", key("ta touche d’inventaire")), "× Ne plus afficher"),
-        _ => (format!("Truhe oder Händler offen? Drück kurz Strg oder {}, dann räume ich auf.", key("die Inventar-Taste")), "× Nicht mehr anzeigen"),
+        "en" => (format!("Chest or vendor open? Press Ctrl or {} – I'll tidy up.", key("your inventory key")), "× Don't show again"),
+        "fr" => (format!("Coffre ou marchand ouvert ? Appuie sur Ctrl ou {} – je range.", key("ta touche d’inventaire")), "× Ne plus afficher"),
+        _ => (format!("Truhe oder Händler offen? Drück Strg oder {} – ich räume auf.", key("die Inventar-Taste")), "× Nicht mehr anzeigen"),
     }
 }
 
@@ -5751,8 +5762,11 @@ mod controls_tests {
                 let (hx, hy) = hint_place((0.0, 0.0, sw, sh), 1.0);
                 let (hw, hh) = hint_size(sh);
                 let hint = (hx as f64, hy as f64, hw, hh);
+                // Spieltest o: at the top, in the area name's place and the figure's below it (no overlay there).
+                let name = places::zone(&places::KEEP_OUT[1], sw, sh);
                 let figure = places::zone(&places::KEEP_OUT[2], sw, sh);
-                assert!(hint.0 >= figure.0 && hint.0 + hw <= figure.0 + figure.2 && hint.1 >= figure.1 && hint.1 + hh <= figure.1 + figure.3, "{sw}×{sh}: in the figure's place");
+                assert!(hint.0 >= figure.0 && hint.0 + hw <= figure.0 + figure.2 && hint.1 >= name.1 && hint.1 + hh <= figure.1 + figure.3, "{sw}×{sh}: in the free places");
+                assert!(hint.1 + hh <= (0.09 * sh).max(110.0) && hw <= 440.0, "{sw}×{sh}: small and high – it covers few names around the figure");
                 let f = places::plan(&l, &on, sw, sh, places::first_scale(sh), dpi, &[]);
                 for (p, (bx, by, bh)) in &f.places {
                     let bw = if *p == parts::KNOB { *bh } else { l.width(p) * f.scale };
@@ -5760,9 +5774,9 @@ mod controls_tests {
                 }
             }
         }
-        for (lang, key) in [("de", "Strg oder I,"), ("en", "Ctrl or I once"), ("fr", "Ctrl ou I,")] {
+        for (lang, key) in [("de", "Strg oder I –"), ("en", "Ctrl or I –"), ("fr", "Ctrl ou I –")] {
             let (t, never) = pane_hint(lang, Some('I'));
-            assert!(t.contains(key) && t.chars().count() <= 80 && !never.is_empty(), "{lang}: {t}");
+            assert!(t.contains(key) && t.chars().count() <= 64 && !never.is_empty(), "{lang}: {t}");
         }
         assert!(pane_hint("de", None).0.contains("die Inventar-Taste"));
     }
@@ -7089,6 +7103,15 @@ mod tests {
         assert_eq!(p.run.elapsed(60_000), t, "no time in the menu");
         p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 90_000, true);
         assert!(!p.x.in_menu, "back in the game");
+        // Spieltest o (Loyd's log, 21.12.): the game starting, the login and a logout to the character selection – the
+        // hint and the Ctrl look know it (panes::set_world), also from the main loop (game closed, app started at the login).
+        assert_eq!(parser::parse_line(&pats, &line("Async connecting to fra.login.pathofexile2.com:21267")), Some(parser::Event::CharSelect));
+        let src = include_str!("mod.rs");
+        let sel = &src[src.find("            parser::Event::CharSelect => {\n                changed |= !self.x.in_menu;").unwrap()..];
+        assert!(sel[..sel.find("            }\n").unwrap()].contains("panes::set_world(false);"));
+        let area = &src[src.find("                panes::set_calm(is_town_id(id));").unwrap()..];
+        assert!(area[..120].contains("panes::set_world(true);"));
+        assert!(src.contains(&["panes::set_world({ let s = state.lock(); !s.x.in_menu && s.game_running ", "});"].concat()));
     }
 
     #[test]

@@ -19,7 +19,7 @@
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 
 use parking_lot::Mutex;
 
@@ -799,9 +799,25 @@ pub fn set_calm(calm: bool) {
     }
 }
 
+/// loyd-overlay: Spieltest o (Loyd: „Hinweis erschien auf der Charakterauswahl“) – really in the game world: the log
+/// showed an area since the last login, character selection or game start (`parser::Event::CharSelect`), and the
+/// game runs. At the login and the character selection the last town of the log does not count: no hint, no Ctrl look.
+static WORLD: AtomicBool = AtomicBool::new(false);
+
+pub fn set_world(on: bool) {
+    if WORLD.swap(on, Ordering::SeqCst) != on && !on && HINT_NOW.swap(false, Ordering::SeqCst) {
+        changed();
+    }
+}
+
+/// In town or hideout and in the game world: only there Ctrl asks for a look and a click may bring the hint.
+fn calm() -> bool {
+    CALM.load(Ordering::SeqCst) && WORLD.load(Ordering::SeqCst)
+}
+
 /// Spieltest n (Loyd: „Sofort-Hinweis“): a click in town or hideout with no game window known open – a chest or the
 /// vendor may have opened (a click is never looked at) – brings at once, at the top middle: „Truhe oder Händler offen?
-/// Drück kurz Strg oder I …“. It stays until Ctrl or the inventory key is pressed or „× Nicht mehr anzeigen“ is
+/// Drück kurz Strg oder I …“. It stays until Ctrl or the inventory key is pressed, 15 s pass (Spieltest o) or „× Nicht mehr anzeigen“ is
 /// clicked; at most once per town visit. Off for good once the player did it (the key, and the look then saw a chest or
 /// the vendor) or with ×; Settings turn it on again.
 pub const HINT_KEY: &str = "loyd.poe2.paneHint";
@@ -819,9 +835,34 @@ pub fn set_hint_on(on: bool) {
     HINT_ON.store(on, Ordering::SeqCst);
 }
 
+/// loyd-overlay: Spieltest o (Loyd: „nach 15 Sekunden von selbst weg“) – how long the hint shows. Gone by itself it
+/// is not learned: the next town visit brings it again, until it worked once or „Nicht mehr anzeigen“.
+pub const HINT_SHOWN_MS: i64 = 15_000;
+/// When it came (ms).
+static HINT_AT: AtomicI64 = AtomicI64::new(0);
+
 /// The hint shows now.
 pub fn hint_now() -> bool {
-    HINT_NOW.load(Ordering::SeqCst)
+    hint_now_at(crate::clock::now_ms())
+}
+
+/// The hint shows at `now` – after `HINT_SHOWN_MS` it goes by itself.
+pub fn hint_now_at(now: i64) -> bool {
+    if !HINT_NOW.load(Ordering::SeqCst) {
+        return false;
+    }
+    if now - HINT_AT.load(Ordering::SeqCst) >= HINT_SHOWN_MS {
+        if HINT_NOW.swap(false, Ordering::SeqCst) {
+            changed();
+        }
+        return false;
+    }
+    true
+}
+
+/// How long the hint still shows (ms).
+pub fn hint_left(now: i64) -> i64 {
+    (HINT_AT.load(Ordering::SeqCst) + HINT_SHOWN_MS - now).clamp(0, HINT_SHOWN_MS)
 }
 
 /// „× Nicht mehr anzeigen“.
@@ -838,7 +879,7 @@ pub fn take_hint_off() -> bool {
 
 /// A click would bring the hint now (never in the edit mode or the Vorführ-Modus).
 fn hint_armed() -> bool {
-    HINT_ON.load(Ordering::SeqCst) && CALM.load(Ordering::SeqCst) && !HINT_HERE.load(Ordering::SeqCst) && on() && !super::demo::on() && !EDITING.load(Ordering::SeqCst)
+    HINT_ON.load(Ordering::SeqCst) && calm() && !HINT_HERE.load(Ordering::SeqCst) && on() && !super::demo::on() && !EDITING.load(Ordering::SeqCst)
 }
 
 /// The overlays' edit mode is on (the controls open).
@@ -859,6 +900,7 @@ pub fn hint_click(nothing_open: bool, armed: bool) -> bool {
         return false;
     }
     HINT_HERE.store(true, Ordering::SeqCst);
+    HINT_AT.store(crate::clock::now_ms(), Ordering::SeqCst);
     HINT_NOW.store(true, Ordering::SeqCst);
     true
 }
@@ -927,7 +969,7 @@ pub fn start() {
                     }
                     if p.look && on() {
                         look_soon();
-                    } else if ctrl_looks(vk, fresh, CALM.load(Ordering::SeqCst), STATE.lock().chat) && on() {
+                    } else if ctrl_looks(vk, fresh, calm(), STATE.lock().chat) && on() {
                         let me = look_soon();
                         CTRL_LOOK.store(me, Ordering::SeqCst);
                     }
@@ -1234,6 +1276,7 @@ mod tests {
         set_on(true);
         set_hint_on(true);
         set_editing(false);
+        set_world(true);
         set_calm(false);
         assert!(!hint_armed(), "not in a fight");
         set_calm(true);
@@ -1256,6 +1299,26 @@ mod tests {
         assert!(hint_click(true, hint_armed()));
         hint_never();
         assert!(!hint_now() && take_hint_off(), "„Nicht mehr anzeigen“");
+        // Spieltest o: after 15 s it goes by itself – not learned, the next town visit brings it again.
+        set_calm(true);
+        assert!(hint_click(true, hint_armed()));
+        let at = crate::clock::now_ms();
+        assert!(hint_now_at(at + HINT_SHOWN_MS - 1_000) && hint_left(at) > HINT_SHOWN_MS - 2_000);
+        assert!(!hint_now_at(at + HINT_SHOWN_MS + 1) && !hint_now(), "gone after 15 s");
+        assert!(!take_hint_off(), "gone by itself: not off for good");
+        assert!(!hint_armed(), "not again in this visit");
+        set_calm(true);
+        assert!(hint_armed(), "the next town visit: again");
+        // Spieltest o (Loyd: „Hinweis auf der Charakterauswahl“): at the login or the character selection the last
+        // town of the log does not count – no hint, no Ctrl look; one showing goes.
+        assert!(hint_click(true, hint_armed()) && hint_now());
+        set_world(false);
+        assert!(!hint_now(), "logged out: the hint goes");
+        set_calm(true);
+        assert!(!hint_armed() && !calm(), "at the character selection: no hint, no Ctrl look");
+        assert!(!ctrl_looks(0x11, true, calm(), false));
+        set_world(true);
+        assert!(hint_armed() && calm(), "in town again");
         set_calm(false);
         // Only noticed: the click never looks.
         let src = include_str!("panes.rs");

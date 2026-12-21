@@ -690,11 +690,19 @@ body.overlay .bar.obs-hide, body.overlay .foot.obs-hide { display: flex; }
 body.overlay .strip.obs-hide, body.overlay .filterl.obs-hide, body.overlay .foldtip.obs-hide, body.overlay .remotel.obs-hide, body.overlay .upd.obs-hide, body.overlay .ctxl.obs-hide, body.overlay .gearl1.obs-hide { display: flex; }
 body.overlay .loghelp.obs-hide { display: grid; }
 body.overlay .ctxl[hidden], body.overlay .gearl1[hidden] { display: none; }
+/* loyd-overlay: Spieltest o (Loyd: „sieht so leer aus“) – the main window's preview: the overlay big in the middle of its
+   box, a small line above it (live or example). */
+body.pvx { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 8px 0; box-sizing: border-box; }
+body.pvx .card { margin: 0; flex: none; }
+.pvEx { flex: none; max-width: calc(100vw - 24px); margin: 0 0 12px; padding: 4px 12px; border-radius: 999px; font: 600 12.5px/1.3 Inter, "Segoe UI", system-ui, sans-serif; color: #ededf0; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); text-align: center; }
+.pvEx.ex { color: #f5c58a; background: rgba(245, 160, 60, .12); border-color: rgba(245, 160, 60, .4); }
+.pvEx[hidden] { display: none; }
 /* Umbau, Teil C: the Vorführ-Modus' small mark – example data, not the player's (hidden for a recording). */
 .demoB { position: fixed; top: 6px; right: 8px; z-index: 60; pointer-events: none; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #f2b75b; background: rgba(20, 12, 8, .82); border: 1px solid rgba(242, 183, 91, .55); border-radius: 9px; padding: 3px 7px; }
 </style>
 </head>
 <body>
+<div class="pvEx" id="pvEx" hidden></div>
 <div class="demoB" id="demoB" hidden></div>
 <div class="card">
   <div class="tour obs-hide" id="tour" hidden data-p="tour"></div>
@@ -925,6 +933,46 @@ let charOpen = false, restartAsk = new URLSearchParams(location.search).get("ask
 const preview = new URLSearchParams(location.search).get("preview") === "1";
 document.body.classList.toggle("overlay", overlay);
 document.body.classList.toggle("preview", preview);
+// loyd-overlay: Spieltest o (Loyd: „Vorschau sieht so leer aus, bei Questlog nicht“) – the main window's preview of one
+// overlay is never empty: when it would show nothing in the game now (another mode, no data, no game, switched off) it
+// shows the Vorführ-Modus' example with a small line saying so; it stands big in the middle of its box (`fitPreview`).
+const PVX = preview && /[?&]hub=1(&|$)/.test(location.search) && !!new URLSearchParams(location.search).get("part") && new URLSearchParams(location.search).get("part") !== "knob";
+document.body.classList.toggle("pvx", PVX);
+let pvWhy = "";
+const PVT = {
+  de: { live: "Live – so zeige ich es gerade im Spiel.", game: "Beispiel – so zeige ich es im Spiel.", off: "Beispiel – so zeige ich es, wenn du es einschaltest.", when: "Beispiel – so zeige ich es {w}.",
+    w: { egplan: "im Endgame", endgame: "in Karten", boss: "vor einem Boss", quest: "in der Kampagne", map: "in der Kampagne", race: "in der Kampagne", times: "in der Kampagne", miss: "in der Kampagne", _: "im Spiel" } },
+  en: { live: "Live – this is how I show it in the game right now.", game: "Example – this is how I show it in the game.", off: "Example – this is how I show it once you switch it on.", when: "Example – this is how I show it {w}.",
+    w: { egplan: "in the endgame", endgame: "in maps", boss: "before a boss", quest: "in the campaign", map: "in the campaign", race: "in the campaign", times: "in the campaign", miss: "in the campaign", _: "in the game" } },
+  fr: { live: "En direct – voici comment je l’affiche en jeu.", game: "Exemple – voici comment je l’affiche en jeu.", off: "Exemple – voici comment je l’affiche une fois activé.", when: "Exemple – voici comment je l’affiche {w}.",
+    w: { egplan: "en fin de jeu", endgame: "en carte", boss: "avant un boss", quest: "en campagne", map: "en campagne", race: "en campagne", times: "en campagne", miss: "en campagne", _: "en jeu" } },
+};
+/** Why the preview shows the example ("" = the overlay shows in the game now: live). */
+function pvReason(r) {
+  if (!r.gameRunning) return "game";
+  if (!(r.layout && r.layout.on && r.layout.on[PART])) return "off";
+  if (!(r.partsShown || []).includes(PART) || (r.partsEmpty || []).includes(PART)) return "when";
+  return "";
+}
+/** The line above the preview and the overlay's size: as big as its box allows (at most 2.2×), in the middle. */
+function fitPreview() {
+  if (!PVX || !s) return;
+  const P = PVT[s.lang] || PVT.de, b = $("pvEx");
+  b.hidden = false;
+  b.classList.toggle("ex", !!pvWhy);
+  b.textContent = !pvWhy ? P.live : pvWhy === "when" ? P.when.replace("{w}", P.w[PART] || P.w._) : P[pvWhy];
+  const c = document.querySelector(".card");
+  if (!c) return;
+  const z = Number(s.scale) || 1;
+  c.style.zoom = String(z);
+  const r = c.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const room = innerHeight - b.getBoundingClientRect().height - 40;
+  const wide = (innerWidth - 32) / r.width;
+  // A tall one (Gemmen) stays readable – at least its own size, as wide as the box allows; its end is cut off.
+  const k = Math.max(Math.min(wide, 1 / z), Math.min(2.2, wide, room / r.height));
+  c.style.zoom = String(z * k);
+}
 // The card's look (Karte anpassen): 2.1.36 "simple" (Einfach) or "pro"
 // (Profi); parts on/off; each box folded by its heading, kept per look.
 const look = () => (overlay && s && s.card) || { mode: overlay ? "simple" : "pro", off: [], opacity: 88 };
@@ -1034,7 +1082,8 @@ function drawNow(t) {
   // 2.1.32 (TEST-23): in the endgame (a first map done) no campaign parts:
   // no area tasks, no campaign boss, no "Nicht verpassen".
   const eg = !!s.endgameNow;
-  const w = simple || eg ? null : s.missWarning;
+  // loyd-overlay: Spieltest o – „Nicht verpassen“ as its own overlay shows also with the card's „Einfach“ look.
+  const w = (simple && PART !== "miss") || eg ? null : s.missWarning;
   // "Nichts vergessen": rewards left behind at an act's end (click: where).
   const am = eg ? [] : s.missed || [];
   $("actMiss").hidden = !am.length;
@@ -1674,9 +1723,10 @@ function draw() {
     // Nothing to show (a boss gone, a quest in the hideout): no frame, no place that takes the mouse.
     // Umbau: in the edit mode it shows anyway (its frame, its name), to be placed.
     const nothing = !els.some((el) => el.classList.contains("pon") && !el.hidden && !el.classList.contains("hwait"));
-    document.body.classList.toggle("empty", !document.body.classList.contains("editing") && nothing);
+    // Spieltest o: the main window's preview is never empty – no example data for it either: the short example.
+    document.body.classList.toggle("empty", !document.body.classList.contains("editing") && !PVX && nothing);
     // Umbau 2 (Loyd: „Boss war ein leerer Rahmen“): empty in the edit mode – a short example, so its size shows.
-    const sample = document.body.classList.contains("editing") && nothing;
+    const sample = (document.body.classList.contains("editing") || PVX) && nothing;
     $("eSample").hidden = !sample;
     if (sample) { const E = ES[s.lang] || ES.de; setHtml($("eSample"), `<b>${esc(E.ex)}</b><span>${esc(E[PART] || E._)}</span><i></i><i></i><i></i>`); }
     // Umbau: „Was zeigen“ – the lines hidden in this overlay's ⚙.
@@ -1688,6 +1738,7 @@ function draw() {
   }
   reportHits();
   reportSize();
+  fitPreview();
 }
 
 /** The knob (2.1.37): the loyd.gg logo; folded in: grey. */
@@ -2534,7 +2585,12 @@ async function poll() {
   let same = false;
   try {
     const res = await fetch("/poe2/state", { cache: "no-store" });
-    const text = await res.text();
+    let text = await res.text();
+    // Spieltest o: the main window's preview – nothing to show in the game now: the example.
+    if (PVX) {
+      pvWhy = pvReason(JSON.parse(text));
+      if (pvWhy) text = await (await fetch("/poe2/state?example=1", { cache: "no-store" })).text();
+    }
     // A window without a clock compares without the running times (they change every second).
     let sig = text;
     const ns = JSON.parse(text);
