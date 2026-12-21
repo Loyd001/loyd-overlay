@@ -2569,6 +2569,10 @@ impl Poe2 {
                 self.x.after_select = true;
                 // loyd-overlay: Spieltest o – at the login or the character selection no hint and no Ctrl look.
                 panes::set_world(false);
+                // Spieltest q: the game's windows are closed there (as with a new area).
+                if live {
+                    panes::new_area();
+                }
             }
             parser::Event::Area { id, level } => {
                 // Spieltest j: the loading screen closes the game's windows.
@@ -7137,6 +7141,9 @@ mod tests {
         let src = include_str!("mod.rs");
         let sel = &src[src.find("            parser::Event::CharSelect => {\n                changed |= !self.x.in_menu;").unwrap()..];
         assert!(sel[..sel.find("            }\n").unwrap()].contains("panes::set_world(false);"));
+        // Spieltest q: logging out, like a new area (teleport, hideout), closes what was open – the overlays come back.
+        assert!(sel[..sel.find("\n            }\n            parser::Event::Area").unwrap()].contains("if live {\n                    panes::new_area();"));
+        assert!(src.contains("                if live {\n                    panes::new_area();\n                }\n                // Spieltest m: Ctrl asks"));
         let area = &src[src.find("                panes::set_calm(is_town_id(id));").unwrap()..];
         assert!(area[..120].contains("panes::set_world(true);"));
         assert!(src.contains(&["panes::set_world({ let s = state.lock(); !s.x.in_menu && s.game_running ", "});"].concat()));

@@ -770,6 +770,18 @@ pub fn ctrl_looks(vk: u32, fresh: bool, calm: bool, chat: bool) -> bool {
     matches!(vk, 0x11 | 0xA2 | 0xA3) && fresh && calm && !chat
 }
 
+/// loyd-overlay: Spieltest q (Loyd: „Truhe auf, Strg, weglaufen – die Overlays bleiben weg“): the game closes a chest or
+/// the vendor when you walk away – by a click, which is never looked at. So while a game window is known open (the
+/// overlays under it hidden), any key pressed by hand asks for one look: a skill, a flask, WASD, Ctrl. Only its first
+/// going down (no repeat), not in the chat, not with Ctrl/Alt held (Ctrl+C reads the clipboard), at most one every
+/// `OPEN_LOOK_GAP_MS`. Nothing open known: as before (window keys, Esc, Ctrl in town).
+pub const OPEN_LOOK_GAP_MS: i64 = 200;
+static OPEN_LOOK_AT: AtomicI64 = AtomicI64::new(0);
+
+pub fn open_key_looks(fresh: bool, open: bool, chat: bool, mods: u8, since_last: i64) -> bool {
+    fresh && open && !chat && !matches!(mods, 2 | 3) && since_last >= OPEN_LOOK_GAP_MS
+}
+
 /// Shift, Ctrl, Alt (either side) and the Windows keys.
 fn is_modifier(vk: u32) -> bool {
     matches!(vk, 0x10 | 0x11 | 0x12 | 0xA0..=0xA5 | 0x5B | 0x5C)
@@ -972,6 +984,17 @@ pub fn start() {
                     } else if ctrl_looks(vk, fresh, calm(), STATE.lock().chat) && on() {
                         let me = look_soon();
                         CTRL_LOOK.store(me, Ordering::SeqCst);
+                    } else if on() && {
+                        let now = crate::clock::now_ms();
+                        let ctrl = matches!(vk, 0x11 | 0xA2 | 0xA3);
+                        open_key_looks(fresh, any_open(), STATE.lock().chat, if ctrl { 0 } else { mods_held() }, now - OPEN_LOOK_AT.load(Ordering::SeqCst))
+                    } {
+                        OPEN_LOOK_AT.store(crate::clock::now_ms(), Ordering::SeqCst);
+                        let me = look_soon();
+                        // Ctrl alone: a key after it (Ctrl+C) takes its look back, as in town.
+                        if matches!(vk, 0x11 | 0xA2 | 0xA3) {
+                            CTRL_LOOK.store(me, Ordering::SeqCst);
+                        }
                     }
                 }
             })
@@ -1320,6 +1343,18 @@ mod tests {
         set_world(true);
         assert!(hint_armed() && calm(), "in town again");
         set_calm(false);
+        // Spieltest q: while a game window is open any key by hand asks for one look (walking away closes a chest by a
+        // click, which is never looked at); not its repeat, not in the chat, not with Ctrl/Alt, at most one per 0.2 s;
+        // nothing open: no look for other keys.
+        assert!(open_key_looks(true, true, false, 0, 10_000), "Q, 1, W with the chest open");
+        assert!(!open_key_looks(false, true, false, 0, 10_000), "held: its repeat");
+        assert!(!open_key_looks(true, false, false, 0, 10_000), "nothing open: as before");
+        assert!(!open_key_looks(true, true, true, 0, 10_000), "typing in the chat");
+        assert!(!open_key_looks(true, true, false, 2, 10_000) && !open_key_looks(true, true, false, 3, 10_000), "Ctrl+C, Alt+…");
+        assert!(!open_key_looks(true, true, false, 0, OPEN_LOOK_GAP_MS - 1) && open_key_looks(true, true, false, 1, OPEN_LOOK_GAP_MS), "at most one per 0.2 s");
+        let me_src = include_str!("panes.rs");
+        let thread = &me_src[me_src.find("let p = STATE.lock().key_down(vk, mods_held(), &keys);").unwrap()..me_src.find("hook();\n        crate::loyd::mouse::on_click").unwrap()];
+        assert!(thread.contains("open_key_looks(fresh, any_open(), STATE.lock().chat,") && thread.matches("look_soon()").count() == 3, "one look per press");
         // Only noticed: the click never looks.
         let src = include_str!("panes.rs");
         let f = &src[src.find("on_click(click_wanted").unwrap()..];

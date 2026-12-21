@@ -143,7 +143,7 @@
         "loydRace": "Activé : la carte et la fin d’acte montrent mes temps pour comparer. Désactivé : sans comparaison.",
         "missWarn": "Activé : à la fin d’un acte, je te dis quelle récompense ★ tu as laissée. Désactivé : pas de note.",
         "onlyInFront": "Activé : la carte disparaît dès que tu passes à un autre programme (p. ex. Discord). Désactivé : elle reste toujours visible.",
-        "paneHide": "Activé : si tu ouvres une fenêtre du jeu (p. ex. I, C, G, P, Échap – en ville aussi Ctrl), les overlays dessous s’effacent. Pour le savoir, je vérifie une fois quelques pixels après cette touche – jamais plus, jamais au clic. Désactivé : ils restent.",
+        "paneHide": "Activé : si tu ouvres une fenêtre du jeu (p. ex. I, C, G, P, Échap – en ville aussi Ctrl), les overlays dessous s’effacent. Pour le savoir, je vérifie une fois quelques pixels après cette touche ; tant qu’une fenêtre est ouverte, après chaque touche, pour qu’ils reviennent. Au plus une fois par touche, jamais au clic. Désactivé : ils restent.",
         "paneHint": "Activé : si tu cliques en ville sans fenêtre du jeu connue, je demande en haut : « Coffre ou marchand ouvert ? Ctrl ou I – je range. » Après 15 s, elle part toute seule. Une fois réussi, je la désactive.",
         "openAreas": "Zones collectées · ouvrir le fichier",
         "price": "Activé : seulement sur un clic ou avec la touche prix, je demande au site d’échange officiel de GGG – directement, pas via loyd.gg. GGG voit l’objet, la ligue, la version de l’appli et ton adresse IP. Désactivé : pas de prix.",
