@@ -1134,6 +1134,15 @@ pub fn live_gem(en: &str, support: bool) -> Option<LiveGem> {
     l.get(&(en.to_lowercase(), support)).cloned()
 }
 
+/// 2.4.0: the game's id of a gem of the player's own build, when nothing says it yet (checked against the game data
+/// in ownbuild.rs): the gem is then whole in the game's Build Planner too.
+pub fn note_own_gem(en: &str, support: bool, spirit: bool, id: &str) {
+    if let Ok(mut l) = live_gems().lock() {
+        let g = l.entry((en.to_lowercase(), support)).or_insert(LiveGem { id: None, support, tier: None, kind: if support { "support" } else if spirit { "spirit" } else { "skill" } });
+        g.id.get_or_insert_with(|| id.to_string());
+    }
+}
+
 fn note_live_gem(v: Option<&Value>, support: bool) {
     let Some(v) = v else { return };
     let Some(en) = v.get("en").and_then(Value::as_str).filter(|e| !e.is_empty()) else { return };

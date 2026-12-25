@@ -229,6 +229,45 @@ pub fn passive_game_id(number: &str) -> Option<String> {
     ids()["passive"][number].as_str().map(str::to_string)
 }
 
+/// 2.4.0: a point's number by the game's id – a passive point's or an Ascendancy point's (the way back, for a
+/// `.build` file the player pastes).
+pub fn point_of(game_id: &str) -> Option<u32> {
+    static M: OnceLock<std::collections::HashMap<String, u32>> = OnceLock::new();
+    let m = M.get_or_init(|| {
+        let main = ids()["passive"].as_object().into_iter().flatten().filter_map(|(n, id)| Some((id.as_str()?.to_string(), n.parse().ok()?)));
+        let asc = asc_tree()["baum"].as_object().into_iter().flatten().flat_map(|(_, a)| a["knoten"].as_object().into_iter().flatten()).filter_map(|(n, k)| Some((k["id"].as_str()?.to_string(), n.parse().ok()?)));
+        asc.chain(main).collect()
+    });
+    m.get(game_id).copied()
+}
+
+/// 2.4.0: an Ascendancy's English name by the game's internal one ("Witch1" → "Infernalist").
+pub fn asc_en_of(internal: &str) -> Option<&'static str> {
+    ids()["aszendenz"].as_object()?.iter().find(|(_, v)| v.as_str() == Some(internal)).map(|(k, _)| k.as_str())
+}
+
+/// 2.4.0: a point of an Ascendancy circle.
+pub struct CirclePoint {
+    pub name: String,
+    pub links: Vec<u32>,
+    /// Not one of the small ones between (a notable, or a choice).
+    pub notable: bool,
+}
+
+/// 2.4.0: an Ascendancy circle's start and its points by number; empty when the game has none.
+pub fn asc_circle(asc_en: &str) -> (u32, std::collections::BTreeMap<u32, CirclePoint>) {
+    let t = &asc_tree()["baum"][asc_internal_en(asc_en).unwrap_or("")];
+    let num = |v: &Value| v.as_str().and_then(|s| s.parse().ok()).unwrap_or(0u32);
+    let point = |k: &Value| Some(CirclePoint { name: k["name"].as_str()?.to_string(), links: k["links"].as_array().into_iter().flatten().map(num).collect(), notable: !k["id"].as_str()?.contains("Small") });
+    (num(&t["start"]), t["knoten"].as_object().into_iter().flatten().filter_map(|(n, k)| Some((n.parse().ok()?, point(k)?))).collect())
+}
+
+/// 2.4.0: the start of an Ascendancy circle (it costs no point).
+pub fn is_asc_start(number: u32) -> bool {
+    let n = number.to_string();
+    asc_tree()["baum"].as_object().into_iter().flatten().any(|(_, a)| a["start"].as_str() == Some(&n))
+}
+
 /// 2.2.0: the build's Ascendancy as the game names it internally ("Witch1").
 pub fn asc_internal(b: &Build) -> Option<&'static str> {
     let asc_en = b.asc.get("en").unwrap_or("");
@@ -492,7 +531,10 @@ pub fn spans(snaps: &[(u32, Vec<String>)]) -> Vec<(String, Vec<[u32; 2]>)> {
 
 /// The file's `skills`: each skill over the levels it is socketed, its supports over theirs.
 pub fn skills_of(b: &Build) -> Vec<Value> {
-    let snaps: Vec<(u32, Vec<String>)> = b.plan.iter().map(|s| (s.from.max(1), section_items(&s.groups))).collect();
+    // 2.4.0: of an own build only what the game's planner takes (no meta gems, nothing granted by the tree).
+    let own = super::ownbuild::is_own(&b.slug);
+    let groups = |s: &super::builds::GemPlan| -> Vec<super::builds::GemGroup> { s.groups.iter().filter(|g| !own || super::ownbuild::for_file(&g.gem)).cloned().collect() };
+    let snaps: Vec<(u32, Vec<String>)> = b.plan.iter().map(|s| (s.from.max(1), section_items(&groups(s)))).collect();
     let sp = spans(&snaps);
     let mut skills: Vec<Value> = Vec::new();
     for (k, list) in &sp {

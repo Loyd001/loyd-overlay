@@ -301,8 +301,76 @@ impl Baum {
         Some(out)
     }
 
+    /// 2.4.0 (own builds, ownbuild.rs): the points next to one, by number.
+    pub fn links(&self, id: u32) -> Vec<u32> {
+        let mut l = self.adj.get(&id).cloned().unwrap_or_default();
+        l.sort_unstable();
+        l
+    }
+
+    /// 2.4.0: a class's start.
+    pub fn start_of(&self, cls: &str) -> Option<u32> {
+        self.starts.get(class_of(cls)).copied()
+    }
+
+    /// 2.4.0: a notable, a keystone or a jewel socket.
+    pub fn is_big(&self, id: u32) -> bool {
+        self.knoten.get(&id).is_some_and(|k| matches!(k.art, 1 | 2 | 4))
+    }
+
+    /// 2.4.0: an own build's way as the app shows it: each point named as the game does for the class, a small one
+    /// with the big one it leads to. Points the tree does not have are left out.
+    pub fn own_nodes(&self, cls: &str, way: &[u32]) -> Vec<Node> {
+        let class = class_of(cls);
+        let known: Vec<(u32, &Knoten)> = way.iter().filter_map(|x| Some((*x, self.knoten.get(x)?))).collect();
+        let mut goal: Option<Text> = None;
+        let mut out: Vec<Node> = known
+            .iter()
+            .enumerate()
+            .rev()
+            .map(|(i, (x, k))| {
+                let en = self.name_en(*x, class).unwrap_or(&k.name);
+                let name = self.name_text(en, None);
+                let small = !self.is_big(*x);
+                if !small {
+                    goal = Some(name.clone());
+                }
+                let to = |l: &str| goal.as_ref().and_then(|g| g.get(l)).unwrap_or("").to_string();
+                let why = if small && goal.is_some() { text3(&format!("Auf dem Weg zu „{}“", to("de")), &format!("On the way to “{}”", to("en")), &format!("En route vers « {} »", to("fr"))) } else { Text::default() };
+                Node { id: x.to_string(), name, point: i as u32 + 1, keystone: k.art == 2, why, icon: self.variant_icon(*x, class).unwrap_or_default(), small, unofficial: k.art != 3 && self.is_unofficial(en), attr: (k.art == 3).then(String::new) }
+            })
+            .collect();
+        out.reverse();
+        out
+    }
+
+    /// 2.4.0: a class start: every character has it, it costs no point.
+    pub fn is_start(&self, id: u32) -> bool {
+        self.knoten.get(&id).is_some_and(|k| k.art == 5)
+    }
+
+    /// 2.4.0: the classes whose start one of these points touches (two classes share a start).
+    pub fn classes_at(&self, points: &[u32]) -> Vec<&'static str> {
+        const ALL: [&str; 10] = ["warrior", "ranger", "huntress", "witch", "sorceress", "mercenary", "monk", "druid", "duelist", "shadow"];
+        ALL.into_iter().filter(|c| self.starts.get(class_of(c)).is_some_and(|s| points.contains(s) || self.adj.get(s).is_some_and(|a| a.iter().any(|x| points.contains(x))))).collect()
+    }
+
+    /// 2.4.0: the Ascendancy circle a point is in (a variant's points are its base's: "Lich").
+    pub fn asc_of(&self, id: u32) -> Option<&str> {
+        self.aszendenz.get(&id).map(|(a, _)| a.as_str())
+    }
+
+    /// 2.4.0: the Ascendancy whose points `asc` uses (Abyssal Lich → Lich, else itself).
+    pub fn asc_basis<'a>(&'a self, asc: &'a str) -> &'a str {
+        self.asc_varianten.get(asc).map_or(asc, |(b, _)| b.as_str())
+    }
+
+    /// 2.4.0: the point an option belongs to ("Traditions of Combat": the option is a point of its own).
+    pub fn choice_of(&self, option: u32) -> Option<(u32, &str)> {
+        self.wahl.iter().find_map(|(id, l)| l.iter().find(|(_, o, _)| *o == Some(option as u64)).map(|(_, _, n)| (*id, n.as_str())))
+    }
+
     /// 2.3.1: the points of a way that hang on none before them (nor on the class's start) – none in a right way.
-    #[cfg(test)]
     pub fn loose(&self, cls: &str, way: &[u32]) -> Vec<u32> {
         let mut have: HashSet<u32> = self.starts.get(class_of(cls)).copied().into_iter().collect();
         way.iter().copied().filter(|x| { let ok = self.adj.get(x).is_some_and(|a| a.iter().any(|y| have.contains(y))); have.insert(*x); !ok }).collect()

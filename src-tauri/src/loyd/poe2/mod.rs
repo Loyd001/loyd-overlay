@@ -62,6 +62,12 @@ pub mod tour;
 pub mod cut;
 // 2.1.39: the build as a .build file for the game's Build Planner.
 pub mod buildfile;
+// 2.4.0: the player's own build (a pasted code or .build file), read and made into one of ours. No surface yet
+// (hence `dead_code`: remove both when the window for it is there).
+#[allow(dead_code)]
+pub mod buildcode;
+#[allow(dead_code)]
+pub mod ownbuild;
 // 2.2.0: the passive points a character has, from the log.
 pub mod passives;
 pub mod gems10;
