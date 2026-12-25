@@ -36,6 +36,7 @@
       "tips": "Tipps auf der Karte",
       "introAgain": "Erster Start nochmal (Hinweise auf der Karte)",
       "build": "Build-Begleiter",
+      "itemOffHint": "Hinweis, wenn der Item-Check aus ist",
       "offBuild": "Warnung bei Punkten neben dem Build",
       "price": "Preis-Check",
       "missWarn": "Nichts vergessen",
@@ -116,6 +117,7 @@
       "games": {
         "bestTimes": "An: Am Akt-Ende siehst du deine Zeit und ob du schneller warst als je zuvor. Aus: Keine Zeiten.",
         "build": "An: Bei jedem Stufenaufstieg zeige ich deinen nächsten Passivpunkt und die passenden Gemmen. Aus: Kein Build-Kasten.",
+        "itemOffHint": "An: Drückst du über einem Item Strg+C und der Item-Check ist aus, frage ich kurz, ob ich ihn einschalten soll. Aus: Ich bleibe still.",
         "offBuild": "An: Verteilst du einen Passivpunkt, der nicht zu deinem Build gehört, sage ich es dir sofort. Aus: keine Warnung.",
         "callouts": "An: Kündigt ein Boss einen starken Angriff an, sage ich dir groß, wie du ausweichst. Aus: Keine Hinweise.",
         "cardLook": "Karte anpassen · Größe, Teile, Durchsicht",

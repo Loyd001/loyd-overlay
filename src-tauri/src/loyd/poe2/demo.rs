@@ -511,7 +511,7 @@ mod tests {
         }
         // The main window: the switch in the editor, the line on the start page, its words in DE/EN/FR, small symbols.
         let hub = src("hub.html");
-        assert!(hub.contains("`<div class=\"edside\">${demoBox()}") && hub.contains("return demoLine() + tidyAsk() + `<div class=\"hello\">"));
+        assert!(hub.contains("`<div class=\"edside\">${demoBox()}") && hub.contains("return demoLine() + tidyAsk() + dropLine() + `<div class=\"hello\">"));
         assert!(hub.contains("call(`/poe2/demo?on=${d.demo}`)") && hub.contains("call(`/poe2/demo?badge=${d.demobadge}`)"));
         assert_eq!(hub.matches("demo: { title: ").count(), 3, "DE, EN, FR");
         assert!(hub.contains(".demobox .ico, .demoline .ico { width: 16px; height: 16px;"));

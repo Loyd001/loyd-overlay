@@ -29,6 +29,7 @@ pub mod glossary;
 pub mod hints;
 pub mod img;
 pub mod price;
+pub mod itemback;
 pub mod items;
 pub mod keys;
 pub mod parser;
@@ -200,6 +201,11 @@ pub struct Extra {
     /// The price of the item shown (price.rs) and its trade page.
     pub item_price: Option<serde_json::Value>,
     pub item_item: Option<items::Item>,
+    /// 2.3.1: the hint „Item-Check ist aus – einschalten?“ (itemback.rs).
+    pub item_off: itemback::Hint,
+    /// 2.3.1: the arrangement left overlays out: waits until the overlays are seen, then said until this time.
+    pub drop_wait: bool,
+    pub drop_until: i64,
     /// 2.1.26 "Das trage ich": the items worn, per character and place
     /// (the game's item class), as copied (poe2-worn.json, in the backup).
     pub worn: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
@@ -321,6 +327,10 @@ pub static EXAMPLE_ITEM: Mutex<Option<String>> = Mutex::new(None);
 /// 2.1.48: the price key was pressed (when, ms): the item it copies gets its price asked; a copy
 /// later than `PRICE_KEY_MS` after it is a plain item check again.
 pub static PRICE_NEXT: Mutex<Option<i64>> = Mutex::new(None);
+/// 2.3.1: when our own item or price key sent Ctrl+C (its copy is that press's one look at the clipboard).
+static COPY_SENT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// 2.3.1: the item copied while the item check was off – „Einschalten“ on the hint shows it (nothing read again).
+pub static ITEM_AGAIN: Mutex<Option<String>> = Mutex::new(None);
 pub const PRICE_KEY_MS: i64 = 3_000;
 
 /// 2.1.35: one weapon set as the item window shows it: main hand, off hand
@@ -897,6 +907,33 @@ impl Poe2 {
         setting(&self.dir, items::KEY).as_deref() != Some("false") && !crate::loyd::remote::off("itemcheck") && self.x.layout.is_on(parts::ITEM)
     }
 
+    /// 2.3.1: switched on by the player (the chip, a set, the hint): the layout's switch and the one in the settings –
+    /// before, the chip could say „on“ while the settings kept it off.
+    pub fn item_check_enable(&mut self) {
+        self.x.layout.set_on(parts::ITEM, true);
+        if setting(&self.dir, items::KEY).as_deref() == Some("false") {
+            set_setting(items::KEY, "true");
+        }
+        let dir = self.dir.clone();
+        self.x.layout.save(&dir);
+        self.x.item_off.close();
+    }
+
+    /// 2.3.1: an answer on the hint „Item-Check ist aus – einschalten?“: "now" (on, and the item copied shows at once),
+    /// "never" („Nicht mehr zeigen“), else only closed (×).
+    pub fn item_off_do(&mut self, op: &str) {
+        let text = self.x.item_off.close();
+        match op {
+            "now" => {
+                self.item_check_enable();
+                *ITEM_AGAIN.lock() = text;
+            }
+            "never" => set_setting(itemback::HINT_KEY, "false"),
+            _ => {}
+        }
+        self.changed();
+    }
+
     /// 2.1.48: what the item window says about the price before anything is asked: the button
     /// ("ask"), why there is none, a pause by loyd.gg – or nothing (the price check off).
     pub fn price_offer(&self) -> Option<serde_json::Value> {
@@ -938,6 +975,12 @@ impl Poe2 {
     /// A text copied while PoE2 is in front: an item? Then it is shown.
     /// Anything else is not looked at further, nothing is kept.
     pub fn note_clipboard(&mut self, text: &str) -> bool {
+        self.note_copy(text, true)
+    }
+
+    /// 2.3.1 (Loyd: „Ausrüstung immer lesen“): the copy of one key press. With the item check off (`on` false) the own
+    /// gear is still kept (the gear setup, a worn piece made better) – no window, but the hint that it is off.
+    pub fn note_copy(&mut self, text: &str, on: bool) -> bool {
         let Some(item) = items::parse(text) else { return false };
         // 2.1.51: the gear setup asks for a place – this copy is that place's piece (no item window).
         let now = crate::clock::now_ms();
@@ -964,6 +1007,13 @@ impl Poe2 {
                 let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
                 self.x.item_upgraded = Some(k);
             }
+        }
+        if !on {
+            // Switched off by loyd.gg (remote): nothing to switch on here.
+            let wanted = setting(&self.dir, itemback::HINT_KEY).as_deref() != Some("false") && !crate::loyd::remote::off("itemcheck") && !demo::on();
+            self.x.item_upgraded = None;
+            self.x.item_off.copied(text, now, wanted);
+            return false;
         }
         self.x.item_item = Some(item);
         self.x.item_no += 1;
@@ -1525,6 +1575,18 @@ impl Poe2 {
     /// The note showing now, for the callout window.
     pub fn callout_json(&self, now: i64) -> serde_json::Value {
         let sound = self.sound_json();
+        // 2.3.1: „Item-Check ist aus – einschalten?“ with its two buttons.
+        if self.note_kind_now(now) == Some("itemoff") {
+            let (text, buttons) = itemback::hint_words(&language(&self.dir));
+            return json!({ "text": text, "left": self.x.item_off.until - now, "kind": "itemoff", "buttons": buttons, "sound": sound });
+        }
+        // 2.3.1: overlays left out for want of room – with „Doch zeigen“.
+        if self.note_kind_now(now) == Some("dropped") {
+            let lang = language(&self.dir);
+            let names: Vec<&str> = self.x.layout.dropped.iter().map(|p| parts::part_name(p, &lang)).collect();
+            let (text, buttons) = dropped_words(&names, &lang);
+            return json!({ "text": text, "left": self.x.drop_until - now, "kind": "dropped", "buttons": buttons, "sound": sound });
+        }
         if self.note_kind_now(now) == Some("pane") {
             let (text, never) = pane_hint(&language(&self.dir));
             return json!({ "text": text, "left": panes::hint_left(now), "kind": "pane", "buttons": [never], "sound": sound });
@@ -1900,6 +1962,13 @@ impl Poe2 {
 
     /// 2.1.47: the kind of the note showing now (a live or answer note is clickable, with ×).
     pub fn note_kind_now(&self, now: i64) -> Option<&'static str> {
+        // 2.3.1: the answer to a key press comes first (a few seconds).
+        if self.x.item_off.shows(now) && !demo::on() {
+            return Some("itemoff");
+        }
+        if self.x.drop_until > now && !self.x.layout.dropped.is_empty() && !demo::on() {
+            return Some("dropped");
+        }
         // Spieltest n: the hint „Truhe oder Händler offen?“ – first, until a key or its button.
         if panes::hint_now() && !demo::on() {
             return Some("pane");
@@ -2060,6 +2129,17 @@ impl Poe2 {
         url
     }
 
+    /// 2.3.1: how the picked build is played, for its page in the main window (Null: no build, or none written).
+    pub fn build_play(&self, lang: &str) -> serde_json::Value {
+        self.picked_slug().and_then(|s| self.builds.get(s)).map_or(serde_json::Value::Null, |b| {
+            let mut v = builds::play_json(b, lang);
+            if v.is_object() {
+                v["title"] = json!(b.title.get(lang));
+            }
+            v
+        })
+    }
+
     /// The card's build buttons: "pick" (a slug or "" = none), "tick" a
     /// step, "ahead" (Ich bin weiter), "picker" (open/close the list).
     pub fn build_do(&mut self, what: &str, arg: &str) {
@@ -2143,6 +2223,12 @@ impl Poe2 {
             "back" => {
                 if let (Some(b), Some(p)) = (current, self.picks.get_mut(&who).and_then(builds::Pick::progress)) {
                     builds::back(&b, p, level);
+                }
+            }
+            // 2.3.1: the same at the gems.
+            "gemback" => {
+                if let (Some(b), Some(p)) = (current, self.picks.get_mut(&who).and_then(builds::Pick::progress)) {
+                    builds::gem_back(&b, p, level);
                 }
             }
             _ => return,
@@ -3361,6 +3447,30 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         }
         set_setting(lean::BUILD_BACK_KEY, "true");
     }
+    // 2.3.1 (at least four players: „bei Strg+C kommt kein Fenster mehr“): the item check on again, once for everyone –
+    // in the layout, in every profile and in the settings. Who switches it off after this keeps it off.
+    if setting(&dir, itemback::DONE_KEY).is_none() {
+        let mut profiles = parts::Profiles::load(&dir);
+        let (lay, kept) = {
+            let mut s = state.lock();
+            let r = itemback::back_on(&mut s.x.layout, &mut profiles);
+            if r.0 {
+                s.x.layout.save(&dir);
+            }
+            r
+        };
+        if kept {
+            profiles.save(&dir);
+        }
+        let set = setting(&dir, items::KEY).as_deref() == Some("false");
+        if set {
+            set_setting(items::KEY, "true");
+        }
+        if lay || kept || set {
+            crate::loyd::diag::line(&format!("poe2: item check on again, once (layout {lay}, a profile {kept}, settings {set})"));
+        }
+        set_setting(itemback::DONE_KEY, "true");
+    }
     let _ = OPEN_URL.set(Box::new(|url: &str| {
         if let Err(e) = tauri_plugin_opener::open_url(url, None::<&str>) {
             crate::loyd::diag::line(&format!("guide not opened: {e}"));
@@ -4257,20 +4367,24 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // loyd-overlay: Spieltest p (Loyd: „Overlays liegen über dem Hauptfenster“) – the main window in front is
             // like Chrome or Discord: the overlays go (the overlays, the panel and its ⚙ windows still count as the game's).
             let hub = tauri::Manager::get_webview_window(&app, crate::loyd::games::START_LABEL).and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize);
-            let (ok, hub_front) = front_ok(hub);
+            let (ok, hub_front, covered) = front_ok(hub);
             if !only_front || !running || ok {
                 front_at = Instant::now();
             }
+            // 2.3.1 (Loyd: „die Overlays liegen weiter über dem Hauptfenster“): the main window lying over the game counts by
+            // where it is, not by which window Windows calls the front one – shown again, an overlay of ours could be that
+            // one, and they stayed. At once, and also with „Nur zeigen, wenn PoE2 vorne ist“ off.
+            let hub_front = hub_front || covered;
             // What showed when the main window came to the front: its preview stays „Live“ for those.
             {
                 let mut live = LIVE_PARTS.lock();
-                if !(hub_front && running) {
+                if !(hub_front && running && (covered || !ok)) {
                     *live = None;
                 } else if live.is_none() {
                     *live = Some(parts::shown_labels().iter().filter_map(|l| parts::part_of(l)).map(str::to_string).collect());
                 }
             }
-            let front = front_at.elapsed() < Duration::from_millis(1200);
+            let front = front_at.elapsed() < Duration::from_millis(1200) && !(covered && running);
             // 2.1.37: the card for "Alles in einer Karte", else the part windows
             // (and the knob always); folded in by the knob: only the knob.
             // Umbau (Loyd: „bei mir lagen sie auf dem Desktop“): only while PoE2 runs – never on the desktop.
@@ -4289,12 +4403,20 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // The notes' window: while PoE2 is the game shown and they are on.
             // 2.1.47: a live or answer note shows also with callouts and the build off; it takes clicks.
             let kind = state.lock().note_kind_now(crate::clock::now_ms());
-            let mine = matches!(kind, Some("live" | "reply" | "update" | "pane"));
+            let mine = matches!(kind, Some("live" | "reply" | "update" | "pane" | "itemoff" | "dropped"));
             // 2.1.50: live, answer and update show also with the overlay hidden (F7, the knob) – tips do not.
             // Umbau, Teil C: no notes over the recording while the Vorführ-Modus runs.
             let notes = !demo::on() && front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);
-            state.lock().x.unseen = !((by_hand || auto_any) && front);
-            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), kind == Some("pane"));
+            {
+                let mut s = state.lock();
+                s.x.unseen = !((by_hand || auto_any) && front);
+                // 2.3.1: overlays left out – said from the moment it can be seen in the game (not at the login, not in the panel).
+                if s.x.drop_wait && !s.x.unseen && s.game_running && !s.x.in_menu && !s.x.layout.edit && !demo::on() {
+                    s.x.drop_wait = false;
+                    s.x.drop_until = crate::clock::now_ms() + DROP_SHOWN_MS;
+                }
+            }
+            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), matches!(kind, Some("pane" | "itemoff" | "dropped")));
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
             let trades = !state.lock().x.trades.is_empty();
             wins::show_trade_window(&app, trades);
@@ -4308,30 +4430,87 @@ static LIVE_PARTS: Mutex<Option<Vec<String>>> = parking_lot::const_mutex(None);
 
 /// Whether the overlays may show: PoE2 in front, one of our windows (the overlays, the panel, its ⚙ windows) – but not
 /// the main window (Spieltest p: it is like any other program) –, or no window at all (between two).
-pub fn front_is_ok(poe2: bool, none: bool, ours: bool, main_window: bool) -> bool {
-    poe2 || none || ours && !main_window
+/// 2.3.1: the main window in front *beside* the game (a second screen) leaves them: nothing of the game is covered.
+pub fn front_is_ok(poe2: bool, none: bool, ours: bool, main_window: bool, beside: bool) -> bool {
+    poe2 || none || ours && (!main_window || beside)
 }
 
-/// `front_is_ok` now, and whether the main window (`hub`, its handle) is the one in front.
+/// How the main window lies to the game (2.3.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MainWindow {
+    /// Closed, minimized, behind the game or behind another program – or no game's window to lie over.
+    Away,
+    /// Seen, but not over the game (a second screen).
+    Beside,
+    /// Seen over the game: every overlay goes.
+    Over,
+}
+
+/// A window's place (px: left, top, right, bottom).
+pub type Area = (i32, i32, i32, i32);
+
+/// 2.3.1: `hub` and `game`: their places when shown and not minimized; `above`: the main window stands over the game in
+/// the order of windows; `hidden_by`: the place of another program's window in front (not ours, not the game).
+/// A maximized window reaches a few pixels onto the next screen: only more than 40 px each way is „over“.
+pub fn main_window_lies(hub: Option<Area>, game: Option<Area>, above: bool, hidden_by: Option<Area>) -> MainWindow {
+    let (Some(h), Some(g)) = (hub, game) else { return MainWindow::Away };
+    if hidden_by.is_some_and(|o| o.0 <= h.0 + 8 && o.1 <= h.1 + 8 && o.2 >= h.2 - 8 && o.3 >= h.3 - 8) {
+        return MainWindow::Away;
+    }
+    let over = h.2.min(g.2) - h.0.max(g.0) > 40 && h.3.min(g.3) - h.1.max(g.1) > 40;
+    match (over, above) {
+        (true, true) => MainWindow::Over,
+        (true, false) => MainWindow::Away,
+        (false, _) => MainWindow::Beside,
+    }
+}
+
+/// `front_is_ok` now, whether the main window (`hub`, its handle) is the one in front, and whether it lies over the game.
 #[cfg(windows)]
-fn front_ok(hub: Option<isize>) -> (bool, bool) {
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+fn front_ok(hub: Option<isize>) -> (bool, bool, bool) {
+    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, GetWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_HWNDNEXT};
+    use windows::core::w;
     if crate::loyd::games::poe2_in_front() {
-        return (true, false);
+        return (true, false, false);
     }
-    let w = unsafe { GetForegroundWindow() };
-    if w.0.is_null() {
-        return (true, false);
-    }
+    let front = unsafe { GetForegroundWindow() };
     let mut pid = 0u32;
-    unsafe { GetWindowThreadProcessId(w, Some(&mut pid)) };
-    let main_window = hub == Some(w.0 as isize);
-    (front_is_ok(false, false, pid == std::process::id(), main_window), main_window)
+    if !front.0.is_null() {
+        unsafe { GetWindowThreadProcessId(front, Some(&mut pid)) };
+    }
+    let ours = pid == std::process::id();
+    let area = |h: HWND| -> Option<Area> {
+        let mut r = RECT::default();
+        let seen = !h.0.is_null() && unsafe { IsWindowVisible(h) }.as_bool() && !unsafe { IsIconic(h) }.as_bool();
+        (seen && unsafe { GetWindowRect(h, &mut r) }.is_ok()).then_some((r.left, r.top, r.right, r.bottom))
+    };
+    let main = hub.map(|h| HWND(h as *mut _));
+    let game = unsafe { FindWindowW(None, w!("Path of Exile 2")) }.ok();
+    let hub_area = main.and_then(area);
+    let lies = if hub_area.is_some() {
+        // From the main window down: is the game below it?
+        let mut below = main.and_then(|h| unsafe { GetWindow(h, GW_HWNDNEXT) }.ok());
+        let mut above = false;
+        for _ in 0..4096 {
+            let Some(h) = below.filter(|h| !h.0.is_null()) else { break };
+            if Some(h) == game {
+                above = true;
+                break;
+            }
+            below = unsafe { GetWindow(h, GW_HWNDNEXT) }.ok();
+        }
+        main_window_lies(hub_area, game.and_then(area), above, if ours || front.0.is_null() { None } else { area(front) })
+    } else {
+        MainWindow::Away
+    };
+    let main_window = !front.0.is_null() && hub == Some(front.0 as isize);
+    (front_is_ok(false, front.0.is_null(), ours, main_window, lies == MainWindow::Beside), main_window, lies == MainWindow::Over)
 }
 
 #[cfg(not(windows))]
-fn front_ok(_hub: Option<isize>) -> (bool, bool) {
-    (true, false)
+fn front_ok(_hub: Option<isize>) -> (bool, bool, bool) {
+    (true, false, false)
 }
 
 /// Move `w` with the pointer while the left button is held; keep the place
@@ -4774,6 +4953,23 @@ pub fn pane_hint(lang: &str) -> (String, &'static str) {
         _ => ("Truhe, Händler, Wegpunkt offen? Strg – ich räume auf.", "× Nicht mehr anzeigen"),
     };
     (text.to_string(), never)
+}
+
+/// 2.3.1 (a player missed his gems window): how long „Kein Platz für …“ stays over the game.
+pub const DROP_SHOWN_MS: i64 = 15_000;
+
+/// Its words (two names at most, then how many more; one or two lines at 440 px) and buttons.
+pub fn dropped_words(names: &[&str], lang: &str) -> (String, [&'static str; 2]) {
+    let shown = names.iter().take(2).copied().collect::<Vec<_>>().join(", ");
+    let more = match names.len().saturating_sub(2) {
+        0 => String::new(),
+        n => format!(" +{n}"),
+    };
+    match lang {
+        "en" => (format!("No room for: {shown}{more}"), ["Show anyway", "OK"]),
+        "fr" => (format!("Pas de place : {shown}{more}"), ["Afficher", "OK"]),
+        _ => (format!("Kein Platz für: {shown}{more}"), ["Doch zeigen", "OK"]),
+    }
 }
 
 /// Settings → "Gesammelte Gebiete öffnen": its value changes with each press.
@@ -5636,6 +5832,7 @@ fn send_copy() {
         Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, time: 0, dwExtraInfo: 0 } },
     };
     let c = VIRTUAL_KEY(0x43);
+    COPY_SENT.store(crate::clock::now_ms(), std::sync::atomic::Ordering::SeqCst);
     let inputs = [key(VK_CONTROL, false), key(c, false), key(c, true), key(VK_CONTROL, true)];
     unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
 }
@@ -7156,15 +7353,51 @@ mod tests {
     /// windows nothing changes. The preview stays „Live“ for what showed before (`partsLive`).
     #[test]
     fn the_main_window_in_front_hides_the_overlays() {
-        assert!(front_is_ok(true, false, false, false), "PoE2");
-        assert!(front_is_ok(false, false, true, false), "an overlay, the panel, a ⚙ window");
-        assert!(!front_is_ok(false, false, true, true), "the main window: like any other program");
-        assert!(!front_is_ok(false, false, false, false), "Chrome, Discord");
-        assert!(front_is_ok(false, true, false, false), "no window (between two)");
+        assert!(front_is_ok(true, false, false, false, false), "PoE2");
+        assert!(front_is_ok(false, false, true, false, false), "an overlay, the panel, a ⚙ window");
+        assert!(!front_is_ok(false, false, true, true, false), "the main window: like any other program");
+        assert!(front_is_ok(false, false, true, true, true), "the main window on a second screen beside the game");
+        assert!(!front_is_ok(false, false, false, false, true), "Chrome, Discord");
+        assert!(front_is_ok(false, true, false, false, false), "no window (between two)");
         let src = include_str!("mod.rs");
-        assert!(src.contains(&["let (ok, hub_front) = front_ok(hub);\n            if !only_front || !running || ", "ok {"].concat()));
+        assert!(src.contains(&["let (ok, hub_front, covered) = front_ok(hub);\n            if !only_front || !running || ", "ok {"].concat()));
         assert!(src.contains(&["tauri::Manager::get_webview_window(&app, crate::loyd::games::START_LABEL).and_then(|w| w.hwnd().ok())", ".map(|h| h.0 as isize);"].concat()));
         assert!(include_str!("page.html").contains("(r.partsLive || r.partsShown || []).includes(PART)"));
+    }
+
+    /// 2.3.1 (Loyd: main window minimized, game running, Windows key, back over the taskbar): where the main window lies
+    /// decides, not the window Windows calls the front one.
+    #[test]
+    fn the_main_window_over_the_game_hides_the_overlays_whoever_is_in_front() {
+        let game = Some((0, 0, 2560, 1440));
+        let hub = Some((400, 200, 1700, 1100));
+        assert_eq!(main_window_lies(hub, game, true, None), MainWindow::Over, "over the game");
+        assert_eq!(main_window_lies(hub, game, false, None), MainWindow::Away, "behind the game");
+        assert_eq!(main_window_lies(None, game, true, None), MainWindow::Away, "minimized or closed");
+        assert_eq!(main_window_lies(hub, None, true, None), MainWindow::Away, "the game minimized");
+        assert_eq!(main_window_lies(Some((2560, 0, 4480, 1080)), game, true, None), MainWindow::Beside, "second screen");
+        assert_eq!(main_window_lies(Some((2552, -8, 4488, 1088)), game, true, None), MainWindow::Beside, "maximized there: 8 px over the edge");
+        assert_eq!(main_window_lies(Some((2400, 100, 3600, 900)), game, true, None), MainWindow::Over, "between both screens");
+        assert_eq!(main_window_lies(hub, game, true, Some((0, 0, 2560, 1400))), MainWindow::Away, "a browser covers it fully");
+        assert_eq!(main_window_lies(hub, game, true, Some((0, 0, 900, 900))), MainWindow::Over, "a small window in front of it");
+        let src = include_str!("mod.rs");
+        // At once (no 1.2 s wait) and whether „Nur zeigen, wenn PoE2 vorne ist“ is on or off.
+        assert!(src.contains(&["Duration::from_millis(1200) && !(covered && ", "running);"].concat()));
+    }
+
+    /// 2.3.1: overlays left out for want of room are named, short, in three languages.
+    #[test]
+    fn left_out_overlays_are_named_over_the_game() {
+        for lang in ["de", "en", "fr"] {
+            let names: Vec<&str> = ["cheat", "watch", "gear", "race"].iter().map(|p| parts::part_name(p, lang)).collect();
+            assert!(names.iter().all(|n| !n.is_empty()));
+            let (text, buttons) = dropped_words(&names, lang);
+            assert!(text.ends_with(" +2") && text.chars().count() <= 80, "{text}");
+            assert!(buttons.iter().all(|b| !b.is_empty()));
+        }
+        for p in parts::PARTS.iter().filter(|p| **p != parts::KNOB) {
+            assert!(!parts::part_name(p, "de").is_empty(), "{p} has no name");
+        }
     }
 
     #[test]
@@ -7411,6 +7644,70 @@ Item Level: 25
         p.trade_do("hide", t["list"][0]["id"].as_u64().unwrap());
         assert!(p.trades_json(10)["list"].as_array().unwrap().is_empty());
         let _ = std::fs::remove_file(p.dir_path().join(WORN));
+    }
+
+    /// 2.3.1: with the item check off Ctrl+C is not lost: the own gear is kept all the same (a worn piece after an orb, the
+    /// gear setup), no item window comes, and a small hint offers to turn it on – with „Nicht mehr zeigen“.
+    #[test]
+    fn a_copy_with_the_item_check_off_keeps_the_gear_and_says_so() {
+        let mut p = Poe2::for_test();
+        let _ = std::fs::remove_file(p.dir_path().join(WORN));
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.run.character = Some("Me".into());
+        let boots = "Item Class: Boots\nRarity: Magic\nHale Rough Greaves\n--------\nArmour: 20\n--------\nItem Level: 10\n--------\n+15 to maximum Life\n";
+        assert!(p.note_copy(boots, true), "on: the window");
+        p.wear_item(1, None);
+        let seq = p.item_seq;
+        p.x.layout.set_on(parts::ITEM, false);
+        // The same boots after an orb: kept in their place, no window, the hint.
+        let after = "Item Class: Boots\nRarity: Rare\nDread Track\nRough Greaves\n--------\nArmour: 20\n--------\nItem Level: 10\n--------\n+15 to maximum Life\n10% increased Movement Speed\n";
+        assert!(!p.note_copy(after, false));
+        assert_eq!(p.item_seq, seq, "no item window");
+        assert!(std::fs::read_to_string(p.dir_path().join(WORN)).unwrap().contains("Dread Track"), "the worn piece is kept");
+        let now = crate::clock::now_ms();
+        assert_eq!(p.note_kind_now(now), Some("itemoff"));
+        let v = p.callout_json(now);
+        assert_eq!((v["kind"].as_str(), v["buttons"].as_array().map(Vec::len)), (Some("itemoff"), Some(2)), "{v}");
+        // Something else in the clipboard: nothing at all.
+        let mut q = Poe2::for_test();
+        assert!(!q.note_copy("just a text", false) && q.note_kind_now(now).is_none());
+        // „Einschalten“: on again, and the item copied is shown without another look at the clipboard.
+        p.item_off_do("now");
+        assert!(p.x.layout.is_on(parts::ITEM) && p.note_kind_now(now).is_none());
+        assert_eq!(ITEM_AGAIN.lock().take().as_deref(), Some(after));
+        let _ = std::fs::remove_file(p.dir_path().join(WORN));
+    }
+
+    /// 2.3.1: overlays left out are said over the game, and „Doch zeigen“ brings them for good.
+    #[test]
+    fn left_out_overlays_come_back_with_one_press() {
+        let mut p = Poe2::for_test();
+        p.x.layout.dropped = vec!["cheat".into(), "watch".into()];
+        p.x.layout.set_on("cheat", false);
+        let now = crate::clock::now_ms();
+        assert_eq!(p.note_kind_now(now), None, "not before it can be seen");
+        p.x.drop_until = now + DROP_SHOWN_MS;
+        assert_eq!(p.note_kind_now(now), Some("dropped"));
+        let v = p.callout_json(now);
+        assert!(v["text"].as_str().is_some_and(|t| t.contains(": ")) && v["buttons"].as_array().is_some_and(|b| b.len() == 2), "{v}");
+        p.x.layout.show_anyway("cheat");
+        assert!(p.x.layout.is_on("cheat") && p.x.layout.dropped == ["watch"] && p.x.layout.wanted.contains("cheat"));
+        p.x.layout.set_on("cheat", false);
+        assert!(!p.x.layout.wanted.contains("cheat"), "off by hand: no longer kept");
+        let c = include_str!("../control.html");
+        assert!(c.contains("data-showpart=") && c.contains("/poe2/layout?do=show&v="));
+        assert!(include_str!("../hub.html").contains("return demoLine() + tidyAsk() + dropLine() +"), "at the top of the main window");
+    }
+
+    /// 2.3.1: on or off is said in words and with a tick, and a slip can be undone at once.
+    #[test]
+    fn the_chips_say_on_or_off_in_words() {
+        let c = include_str!("../control.html");
+        for (on, off) in [("✓ An", "Aus"), ("✓ On", "Off"), ("✓ Activé", "Désactivé")] {
+            assert!(c.contains(&format!("onW: \"{on}\", offW: \"{off}\"")), "{on}");
+        }
+        assert!(c.contains("aria-pressed=") && c.contains("esc(on[p] ? TD.onW : TD.offW)"));
+        assert!(c.contains("setTimeout(() => saidOff(\"\"), 8000)") && c.contains("offN: \"{p} ausgeschaltet\"") && c.contains("data-tip=\"ctUndoOff\""));
     }
 
     #[test]
@@ -8670,7 +8967,8 @@ fn item_place(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>, w: &tauri::Webvi
     use tauri::Manager;
     let (windows, kept) = { let s = state.lock(); (s.x.layout.windows(), s.x.layout.places.get(parts::ITEM).copied()) };
     let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((ITEM_WIDTH as i32, 300));
-    let Some(m) = w.primary_monitor().ok().flatten().or_else(|| w.current_monitor().ok().flatten()) else { return };
+    // 2.3.1: on the screen the game is on (it always came on the primary one – with the game on the second: „kein Fenster“).
+    let Some(m) = parts::game_monitor(w) else { return };
     let screen = work_rect(&m);
     let gap = (6.0 * m.scale_factor()) as i32;
     let anchor = if windows {
@@ -8747,10 +9045,14 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
     use tauri::Manager;
     use windows::Win32::Foundation::POINT;
     use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_ESCAPE, VK_LBUTTON};
     use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
     let down = |k: u16| unsafe { GetAsyncKeyState(k as i32) } as u16 & 0x8000 != 0;
     let mut last_seq = unsafe { GetClipboardSequenceNumber() };
+    // 2.3.1 (GGG: „once per manual key press“): the clipboard is read only for a Ctrl+C, once per press (itemback.rs).
+    let mut copy = itemback::Copy::default();
+    let mut sent_seen = 0i64;
+    let mut hidden_told = false;
     let (mut esc_was, mut click_was) = (false, false);
     let mut demo_item = false;
     // Where the pointer was when the window came, and when it last touched it.
@@ -8763,7 +9065,18 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
     // A made-up item from "Beispiel zeigen": open without the game.
     let mut example = false;
     loop {
-        std::thread::sleep(Duration::from_millis(120));
+        for _ in 0..4 {
+            std::thread::sleep(Duration::from_millis(30));
+            // The bit 1: pressed since the last look (a tap shorter than this round).
+            let c = unsafe { GetAsyncKeyState(0x43) } as u16;
+            let ctrl = down(VK_CONTROL.0);
+            copy.keys(ctrl && c & 0x8000 != 0, ctrl && c & 1 != 0, crate::clock::now_ms());
+        }
+        let sent = COPY_SENT.load(std::sync::atomic::Ordering::SeqCst);
+        if sent != sent_seen {
+            sent_seen = sent;
+            copy.sent(sent);
+        }
         let Some(w) = app.get_webview_window(ITEM_LABEL) else { continue };
         let visible = w.is_visible().unwrap_or(false);
         let on = state.lock().item_check_on();
@@ -8805,12 +9118,36 @@ fn item_watch(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>) {
                 continue;
             }
         }
+        // 2.3.1: „Einschalten“ on the hint – the item copied a moment ago, now with its window (nothing is read again).
+        let again = if on { ITEM_AGAIN.lock().take() } else { None };
+        if let Some(text) = again {
+            if state.lock().note_clipboard(&text) {
+                after_copy(&state, false);
+                item_place(&app, &state, &w);
+                let _ = w.show();
+                anchor = None;
+                touched = crate::clock::now_ms();
+                continue;
+            }
+        }
         let seq = unsafe { GetClipboardSequenceNumber() };
         if seq != last_seq {
             last_seq = seq;
-            if on && crate::loyd::games::poe2_in_front() {
+            let now = crate::clock::now_ms();
+            let game = crate::loyd::games::poe2_in_front();
+            // PoE2 started as administrator: Windows shows no program without those rights its keys. Not read then (no key
+            // press seen) – but said once, instead of silence.
+            if game && on && !hidden_told && !copy.may_read(now) && crate::loyd::games::poe2_keys_hidden() {
+                hidden_told = true;
+                crate::loyd::diag::line("item check: PoE2 runs as administrator – its keys cannot be seen");
+                let mut s = state.lock();
+                let text = itemback::admin_words(&language(&s.dir)).to_string();
+                s.push_note(text, "info", 12_000, now);
+            }
+            if game && copy.may_read(now) {
                 if let Some(text) = clipboard_text() {
-                    if state.lock().note_clipboard(&text) {
+                    copy.read();
+                    if state.lock().note_copy(&text, on) {
                         // 2.1.48: a price only for the price key's copy; else the button offers it.
                         after_copy(&state, price_key_pressed(crate::clock::now_ms()));
                         item_place(&app, &state, &w);

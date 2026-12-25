@@ -309,6 +309,9 @@ label.n-btn { cursor: pointer; }
 .demobox p { margin: 4px 0 8px; font-size: var(--t-s, 12px); opacity: .8; }
 .demoline { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--accent); background: rgba(242, 200, 110, .1); font-weight: 600; }
 .demoline .sp { flex: 1; }
+.playbox { margin: 0 0 12px; }
+.playbox p { margin: 8px 0 0; line-height: 1.5; max-width: 80ch; }
+.playbox p b { color: var(--accent); font-weight: 600; margin-right: 4px; }
 .tidyask span small { display: block; font-weight: 400; opacity: .8; margin-top: 2px; }
 .tidyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .tidyrow > span { flex-basis: 100%; font-size: var(--t-s, 12px); opacity: .85; }
@@ -580,7 +583,7 @@ function home(s, t) {
   const prof = lib ? (t.prof[lib.profile] || lib.profile) : "";
   const chips = on.slice(0, 4).map((p) => `<span class="chip">${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</span>`).join("") + (on.length > 4 ? `<span class="chip more">+${on.length - 4} ${esc(n.more)}</span>` : "");
   const tiles = (list) => `<div class="tiles">${list.map(([id, i, data]) => tile(id, i, data)).join("")}</div>`;
-  return demoLine() + tidyAsk() + `<div class="hello"><div><h2>${esc(greeting())}</h2><div class="hstat"><span class="dot${s.gameRunning ? " on" : ""}"></span>${esc(s.gameRunning ? n.run : n.noRun)}</div><p class="lead">${esc(n.lead)}</p></div></div>` +
+  return demoLine() + tidyAsk() + dropLine() + `<div class="hello"><div><h2>${esc(greeting())}</h2><div class="hstat"><span class="dot${s.gameRunning ? " on" : ""}"></span>${esc(s.gameRunning ? n.run : n.noRun)}</div><p class="lead">${esc(n.lead)}</p></div></div>` +
     `<section class="editor"><div><div class="eh"><i>${ico("box")}</i><div><h3>${esc(n.editor)}</h3><div class="sub">${esc(prof)} · ${esc(n.of.replace("{a}", on.length).replace("{b}", total))}</div></div></div>` +
     `<div class="chips">${chips}</div>${setsRow()}<button type="button" data-tip="hbEdit" class="n-btn p" data-nav="overlays" data-kind="page">${ico("settings")}<span>${esc(n.edit)}</span></button><div class="how">${esc(n.how)}</div></div>${miniPreview()}</section>` +
     newsLine() + notes(s, t) +
@@ -704,7 +707,8 @@ function edParse(code) {
 }
 async function edApply(o) {
   const g = edGeom(), lay = lib.layout, all = lib.parts.concat(["item"]);
-  for (const p of all) { const want = o.on.includes(p); if (!!lay.on[p] !== want) await call(`/poe2/layout?do=part&v=${p}&on=${want ? 1 : 0}`); }
+  // 2.3.1: somebody's layout never switches your item check off (it has no place on the screen; off, Ctrl+C is silent).
+  for (const p of all) { const want = o.on.includes(p); if (p === "item" && !want) continue; if (!!lay.on[p] !== want) await call(`/poe2/layout?do=part&v=${p}&on=${want ? 1 : 0}`); }
   for (const [p, [fx, fy]] of Object.entries(o.pl)) await call(`/poe2/layout?do=place&v=${p}&x=${Math.round(fx * g.sw)}&y=${Math.round(fy * g.sh)}`);
   for (const [p, v] of Object.entries(o.op)) await call(`/poe2/layout?do=opacity&v=${p}&n=${v}`);
   for (const [p, v] of Object.entries(o.sz)) await call(`/poe2/layout?do=size&v=${p}&n=${v}`);
@@ -725,6 +729,7 @@ function editor(t) {
   const rects = lay.windows ? shown.map((p) => { const r = rs[p]; return `<div class="edov${ovl.has(p) ? " ovl" : ""}" data-edov="${p}" style="left:${pct(r.x, g.sw)};top:${pct(r.y, g.sh)};width:${pct(r.w, g.sw)};height:${pct(r.h, g.sh)}"><b>${ico(PICO[p] || "box")}${esc(n.n[p] || p)}</b>${p === "quest" && shared ? `<small>${esc(E.shared)}</small>` : ""}<i class="edrs" data-edrs="${p}" data-tip="partResize"></i></div>`; }).join("") : "";
   const fontPct = Math.round((lib.scale || 1) * 100), ops = Object.values(lay.opacity || {}), opAll = ops.length ? Math.round(ops.reduce((a, b) => a + b, 0) / ops.length) : 92;
   let h = `<div class="edhead"><h2>${esc(n.editor)}</h2><span class="sp"></span><button type="button" class="n-btn" data-tip="hbShare" data-edshare="1">${ico("share")}<span>${esc(E.share)}</span></button><button type="button" class="n-btn" data-tip="hbImport" data-edimport="1">${ico("copy")}<span>${esc(E.importBtn)}</span></button></div>`;
+  h += dropLine();
   if (edMsg) h += `<div class="edmsg">${esc(edMsg)}</div>`;
   if (edImport) h += `<div class="edimp"><input id="edcode" data-tip="hbImport" placeholder="LOYD1-…" spellcheck="false"><button type="button" class="n-btn p" data-tip="hbImport" data-edapply="1">${esc(E.apply)}</button></div>`;
   h += `<div class="ed"><div class="edcanw"><div class="edcan${edSnap ? " snap" : ""}" id="edcan" style="aspect-ratio:${g.sw} / ${g.sh};--gx:${pct(14 * g.d, g.sw)};--gy:${pct(14 * g.d, g.sh)}">${rects}` +
@@ -804,9 +809,9 @@ const WMIN = { egplan: 280, race: 280, quest: 270, keys: 270, endgame: 270, note
 // „Aufräumen“ lays every overlay that is on out anew without overlap, „Rückgängig“ brings the places back; after an update
 // once the question „Neue Anordnung ohne Überlappung übernehmen?“.
 const TIDY = {
-  de: { drop: "{n} Overlays passen nicht – im Panel einzeln einschalten oder kleiner stellen:", drop1: "1 Overlay passt nicht – im Panel einzeln einschalten oder kleiner stellen:", tidy: "Aufräumen", tidyT: "Alle eingeschalteten Overlays ohne Überlappung neu anordnen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen (Standard-Plätze)", keep: "Meine Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", updT: "Mit 2.3.0 hat jedes Overlay einen festen Platz, nichts liegt mehr übereinander.", yes: "Ja, übernehmen" },
-  en: { drop: "{n} overlays don’t fit – switch them on one by one in the panel or make them smaller:", drop1: "1 overlay doesn’t fit – switch it on in the panel or make it smaller:", tidy: "Tidy up", tidyT: "Lay out every overlay that is on anew, without overlap", undo: "Undo", ask: "How to arrange?", std: "Tidy up (standard places)", keep: "Keep my places", upd: "Take the new layout without overlap?", updT: "With 2.3.0 every overlay has a fixed place, nothing lies over another any more.", yes: "Yes, take it" },
-  fr: { drop: "{n} overlays ne rentrent pas – active-les un par un dans le panneau ou réduis-les :", drop1: "1 overlay ne rentre pas – active-le dans le panneau ou réduis-le :", tidy: "Ranger", tidyT: "Réarranger tous les overlays activés, sans chevauchement", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger (places standard)", keep: "Garder mes places", upd: "Prendre la nouvelle disposition sans chevauchement ?", updT: "Avec la 2.3.0, chaque overlay a une place fixe, plus rien ne se chevauche.", yes: "Oui, la prendre" },
+  de: { drop: "Zu wenig Platz – {n} Overlays habe ich weggelassen", drop1: "Zu wenig Platz – 1 Overlay habe ich weggelassen", show: "{p} doch zeigen", tidy: "Aufräumen", tidyT: "Alle eingeschalteten Overlays ohne Überlappung neu anordnen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen (Standard-Plätze)", keep: "Meine Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", updT: "Mit 2.3.0 hat jedes Overlay einen festen Platz, nichts liegt mehr übereinander.", yes: "Ja, übernehmen" },
+  en: { drop: "Not enough room – I left {n} overlays out", drop1: "Not enough room – I left 1 overlay out", show: "Show {p} anyway", tidy: "Tidy up", tidyT: "Lay out every overlay that is on anew, without overlap", undo: "Undo", ask: "How to arrange?", std: "Tidy up (standard places)", keep: "Keep my places", upd: "Take the new layout without overlap?", updT: "With 2.3.0 every overlay has a fixed place, nothing lies over another any more.", yes: "Yes, take it" },
+  fr: { drop: "Pas assez de place – j’ai laissé {n} overlays de côté", drop1: "Pas assez de place – j’ai laissé 1 overlay de côté", show: "Afficher {p}", tidy: "Ranger", tidyT: "Réarranger tous les overlays activés, sans chevauchement", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger (places standard)", keep: "Garder mes places", upd: "Prendre la nouvelle disposition sans chevauchement ?", updT: "Avec la 2.3.0, chaque overlay a une place fixe, plus rien ne se chevauche.", yes: "Oui, la prendre" },
 };
 let pendingSet = "";
 const tidyT = () => TIDY[lang] || TIDY.de;
@@ -815,9 +820,15 @@ function tidyRow() {
   if (!lib || !lib.layout || !lib.layout.windows) return "";
   const T = tidyT();
   return `<div class="tidyrow"><button type="button" class="n-btn" data-tidy="1" data-tip="hbTidy">${ico("reset")}<span>${esc(T.tidy)}</span></button>` +
-    (lib.layout.tidyUndo ? `<button type="button" class="n-btn" data-untidy="1" data-tip="hbUntidy"><span>${esc(T.undo)}</span></button>` : "") + `</div>` +
-    // Spieltest i: the overlays the arrangement had to leave out.
-    ((lib.layout.dropped || []).length ? `<div class="tidyrow"><span>${esc((lib.layout.dropped.length === 1 ? T.drop1 : T.drop).replace("{n}", lib.layout.dropped.length))} ${esc(lib.layout.dropped.map((p) => nt().n[p] || p).join(", "))}</span></div>` : "");
+    (lib.layout.tidyUndo ? `<button type="button" class="n-btn" data-untidy="1" data-tip="hbUntidy"><span>${esc(T.undo)}</span></button>` : "") + `</div>`;
+}
+/** Spieltest i / 2.3.1: the overlays the arrangement had to leave out – at the top, each with a button that shows it all the same. */
+function dropLine() {
+  const d = (lib && lib.layout && lib.layout.windows && lib.layout.dropped) || [];
+  if (!d.length) return "";
+  const T = tidyT();
+  return `<div class="demoline tidyask dropline">${ico("warn")}<span>${esc((d.length === 1 ? T.drop1 : T.drop).replace("{n}", d.length))}</span><span class="sp"></span>` +
+    d.map((p) => `<button type="button" class="n-btn p" data-showpart="${esc(p)}" data-tip="ctShowAnyway">${esc(T.show.replace("{p}", nt().n[p] || p))}</button>`).join("") + `</div>`;
 }
 /** After an update from 2.2.0 (or an old test layout): once the question. */
 function tidyAsk() {
@@ -937,6 +948,15 @@ function partExplain(p) {
   return `<div class="ppx"><p><b>${esc(X.what)}</b>${esc(e[0])}</p><p><b>${esc(X.when)}</b>${esc(e[1])}</p><p><b>${esc(X.keys)}</b>${esc(keys)}</p>` +
     `<div><b class="n-cap">${esc(X.tips)}</b><ul>${e[2].map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
 }
+/** 2.3.1: „So spielst du den Build“ on the page of „Dein Build“ (loyd.gg's words). */
+const PLAYT = { de: ["So spielst du den Build", "Gruppen", "Bosse"], en: ["How to play this build", "Packs", "Bosses"], fr: ["Comment jouer ce build", "Groupes", "Boss"] };
+let playOpen = true;
+function playBox() {
+  const p = lib && lib.play, T = PLAYT[lang] || PLAYT.de;
+  if (!p) return "";
+  return `<div class="edbox playbox"><button type="button" class="n-btn" data-playtog="1" data-tip="buildPlay" aria-expanded="${playOpen}">${ico(playOpen ? "down" : "right")}<span>${esc(T[0])}${p.title ? " · " + esc(p.title) : ""}</span></button>` +
+    (playOpen ? (p.all ? `<p>${esc(p.all)}</p>` : `<p><b>${esc(T[1])}</b> ${esc(p.packs)}</p><p><b>${esc(T[2])}</b> ${esc(p.bosses)}</p>`) : "") + `</div>`;
+}
 function partPage(p, t) {
   const n = nt(), P = n.pp, tl = n.tiles[p] || [n.n[p] || p, ""];
   if (!lib || !lib.layout) return `<h2>${esc(tl[0])}</h2><p class="hint">${esc(t.libWait)}</p>`;
@@ -952,7 +972,7 @@ function partPage(p, t) {
   return `<div class="pph"><i>${ico(PICO[p] || "box")}</i><div><h2>${esc(tl[0])}</h2><p class="lead">${esc(tl[1])}</p></div><span class="sp"></span>` +
     `<button data-tip="libSwitch" class="sw big${on ? " on" : ""}" type="button" data-lpart="${esc(p)}" data-on="${on ? 0 : 1}" aria-label="${esc(on ? t.off : t.on)}"></button></div>` +
     (win ? "" : `<p class="hint">${esc(P.card)}</p>`) +
-    `<div class="ppg">` + (p === "item" ? `<div class="edbox ppv">${partExplain(p)}</div>` : `<div class="edbox ppv"><div class="n-cap">${esc(P.preview)}</div><div class="pvslot" id="pvslot" data-part="${esc(p)}"></div>${partExplain(p)}</div>`) +
+    (p === "build" ? playBox() : "") + `<div class="ppg">` + (p === "item" ? `<div class="edbox ppv">${partExplain(p)}</div>` : `<div class="edbox ppv"><div class="n-cap">${esc(P.preview)}</div><div class="pvslot" id="pvslot" data-part="${esc(p)}"></div>${partExplain(p)}</div>`) +
     `<div class="edbox"><div class="n-cap">${esc(P.set)}</div>${set}` + (p === "item" ? "" : `<button type="button" class="n-btn" data-tip="hbEdit" data-nav="overlays" data-kind="page" style="margin-top:12px">${ico("box")}<span>${esc(P.inEditor)}</span></button>`) + `</div></div>`;
 }
 // The preview: the overlay's own page (clicks off), one frame kept over its place – the page around it is written anew
@@ -1162,6 +1182,8 @@ document.addEventListener("click", async (e) => {
   if (d.lpart) return layout(`do=part&v=${encodeURIComponent(d.lpart)}&on=${d.on}`);
   if (d.lset) { pendingSet = pendingSet === d.lset ? "" : d.lset; render(true); return; }
   if (d.lsettidy) { const v = pendingSet; pendingSet = ""; return layout(`do=set&v=${encodeURIComponent(v)}&tidy=${d.lsettidy}`); }
+  if (d.playtog) { playOpen = !playOpen; render(true); return; }
+  if (d.showpart) return layout(`do=show&v=${encodeURIComponent(d.showpart)}`);
   if (d.tidy) return layout("do=tidy");
   if (d.untidy) return layout("do=untidy");
   if (d.tidykeep) return layout("do=tidyKeep");

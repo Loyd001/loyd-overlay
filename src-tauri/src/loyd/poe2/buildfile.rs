@@ -567,6 +567,33 @@ mod tests {
     /// `name`, only the documented keys and types; passives as table ids (strings like
     /// "ailments38") or objects with `id`; skills and supports as metadata paths with
     /// `level_interval` and `additional_text`; the Ascendancy as its internal id.
+    /// 2.3.1 (a beginner: „der Baum in der App und der Planer im Spiel sind verschieden“): for every build „Nächster Punkt“
+    /// goes, point by point, the very way the file gives the game's planner – connected, every point, same order.
+    #[test]
+    fn the_app_and_the_planner_file_show_the_same_way_for_every_build() {
+        let bs = all();
+        assert!(bs.builds.len() >= 28, "{} builds", bs.builds.len());
+        for b in &bs.builds {
+            let v = build_json(b, "de");
+            let file: Vec<String> = v["passives"].as_array().unwrap().iter().map(|p| p.as_str().or_else(|| p["id"].as_str()).unwrap().to_string()).filter(|i| !i.starts_with("Ascendancy")).collect();
+            // The app: the first point shown at each step, ticked, then the next.
+            let mut p = builds::Progress::default();
+            let mut app: Vec<String> = Vec::new();
+            while let Some(n) = b.next_nodes(&p, 1).first().map(|n| n.id.clone()) {
+                app.push(passive_game_id(&n).unwrap_or_else(|| panic!("{}: {n} has no game id", b.slug)));
+                p.ticked.insert(format!("n:{n}"));
+            }
+            assert_eq!(app, file, "{}", b.slug);
+            // By level too: at level L the point shown is the file's point L − 1.
+            for level in [2u32, 15, 40] {
+                let shown = b.next_nodes(&builds::Progress::default(), level).first().and_then(|n| passive_game_id(&n.id));
+                assert_eq!(shown.as_ref(), file.get(level as usize - 2), "{} at level {level}", b.slug);
+            }
+            let ids: Vec<u32> = b.nodes.iter().map(|n| n.id.parse().unwrap()).collect();
+            assert_eq!(super::super::baum::get().loose(&b.cls, &ids), Vec::<u32>::new(), "{}: every point hangs on one before it", b.slug);
+        }
+    }
+
     #[test]
     fn every_build_is_a_valid_build_file() {
         const TOP: [&str; 8] = ["name", "author", "link", "description", "ascendancy", "passives", "skills", "inventory_slots"];
@@ -819,6 +846,11 @@ mod tests {
         assert_eq!(page.matches("bPatch: \"").count(), 3);
         assert!(page.contains("head + pNote() + bfCard() + bfDone()") && page.contains("s.buildNote ?"));
         let tree = include_str!("tree.html");
+        // 2.3.1: one line says what is lit and what comes later, in three languages.
+        for k in ["now: \"", "next: \"", "later: \"", "small: \""] {
+            assert_eq!(tree.matches(k).count(), 3, "{k}");
+        }
+        assert!(tree.contains("legend(ok ? s.url : \"\", t);"));
         assert_eq!(tree.matches("patch: \"").count(), 3);
         assert!(tree.contains("$(\"pn\").hidden = !s.buildNote"));
         assert!(page.contains("Path of Exile 2 1.0 ist da – der Passivbaum wurde überarbeitet. Der Weg wird gerade auf 1.0 aktualisiert und kann bis dahin abweichen."));

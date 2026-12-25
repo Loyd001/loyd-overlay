@@ -32,9 +32,23 @@ main { flex: 1; overflow-y: auto; padding: 4px 14px 14px; }
 .grp:first-of-type { margin-top: 4px; }
 .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 /* Umbau 2, Schritt 2 (Loyd: „ruhiger – standardmäßig dunkel mit dünnem Rand, nur eingeschaltete orange“). */
-.chip { display: flex; align-items: center; gap: 7px; min-width: 0; height: 30px; padding: 0 9px; border: 1px solid rgba(255, 255, 255, .07); border-radius: 7px;
+.chip { display: flex; align-items: center; gap: 7px; min-width: 0; height: 38px; padding: 0 9px; border: 1px solid rgba(255, 255, 255, .07); border-radius: 7px;
   background: transparent; color: var(--n-mute); font: 500 12px var(--n-font); cursor: pointer; text-align: left; }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 2.3.1 (several players switched the item check off without noticing): on or off in words and with a tick, not only by colour. */
+.chip .cn { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.chip .cn small { font: 500 11px var(--n-font); color: var(--n-mute); }
+.chip.on .cn small { color: var(--n-acc); font-weight: 600; }
+.chip:not(.on) { border-style: dashed; border-color: rgba(255, 255, 255, .16); }
+.offnote { position: absolute; left: 12px; right: 12px; bottom: 66px; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 12px; border: 1px solid rgba(var(--n-acc-rgb), .75);
+  border-radius: 9px; background: #17130d; box-shadow: 0 8px 26px rgba(0, 0, 0, .6); font-weight: 600; }
+.offnote[hidden] { display: none; }
+.offnote span { flex: 1; min-width: 0; }
+.dropbox { margin: 8px 0 4px; padding: 10px; border: 2px solid var(--n-acc); border-radius: 9px; background: rgba(var(--n-acc-rgb), .14); }
+.dropbox b { display: block; font-weight: 600; }
+.dropbox .dr { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+.dropbox .dr span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropbox .dr .n-btn { flex: none; height: 26px; padding: 0 10px; }
 .chip .ico { width: 14px; height: 14px; flex: none; opacity: .55; }
 .chip:hover { border-color: var(--n-line2); color: var(--n-ink); }
 .chip.on { border-color: rgba(var(--n-acc-rgb), .75); background: rgba(var(--n-acc-rgb), .07); color: #fff; }
@@ -64,6 +78,7 @@ footer .ico { width: 14px; height: 14px; }
 <div class="pane">
   <header><img src="/poe2/logo.png" alt=""><h1 id="title"></h1><button class="x" id="x" type="button" data-tip="ctX"></button></header>
   <main id="main"></main>
+  <div class="offnote" id="offnote" hidden><span id="offT"></span><button class="n-btn p" id="offU" type="button" data-tip="ctUndoOff"></button></div>
   <footer><button class="n-btn" id="app" type="button" data-tip="ctApp"></button><button class="n-btn p" id="done" type="button" data-tip="ctDone"></button></footer>
 </div>
 <script src="/poe2/icons.js"></script>
@@ -107,11 +122,23 @@ const DEMO = {
 // 2.3.0 (Loyd: „Jedes Overlay hat seinen eigenen festen Platz“): a set asks „Aufräumen“ or „Meine Plätze behalten“;
 // „Aufräumen“ lays every overlay that is on out anew without overlap (with „Rückgängig“); after an update once the question.
 const TIDY = {
-  de: { drop: "{n} Overlays passen nicht – im Panel einzeln einschalten oder kleiner stellen:", drop1: "1 Overlay passt nicht – im Panel einzeln einschalten oder kleiner stellen:", tidy: "Aufräumen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen", keep: "Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", yes: "Ja" },
-  en: { drop: "{n} overlays don’t fit – switch them on one by one in the panel or make them smaller:", drop1: "1 overlay doesn’t fit – switch it on in the panel or make it smaller:", tidy: "Tidy up", undo: "Undo", ask: "How to arrange?", std: "Tidy up", keep: "Keep places", upd: "Take the new layout without overlap?", yes: "Yes" },
-  fr: { drop: "{n} overlays ne rentrent pas – active-les un par un dans le panneau ou réduis-les :", drop1: "1 overlay ne rentre pas – active-le dans le panneau ou réduis-le :", tidy: "Ranger", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger", keep: "Garder les places", upd: "Prendre la nouvelle disposition sans chevauchement ?", yes: "Oui" },
+  de: { drop: "Zu wenig Platz – {n} Overlays habe ich weggelassen:", drop1: "Zu wenig Platz – 1 Overlay habe ich weggelassen:", show: "Doch zeigen", onW: "✓ An", offW: "Aus", offN: "{p} ausgeschaltet", tidy: "Aufräumen", undo: "Rückgängig", ask: "Wie anordnen?", std: "Aufräumen", keep: "Plätze behalten", upd: "Neue Anordnung ohne Überlappung übernehmen?", yes: "Ja" },
+  en: { drop: "Not enough room – I left {n} overlays out:", drop1: "Not enough room – I left 1 overlay out:", show: "Show anyway", onW: "✓ On", offW: "Off", offN: "{p} switched off", tidy: "Tidy up", undo: "Undo", ask: "How to arrange?", std: "Tidy up", keep: "Keep places", upd: "Take the new layout without overlap?", yes: "Yes" },
+  fr: { drop: "Pas assez de place – j’ai laissé {n} overlays de côté :", drop1: "Pas assez de place – j’ai laissé 1 overlay de côté :", show: "Afficher", onW: "✓ Activé", offW: "Désactivé", offN: "{p} désactivé", tidy: "Ranger", undo: "Annuler", ask: "Comment arranger ?", std: "Ranger", keep: "Garder les places", upd: "Prendre la nouvelle disposition sans chevauchement ?", yes: "Oui" },
 };
 let pendingSet = "";
+// 2.3.1: an overlay switched off here – said for 8 seconds, with „Rückgängig“ (a slip was never noticed before).
+let offPart = "", offTimer = 0;
+function saidOff(p) {
+  offPart = p;
+  clearTimeout(offTimer);
+  offTimer = p ? setTimeout(() => saidOff(""), 8000) : 0;
+  $("offnote").hidden = !p;
+  if (!p) return;
+  const TD = TIDY[st.lang] || TIDY.de;
+  $("offT").textContent = TD.offN.replace("{p}", t().n[p] || p);
+  $("offU").textContent = TD.undo;
+}
 // UI size 1–5: five steps of the whole overlay's size (the slider above fine-tunes it).
 const STEPS = [0.8, 0.9, 1, 1.15, 1.3];
 let lastJ = "", st = null, sliding = false;
@@ -142,14 +169,15 @@ function draw() {
     (pendingSet ? `<div class="tidyask"><b>${esc(TD.ask)} – ${esc(SETN[pendingSet] || pendingSet)}</b><div class="tidybtns"><button type="button" class="n-btn p" data-tip="ctTidy" data-settidy="1">${esc(TD.std)}</button><button type="button" class="n-btn" data-tip="ctTidyKeep" data-settidy="0">${esc(TD.keep)}</button></div></div>` : "") +
     (lay.windows ? `<div class="tidybtns"><button type="button" class="n-btn" data-tip="ctTidy" data-tidy="1">${ico("reset")}<span>${esc(TD.tidy)}</span></button>` + (lay.tidyUndo ? `<button type="button" class="n-btn" data-tip="ctUntidy" data-untidy="1">${esc(TD.undo)}</button>` : "") + `</div>` : "") +
     // Spieltest i: the overlays the arrangement had to leave out.
-    ((lay.dropped || []).length ? `<div class="tidyask"><b>${esc((lay.dropped.length === 1 ? TD.drop1 : TD.drop).replace("{n}", lay.dropped.length))}</b>${esc(lay.dropped.map((p) => x.n[p] || p).join(", "))}</div>` : "") +
+    // 2.3.1: said clearly, each with a button that shows it all the same.
+    ((lay.dropped || []).length ? `<div class="dropbox"><b>${esc((lay.dropped.length === 1 ? TD.drop1 : TD.drop).replace("{n}", lay.dropped.length))}</b>${lay.dropped.map((p) => `<div class="dr"><span>${esc(x.n[p] || p)}</span><button type="button" class="n-btn p" data-tip="ctShowAnyway" data-showpart="${p}">${esc(TD.show)}</button></div>`).join("")}</div>` : "") +
     `<span class="n-cap">${esc(x.overlays)}</span>`;
   if (!lay.windows) {
     h += `<div class="note">${esc(x.cardNow)}</div><div style="margin-top:8px"><button class="n-btn" data-tip="ctPart" data-preset="pro">${esc(x.toSingle)}</button></div>`;
   } else {
     for (const [g, parts] of GROUPS) {
       h += `<div class="grp">${esc(x.g[g])}</div><div class="chips">` + parts.map((p) =>
-        `<button data-tip="ctPart" class="chip${on[p] ? " on" : ""}" type="button" data-part="${p}" data-on="${on[p] ? 0 : 1}">${ico(ICON[p])}<span>${esc(x.n[p])}</span></button>`).join("") + `</div>`;
+        `<button data-tip="ctPart" class="chip${on[p] ? " on" : ""}" type="button" aria-pressed="${on[p] ? "true" : "false"}" data-part="${p}" data-on="${on[p] ? 0 : 1}">${ico(ICON[p])}<span class="cn"><span>${esc(x.n[p])}</span><small>${esc(on[p] ? TD.onW : TD.offW)}</small></span></button>`).join("") + `</div>`;
     }
   }
   const pct = Math.round((st.scale || 1) * 100);
@@ -170,7 +198,8 @@ function draw() {
   $("demo").onclick = () => act(`/poe2/demo?on=${demo.on ? 0 : 1}`);
   if ($("demob")) $("demob").onclick = () => act(`/poe2/demo?badge=${demo.badge ? 0 : 1}`);
   if ($("demoi")) $("demoi").onclick = () => act("/poe2/demo?item=1");
-  for (const b of document.querySelectorAll("[data-part]")) b.onclick = () => act(`/poe2/layout?do=part&v=${b.dataset.part}&on=${b.dataset.on}`);
+  for (const b of document.querySelectorAll("[data-part]")) b.onclick = async () => { const p = b.dataset.part, off = b.dataset.on === "0"; await act(`/poe2/layout?do=part&v=${p}&on=${b.dataset.on}`); saidOff(off ? p : ""); };
+  for (const b of document.querySelectorAll("[data-showpart]")) b.onclick = () => act(`/poe2/layout?do=show&v=${b.dataset.showpart}`);
   for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => act(`/poe2/layout?do=preset&v=${b.dataset.preset}`);
   for (const b of document.querySelectorAll("[data-set]")) b.onclick = () => { pendingSet = pendingSet === b.dataset.set ? "" : b.dataset.set; draw(); };
   for (const b of document.querySelectorAll("[data-settidy]")) b.onclick = () => { const v = pendingSet; pendingSet = ""; act(`/poe2/layout?do=set&v=${v}&tidy=${b.dataset.settidy}`); };
@@ -193,6 +222,7 @@ async function done() {
   await call("/poe2/layout?do=edit&on=0");
   call("/panel/close");
 }
+$("offU").onclick = async () => { const p = offPart; saidOff(""); if (p) await act(`/poe2/layout?do=part&v=${p}&on=1`); };
 $("done").onclick = done;
 $("x").onclick = done;
 $("app").onclick = () => call("/poe2/openapp");

@@ -30,6 +30,10 @@ pub const GRACE_MS: i64 = 30_000;
 pub const MISSING_AFTER: usize = 6;
 pub const MISSING_IDLE_MS: i64 = 20_000;
 
+/// 2.3.1: a setup nobody goes on with ends by itself, and none lasts longer than this.
+pub const IDLE_END_MS: i64 = 3 * 60_000;
+pub const MAX_MS: i64 = 15 * 60_000;
+
 fn index(place: &str) -> usize {
     STEPS.iter().position(|p| *p == place).unwrap_or(0)
 }
@@ -131,18 +135,22 @@ pub struct Run {
     pub not_gear: bool,
     /// The last copy (or the start).
     pub last_at: i64,
+    /// 2.3.1: when it started.
+    pub started: i64,
     /// All needed places there: it ends at this time (now: ended). None: still going.
     pub done_at: Option<i64>,
 }
 
 impl Run {
     pub fn new(now: i64) -> Self {
-        Run { last_at: now, ..Run::default() }
+        Run { last_at: now, started: now, ..Run::default() }
     }
 
     /// Still taking copies (before the end, or in the moment for weapon set II).
+    /// 2.3.1: never for ever – while it runs Ctrl+C brings no item window; forgotten (its line out of sight), the item
+    /// check stayed silent until the app was started again. It ends `IDLE_END_MS` after the last copy, at most `MAX_MS` long.
     pub fn active(&self, now: i64) -> bool {
-        self.done_at.is_none_or(|d| now < d)
+        self.done_at.is_none_or(|d| now < d) && now - self.last_at < IDLE_END_MS && now - self.started < MAX_MS
     }
 
     pub fn kept(&self) -> usize {
@@ -311,6 +319,15 @@ mod tests {
         assert_eq!((kind(&flask), r.place_for(&flask)), (None, Took::Flask));
         let orb = parse("Gegenstandsklasse: Stapelbare Währung\nSeltenheit: Währung\nSphäre der Verwandlung\n--------\nStapelgröße: 1/20\n").unwrap();
         assert_eq!(r.place_for(&orb), Took::NotGear);
+    }
+
+    #[test]
+    fn a_forgotten_setup_ends_and_the_item_check_is_back() {
+        let mut r = Run::new(1_000);
+        assert!(r.active(1_000 + IDLE_END_MS - 1) && !r.active(1_000 + IDLE_END_MS), "no copy for three minutes");
+        // Copies go on (each one counts as going on) – but never longer than a quarter of an hour.
+        r.last_at = 1_000 + MAX_MS - 10;
+        assert!(r.active(1_000 + MAX_MS - 1) && !r.active(1_000 + MAX_MS));
     }
 
     #[test]

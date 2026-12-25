@@ -296,7 +296,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let labels = super::keys::labels(s.dir_path());
                     let part_keys: serde_json::Map<String, serde_json::Value> = labels.iter().filter_map(|(a, l)| match a { super::keys::Action::Part(i) => super::parts::PARTS.get(*i as usize).map(|p| (p.to_string(), serde_json::json!(l))), _ => None }).collect();
                     let twice: Vec<String> = super::keys::conflicts(&labels).into_iter().map(|(l, _)| l).collect();
-                    Some(serde_json::json!({ "lang": lang, "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale), "homeScreen": super::parts::screen_size(), "cheat": super::tools::list(s.dir_path()), "showcase": super::demo::json() }))
+                    Some(serde_json::json!({ "lang": lang, "play": s.build_play(&lang), "layout": s.x.layout.json(), "parts": super::parts::PARTS, "discord": discord, "scale": s.scale, "profile": super::parts::Profiles::load(s.dir_path()).active, "profiles": super::parts::PROFILES, "partKeys": part_keys, "twice": twice, "home": super::parts::homes(&s.x.layout, s.scale), "homeScreen": super::parts::screen_size(), "cheat": super::tools::list(s.dir_path()), "showcase": super::demo::json() }))
                 }
                 // 2.1.36: the first start's questions: what is set now.
                 Some("setup") => {
@@ -452,6 +452,29 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             }
             let now = crate::clock::now_ms();
             let kind = state.lock().note_kind_now(now);
+            // 2.3.1: „Kein Platz für …“ – shown all the same, or only closed (the panel still says it).
+            if kind == Some("dropped") {
+                {
+                    let mut s = state.lock();
+                    s.x.drop_until = 0;
+                    if param("op").as_deref() == Some("now") {
+                        for p in s.x.layout.dropped.clone() {
+                            s.x.layout.show_anyway(&p);
+                        }
+                        let dir = s.dir_path().to_path_buf();
+                        s.x.layout.save(&dir);
+                        s.dirty = true;
+                    }
+                }
+                super::focus_game();
+                return respond(&mut stream, "200 OK", "text/plain", b"ok");
+            }
+            // 2.3.1: „Item-Check ist aus – einschalten?“ – on (its window comes at once), never again, or only closed.
+            if kind == Some("itemoff") {
+                state.lock().item_off_do(param("op").as_deref().unwrap_or(""));
+                super::focus_game();
+                return respond(&mut stream, "200 OK", "text/plain", b"ok");
+            }
             // Spieltest n: „× Nicht mehr anzeigen“ on the hint – off for good (Settings turn it on again).
             if kind == Some("pane") {
                 super::panes::hint_never();
@@ -607,6 +630,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     let dir = s.dir_path().to_path_buf();
                     let scale_now = s.scale;
                     let mut scale_back: Option<f64> = None;
+                    // 2.3.1: the item check switched on here – its switch in the settings too (else the chip says „on“ and nothing comes).
+                    let mut item_on = false;
                     let lay = &mut s.x.layout;
                     match param("do").as_deref() {
                         Some("collapse") => lay.collapsed = !lay.collapsed,
@@ -624,10 +649,20 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             lay.collapsed = false;
                             // Spieltest i: switched on by hand – no longer among the ones left out.
                             lay.dropped.retain(|d| *d != p);
+                            item_on = p == super::parts::ITEM && param("on").as_deref() == Some("1");
+                        }
+                        // 2.3.1: „Doch zeigen“ – overlays left out for want of room (one, or „all“ of them).
+                        Some("show") => {
+                            let v = param("v").unwrap_or_default();
+                            for p in if v == "all" { lay.dropped.clone() } else { vec![v] } {
+                                lay.show_anyway(&p);
+                            }
+                            ops.push(super::WindowOp::Parts("relayout"));
                         }
                         // Umbau 4: a ready set („Einsteiger“, „Standard“, „Alles“) – the overlays on/off, places and sizes stay.
                         Some("set") => {
                             if lay.apply_set(&param("v").unwrap_or_default()) {
+                                item_on = lay.is_on(super::parts::ITEM);
                                 // 2.3.0 (Loyd: beim Set fragen „Aufräumen“ oder „Meine Plätze behalten“): tidy=1 – every one anew.
                                 if param("tidy").as_deref() == Some("1") {
                                     super::parts::tidy(lay, scale_now);
@@ -668,6 +703,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         // "Mehr Funktionen?" closed for good.
                         Some("allOn") => {
                             super::lean::all_on(lay);
+                            item_on = true;
                             ops.push(super::WindowOp::Parts("relayout"));
                         }
                         Some("moreSeen") => super::set_setting(super::lean::MORE_KEY, "true"),
@@ -764,6 +800,9 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                             }
                         }
                         _ => {}
+                    }
+                    if item_on {
+                        s.item_check_enable();
                     }
                     s.x.layout.save(&dir);
                     if let Some(sc) = scale_back {
@@ -1280,6 +1319,10 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         super::set_language(&v);
                     } else if crate::loyd::settings::may_set(&k) && v.len() <= 400 {
                         super::set_setting(&k, &v);
+                        // 2.3.1: one switch, not two – on in the settings is on in the panel.
+                        if k == super::items::KEY && v == "true" {
+                            state.lock().item_check_enable();
+                        }
                     }
                     respond(&mut stream, "200 OK", "text/plain", b"ok")
                 }

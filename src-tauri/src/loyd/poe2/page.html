@@ -376,6 +376,16 @@ body.lean1 #doneSteps .step .tx { white-space: nowrap; overflow: hidden; text-ov
 .bline .bt b { color: var(--gold); font-weight: 700; }
 .bline .ic { width: 22px; height: 22px; }
 .bline .chev .ico { width: 14px; height: 14px; color: var(--mute); }
+/* 2.3.1: that the line opens is seen (a player did not know), and the two buttons with their words. */
+.bline .chev.more { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px 2px 8px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font: 600 var(--t-xs) Inter, sans-serif; }
+.bline .chev.more .ico { color: var(--gold); }
+.bb.main { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+.bb.main .btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 28px; padding: 3px 8px; white-space: nowrap; }
+.bb.main .btn .ico { width: 14px; height: 14px; margin: 0; flex: none; }
+.bplay { margin: 4px 0 2px; font-size: var(--t-s); line-height: 1.4; }
+.bplay p { margin: 4px 0 0; }
+.bplay p b { display: block; color: var(--gold); font-weight: 600; }
+.rb .mini[disabled] { opacity: .35; }
 .row .tx.tn { cursor: pointer; } .row .tx.tn .nm { text-decoration: underline dotted rgba(var(--accent-rgb), .6); text-underline-offset: 3px; }
 /* Zeiten */
 .run { display: flex; align-items: baseline; gap: 10px; }
@@ -1855,6 +1865,23 @@ function drawCoach(t) {
 let lastBuild = "", qrOpen = false, soundSeen = { upd: null };
 // 2.1.47: ‹ › looks at other points (index in b.browse, null = the current one); the last tick, undoable for 8 s.
 let browseAt = null, browseKey = "", undoTick = null, noteOpen = false;
+/** The last ✓ for 8 seconds, with „Rückgängig“ (points and gems). */
+const undoRow = (t) => undoTick && Date.now() < undoTick.until ? `<div class="undo"><span>✓ ${esc(undoTick.name)}</span><button class="mini hit" data-bundo="1" data-tip="undo">${esc(t.bUndo)}</button></div>` : "";
+// 2.3.1: words of the build and gem overlays.
+const T231s = {
+  de: { more: "Mehr", less: "Weniger", play: "So spielst du den Build", packs: "Gruppen", bosses: "Bosse", gemsDone: "Alle Gemmen erledigt" },
+  en: { more: "More", less: "Less", play: "How to play this build", packs: "Packs", bosses: "Bosses", gemsDone: "All gems done" },
+  fr: { more: "Plus", less: "Moins", play: "Comment jouer ce build", packs: "Groupes", bosses: "Boss", gemsDone: "Toutes les gemmes sont faites" },
+};
+const T231 = () => T231s[s.lang] || T231s.de;
+/** 2.3.1: „So spielst du den Build“ – loyd.gg's words, folded until it is opened. */
+function playHtml(b) {
+  const p = b.play, T = T231();
+  if (!p) return "";
+  const on = isOpen("play");
+  return `<button class="doneTog hit" data-bfold="play" style="margin-top:6px" data-tip="buildPlay">${ico(on ? "down" : "right")}<span>${esc(T.play)}</span></button>` +
+    (on ? `<div class="bplay">${p.all ? `<p>${esc(p.all)}</p>` : `<p><b>${esc(T.packs)}</b>${esc(p.packs)}</p><p><b>${esc(T.bosses)}</b>${esc(p.bosses)}</p>`}</div>` : "");
+}
 /** Umbau 2, Teil C: the XP light (level and area level from Client.txt; without an area level only the level),
  *  the stopwatch (start/stop, reset; its key in the settings) and the Spickzettel (own pictures, ‹ ›). */
 const TT = {
@@ -1921,7 +1948,9 @@ function drawBuild2(t) {
   // Umbau 2: compact – the buttons as small icons (their Mini-Info says what they do).
   const bl = (x) => (NEOON ? "" : esc(x));
   // Umbau 4 (Loyd: „die Build-Knöpfe in die Leiste“): while the bar is on, its window has them (and their messages).
-  const btns = () => (barHasBuild() ? "" : buildBtnsHtml(t, b));
+  // 2.3.1 (two people did not find „Im Spiel anzeigen“ and „Händler-Suche“): these two always here too, with their words,
+  // folded or not.
+  const btns = () => (barHasBuild() ? buildMainHtml(t) + buildMsgHtml(t) : buildBtnsHtml(t, b));
   const bfName = (x) => esc(x.replace("{n}", (b && b.gameName) || "loyd"));
   const bfDone = () => bfDoneHtml(t, b);
   // 2.1.39 (Loyd: "niemand findet das"): large and golden on top until done once or "Nein danke".
@@ -1933,8 +1962,8 @@ function drawBuild2(t) {
     const p = (b.node && b.node.name) || "–", g = (b.short && b.short.gem) || (b.gem && b.gem.text) || "–";
     // 2.1.39: the point whole (bold), the gem on a line of its own – in every preset and width.
     const line = simple || gemsApart() ? esc(t.bNextPoint).replace("{p}", `<b>${esc(p)}</b>`) : esc(t.bShortP).replace("{p}", `<b>${esc(p)}</b>`) + `<span class="bg">${esc(t.bShortG.replace("{g}", g))}</span>`;
-    html = head + `<div class="bline fh hit" data-fold="build" data-tip="build">${icon(b.node && b.node.keystone ? "key" : "node", b.node && b.node.icon)}<span class="bt">${line}</span></div>` +
-      (b.asc && b.asc.due ? `<div class="due"><span>${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span></div>` : "") + (simple ? "" : btns());
+    html = head + `<div class="bline fh hit" data-fold="build" data-tip="build">${icon(b.node && b.node.keystone ? "key" : "node", b.node && b.node.icon)}<span class="bt">${line}</span><span class="chev more">${esc(T231().more)}${ico("down")}</span></div>` +
+      (b.asc && b.asc.due ? `<div class="due"><span>${esc(t.bAscNow.replace("{t}", b.asc.trialName || "").replace("{w}", b.asc.where || ""))}</span></div>` : "") + btns();
   } else if (b.picking) {
     // 2.1.37e (Loyd thought the app finds the build from the game): say what to do.
     // 2.1.51: never stuck with one class – „Alle Klassen anzeigen“ (on by itself when the class has no full build).
@@ -1961,7 +1990,7 @@ function drawBuild2(t) {
     const attrChip = (a) => a ? `<span class="attr ${esc(a)}" title="${esc(t.attrFor.replace("{a}", t.attrName[a] || a))}">${esc(t.attrShort[a] || a)}</span>` : "";
     const nodeBtns = pn ? { browsing, chip: attrChip(pn.attr), html: `<span class="rb"><button class="mini hit" data-bnav="-1" data-tip="browse"${bi <= 0 ? " disabled" : ""}>‹</button><button class="mini hit" data-bnav="1" data-tip="browse"${bi < 0 || bi >= br.length - 1 ? " disabled" : ""}>›</button>` +
       (browsing ? `<button class="mini hit" data-bnav="0" data-tip="browseNow">●</button>` : `<button class="mini hit" data-bdo="back" data-tip="back">←</button><button class="mini hit" data-btick="${esc(pn.key)}" data-bname="${esc(pn.name)}" data-tip="tick">✓</button>`) + `</span>` } : null;
-    const undoHtml = undoTick && Date.now() < undoTick.until ? `<div class="undo"><span>✓ ${esc(undoTick.name)}</span><button class="mini hit" data-bundo="1" data-tip="undo">${esc(t.bUndo)}</button></div>` : "";
+    const undoHtml = undoRow(t);
     html = head + liveTop() + `<div class="bh"><img class="cls" src="/poe2/img/asc/${esc(b.img)}.webp" onerror="this.onerror=null;this.src='/poe2/img/klassen/${esc(b.clsImg)}.webp'" alt=""><b>${esc(b.title)}</b><button class="mini hit" data-bdo="picker" data-tip="buildChange">${esc(t.bChange)}</button></div>` +
       // 2.1.53: a build of another class than yours.
       (b.otherClass ? `<div class="bmsg">⚠️ ${esc(t.bOtherClass.replace("{b}", b.otherClass.build).replace("{m}", b.otherClass.mine))}</div>` : "") +
@@ -1973,7 +2002,7 @@ function drawBuild2(t) {
       (b.asc && !b.ascNow ? `<div class="row" data-tip="asc">${icon("asc", b.asc.icon)}<div class="tx"><div class="lb">${esc(t.bAsc.replace("{n}", b.asc.trial))}</div><div class="nm">${esc(b.asc.nodes.join(", "))}</div></div></div>` : "") +
       (gemsApart() ? "" : planHtml(b, t)) +
       // Umbau 4: progress, next steps and the Ascendancy's order – in the „Build-Plan“ overlay while it is on.
-      (planApart() ? "" : planPartHtml(b, t, false)) + btns() +
+      playHtml(b) + (planApart() ? "" : planPartHtml(b, t, false)) + btns() +
       // 2.1.47: the long small text ("Alle Starter-Builds am 11.12. …") behind ⓘ.
       (b.note ? `<div class="bnotei">${noteOpen ? `<div class="bnote">${esc(b.note)}</div>` : ""}<button class="mini hit" data-bnoteopen="1" data-tip="bnote">${NEOON ? ico("info") : "ⓘ"}</button></div>` : "");
   }
@@ -1989,7 +2018,13 @@ function drawBuild2(t) {
  *  in „Dein Build“, or in the bar while the bar is on. */
 function buildBtnsHtml(t, b) {
   const bl = (x) => (NEOON ? "" : esc(x));
-  return `<div class="bb${NEOON ? " icons" : ""}"><button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${bl(t.bTree)}</button><button class="btn hit" id="vendor" data-tip="vendor">${ico("vendor")}${bl(t.bVendor)}</button><button class="btn hit" id="searches" data-tip="searches">${ico("search")}${bl(t.bSearches)}</button><button class="btn hit" id="bfile" data-tip="buildFile">${NEOON ? ico("play") : "🎮 " + esc(t.bFile)}</button><button class="btn hit" id="bshare" data-tip="buildShare">${NEOON ? ico("share") : "📤 " + esc(t.bShare)}</button></div>` +
+  return buildMainHtml(t) + `<div class="bb${NEOON ? " icons" : ""}"><button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${bl(t.bTree)}</button><button class="btn hit" id="searches" data-tip="searches">${ico("search")}${bl(t.bSearches)}</button><button class="btn hit" id="bshare" data-tip="buildShare">${NEOON ? ico("share") : "📤 " + esc(t.bShare)}</button></div>` + buildMsgHtml(t);
+}
+/** 2.3.1: the two most used ones, always with their words. */
+const buildMainHtml = (t) => `<div class="bb main"><button class="btn hit" id="bfile" data-tip="buildFile">${ico("play")}<span>${esc(t.bFile)}</span></button><button class="btn hit" id="vendor" data-tip="vendor">${ico("vendor")}<span>${esc(t.bVendor)}</span></button></div>`;
+/** What the build's buttons did, for a while. */
+function buildMsgHtml(t) {
+  return "" +
     // 2.1.47: "Build teilen" – what happened with the picture, for a while.
     (shareMsg && shareMsg.build && Date.now() - shareMsg.at < 12000 ? `<div class="bmsg">${esc(shareMsg.text)}${shareMsg.dir ? " · " + esc(t.shareWhere.replace("{p}", shareMsg.dir)) : ""}</div>` : "") +
     (Date.now() - vendorMsgAt < 6000 ? `<div class="bmsg">${esc(t.bVendorDone)}</div>` : "") +
@@ -2090,9 +2125,12 @@ function drawGems(t) {
   let html;
   if (!ok) html = head + `<div class="blater">${esc(t.gemsNoBuild)}</div>`;
   else {
+    // 2.3.1 (a wrong ✓, and the gem was gone): ← as at the passive points – it works hours later too – and „Rückgängig“.
+    const gBack = `<button class="mini hit" data-bdo="gemback" data-tip="gemBack"${b.gemBack ? "" : " disabled"}>←</button>`;
     const g = b.gem, ic = (cls, src) => src ? `<span class="ic ${cls} has"><img src="${esc(src)}" alt="" onerror="this.parentNode.classList.remove('has');this.remove()"></span>` : `<span class="ic ${cls}"></span>`;
     html = head + (g ? `<div class="row">${ic(g.support ? "sup" : "gem", g.icon)}<div class="tx" data-tip="gem"><div class="lb">${esc(t.bGem)}</div><div class="nm">${esc(g.text)}</div>` +
-      (g.why ? `<div class="why">${esc(g.why)}</div>` : "") + `<div class="at">${esc(t.bFrom.replace("{l}", g.from))}</div></div><button class="mini hit" data-btick="${esc(g.key)}" data-bname="${esc(g.text)}" data-tip="tick">✓</button></div>` : "") +
+      (g.why ? `<div class="why">${esc(g.why)}</div>` : "") + `<div class="at">${esc(t.bFrom.replace("{l}", g.from))}</div></div><span class="rb">${gBack}<button class="mini hit" data-btick="${esc(g.key)}" data-bname="${esc(g.text)}" data-tip="tick">✓</button></span></div>`
+      : b.gemBack ? `<div class="row"><div class="tx"><div class="nm">${esc(T231().gemsDone)}</div></div><span class="rb">${gBack}</span></div>` : "") + undoRow(t) +
       planHtml(b, t, true);
   }
   if (html !== lastGems) { lastGems = html; box.innerHTML = html; }
@@ -2100,7 +2138,7 @@ function drawGems(t) {
 
 /** 2.1.43: the gems for this act (skill + supports, Spirit gems) and the Ascendancy in order with
  *  its choices – folded like "Nächste Schritte", so a box of any size keeps its look. */
-const FOLDS = { 1: "loyd.poe2.buildSteps", plan: "loyd.poe2.buildPlan", asc: "loyd.poe2.buildAscAll" };
+const FOLDS = { play: "loyd.poe2.buildPlay", 1: "loyd.poe2.buildSteps", plan: "loyd.poe2.buildPlan", asc: "loyd.poe2.buildAscAll" };
 // Umbau 2 (Loyd: „Gemmen-Liste standardmäßig zu“): in the new look every fold starts closed (the gem list too – its
 // copy buttons show when opened); the old look kept the gem plan open.
 const isOpen = (k) => k === "plan" && !NEOON ? localStorage.getItem(FOLDS[k]) !== "0" : localStorage.getItem(FOLDS[k]) === "1";
@@ -2269,7 +2307,7 @@ const CORE_SEL = {
   info: "#hero", quest: "#areaRow, #autoMsg, #steps > li:nth-child(-n+2), #empty, #next",
   miss: "#missTitle, #missList > li:nth-child(-n+2), #actMissTitle, #actMissList > li:nth-child(-n+2)",
   boss: "#bossH, .boss:first-child .bh, .boss:first-child .bb > .help, .boss:first-child .dm, .boss:first-child .dodge, .boss:first-child li:nth-child(-n+3), .boss:first-child .guide",
-  build: ".build .bh, .build .ascnow .ah, .build .ascnow .arow, .build .asksk svg, .build > .row",
+  build: ".build .bb.main, .build .bh, .build .ascnow .ah, .build .ascnow .arow, .build .asksk svg, .build > .row",
   gems: ".gemsSec > .row, .gemsSec .cutnext, .gemsSec .gall", plan: ".planSec .bprog, .planSec .plh",
   map: "#mapH, #mapBody .gk.ziel, #mapBody .gt.ziel, #mapBody .gk.weg, #mapBody .gt.weg, #mapBody .gk.lohnt, #mapBody .gt.lohnt",
   times: "#runH, #runRow, #tline, #actNow, #loydLine", race: "#raceSec", notes: ".card > .pon:not(.hwait)",

@@ -136,6 +136,37 @@ pub struct Layout {
     /// Spieltest i (Loyd: „X Overlays passen nicht – im Panel einzeln einschalten oder kleiner stellen“): the overlays
     /// the last arrangement left out (switched off) – said in the panel and the main window until the next one.
     pub dropped: Vec<String>,
+    /// 2.3.1 („Doch zeigen“): overlays the player wants although there is little room – never left out again (the others
+    /// get smaller); switched off by hand or another set: no longer.
+    pub wanted: BTreeSet<String>,
+}
+
+/// 2.3.1: an overlay's name as the panel shows it (for a note over the game).
+pub fn part_name(part: &str, lang: &str) -> &'static str {
+    const NAMES: [(&str, [&str; 3]); 20] = [
+        ("info", ["Mini-Infos", "Mini info", "Mini-infos"]),
+        ("quest", ["Quest / Ziel", "Quest / goal", "Quête / objectif"]),
+        ("boss", ["Boss", "Boss", "Boss"]),
+        ("build", ["Dein Build", "Your build", "Ton build"]),
+        ("times", ["Zeiten", "Times", "Temps"]),
+        ("map", ["Gebiets-Guide", "Area guide", "Guide de zone"]),
+        ("keys", ["Tastenleiste", "Key bar", "Barre des touches"]),
+        ("gear", ["Ausrüstung", "Gear", "Équipement"]),
+        ("endgame", ["Karten-Tracker", "Map tracker", "Suivi des cartes"]),
+        ("bar", ["Leiste", "Bar", "Barre"]),
+        ("notes", ["Hinweise & Tipps", "Notes & tips", "Infos & astuces"]),
+        ("xp", ["XP-Leiste", "XP bar", "Barre d’XP"]),
+        ("cheat", ["Spickzettel", "Cheat sheet", "Aide-mémoire"]),
+        ("watch", ["Stoppuhr", "Stopwatch", "Chronomètre"]),
+        ("gems", ["Gemmen", "Gems", "Gemmes"]),
+        ("plan", ["Build-Plan", "Build plan", "Plan du build"]),
+        ("miss", ["Nicht verpassen", "Don’t miss", "À ne pas manquer"]),
+        ("egplan", ["Endgame-Plan", "Endgame plan", "Plan de fin de jeu"]),
+        ("lex", ["Lexikon", "Glossary", "Lexique"]),
+        ("race", ["Rennen gegen Loyd", "Race against Loyd", "Course contre Loyd"]),
+    ];
+    let i = match lang { "en" => 1, "fr" => 2, _ => 0 };
+    NAMES.iter().find(|(p, _)| *p == part).map_or("", |(_, n)| n[i])
 }
 
 /// Umbau, Teil D: the overlays with a rule for „Nur wenn passend“, and its default – only from Client.txt (the area:
@@ -473,7 +504,19 @@ impl Layout {
     pub fn set_on(&mut self, part: &str, on: bool) {
         if PARTS.contains(&part) || part == ITEM {
             self.on.insert(part.into(), on);
+            if !on {
+                self.wanted.remove(part);
+            }
         }
+    }
+
+    /// 2.3.1: „Doch zeigen“ – one left out for want of room, on again and kept from now on.
+    pub fn show_anyway(&mut self, part: &str) {
+        let Some(p) = known(part).filter(|p| *p != KNOB) else { return };
+        self.set_on(p, true);
+        self.wanted.insert(p.to_string());
+        self.dropped.retain(|d| d != p);
+        self.collapsed = false;
     }
 
     pub fn opacity(&self, part: &str) -> u8 {
@@ -586,6 +629,7 @@ impl Layout {
         // „Einsteiger“ in the quiet look (Einfach), „Standard“ and „Alles“ in the full one (Profi).
         self.preset = if name == "beginner" { "simple" } else { "pro" }.into();
         self.lean = false;
+        self.wanted.clear();
         for p in PARTS.iter().chain([ITEM].iter()) {
             self.on.insert((*p).to_string(), want.contains(p));
         }
@@ -602,7 +646,11 @@ impl Layout {
     }
 
     pub fn json(&self) -> serde_json::Value {
-        let on: BTreeMap<&str, bool> = PARTS.iter().chain([ITEM].iter()).map(|p| (*p, self.is_on(p))).collect();
+        let mut on: BTreeMap<&str, bool> = PARTS.iter().chain([ITEM].iter()).map(|p| (*p, self.is_on(p))).collect();
+        // 2.3.1: the item check has a switch in the settings too – off there is off here (the chip never says „on“ wrongly).
+        if super::app_dir().is_some_and(|d| super::setting(d, super::items::KEY).as_deref() == Some("false")) {
+            on.insert(ITEM, false);
+        }
         let opacity: BTreeMap<&str, u8> = PARTS.iter().map(|p| (*p, self.opacity(p))).collect();
         json!({
             "preset": self.preset,
@@ -1220,7 +1268,9 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
     let mut dropped: Vec<&'static str> = Vec::new();
     if whole {
         // Spieltest i: one just switched on is never left out.
-        let keep: Vec<&str> = if unplaced.len() == on.len() { Vec::new() } else { unplaced.clone() };
+        let mut keep: Vec<&str> = if unplaced.len() == on.len() { Vec::new() } else { unplaced.clone() };
+        // 2.3.1: nor one the player asked for with „Doch zeigen“.
+        keep.extend(on.iter().copied().filter(|p| lay.wanted.contains(*p)));
         settled.clear();
         // Loyd (Punkt 12): a new install – no UI size chosen yet – starts with the one that fits the screen.
         if !state.lock().dir_path().join("poe2-scale.json").exists() {
@@ -1269,6 +1319,8 @@ pub fn relayout(app: &tauri::AppHandle, state: &Arc<Mutex<Poe2>>) {
                 st.x.layout.set_on(p, false);
             }
             st.x.layout.dropped = lay.dropped.clone();
+            // 2.3.1: said over the game too, once it is seen (mod.rs `dropped_words`).
+            st.x.drop_wait = true;
             crate::loyd::diag::line(&format!("parts: left out (no room): {}", dropped.join(", ")));
         } else if whole {
             st.x.layout.dropped.clear();
@@ -3056,7 +3108,7 @@ mod split_all_tests {
         // 1. Build-Plan.
         assert!(PAGE.contains("function drawPlan(t)") && PAGE.contains("(planApart() ? \"\" : planPartHtml(b, t, false))"));
         // 2. The build's buttons in the bar.
-        assert!(PAGE.contains("const btns = () => (barHasBuild() ? \"\" : buildBtnsHtml(t, b));") && PAGE.contains("function drawBarBuild(t)"));
+        assert!(PAGE.contains("const btns = () => (barHasBuild() ? buildMainHtml(t) + buildMsgHtml(t) : buildBtnsHtml(t, b));") && PAGE.contains("function drawBarBuild(t)"));
         assert!(PAGE.contains(r#"<div class="barb obs-hide" id="barBuild" hidden data-p="bar"></div>"#));
         // 3. „Nicht verpassen“ out of the quest; the XP light in the quest only while the XP bar is off.
         assert!(PAGE.contains("[\"miss\", \"miss\", \"quest\"], [\"actMiss\", \"miss\", \"quest\"]"));

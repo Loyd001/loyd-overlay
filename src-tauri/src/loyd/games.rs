@@ -604,6 +604,47 @@ fn poe2_in_front() -> bool {
     false
 }
 
+/// 2.3.1: PoE2 runs as administrator and this app does not: Windows then hides the keys pressed in it. Only the
+/// process' rights are asked, nothing of the game is read.
+#[cfg(windows)]
+pub fn poe2_keys_hidden() -> bool {
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
+    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
+    use windows::core::w;
+    // None: not told (Windows refuses) – no guess.
+    let raised = |proc: HANDLE| -> Option<bool> {
+        unsafe {
+            let mut token = HANDLE::default();
+            OpenProcessToken(proc, TOKEN_QUERY, &mut token).ok()?;
+            let mut e = TOKEN_ELEVATION::default();
+            let mut len = 0u32;
+            let ok = GetTokenInformation(token, TokenElevation, Some(&mut e as *mut _ as *mut _), std::mem::size_of::<TOKEN_ELEVATION>() as u32, &mut len).is_ok();
+            let _ = CloseHandle(token);
+            ok.then_some(e.TokenIsElevated != 0)
+        }
+    };
+    unsafe {
+        if raised(GetCurrentProcess()) != Some(false) {
+            return false;
+        }
+        let Some(h) = FindWindowW(None, w!("Path of Exile 2")).ok().filter(|h| !h.0.is_null()) else { return false };
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        let Ok(proc) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
+        // A program with more rights than ours does not let its token be opened: that is the answer too.
+        let out = raised(proc).unwrap_or(true);
+        let _ = CloseHandle(proc);
+        out
+    }
+}
+
+#[cfg(not(windows))]
+pub fn poe2_keys_hidden() -> bool {
+    false
+}
+
 /// 2.1.37b: the middle of the game's window (screen px), to lay the overlay's
 /// windows out on the screen it is on. Only where the window is – nothing of it is read.
 #[cfg(windows)]

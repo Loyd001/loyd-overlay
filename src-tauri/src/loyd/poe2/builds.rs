@@ -210,6 +210,8 @@ pub struct Build {
     pub weaknesses: Vec<Text>,
     /// 2.1.51c: loyd.gg's ready vendor search text (`suchtext`, hints::site_search); Null when none.
     pub suchtext: Value,
+    /// 2.3.1: how the build is played (builds.json `spielweise`), as loyd.gg writes it.
+    pub play: Text,
 }
 
 /// Item properties a build wants ("wichtig") and does not ("unwichtig"), as
@@ -525,6 +527,7 @@ impl Builds {
                     strengths: b.get("staerken").and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
                     weaknesses: b.get("schwaechen").and_then(Value::as_array).into_iter().flatten().map(|t| Text::from(Some(t))).collect(),
                     suchtext: b.get("suchtext").cloned().unwrap_or_default(),
+                    play: Text::from(b.get("spielweise")),
                     slug,
                     nodes,
                     gems,
@@ -1377,6 +1380,46 @@ pub fn back(b: &Build, p: &mut Progress, level: u32) {
     }
 }
 
+/// 2.3.1 (a wrong ✓ and the gem was gone): the gem „←“ opens again – the last one done before the one shown now (so the
+/// arrow always changes what is shown), else the last one done at all. None: nothing to go back to.
+pub fn gem_before(b: &Build, p: &Progress, level: u32) -> Option<usize> {
+    let done = |i: &usize| b.done(p, &format!("g:{i}"), level);
+    let now = (0..b.gems.len()).find(|i| !done(i)).unwrap_or(b.gems.len());
+    now.checked_sub(1).or_else(|| (0..b.gems.len()).rev().find(done))
+}
+
+/// "←" at the gems: also hours later, and for one the level had passed.
+pub fn gem_back(b: &Build, p: &mut Progress, level: u32) {
+    if let Some(i) = gem_before(b, p, level) {
+        toggle(b, p, &format!("g:{i}"), level);
+    }
+}
+
+/// 2.3.1: „So spielst du den Build“: loyd.gg's words, the sentences about bosses apart from the rest (nothing is changed
+/// or left out; a text whose first sentence already speaks of bosses stays whole).
+pub fn play_json(b: &Build, lang: &str) -> Value {
+    let Some(text) = b.play.get(lang).map(str::trim).filter(|t| !t.is_empty()) else { return Value::Null };
+    let mut sentences: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut it = text.chars().peekable();
+    while let Some(c) = it.next() {
+        cur.push(c);
+        if matches!(c, '.' | '!' | '?') && it.peek() == Some(&' ') {
+            sentences.push(std::mem::take(&mut cur).trim().to_string());
+        }
+    }
+    if !cur.trim().is_empty() {
+        sentences.push(cur.trim().to_string());
+    }
+    let boss = |s: &String| s.to_lowercase().contains("boss");
+    if sentences.first().is_none_or(boss) || !sentences.iter().any(boss) {
+        return json!({ "all": text });
+    }
+    // Once a sentence speaks of bosses, the ones after it go on about them.
+    let at = sentences.iter().position(boss).unwrap_or(sentences.len());
+    json!({ "packs": sentences[..at].join(" "), "bosses": sentences[at..].join(" ") })
+}
+
 /// "Ich bin weiter" (quest points ahead): the next point ticked.
 pub fn ahead(b: &Build, p: &mut Progress, level: u32) {
     if let Some(n) = b.next_nodes(p, level).first() {
@@ -1520,6 +1563,9 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "slug": b.slug, "v10": super::buildfile::v10_shown(b, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         // 2.1.47: "free": a point is there to take now (the level gave it, not ticked yet).
         "node": nodes.first().map(|n| { let mut v = node_json(n); v["free"] = json!(n.point < level); v }), "gem": gems.first().map(gem_json),
+        // 2.3.1: „←“ at the gems, and how the build is played.
+        "gemBack": gem_before(b, p, level).is_some(),
+        "play": play_json(b, lang),
         // 2.1.47: ‹ › to look at the points before and after without changing anything.
         "browse": browse,
         "steps": recent.into_iter().chain(steps.into_iter().map(|(_, v)| v)).collect::<Vec<_>>(),
@@ -1702,6 +1748,88 @@ mod tests {
         let duel: Vec<&str> = with.for_class("Duellant").iter().map(|b| b.slug.as_str()).collect();
         assert_eq!(duel.iter().filter(|s| **s == "duelist-knight-1-0").count(), 1, "{duel:?}");
         assert!(duel.contains(&"loydgg-duelist") && !duel.contains(&"duelist-master-at-arms-1-0"), "2.1.52: the merged preview is not listed");
+    }
+
+    /// 2.3.1 (a wrong ✓, and the gem was gone): „←“ brings the gem before back – at once, hours and levels later, and again.
+    #[test]
+    fn a_gem_ticked_by_mistake_comes_back() {
+        for b in &Builds::parse(BUILT_IN, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).unwrap().builds {
+            let mut p = Progress::default();
+            assert_eq!(gem_before(b, &p, 1), None, "{}: nothing to go back to", b.slug);
+            gem_back(b, &mut p, 1);
+            assert_eq!(p, Progress::default());
+            let shown = |p: &Progress, l: u32| b.next_gems(p, l).first().map(|g| g.0);
+            assert_eq!(shown(&p, 1), Some(0));
+            toggle(b, &mut p, "g:0", 1);
+            toggle(b, &mut p, "g:1", 1);
+            assert_eq!(shown(&p, 1), Some(2));
+            // Kept in the file, read again hours later.
+            let mut p: Progress = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+            gem_back(b, &mut p, 1);
+            assert_eq!(shown(&p, 1), Some(1), "{}", b.slug);
+            gem_back(b, &mut p, 1);
+            assert_eq!(shown(&p, 1), Some(0));
+            // One the level has passed comes back too, and a ✓ takes it away again.
+            let mut p = Progress::default();
+            let late = 60;
+            if let Some(i) = gem_before(b, &p, late) {
+                gem_back(b, &mut p, late);
+                assert_eq!(shown(&p, late), Some(i), "{}", b.slug);
+                toggle(b, &mut p, &format!("g:{i}"), late);
+                assert_ne!(shown(&p, late), Some(i));
+            }
+            // All done: the arrow still works.
+            let mut p = Progress { ticked: (0..b.gems.len()).map(|i| format!("g:{i}")).collect(), ..Default::default() };
+            assert_eq!(shown(&p, 1), None);
+            gem_back(b, &mut p, 1);
+            assert_eq!(shown(&p, 1), Some(b.gems.len() - 1));
+        }
+        let page = include_str!("page.html");
+        assert!(page.contains("data-bdo=\"gemback\" data-tip=\"gemBack\"") && page.contains("until: Date.now() + 8000"), "the arrow, and „Rückgängig“ for 8 s");
+    }
+
+    /// 2.3.1: „So spielst du den Build“ – every build has it in three languages; nothing of loyd.gg's words is lost.
+    #[test]
+    fn how_to_play_is_there_for_every_build() {
+        let bs = Builds::parse(BUILT_IN, &serde_json::from_str(BUILT_IN_FIELDS).unwrap()).unwrap();
+        let (mut apart, mut with) = (0, 0);
+        for b in &bs.builds {
+            for lang in ["de", "en", "fr"] {
+                let v = play_json(b, lang);
+                if b.play.get(lang).is_none() {
+                    // A first look at a new class (loyd.gg's previews have no such text): nothing shown, no empty box.
+                    assert!(v.is_null() && b.v10 == "vorschau", "{} {lang}", b.slug);
+                    continue;
+                }
+                with += 1;
+                let whole = b.play.get(lang).unwrap().trim();
+                let got = match v["all"].as_str() {
+                    Some(a) => a.to_string(),
+                    None => {
+                        apart += 1;
+                        assert!(!v["packs"].as_str().unwrap().is_empty() && v["bosses"].as_str().unwrap().to_lowercase().contains("boss"));
+                        format!("{} {}", v["packs"].as_str().unwrap(), v["bosses"].as_str().unwrap())
+                    }
+                };
+                assert_eq!(got.split_whitespace().collect::<Vec<_>>(), whole.split_whitespace().collect::<Vec<_>>(), "{} {lang}", b.slug);
+            }
+        }
+        assert_eq!(with, 28 * 3, "loyd.gg's 28 builds in three languages");
+        assert!(apart > 30, "packs and bosses apart: {apart}");
+        let page = include_str!("page.html");
+        assert!(page.contains("play: \"So spielst du den Build\"") && page.contains("data-bfold=\"play\"") && include_str!("../hub.html").contains("p === \"build\" ? playBox() : \"\""));
+    }
+
+    /// 2.3.1: „Im Spiel anzeigen“ and „Händler-Suche“ with their words, folded or open, in „Dein Build“ and in the bar.
+    #[test]
+    fn the_two_buttons_people_missed_are_always_there() {
+        let page = include_str!("page.html");
+        assert!(page.contains("<span>${esc(t.bFile)}</span>") && page.contains("<span>${esc(t.bVendor)}</span>"));
+        assert!(page.contains("barHasBuild() ? buildMainHtml(t) + buildMsgHtml(t) : buildBtnsHtml(t, b)"));
+        assert!(!page.contains("(simple ? \"\" : btns())"), "also in „Einfach“ when folded");
+        assert!(page.contains("return buildMainHtml(t) + `<div class=\"bb"), "the bar has them too");
+        assert_eq!(page.matches("id=\"vendor\"").count() + page.matches("id=\"bfile\"").count(), 2, "one place makes them");
+        assert!(page.contains("<span class=\"chev more\">${esc(T231().more)}"), "that the line opens is seen");
     }
 
     /// 2.1.43: the format the loyd.gg chat delivers its builds in (datenimport/BEISPIEL-build-1-0.json):

@@ -42,6 +42,12 @@ body.edge { justify-content: flex-end; align-items: flex-start; padding: 8px 0; 
 #bt #now { background: #5ee7ff; color: #08101d; border-color: #5ee7ff; }
 /* Spieltest n: „Truhe oder Händler offen? Drück kurz Strg oder I …“ – clear, gold, its one button. */
 /* loyd-overlay: Spieltest o/p (Loyd: „verdeckt Namen im Spiel“) – small: one line, the button small. */
+/* 2.3.1: „Item-Check ist aus – einschalten?“ – the same small place, two buttons and ×. */
+#note.itemoff { position: relative; cursor: default; max-width: calc(100vw - 12px); box-sizing: border-box; padding: 6px 40px 6px 14px; border-radius: 12px; font: 700 clamp(13px, 3.4vw, 15px)/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #f5a03c; box-shadow: 0 0 0 3px rgba(245, 160, 60, .22), 0 6px 18px rgba(0, 0, 0, .45); }
+#note.itemoff #bt { display: flex; margin-top: 4px; }
+#note.itemoff #bt button { font-size: 12px; padding: 3px 12px; border-radius: 6px; }
+#note.itemoff #bt #now { background: #f5a03c; color: #17110a; border-color: #f5a03c; }
+#note.itemoff #x { display: block; width: 24px; height: 24px; right: 9px; font-size: 14px; }
 #note.pane { position: relative; cursor: default; max-width: calc(100vw - 12px); box-sizing: border-box; padding: 6px 12px; border-radius: 12px; font: 700 clamp(13px, 3.4vw, 15px)/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #f0c869; box-shadow: 0 0 0 3px rgba(240, 200, 105, .2), 0 6px 18px rgba(0, 0, 0, .45); }
 #note.pane #bt { display: flex; margin-top: 4px; }
 #note.pane #later { display: none; }
@@ -59,7 +65,8 @@ document.getElementById("x").addEventListener("click", (e) => { e.stopPropagatio
 note.addEventListener("click", () => { if (note.classList.contains("live")) act("open"); });
 // 2.1.48: the update note – [Jetzt] (or the Store), [Später] closes.
 document.getElementById("now").addEventListener("click", (e) => { e.stopPropagation(); act("now"); });
-document.getElementById("later").addEventListener("click", (e) => { e.stopPropagation(); act("close"); });
+const kindNow = () => (note.classList.contains("itemoff") && !note.classList.contains("dropped") ? "itemoff" : "");
+document.getElementById("later").addEventListener("click", (e) => { e.stopPropagation(); act(kindNow() === "itemoff" ? "never" : "close"); });
 let last = null;
 async function poll() {
   let s = null;
@@ -78,9 +85,11 @@ async function poll() {
       note.classList.toggle("update", s.kind === "update");
       note.classList.toggle("toast", s.kind === "toast");
       note.classList.toggle("pane", s.kind === "pane");
+      note.classList.toggle("itemoff", s.kind === "itemoff" || s.kind === "dropped");
+      note.classList.toggle("dropped", s.kind === "dropped");
       document.body.classList.toggle("edge", s.kind === "toast");
       if (s.kind === "pane" && Array.isArray(s.buttons)) document.getElementById("now").textContent = s.buttons[0];
-      if (s.kind === "update" && Array.isArray(s.buttons)) { document.getElementById("now").textContent = s.buttons[0]; document.getElementById("later").textContent = s.buttons[1]; }
+      if ((s.kind === "update" || s.kind === "itemoff" || s.kind === "dropped") && Array.isArray(s.buttons)) { document.getElementById("now").textContent = s.buttons[0]; document.getElementById("later").textContent = s.buttons[1]; }
       tone(s.kind, s.sound);
     }
     note.classList.toggle("on", !!text);
@@ -92,7 +101,7 @@ function tone(kind, snd) {
   try {
     const ac = tone.ac || (tone.ac = new AudioContext());
     if (ac.state === "suspended") ac.resume();
-    const notes = { pane: [], build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [], toast: [], live: [784, 988], reply: [660, 784], update: [587, 784] }[kind] || [660];
+    const notes = { pane: [], itemoff: [], dropped: [], build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [], toast: [], live: [784, 988], reply: [660, 784], update: [587, 784] }[kind] || [660];
     notes.forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.13;
       o.type = "sine"; o.frequency.value = f;

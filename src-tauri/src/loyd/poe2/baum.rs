@@ -301,6 +301,13 @@ impl Baum {
         Some(out)
     }
 
+    /// 2.3.1: the points of a way that hang on none before them (nor on the class's start) – none in a right way.
+    #[cfg(test)]
+    pub fn loose(&self, cls: &str, way: &[u32]) -> Vec<u32> {
+        let mut have: HashSet<u32> = self.starts.get(class_of(cls)).copied().into_iter().collect();
+        way.iter().copied().filter(|x| { let ok = self.adj.get(x).is_some_and(|a| a.iter().any(|y| have.contains(y))); have.insert(*x); !ok }).collect()
+    }
+
     /// The build's big points (loyd.gg) → every point on the way, in order,
     /// numbered 1, 2, 3 … (point N ≈ after level N+1). Names as the game shows
     /// them to the class; a big point the game does not have, or cannot be
