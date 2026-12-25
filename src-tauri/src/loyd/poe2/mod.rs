@@ -4471,9 +4471,7 @@ fn front_ok(hub: Option<isize>) -> (bool, bool, bool) {
     use windows::Win32::Foundation::{HWND, RECT};
     use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, GetWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_HWNDNEXT};
     use windows::core::w;
-    if crate::loyd::games::poe2_in_front() {
-        return (true, false, false);
-    }
+    let poe2 = crate::loyd::games::poe2_in_front();
     let front = unsafe { GetForegroundWindow() };
     let mut pid = 0u32;
     if !front.0.is_null() {
@@ -4500,12 +4498,13 @@ fn front_ok(hub: Option<isize>) -> (bool, bool, bool) {
             }
             below = unsafe { GetWindow(h, GW_HWNDNEXT) }.ok();
         }
-        main_window_lies(hub_area, game.and_then(area), above, if ours || front.0.is_null() { None } else { area(front) })
+        main_window_lies(hub_area, game.and_then(area), above, if poe2 || ours || front.0.is_null() { None } else { area(front) })
     } else {
         MainWindow::Away
     };
     let main_window = !front.0.is_null() && hub == Some(front.0 as isize);
-    (front_is_ok(false, front.0.is_null(), ours, main_window, lies == MainWindow::Beside), main_window, lies == MainWindow::Over)
+    // Also with the game reported as the front one: a main window seen over it hides them all the same.
+    (front_is_ok(poe2, front.0.is_null(), ours, main_window, lies == MainWindow::Beside), main_window, lies == MainWindow::Over)
 }
 
 #[cfg(not(windows))]
@@ -7360,6 +7359,11 @@ mod tests {
         assert!(!front_is_ok(false, false, false, false, true), "Chrome, Discord");
         assert!(front_is_ok(false, true, false, false, false), "no window (between two)");
         let src = include_str!("mod.rs");
+        // 2.3.1 (seen with real windows): Windows may still name the game as the front one while the main window lies
+        // over it – so no early way out for „PoE2 in front“, and the game is never taken for a program that hides ours.
+        let f = &src[src.find("fn front_ok(hub: Option<isize>)").unwrap()..];
+        let f = &f[..f.find("\n}\n").unwrap()];
+        assert!(!f.contains("return") && f.contains("if poe2 || ours || front.0.is_null() { None }") && f.contains("(front_is_ok(poe2, "));
         assert!(src.contains(&["let (ok, hub_front, covered) = front_ok(hub);\n            if !only_front || !running || ", "ok {"].concat()));
         assert!(src.contains(&["tauri::Manager::get_webview_window(&app, crate::loyd::games::START_LABEL).and_then(|w| w.hwnd().ok())", ".map(|h| h.0 as isize);"].concat()));
         assert!(include_str!("page.html").contains("(r.partsLive || r.partsShown || []).includes(PART)"));

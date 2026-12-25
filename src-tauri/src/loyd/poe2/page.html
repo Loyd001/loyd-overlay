@@ -2792,6 +2792,8 @@ document.addEventListener("click", async (e) => {
     await call(`/poe2/build?do=tick&arg=${encodeURIComponent(b.dataset.btick)}`);
     // 2.1.47: a tick can be undone for 8 seconds (an untick needs no undo: ✓ again does it).
     undoTick = b.dataset.tip === "tick" && b.dataset.bname ? { key: b.dataset.btick, name: b.dataset.bname, until: Date.now() + 8000 } : null;
+    // 2.3.1: shown at once – the clock's own poll may have taken the new state already (then nothing is drawn for 5 s).
+    lastText = "";
     if (undoTick) setTimeout(() => draw(), 8100);
   }
   else if (b.dataset.lgg) { await call(`/poe2/link?to=${encodeURIComponent(b.dataset.lgg)}`); return; }
@@ -2799,7 +2801,7 @@ document.addEventListener("click", async (e) => {
   else if (b.dataset.ascinfo) { ascInfo = !ascInfo; lastBuild = ""; draw(); return; }
   else if (b.dataset.watch) { await call(`/poe2/watch?do=${b.dataset.watch}`); }
   else if (b.dataset.cheat) { await call(`/poe2/cheat?do=${b.dataset.cheat}`); }
-  else if (b.dataset.bundo && undoTick) { await call(`/poe2/build?do=tick&arg=${encodeURIComponent(undoTick.key)}`); undoTick = null; }
+  else if (b.dataset.bundo && undoTick) { await call(`/poe2/build?do=tick&arg=${encodeURIComponent(undoTick.key)}`); undoTick = null; lastText = ""; }
   else if (b.dataset.bnav) { const br = (s && s.build && s.build.browse) || []; const cur = br.findIndex((x) => s.build.node && x.key === s.build.node.key); browseAt = b.dataset.bnav === "0" ? null : Math.max(0, Math.min(br.length - 1, (browseAt == null ? cur : browseAt) + +b.dataset.bnav)); draw(); return; }
   else if (b.dataset.bdo) await call(`/poe2/build?do=${b.dataset.bdo}`);
   else if (b.dataset.wayfold) { const f = b.closest(".bway").classList.contains("folded"); localStorage.setItem("loyd.poe2.buildWay", f ? "1" : "0"); lastBuild = ""; draw(); }
