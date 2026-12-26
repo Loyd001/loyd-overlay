@@ -331,7 +331,7 @@ label.n-btn { cursor: pointer; }
   <div class="col">
     <div class="top">
       <span class="nav2"><button type="button" id="back" data-tip="hbBack"></button><button type="button" id="fwd" data-tip="hbFwd"></button></span>
-      <div class="search" id="search"><span id="qico"></span><input id="q" data-tip="hbSearch" type="search" autocomplete="off" spellcheck="false"><kbd>Strg K</kbd><div class="qres" id="qres" hidden></div></div>
+      <div class="search" id="search"><span id="qico"></span><input id="q" data-tip="hbSearch" type="search" autocomplete="off" spellcheck="false"><kbd id="qk">Strg K</kbd><div class="qres" id="qres" hidden></div></div>
       <span class="seg" id="langSeg"><button data-tip="lang" type="button" data-lang="de">DE</button><button data-tip="lang" type="button" data-lang="en">EN</button><button data-tip="lang" type="button" data-lang="fr">FR</button></span>
       <span class="tstat" id="tstat"></span>
     </div>
@@ -1072,6 +1072,7 @@ function render(force) {
   const n = nt();
   $("tstat").innerHTML = `<span class="dot${st.gameRunning ? " on" : ""}"></span>${esc(st.gameRunning ? n.run : n.noRun)}`;
   $("q").placeholder = n.search;
+  $("qk").textContent = lang === "de" ? "Strg K" : "Ctrl K";
   $("back").title = n.back; $("fwd").title = n.fwd;
   $("back").disabled = hi <= 0; $("fwd").disabled = hi >= hist.length - 1;
   const top = $("main").scrollTop;
