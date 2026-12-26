@@ -44,6 +44,7 @@ pub mod trade;
 pub mod filter;
 pub mod data;
 pub mod waystone;
+pub mod who;
 pub mod maps;
 pub mod reports;
 pub mod endgame;
@@ -283,6 +284,8 @@ pub struct Extra {
     /// 2.1.37b: a character picked by hand that the log has not shown playing yet:
     /// its clock waits (never the time of another character on its clock).
     pub unconfirmed: bool,
+    /// 2.3.1 (#45): „Wer spielt gerade?“ and „Pausiert – weiter?“ (who.rs).
+    pub who: who::Who,
     /// 2.1.37d (TEST-31): the log names no character at the login. After the
     /// character selection the first area tells: one the new character has never
     /// been in (it starts in the Riverbank) is an existing character – the one
@@ -765,7 +768,9 @@ impl Poe2 {
         }
         v["unnamed"] = json!(self.run.character.is_none() && self.log_path.is_some());
         // 2.1.37b: the clock waits for the character picked by hand; at the character selection.
-        v["waiting"] = json!(self.x.unconfirmed);
+        v["waiting"] = json!(self.x.unconfirmed && self.run.paused_at.is_none());
+        // 2.3.1 (#45): the log leaves open who plays – the name says so.
+        v["whoAsk"] = json!(self.x.who.ask && !demo::on());
         v["inMenu"] = json!(self.x.in_menu);
         // 2.1.37f: which windows show (a hidden one neither asks nor draws) and the reload.
         v["reloadSeq"] = json!(self.x.reload_seq);
@@ -1587,6 +1592,11 @@ impl Poe2 {
             let (text, buttons) = dropped_words(&names, &lang);
             return json!({ "text": text, "left": self.x.drop_until - now, "kind": "dropped", "buttons": buttons, "sound": sound });
         }
+        match self.note_kind_now(now) {
+            Some("who") => return self.who_json(&language(&self.dir)),
+            Some("paused") => return self.paused_json(&language(&self.dir)),
+            _ => {}
+        }
         if self.note_kind_now(now) == Some("pane") {
             let (text, never) = pane_hint(&language(&self.dir));
             return json!({ "text": text, "left": panes::hint_left(now), "kind": "pane", "buttons": [never], "sound": sound });
@@ -1968,6 +1978,10 @@ impl Poe2 {
         }
         if self.x.drop_until > now && !self.x.layout.dropped.is_empty() && !demo::on() {
             return Some("dropped");
+        }
+        // 2.3.1 (#45): „Wer spielt gerade?“, „Pausiert – weiter?“.
+        if let Some(k) = self.who_note(now).filter(|_| !demo::on()) {
+            return Some(k);
         }
         // Spieltest n: the hint „Truhe oder Händler offen?“ – first, until a key or its button.
         if panes::hint_now() && !demo::on() {
@@ -2592,7 +2606,10 @@ impl Poe2 {
         let mut any = false;
         // The log's own time; any line (chat too) shows you play.
         let at = parser::line_time(line).filter(|t| (*t - now).abs() < 60 * 60_000).unwrap_or(now);
-        self.run.touch(at);
+        // 2.3.1 (#45): not while a character picked by hand waits in town for its first fight area.
+        if !self.x.unconfirmed {
+            self.run.touch(at);
+        }
         self.x.log_last = self.x.log_last.max(at);
         // A boss line: a short note when it announces something.
         if let Some((who, what)) = parser::message(line).and_then(callouts::speech) {
@@ -2660,6 +2677,8 @@ impl Poe2 {
                 // Spieltest q: the game's windows are closed there (as with a new area).
                 if live {
                     panes::new_area();
+                    // 2.3.1 (#45): what was played until here stays where it was counted; the next login is a new question.
+                    self.run.claim = None;
                 }
             }
             parser::Event::Area { id, level } => {
@@ -2683,8 +2702,18 @@ impl Poe2 {
                 let first_after_select = std::mem::take(&mut self.x.after_select);
                 let fresh_start = *id == self.patterns.start.area && *level == self.patterns.start.area_level;
                 let was_named = self.run.character.is_some();
+                // 2.3.1 (#45): the log leaves open who logged in (two of them may stand here, or none) – then it is asked.
+                let open = first_after_select && !fresh_start && who::unsure(&self.run, &self.x.others, id);
+                if fresh_start {
+                    self.x.who = who::Who::default();
+                }
                 if self.run.character.is_none() && !fresh_start {
-                    match self.x.before_fresh.clone() {
+                    // 2.3.1: of several others the only one that was here, not just the one played last.
+                    let only = {
+                        let mut there = self.x.others.iter().filter(|(_, r)| who::fits(r, id)).map(|(n, _)| n.clone());
+                        there.next().filter(|_| there.next().is_none())
+                    };
+                    match self.x.before_fresh.clone().map(|b| only.unwrap_or(b)) {
                         // Logged in somewhere the new character never was: the one played before.
                         Some(back) if first_after_select && !self.x.fresh_seen.contains(id) => {
                             crate::loyd::diag::line("poe2: an existing character logged in (not the new one)");
@@ -2707,10 +2736,18 @@ impl Poe2 {
                         changed = true;
                     }
                 }
+                if first_after_select && !fresh_start {
+                    self.who_login(open, at, live);
+                }
+                // 2.3.1 (#45): picked by hand and now in a fight area – it plays, its clock runs.
+                if live && self.x.unconfirmed && !is_town_id(id) {
+                    self.x.unconfirmed = false;
+                    changed = true;
+                }
             }
             // The character picked by hand shows in the log: its clock runs.
             parser::Event::LevelUp { name, .. } | parser::Event::Death { name } if self.run.character.as_deref() == Some(name.as_str()) => {
-                self.x.unconfirmed = false;
+                self.who_known();
             }
             _ => {}
         }
@@ -2722,8 +2759,10 @@ impl Poe2 {
             parser::Event::LevelUp { name, .. } | parser::Event::Death { name }
                 if self.run.character.as_deref() != Some(name.as_str()) && !self.x.joined.contains(name) && self.own_characters().contains(name) =>
             {
-                self.switch_to(Some(name));
-                self.x.unconfirmed = false;
+                // 2.3.1 (#45): it played since the login (or the pick) – the time counted since then is its own.
+                self.change_to(Some(name), at);
+                self.who_known();
+                self.x.who.paused = self.run.paused_at.is_some();
                 changed = true;
             }
             // A party member while the new character has no name yet: not it.
@@ -2735,7 +2774,7 @@ impl Poe2 {
                 if self.run.character.is_some() && self.run.level >= 2 && *id == self.patterns.start.area && *level == self.patterns.start.area_level =>
             {
                 self.switch_to(None);
-                self.x.unconfirmed = false;
+                self.who_known();
                 changed = true;
             }
             _ => {}
@@ -2758,7 +2797,7 @@ impl Poe2 {
             }
         }
         if unnamed && self.run.character.is_some() {
-            self.x.unconfirmed = false;
+            self.who_known();
         }
         // The fresh run just got its name: what was ticked meanwhile is its own.
         if unnamed {
@@ -4015,6 +4054,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                             s.run.class = Some(class.clone());
                         }
                     }
+                    // 2.3.1 (#45): what the player said, and what was only counted on trust.
+                    let before = s.who_before();
                     // 2.1.37c: windows only once the log shows an area (the replay decides).
                     s.x.in_menu = true;
                     // 2.2.0: 2.2.0i's wrong ticks away once; then the points of this session from before the
@@ -4043,6 +4084,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     // 2.1.37d: ticks kept without a name (2.1.36 and before, or a new character that
                     // was none) belong to the character playing now – nothing is lost.
                     s.adopt_unnamed_ticks();
+                    let timed: Vec<(i64, parser::Event)> = history.iter().filter_map(|l| Some((parser::line_time(l).unwrap_or(0), parser::parse_line(&patterns, l)?))).collect();
+                    s.who_after(before, &timed, now);
                     // The campaign so far: up to the furthest area this character entered.
                     s.catch_up_furthest();
                     // Maps run while the app was closed (the log's own times;
@@ -4403,7 +4446,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // The notes' window: while PoE2 is the game shown and they are on.
             // 2.1.47: a live or answer note shows also with callouts and the build off; it takes clicks.
             let kind = state.lock().note_kind_now(crate::clock::now_ms());
-            let mine = matches!(kind, Some("live" | "reply" | "update" | "pane" | "itemoff" | "dropped"));
+            let mine = matches!(kind, Some("live" | "reply" | "update" | "pane" | "itemoff" | "dropped" | "who" | "paused"));
             // 2.1.50: live, answer and update show also with the overlay hidden (F7, the knob) – tips do not.
             // Umbau, Teil C: no notes over the recording while the Vorführ-Modus runs.
             let notes = !demo::on() && front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);
@@ -4416,7 +4459,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     s.x.drop_until = crate::clock::now_ms() + DROP_SHOWN_MS;
                 }
             }
-            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), matches!(kind, Some("pane" | "itemoff" | "dropped")));
+            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), matches!(kind, Some("pane" | "itemoff" | "dropped" | "who" | "paused")));
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
             let trades = !state.lock().x.trades.is_empty();
             wins::show_trade_window(&app, trades);
@@ -5065,7 +5108,11 @@ pub fn act(state: &Mutex<Poe2>, action: keys::Action) -> bool {
     }
     let mut s = state.lock();
     match action {
-        keys::Action::StartPause => s.run.start_or_pause(now),
+        keys::Action::StartPause => {
+            s.run.start_or_pause(now);
+            // 2.3.1 (#45): paused or resumed by hand – nothing to ask.
+            s.x.who.paused = false;
+        }
         keys::Action::Split => s.run.split_now(now),
         keys::Action::Reset => {
             if !s.reset_guard.press(now) {
@@ -7093,19 +7140,21 @@ mod tests {
         assert_eq!(p.run.character.as_deref(), Some("Neue"));
         p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 5_000, true);
         // By hand to the old one (as /poe2/char does).
-        p.switch_to(Some("Alte"));
-        p.x.unconfirmed = true;
+        p.pick_char(Some("Alte"), 5_000);
         assert_eq!(p.run.area_id.as_deref(), Some("G1_town"), "the place stays");
         assert!(p.state_json(5_000)["area"].is_object(), "the area, quest and boss still show");
         let before = p.run.elapsed(5_000);
-        // The log goes on (another area, minutes later): the old one's clock waits.
+        // The log goes on (in town, minutes later): the old one's clock waits.
         p.apply_event(&parser::Event::Area { id: "G1_town".into(), level: 15 }, 65_000, true);
-        p.apply_event(&parser::Event::Area { id: "G1_3".into(), level: 3 }, 125_000, true);
         assert_eq!(p.run.elapsed(125_000), before, "no time for a character not seen playing");
-        assert_eq!(p.state_json(125_000)["waiting"], true);
+        assert_eq!(p.state_json(65_000)["waiting"], true);
+        // 2.3.1 (#45): in the next fight area it runs (it stayed paused until the next level up).
+        p.apply_event(&parser::Event::Area { id: "G1_3".into(), level: 3 }, 125_000, true);
+        assert_eq!(p.state_json(125_000)["waiting"], false);
         // The new one levels: it is the one playing (back by itself), and counts again.
         p.apply_event(&lv("Neue", 4), 130_000, true);
         assert_eq!(p.run.character.as_deref(), Some("Neue"));
+        assert_eq!(p.x.others["Alte"].elapsed(130_000), before, "and none of its time stays with the old one");
         assert_eq!(p.state_json(130_000)["waiting"], false);
         // "+ Neuer Charakter" by hand: the place stays too.
         p.switch_to(None);

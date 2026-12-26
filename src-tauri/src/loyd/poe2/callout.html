@@ -47,6 +47,17 @@ body.edge { justify-content: flex-end; align-items: flex-start; padding: 8px 0; 
 #note.itemoff #bt { display: flex; margin-top: 4px; }
 #note.itemoff #bt button { font-size: 12px; padding: 3px 12px; border-radius: 6px; }
 #note.itemoff #bt #now { background: #f5a03c; color: #17110a; border-color: #f5a03c; }
+/* 2.3.1: questions with their own buttons (names, „Weiter“, the gear setup): the same small place. */
+#bq { display: none; margin-top: 4px; gap: 7px; justify-content: center; }
+#note.quest { position: relative; cursor: default; max-width: calc(100vw - 12px); box-sizing: border-box; padding: 6px 14px; border-radius: 12px; font: 700 clamp(13px, 3.4vw, 15px)/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #f5a03c; box-shadow: 0 0 0 3px rgba(245, 160, 60, .22), 0 6px 18px rgba(0, 0, 0, .45); }
+#note.quest.hasx { padding-right: 40px; }
+#note.quest.ok { border-color: #79e2a0; box-shadow: 0 0 0 3px rgba(121, 226, 160, .2), 0 6px 18px rgba(0, 0, 0, .45); }
+#note.quest #nt { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#note.quest #bq { display: flex; }
+#note.quest #bq:empty { display: none; }
+#bq button { min-width: 0; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; padding: 3px 12px; font: 700 12px/1.2 Inter, "Segoe UI", sans-serif; cursor: pointer; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
+#bq button.p { background: #f5a03c; color: #17110a; border-color: #f5a03c; }
+#note.quest.hasx #x { display: block; width: 24px; height: 24px; right: 9px; font-size: 14px; }
 #note.itemoff #x { display: block; width: 24px; height: 24px; right: 9px; font-size: 14px; }
 #note.pane { position: relative; cursor: default; max-width: calc(100vw - 12px); box-sizing: border-box; padding: 6px 12px; border-radius: 12px; font: 700 clamp(13px, 3.4vw, 15px)/1.3 Inter, "Segoe UI", system-ui, sans-serif; border-color: #f0c869; box-shadow: 0 0 0 3px rgba(240, 200, 105, .2), 0 6px 18px rgba(0, 0, 0, .45); }
 #note.pane #bt { display: flex; margin-top: 4px; }
@@ -55,27 +66,40 @@ body.edge { justify-content: flex-end; align-items: flex-start; padding: 8px 0; 
 </style>
 </head>
 <body>
-<div id="note"><span id="nt"></span><div id="bt"><button id="now" type="button"></button><button id="later" type="button"></button></div><button id="x" type="button" aria-label="close">×</button></div>
+<div id="note"><span id="nt"></span><div id="bt"><button id="now" type="button"></button><button id="later" type="button"></button></div><div id="bq"></div><button id="x" type="button" aria-label="close">×</button></div>
 <script>
 const note = document.getElementById("note"), nt = document.getElementById("nt");
 const TOKEN = "__LOYD_TOKEN__";
 // 2.1.47: the live note opens the stream, × closes the live or answer note.
 const act = (op) => fetch(`/poe2/callout/do?op=${op}&t=${TOKEN}`, { cache: "no-store" }).then(poll).catch(() => {});
 document.getElementById("x").addEventListener("click", (e) => { e.stopPropagation(); act("close"); });
-note.addEventListener("click", () => { if (note.classList.contains("live")) act("open"); });
+note.addEventListener("click", () => { if (note.classList.contains("live") && !note.classList.contains("quest")) act("open"); });
 // 2.1.48: the update note – [Jetzt] (or the Store), [Später] closes.
 document.getElementById("now").addEventListener("click", (e) => { e.stopPropagation(); act("now"); });
 const kindNow = () => (note.classList.contains("itemoff") && !note.classList.contains("dropped") ? "itemoff" : "");
 document.getElementById("later").addEventListener("click", (e) => { e.stopPropagation(); act(kindNow() === "itemoff" ? "never" : "close"); });
+// 2.3.1: a question's own buttons: { t: its words, op: what it does, n: a name, p: the main one }.
+const bq = document.getElementById("bq");
+bq.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  e.stopPropagation();
+  act(b.dataset.op + (b.dataset.n ? "&n=" + encodeURIComponent(b.dataset.n) : ""));
+});
 let last = null;
 async function poll() {
   let s = null;
   try { s = await (await fetch("/poe2/callout/state", { cache: "no-store" })).json(); } catch {}
-  const text = s && s.text;
-  if (text !== last) {
-    last = text;
+  const text = s && s.text, own = text && s.buttons && typeof s.buttons[0] === "object" || s && s.quest;
+  const key = text && own ? text + JSON.stringify(s.buttons || []) : text;
+  if (key !== last) {
+    last = key;
     if (text) {
       nt.textContent = text;
+      note.classList.toggle("quest", !!own);
+      note.classList.toggle("ok", !!s.ok);
+      note.classList.toggle("hasx", !!(own && s.x));
+      bq.replaceChildren(...(own ? s.buttons || [] : []).map((x) => { const b = document.createElement("button"); b.type = "button"; b.textContent = x.t; b.title = x.t; b.dataset.op = x.op; if (x.n) b.dataset.n = x.n; if (x.p) b.className = "p"; return b; }));
       note.classList.toggle("build", s.kind === "build");
       note.classList.toggle("milestone", s.kind === "milestone");
       note.classList.toggle("miss", s.kind === "miss");
@@ -101,7 +125,7 @@ function tone(kind, snd) {
   try {
     const ac = tone.ac || (tone.ac = new AudioContext());
     if (ac.state === "suspended") ac.resume();
-    const notes = { pane: [], itemoff: [], dropped: [], build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [], toast: [], live: [784, 988], reply: [660, 784], update: [587, 784] }[kind] || [660];
+    const notes = { pane: [], itemoff: [], who: [], paused: [], setup: [], dropped: [], build: [660, 880], milestone: [523, 659, 784], warn: [330, 330], miss: [440, 330], info: [], toast: [], live: [784, 988], reply: [660, 784], update: [587, 784] }[kind] || [660];
     notes.forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.13;
       o.type = "sine"; o.frequency.value = f;

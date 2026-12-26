@@ -656,6 +656,7 @@ body.part .hero .who, body.part .hero .who.unnamed { white-space: normal; overfl
 .build .blater { margin-top: 4px; font-size: var(--t-xs); color: var(--mute); }
 /* The clock waits for the character picked by hand. */
 .tline .wait, .infoLine .wait { color: var(--gold); font-size: var(--t-xs); }
+.who.ask { color: var(--gold) !important; font-weight: 800; }
 body.part .infoLine { display: flex; }
 .restart { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: flex-end; font-size: var(--t-xs); color: var(--soft); }
 .restart .ask { flex: 1 1 100%; color: var(--ink); }
@@ -926,17 +927,17 @@ const T2 = {
     shapes: { schlauch: "Schlauch", offen: "Offene Fläche", ring: "Ring", verzweigt: "Verzweigung", hoehle: "Höhle", stockwerke: "Stockwerke", stadt: "Stadt", arena: "Arena" },
     secGear: "Ausrüstung", gearNone: "Noch leer – drück im Item-Check auf „Das trage ich“, dann merk ich’s mir.", gearOpen: "Öffnen",
     restart: "↻ Neu starten", restartAsk: "Quest-Fortschritt von {n} auf null setzen?", yes: "Ja, neu starten", no: "Nein",
-    unnamed: "Neuer Charakter – Name ab Stufe 2", tourNews: "✨ Neu: große Tour mit Pfeilen – und 🎮 dein Build direkt im Spiel. Ansehen?", tourNewsYes: "Ja", tourNewsNo: "Nein", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit", bClick: "Klick auf den Build, den du spielst – die App kann ihn nicht aus dem Spiel lesen.", prevNote: "Vorschau – so sieht es im Spiel aus. Danach erscheinen die Fenster nur, wenn du in PoE2 ein Gebiet betrittst.", prevOk: "Alles klar", waiting: "pausiert, bis dieser Charakter spielt", buildLater: "Die Builds deiner Klasse kommen mit deiner ersten Stufe." },
+    unnamed: "Neuer Charakter – Name ab Stufe 2", tourNews: "✨ Neu: große Tour mit Pfeilen – und 🎮 dein Build direkt im Spiel. Ansehen?", tourNewsYes: "Ja", tourNewsNo: "Nein", newChar: "+ Neuer Charakter", charHint: "Wer spielt gerade?", ready: "bereit", bClick: "Klick auf den Build, den du spielst – die App kann ihn nicht aus dem Spiel lesen.", prevNote: "Vorschau – so sieht es im Spiel aus. Danach erscheinen die Fenster nur, wenn du in PoE2 ein Gebiet betrittst.", prevOk: "Alles klar", waiting: "läuft ab dem nächsten Gebiet", goOn: "Pausiert – weiter?", buildLater: "Die Builds deiner Klasse kommen mit deiner ersten Stufe." },
   en: { demoB: "Example", secMap: "Area guide", gZiel: "Goal here", gWeg: "Way", gLohnt: "Worth it", gOptLohnt: "Optional, but worth it", gSkip: "Optional – you can leave it out", gSide: "{n} – side area, not needed", gWhole: "The whole area is optional – no permanent reward", gStart: "Start", gBy: "Sketch: {b} – the way roughly, the map is built anew each time", lgBoss: "Boss", lgOpt: "optional boss", lgSide: "side area", mapShape: "Basic shape – the area is built anew each time", mapCheck: "No sketch for this area yet – just follow the goal above.", mapNone: "No guide for this area yet – just follow your next goal.", mapTown: "Town – you are safe here.", lgIn: "Entrance", lgOut: "onward", lgSide: "side path", lgWp: "Waypoint", lgBoss: "Boss", lgGoal: "Goal",
     shapes: { schlauch: "Corridor", offen: "Open area", ring: "Loop", verzweigt: "Branching", hoehle: "Cave", stockwerke: "Floors", stadt: "Town", arena: "Arena" },
     secGear: "Gear", gearNone: "Still empty – press “I wear this” in the item check and I’ll remember it.", gearOpen: "Open",
     restart: "↻ Start over", restartAsk: "Set the quest progress of {n} back to zero?", yes: "Yes, start over", no: "No",
-    unnamed: "New character – name from level 2", tourNews: "✨ New: the big tour with arrows – and 🎮 your build right in the game. Watch it?", tourNewsYes: "Yes", tourNewsNo: "No", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready", bClick: "Click the build you play – the app can't read it from the game.", prevNote: "Preview – this is how it looks in the game. After this the windows only show once you enter an area in PoE2.", prevOk: "Got it", waiting: "paused until this character plays", buildLater: "Your class's builds come with your first level." },
+    unnamed: "New character – name from level 2", tourNews: "✨ New: the big tour with arrows – and 🎮 your build right in the game. Watch it?", tourNewsYes: "Yes", tourNewsNo: "No", newChar: "+ New character", charHint: "Who is playing now?", ready: "ready", bClick: "Click the build you play – the app can't read it from the game.", prevNote: "Preview – this is how it looks in the game. After this the windows only show once you enter an area in PoE2.", prevOk: "Got it", waiting: "starts in the next area", goOn: "Paused – go on?", buildLater: "Your class's builds come with your first level." },
   fr: { demoB: "Exemple", secMap: "Guide de zone", gZiel: "Objectif ici", gWeg: "Chemin", gLohnt: "Ça vaut le coup", gOptLohnt: "Facultatif, mais ça vaut le coup", gSkip: "Facultatif – tu peux laisser", gSide: "{n} – zone annexe, pas nécessaire", gWhole: "Toute la zone est facultative – pas de récompense permanente", gStart: "Départ", gBy: "Croquis : {b} – le chemin en gros, la carte change à chaque fois", lgBoss: "Boss", lgOpt: "boss facultatif", lgSide: "zone annexe", mapShape: "Forme de base – la zone est recréée à chaque fois", mapCheck: "Pas encore de croquis ici – suis simplement l’objectif en haut.", mapNone: "Pas encore de guide ici – suis simplement ton prochain objectif.", mapTown: "Ville – ici tu es en sécurité.", lgIn: "Entrée", lgOut: "suite", lgSide: "chemin annexe", lgWp: "Point de passage", lgBoss: "Boss", lgGoal: "Objectif",
     shapes: { schlauch: "Couloir", offen: "Zone ouverte", ring: "Boucle", verzweigt: "Embranchements", hoehle: "Grotte", stockwerke: "Étages", stadt: "Ville", arena: "Arène" },
     secGear: "Équipement", gearNone: "Encore vide – appuie sur « Je porte ça » dans la vérification d’objet, je m’en souviendrai.", gearOpen: "Ouvrir",
     restart: "↻ Recommencer", restartAsk: "Remettre à zéro la progression de quête de {n} ?", yes: "Oui, recommencer", no: "Non",
-    unnamed: "Nouveau personnage – nom au niveau 2", tourNews: "✨ Nouveau : la grande visite avec flèches – et 🎮 ton build en jeu. La voir ?", tourNewsYes: "Oui", tourNewsNo: "Non", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", ready: "prêt", bClick: "Clique sur le build que tu joues – l’appli ne peut pas le lire dans le jeu.", prevNote: "Aperçu – voilà à quoi ça ressemble en jeu. Ensuite, les fenêtres n’apparaissent que quand tu entres dans une zone de PoE2.", prevOk: "Compris", waiting: "en pause jusqu’à ce que ce personnage joue", buildLater: "Les builds de ta classe arrivent avec ton premier niveau." },
+    unnamed: "Nouveau personnage – nom au niveau 2", tourNews: "✨ Nouveau : la grande visite avec flèches – et 🎮 ton build en jeu. La voir ?", tourNewsYes: "Oui", tourNewsNo: "Non", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", ready: "prêt", bClick: "Clique sur le build que tu joues – l’appli ne peut pas le lire dans le jeu.", prevNote: "Aperçu – voilà à quoi ça ressemble en jeu. Ensuite, les fenêtres n’apparaissent que quand tu entres dans une zone de PoE2.", prevOk: "Compris", waiting: "démarre à la prochaine zone", goOn: "En pause – reprendre ?", buildLater: "Les builds de ta classe arrivent avec ton premier niveau." },
 };
 let charOpen = false, restartAsk = new URLSearchParams(location.search).get("ask") === "restart";
 // "Karte anpassen": the card as a preview (no clicks, no window moves).
@@ -1115,8 +1116,10 @@ function drawNow(t) {
   // 2.1.37: who plays – a click switches to another of your characters; a new one
   // shows "Neuer Charakter" until its first level up names it.
   const t2 = T2[s.lang] || T2.de;
-  $("who").textContent = s.unnamed ? t2.unnamed : run.character ? `${run.character}${run.level ? " · " + t.level + " " + run.level : ""}` : "";
+  // 2.3.1 (#45): the log leaves open who logged in – asked, never the old name as if it were certain.
+  $("who").textContent = s.whoAsk ? t2.charHint : s.unnamed ? t2.unnamed : run.character ? `${run.character}${run.level ? " · " + t.level + " " + run.level : ""}` : "";
   $("who").classList.toggle("unnamed", !!s.unnamed);
+  $("who").classList.toggle("ask", !!s.whoAsk);
   $("who").title = run.class || "";
   drawChars(t2);
   const pos = s.actPosition, curAct = (pos && pos.act) || run.act;
@@ -1258,7 +1261,7 @@ function drawNow(t) {
 /** 2.1.37: your characters to switch to by hand (the log tells it by itself on a
  *  level up or a death of one of them), and a new one. */
 function drawChars(t2) {
-  const list = (s.chars || []).filter((n) => n !== s.run.character);
+  const list = (s.chars || []).filter((n) => s.whoAsk || n !== s.run.character);
   const can = overlay && !preview && (list.length > 0 || s.run.character);
   $("who").classList.toggle("hit", !!can);
   $("charMenu").hidden = !(charOpen && can);
@@ -1600,7 +1603,9 @@ function draw() {
   // 2.1.37: no lone dash before the level ("– Stufe 3"): "bereit · Stufe 3".
   const t2b = T2[s.lang] || T2.de;
   // 2.1.37b: a character picked by hand: its clock waits until the log shows it playing.
-  const waitTxt = s.waiting ? `<span class="wait">⏸ ${esc(t2b.waiting)}</span>` : "";
+  // 2.3.1 (#45): paused by hand – said plainly, a click goes on.
+  const held = run.startedAt && !s.running;
+  const waitTxt = held ? `<button class="mini hit wait" type="button" data-do="startPause" data-tip="startPause">⏸ ${esc(t2b.goOn)}</button>` : s.waiting ? `<span class="wait">⏳ ${esc(t2b.waiting)}</span>` : "";
   const tlHtml = `${ico("times")}<b>${esc(run.startedAt ? fmt(elapsed) : t2b.ready)}</b>${run.level ? `<span>· ${esc(`${t.level} ${run.level}`)}</span>` : ""}${waitTxt}<span class="sp"></span>${ico("skull")}<span>${run.deaths}</span>`;
   if (tl) setHtml($("tline"), tlHtml);
   // The Mini-Infos window: the same line under the area.

@@ -89,6 +89,12 @@ pub struct Run {
     pub fresh_at: Option<i64>,
     /// 2.1.51b: when the area now was entered (live) – a town or hideout visit counts only so long (`TOWN_MS`).
     pub area_at: Option<i64>,
+    /// 2.3.1 (#45): the log has not named this character since the login or the pick: how it stood before (who.rs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub claim: Option<Box<super::who::Claim>>,
+    /// 2.3.1: when the player said that this one plays.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub said_at: Option<i64>,
 }
 
 impl Run {
@@ -217,6 +223,7 @@ impl Run {
         self.act_areas.clear();
         self.measured_from = 0;
         self.measured_since = None;
+        self.claim = None;
     }
 
     /// Playing (a live log line) with the clock not started: it starts now,

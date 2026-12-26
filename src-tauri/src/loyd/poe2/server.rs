@@ -475,6 +475,14 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 super::focus_game();
                 return respond(&mut stream, "200 OK", "text/plain", b"ok");
             }
+            // 2.3.1 (#45): „Wer spielt gerade?“ and „Pausiert – weiter?“.
+            if matches!(kind, Some("who" | "paused")) {
+                state.lock().who_do(param("op").as_deref().unwrap_or(""), param("n").as_deref().unwrap_or(""), now);
+                if param("op").as_deref() != Some("more") {
+                    super::focus_game();
+                }
+                return respond(&mut stream, "200 OK", "text/plain", b"ok");
+            }
             // Spieltest n: „× Nicht mehr anzeigen“ on the hint – off for good (Settings turn it on again).
             if kind == Some("pane") {
                 super::panes::hint_never();
@@ -813,16 +821,10 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 }
                 // 2.1.37: who plays (one of yours, or "new"), and "↻ Neu starten".
                 "/poe2/char" => match param("name").as_deref() {
-                    Some("new") => {
-                        s.switch_to(None);
-                        s.x.unconfirmed = true;
-                    }
-                    // 2.1.37b: picked by hand – its clock waits until the log shows it playing.
-                    Some(n) if s.own_characters().iter().any(|c| c == n) && s.run.character.as_deref() != Some(n) => {
-                        s.switch_to(Some(n));
-                        s.x.unconfirmed = true;
-                    }
-                    _ => {}
+                    // 2.3.1 (#45): picked by hand – it plays (who.rs).
+                    Some("new") => s.pick_char(None, crate::clock::now_ms()),
+                    Some(n) => s.pick_char(Some(n), crate::clock::now_ms()),
+                    None => {}
                 },
                 "/poe2/restart" => s.restart_progress(),
                 // Umbau 2, Teil C: the stopwatch's buttons; the Spickzettel's ‹ › and a picture removed.
