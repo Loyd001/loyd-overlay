@@ -664,6 +664,7 @@ body.part .hero .who, body.part .hero .who.unnamed { white-space: normal; overfl
 /* 2.3.1: nothing breaks apart or hangs out (Loyd: „· Stufe 28“ in three lines, the skull outside the box). */
 .tline { min-width: 0; } .tline > * { flex: none; white-space: nowrap; } .tline > .wait { flex: 0 1 auto; white-space: normal; line-height: 1.2; } .tline > button.wait { white-space: nowrap; }
 .tline > .sp { flex: 1 1 0; min-width: 0; }
+.tline:has(> .wait) { gap: 4px; } .tline > button.wait { padding: 1px 5px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
 /* „Pausiert – weiter?“ in the times box: under its heading, always in sight. */
 .heldBtn { display: block; width: 100%; margin: 5px 0 3px; padding: 6px 8px; border-radius: 8px; border: 1.5px solid var(--gold); background: rgba(240, 180, 90, .16); color: var(--gold); font: 700 var(--t-m)/1.2 Inter, "Segoe UI", sans-serif; cursor: pointer; }
 body.overlay .heldBtn[hidden] { display: none; }
@@ -949,7 +950,7 @@ const T2 = {
     shapes: { schlauch: "Couloir", offen: "Zone ouverte", ring: "Boucle", verzweigt: "Embranchements", hoehle: "Grotte", stockwerke: "Étages", stadt: "Ville", arena: "Arène" },
     secGear: "Équipement", gearNone: "Encore vide – appuie sur « Je porte ça » dans la vérification d’objet, je m’en souviendrai.", gearOpen: "Ouvrir",
     restart: "↻ Recommencer", restartAsk: "Remettre à zéro la progression de quête de {n} ?", yes: "Oui, recommencer", no: "Non",
-    unnamed: "Nouveau personnage – nom au niveau 2", tourNews: "✨ Nouveau : la grande visite avec flèches – et 🎮 ton build en jeu. La voir ?", tourNewsYes: "Oui", tourNewsNo: "Non", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", otherChar: "Autre personnage", ready: "prêt", bClick: "Clique sur le build que tu joues – l’appli ne peut pas le lire dans le jeu.", prevNote: "Aperçu – voilà à quoi ça ressemble en jeu. Ensuite, les fenêtres n’apparaissent que quand tu entres dans une zone de PoE2.", prevOk: "Compris", waiting: "démarre à la prochaine zone", goOn: "En pause – reprendre ?", buildLater: "Les builds de ta classe arrivent avec ton premier niveau." },
+    unnamed: "Nouveau personnage – nom au niveau 2", tourNews: "✨ Nouveau : la grande visite avec flèches – et 🎮 ton build en jeu. La voir ?", tourNewsYes: "Oui", tourNewsNo: "Non", newChar: "+ Nouveau personnage", charHint: "Qui joue maintenant ?", otherChar: "Autre personnage", ready: "prêt", bClick: "Clique sur le build que tu joues – l’appli ne peut pas le lire dans le jeu.", prevNote: "Aperçu – voilà à quoi ça ressemble en jeu. Ensuite, les fenêtres n’apparaissent que quand tu entres dans une zone de PoE2.", prevOk: "Compris", waiting: "démarre à la prochaine zone", goOn: "Pause – reprendre ?", buildLater: "Les builds de ta classe arrivent avec ton premier niveau." },
 };
 let charOpen = false, restartAsk = new URLSearchParams(location.search).get("ask") === "restart";
 // "Karte anpassen": the card as a preview (no clicks, no window moves).
@@ -1621,7 +1622,7 @@ function draw() {
   $("tHeld").hidden = !(overlay && held && timesOn);
   $("tHeld").textContent = `⏸ ${t2b.goOn}`;
   const waitTxt = held ? `<button class="mini hit wait" type="button" data-do="startPause" data-tip="startPause">⏸ ${esc(t2b.goOn)}</button>` : s.waiting ? `<span class="wait">⏳ ${esc(t2b.waiting)}</span>` : "";
-  const tlHtml = `${ico("times")}<b>${esc(run.startedAt ? fmt(elapsed) : t2b.ready)}</b>${run.level && !waitTxt ? `<span>· ${esc(`${t.level} ${run.level}`)}</span>` : ""}${waitTxt}<span class="sp"></span>${ico("skull")}<span>${run.deaths}</span>`;
+  const tlHtml = `${ico("times")}<b>${esc(run.startedAt ? (held && elapsed >= 3600e3 ? fmt(elapsed).replace(/:\d\d$/, " h") : fmt(elapsed)) : t2b.ready)}</b>${run.level && !waitTxt ? `<span>· ${esc(`${t.level} ${run.level}`)}</span>` : ""}${waitTxt}<span class="sp"></span>${ico("skull")}<span>${run.deaths}</span>`;
   if (tl) setHtml($("tline"), tlHtml);
   // The Mini-Infos window: the same line under the area.
   if (PART === "info") setHtml($("infoLine"), tlHtml);

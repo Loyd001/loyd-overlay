@@ -466,7 +466,8 @@ impl Run {
             text = t("Noch leer: {p} – trägst du da nichts?", "Still empty: {p} – wearing nothing there?", "Encore vide : {p} – rien là ?").replace("{p}", &place_name(STEPS[m], lang));
             buttons = vec![(t("Trage nichts", "Wearing nothing", "Rien"), "nothing")];
         }
-        buttons.push(stop);
+        // Two offers beside it: the short word, so that nothing is cut off.
+        buttons.push(if buttons.len() > 1 && self.ask.is_none() { (t("Beenden", "End", "Terminer"), "stop") } else { stop });
         Some(Note { head, text, buttons, ok: false })
     }
 
