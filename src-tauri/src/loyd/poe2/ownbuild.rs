@@ -306,13 +306,21 @@ fn asc_steps(asc: &str, points: &[u32], author: bool) -> (Vec<AscStep>, usize) {
     } else {
         walk(&set.iter().copied().collect(), start, &mut way, &links, &big);
     }
-    way.truncate(super::buildfile::ASC_POINTS);
+    // Eight points – the ones that come with the Ascendancy cost none (buildfile::ASC_FREE).
+    let free: Vec<u32> = super::buildfile::ASC_FREE.iter().filter_map(|id| super::buildfile::point_of(id)).collect();
+    let mut spent = 0;
+    way.retain(|x| {
+        spent += !free.contains(x) as usize;
+        spent <= super::buildfile::ASC_POINTS
+    });
+    // The point's place among the paid ones: two per trial.
+    let paid = |i: usize| way[..i].iter().filter(|x| !free.contains(x)).count().min(super::buildfile::ASC_POINTS - 1);
     let step = |i: usize| {
         let x = way[i];
         let en = tree.asc_node(asc, Some(x), "").or_else(|| circle.get(&x).map(|p| p.name.as_str())).unwrap_or("").to_string();
         let same = text(en.clone(), en.clone(), en.clone());
         let choice = choices.get(&x).map(|c| tree.asc_text(c, &text(c.to_string(), c.to_string(), c.to_string())));
-        AscStep { trial: i as u32 / 2 + 1, node: tree.asc_text(&en, &same), id: Some(x), icon: String::new(), choice, why: Text::default() }
+        AscStep { trial: paid(i) as u32 / 2 + 1, node: tree.asc_text(&en, &same), id: Some(x), icon: String::new(), choice, why: Text::default() }
     };
     // The big ones by name. The small ones between them go without a word – unless the app's own way there
     // (buildfile::asc_passives) would take another one than the author: then that one is a step too.
