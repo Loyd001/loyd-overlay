@@ -236,8 +236,7 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
             };
             if path == "/poe2/buildfile.build" {
                 let text = serde_json::to_string_pretty(&super::buildfile::build_json(&b, &lang)).unwrap_or_default();
-                let head = format!("application/octet-stream
-Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&b.slug));
+                let head = format!("application/octet-stream\r\nContent-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&b.slug));
                 return respond(&mut stream, "200 OK", &head, text.as_bytes());
             }
             if param("t").as_deref() != Some(token()) {

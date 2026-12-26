@@ -159,6 +159,7 @@ impl Shelf {
     /// The builds as the app uses them: with their names, in the game's list each its own.
     pub fn builds(&self) -> Vec<Build> {
         let mut used: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        let mut titles: BTreeMap<String, u32> = BTreeMap::new();
         self.list
             .iter()
             .map(|(k, o)| {
@@ -179,6 +180,13 @@ impl Shelf {
                 b.short = Text(short);
                 if !k.name.is_empty() {
                     b.title = Text(LANGS.iter().map(|l| (l.to_string(), k.name.clone())).collect());
+                }
+                // Two Titans: „Mein Build · Titan“ and „Mein Build · Titan 2“.
+                let key = b.title.get("en").unwrap_or("").to_string();
+                let n = titles.entry(key).or_insert(0);
+                *n += 1;
+                if *n > 1 {
+                    b.title.0.values_mut().for_each(|t| *t = format!("{t} {n}"));
                 }
                 b
             })
@@ -290,6 +298,12 @@ mod tests {
         let t = s.add(code("titan"), None).unwrap();
         assert_eq!(buildfile::short_name(&s.builds()[0], "de"), "Mein Titan");
         assert_eq!(buildfile::short_name(&s.builds()[0], "en"), "My Titan");
+        // Two of the same: each its own name.
+        let other = s.add(CODES.iter().map(|(_, c)| *c).find(|c| *c != code("titan")).unwrap(), None).unwrap();
+        s.rename(&t, "Hammer");
+        s.rename(&other, "Hammer");
+        let bs = s.builds();
+        assert_eq!([bs[0].title.get("de"), bs[1].title.get("de"), Some(buildfile::short_name(&bs[1], "de").as_str())], [Some("Hammer"), Some("Hammer 2"), Some("Hammer 2")]);
         s.rename(&t, "Erdbeben mit Stampfen");
         assert_eq!(buildfile::short_name(&s.builds()[0], "de"), "Erdbeben mit S");
         s.rename(&t, "   ");
