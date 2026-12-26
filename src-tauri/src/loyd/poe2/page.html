@@ -1944,6 +1944,7 @@ function drawBuild2(t) {
   // 2.1.37b: the build window of a new character without a build: a small "Build wählen".
   if (!b && overlay && PART === "build") {
     box.hidden = false;
+    lastBuild = ""; // the next build is drawn anew – and nobody's build stays while it is asked who plays
     const t2c = T2[s.lang] || T2.de;
     // 2.3.1: nobody's build while it is asked who plays.
     if (s.whoAsk) { setHtml(box, `<h3 class="bxh">${boxHead("build", t.secBuild, "", null)}</h3><button class="btn hit" type="button" data-who="1" data-tip="who">${esc(t2c.charHint)}</button>`); return; }
@@ -2037,7 +2038,7 @@ function drawBuild2(t) {
   // 2.1.51: a new build not yet played by Loyd – one quiet line, as on loyd.gg.
   const pNote = () => (s.buildNote ? `<div class="pnote">🆕 ${esc(t.bPatch)}</div>` : b.v10 ? `<div class="pnote">🆕 ${esc(b.v10)}</div>` : "") + (b.untested ? `<div class="untested" data-tip="untested">${esc(t.bUntested)}</div>` : "");
   if (!b.picking && !b.none) html = html.replace(head, head + pNote() + bfCard() + bfDone());
-  if (html !== lastBuild) { lastBuild = html; box.innerHTML = html; }
+  if (html !== lastBuild) { lastBuild = html; box._h = null; box.innerHTML = html; }
 }
 
 /** Umbau 4: the build's buttons (Passivbaum, Händler, Such-Texte, Im Spiel anzeigen, Teilen) and what they did, for a while –
@@ -2093,7 +2094,7 @@ function drawPlan(t) {
   const box = $("planSec"), b = s.build, ok = !!(b && !b.picking && !b.none);
   box.hidden = !(overlay && PART === "plan");
   if (box.hidden) return;
-  const html = `<h3 class="bxh">${boxHead("check", t.secPlan, "", null)}</h3>` + (ok ? planPartHtml(b, t, true) : `<div class="blater">${esc(t.gemsNoBuild)}</div>`);
+  const html = `<h3 class="bxh">${boxHead("check", t.secPlan, "", null)}</h3>` + (ok ? planPartHtml(b, t, true) : `<div class="blater">${esc(s.whoAsk ? (T2[s.lang] || T2.de).charHint : t.gemsNoBuild)}</div>`);
   if (html !== lastPlan) { lastPlan = html; box.innerHTML = html; }
 }
 /** Umbau 4: parts of a box as overlays of their own – „Nicht verpassen“ (out of the quest), the Lexikon (out of the bar), the

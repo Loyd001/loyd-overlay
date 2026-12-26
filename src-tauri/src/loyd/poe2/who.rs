@@ -695,6 +695,9 @@ mod tests {
         let before = kept(&p);
         let v = p.state_json(42_000);
         assert!(v["whoAsk"] == true && v["run"]["character"].is_null() && v["run"]["level"] == 0 && v["build"].is_null(), "nobody is shown as if certain");
+        // The build window forgets the build of the one before (it kept it on the second question).
+        let page = include_str!("page.html");
+        assert!(page.contains("lastBuild = html; box._h = null; box.innerHTML = html;") && page.contains("lastBuild = \"\"; // the next build is drawn anew"));
         assert_eq!(p.note_kind_now(42_000), Some("who"));
         let q = p.callout_json(42_000);
         assert_eq!((q["text"].as_str(), q["buttons"][0]["n"].as_str()), (Some("Wer spielt gerade?"), Some("loydtwitchgg")), "{q}");
