@@ -24,8 +24,11 @@ html.scrolls { overflow-y: auto; }
    being cut in half. */
 html.moreb body::after { content: ""; position: fixed; left: 8px; right: 16px; bottom: 0; height: 22px; z-index: 30; pointer-events: none;
   background: linear-gradient(rgba(var(--bg), 0), rgba(var(--bg), .96)); }
-/* 2.3.1 (Loyd's game test: „dicke graue Balken“ beside the boxes): no bar – ▲▼ and the wheel are enough. */
+/* 2.3.1 (Loyd's game test: „dicke graue Balken“ beside the boxes): no bar – ▲▼ and the wheel are enough.
+   The window's bar takes the body's style first (neo.css gives every element one): both. */
 html.scrolls::-webkit-scrollbar { width: 0; height: 0; }
+html.scrolls body::-webkit-scrollbar { width: 0; height: 0; }
+html.scrolls, html.scrolls body { scrollbar-width: none; }
 .moreInd { position: fixed; right: 16px; z-index: 50; padding: 0 6px; border-radius: 6px; font: 800 var(--t-xs)/16px Inter, sans-serif; color: var(--prim-ink); background: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 #moreUp { top: 4px; } #moreDown { bottom: 4px; }
 /* 2.1.41 (TEST-41): ▲/▼ scroll on a click; never move the window. */

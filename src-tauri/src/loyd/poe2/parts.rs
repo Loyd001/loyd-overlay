@@ -2340,7 +2340,7 @@ mod tests {
         assert!(page.contains("const tooSmall = !!PART && h > innerHeight + 4;"));
         assert!(page.contains("const scrolls = h > max || (tooSmall && (own || Date.now() - smallSince > 600));"));
         assert!(page.contains("addEventListener(\"resize\", () => { if (s) { reportSize(); reportHits();"));
-        assert!(page.contains("html.scrolls { overflow-y: auto; }") && page.contains("html.scrolls::-webkit-scrollbar { width: 0; height: 0; }"));
+        assert!(page.contains("html.scrolls { overflow-y: auto; }") && page.contains("html.scrolls::-webkit-scrollbar { width: 0; height: 0; }") && page.contains("html.scrolls body::-webkit-scrollbar { width: 0; height: 0; }") && page.contains("{ scrollbar-width: none; }"));
         let panel = include_str!("../panel.html");
         assert!(panel.contains("/poe2/layout?do=size&v=") && panel.matches("sz: { compact:").count() == 3);
     }
