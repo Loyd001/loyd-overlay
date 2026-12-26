@@ -880,7 +880,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         _ => {}
                     }
                 }
-                // Umbau: „In der App öffnen“ – the main window (the controls stay open until „Fertig“).
+                // „Hauptfenster öffnen“ – the main window, in front.
                 "/poe2/openapp" => {
                     if let Some(app) = super::app_handle() {
                         std::thread::spawn(move || crate::loyd::games::open_main(&app));

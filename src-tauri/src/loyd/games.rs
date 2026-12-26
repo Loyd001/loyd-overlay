@@ -289,17 +289,14 @@ pub fn open_settings(app: &tauri::AppHandle) {
     crate::loyd::settings::open(app);
 }
 
-/// "Öffnen" (the icon next to the clock): the view of the game shown now,
-/// else the start page.
+/// "Öffnen" and a click on the icon next to the clock, a second start of the exe: always the main window, in front –
+/// minimized, closed, off the screens or with PoE2 running (Loyd's game test of 26.12.: with the game running only the
+/// overlays were shown, the minimized main window never came). Overlays hidden with F7 come back too.
 pub fn open_from_tray(app: &tauri::AppHandle) {
-    let active = NOW.lock().active;
-    match active {
-        Some(POE2) => crate::loyd::poe2::show_card(),
-        _ => {
-            NOW.lock().dismissed = false;
-            show_start_window(app, true, true);
-        }
+    if NOW.lock().active == Some(POE2) {
+        crate::loyd::poe2::show_card();
     }
+    open_main(app);
 }
 
 /// The start page's own header: drag it, close it (set in `start`, window
@@ -476,13 +473,36 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf, port: Option<u16>) {
 pub const HUB_SIZE: (f64, f64) = (1280.0, 800.0);
 pub const HUB_MIN: (f64, f64) = (960.0, 600.0);
 
-/// Umbau 2: „In der App öffnen“ from the overlay controls – the main window in front (also while PoE2 runs: asked for).
+/// The main window in front, asked for by the player – „Hauptfenster öffnen“ in the overlay controls, the icon next to
+/// the clock, a second start (also while PoE2 runs).
 pub fn open_main(app: &tauri::AppHandle) {
+    use tauri::Manager;
     NOW.lock().dismissed = false;
+    crate::loyd::diag::line("games: main window asked for");
+    // Never built (it failed at the start): now.
+    if app.get_webview_window(START_LABEL).is_none() {
+        if let Some((port, dir)) = MADE_WITH.get() {
+            create_start_window(app, *port, dir);
+        }
+    }
     show_start_window(app, true, true);
 }
 
+/// What the main window is built with (the port, the app's folder).
+static MADE_WITH: std::sync::OnceLock<(u16, PathBuf)> = std::sync::OnceLock::new();
+
+/// The main window at `r` (px: x, y, w, h) can be grabbed: enough of its title bar lies on a screen.
+pub fn title_bar_seen(r: (i32, i32, i32, i32), screens: &[(i32, i32, i32, i32)]) -> bool {
+    let bar = (r.0, r.1, r.0 + r.2, r.1 + 40);
+    screens.iter().any(|s| {
+        let w = bar.2.min(s.0 + s.2) - bar.0.max(s.0);
+        let h = bar.3.min(s.1 + s.3) - bar.1.max(s.1);
+        w >= 160.min(r.2) && h >= 24
+    })
+}
+
 fn create_start_window(app: &tauri::AppHandle, port: u16, dir: &Path) {
+    let _ = MADE_WITH.set((port, dir.to_path_buf()));
     // Umbau: the hub (hub.html) – the main window at the app's start.
     let Ok(url) = format!("http://127.0.0.1:{port}/hub").parse() else { return };
     crate::loyd::diag::line("start page: building");
@@ -551,6 +571,19 @@ fn show_start_window(app: &tauri::AppHandle, show: bool, focus: bool) {
         let _ = w.show();
         if focus {
             let _ = w.unminimize();
+            // On a screen that is gone: into the middle of one that is there.
+            let screens: Vec<(i32, i32, i32, i32)> = w.available_monitors().unwrap_or_default().iter().map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32)).collect();
+            if let (Ok(p), Ok(s)) = (w.outer_position(), w.outer_size()) {
+                if !screens.is_empty() && !title_bar_seen((p.x, p.y, s.width as i32, s.height as i32), &screens) {
+                    let _ = w.center();
+                    if w.outer_position().is_ok_and(|p| !title_bar_seen((p.x, p.y, s.width as i32, s.height as i32), &screens)) {
+                        let _ = w.set_position(tauri::PhysicalPosition::new(screens[0].0 + 40, screens[0].1 + 40));
+                    }
+                }
+            }
+            // Over the game even when Windows does not give it the front (a second start): on top once, then normal again.
+            let _ = w.set_always_on_top(true);
+            let _ = w.set_always_on_top(false);
             let _ = w.set_focus();
         }
     } else {
@@ -721,6 +754,35 @@ mod tests {
         let hidden = vec![OTHER.to_string()];
         assert_eq!(choose(&[(OTHER, true, true), (POE2, false, false)], &hidden, None), None);
         assert_eq!(choose(&[(OTHER, true, true), (POE2, true, false)], &hidden, None), Some(POE2));
+    }
+
+    /// Loyd's game test of 26.12.: minimized, the icon next to the clock brought nothing while PoE2 ran.
+    #[test]
+    fn the_main_window_always_opens() {
+        let src = include_str!("games.rs");
+        let f = |name: &str| {
+            let t = &src[src.find(name).unwrap()..];
+            t[..t.find("\n}\n").unwrap()].to_string()
+        };
+        assert!(f("pub fn open_from_tray(").ends_with("    open_main(app);"), "whatever game runs");
+        let show = f("fn show_start_window(");
+        let at = |s: &str| show.find(s).unwrap_or_else(|| panic!("{s}"));
+        assert!(at("w.show()") < at("w.unminimize()") && at("w.unminimize()") < at("title_bar_seen") && at("set_always_on_top(false)") < at("w.set_focus()"));
+        // The icon, „Öffnen“ and a second start of the exe: the same way.
+        let tray = include_str!("tray.rs");
+        assert!(tray.contains("open(tray.app_handle());") && tray.contains("\"loyd-open\" => open(app),") && tray.contains("crate::loyd::games::open_from_tray(app);"));
+        assert!(include_str!("../app.rs").contains("crate::loyd::tray::open(app);"));
+        let c = include_str!("control.html");
+        for w in ["Hauptfenster öffnen", "Open main window", "Ouvrir la fenêtre"] {
+            assert!(c.contains(&format!("app: \"{w}\"")), "{w}");
+        }
+        // Its place: on one of two screens, on one that is gone, minimized (Windows keeps it at -32000), only a corner left.
+        let two = [(0, 0, 2560, 1440), (-1920, 200, 1920, 1080)];
+        assert!(title_bar_seen((600, 300, 1280, 800), &two) && title_bar_seen((-1500, 400, 1280, 800), &two));
+        assert!(!title_bar_seen((-1500, 400, 1280, 800), &two[..1]), "the second screen is gone");
+        assert!(!title_bar_seen((-32000, -32000, 160, 28), &two));
+        assert!(!title_bar_seen((2500, 300, 1280, 800), &two[..1]) && !title_bar_seen((600, -100, 1280, 800), &two[..1]), "nothing to grab it by");
+        assert!(title_bar_seen((-8, -8, 2576, 1456), &two[..1]), "maximized");
     }
 
     /// 2.2.0b: first the welcome questions, the start page only after them.

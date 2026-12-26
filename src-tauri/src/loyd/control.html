@@ -2,7 +2,7 @@
 <!--
   loyd.gg Overlay – the overlay controls in the game (Umbau 2): the loyd.gg knob or Alt+E opens them as a narrow,
   dark, slightly see-through pane at the right edge. Every overlay by group as a small switch (a click: on or off in
-  the game at once), below them size, see-through, UI size 1–5 and the profiles, at the bottom „In der App öffnen“
+  the game at once), below them size, see-through, UI size 1–5 and the profiles, at the bottom „Hauptfenster öffnen“
   and „Fertig“. While they are open the edit mode runs (the grid over the game, every overlay movable);
   „Fertig“ or Esc ends it. Same calls as the library (/poe2/layout …).
 
@@ -94,17 +94,17 @@ const T = {
   de: { title: "Overlay-Steuerung", overlays: "Overlays", all: "Alle Overlays", g: { campaign: "Kampagne", build: "Build", items: "Items & Handel", endgame: "Endgame", status: "Status", tools: "Werkzeuge" },
     n: { info: "Mini-Infos", quest: "Quest / Ziel", boss: "Boss", build: "Dein Build", times: "Zeiten", map: "Gebiets-Guide", keys: "Tastenleiste", gear: "Ausrüstung", endgame: "Karten-Tracker", bar: "Leiste", notes: "Hinweise & Tipps", xp: "XP-Leiste", cheat: "Spickzettel", watch: "Stoppuhr", gems: "Gemmen", plan: "Build-Plan", miss: "Nicht verpassen", egplan: "Endgame-Plan", lex: "Lexikon", race: "Rennen gegen Loyd", item: "Item-Check" },
     scale: "Skalierung", opacity: "Deckkraft", uiSize: "UI-Größe", profile: "Profil", prof: { campaign: "Kampagne", endgame: "Endgame", stream: "Stream" },
-    capture: "Im Stream ausblenden", cardNow: "Gerade ist „Eine Karte“ an – die Overlays einzeln gibt es mit einem Klick.", toSingle: "Einzelne Overlays", app: "In der App öffnen", done: "Fertig",
+    capture: "Im Stream ausblenden", cardNow: "Gerade ist „Eine Karte“ an – die Overlays einzeln gibt es mit einem Klick.", toSingle: "Einzelne Overlays", app: "Hauptfenster öffnen", done: "Fertig",
     edit: "Zieh die Overlays an ihren Platz – ⚙ in der Kopfzeile öffnet ihre Einstellungen." },
   en: { title: "Overlay controls", overlays: "Overlays", all: "All overlays", g: { campaign: "Campaign", build: "Build", items: "Items & trade", endgame: "Endgame", status: "Status", tools: "Tools" },
     n: { info: "Mini info", quest: "Quest / goal", boss: "Boss", build: "Your build", times: "Times", map: "Area guide", keys: "Key bar", gear: "Gear", endgame: "Map tracker", bar: "Bar", notes: "Notes & tips", xp: "XP bar", cheat: "Cheat sheet", watch: "Stopwatch", gems: "Gems", plan: "Build plan", miss: "Don’t miss", egplan: "Endgame plan", lex: "Glossary", race: "Race against Loyd", item: "Item check" },
     scale: "Scale", opacity: "Opacity", uiSize: "UI size", profile: "Profile", prof: { campaign: "Campaign", endgame: "Endgame", stream: "Stream" },
-    capture: "Hide in the stream", cardNow: "“One card” is on right now – single overlays are one click away.", toSingle: "Single overlays", app: "Open in the app", done: "Done",
+    capture: "Hide in the stream", cardNow: "“One card” is on right now – single overlays are one click away.", toSingle: "Single overlays", app: "Open main window", done: "Done",
     edit: "Drag the overlays into place – ⚙ in their header opens their settings." },
   fr: { title: "Contrôle des overlays", overlays: "Overlays", all: "Tous les overlays", g: { campaign: "Campagne", build: "Build", items: "Objets & échange", endgame: "Fin de jeu", status: "Statut", tools: "Outils" },
     n: { info: "Mini-infos", quest: "Quête / objectif", boss: "Boss", build: "Ton build", times: "Temps", map: "Guide de zone", keys: "Barre des touches", gear: "Équipement", endgame: "Suivi des cartes", bar: "Barre", notes: "Infos & astuces", xp: "Barre d’XP", cheat: "Aide-mémoire", watch: "Chronomètre", gems: "Gemmes", plan: "Plan du build", miss: "À ne pas manquer", egplan: "Plan de fin de jeu", lex: "Lexique", race: "Course contre Loyd", item: "Vérif. d’objet" },
     scale: "Échelle", opacity: "Opacité", uiSize: "Taille de l’UI", profile: "Profil", prof: { campaign: "Campagne", endgame: "Fin de jeu", stream: "Stream" },
-    capture: "Cacher dans le stream", cardNow: "« Une carte » est active – les overlays séparés sont à un clic.", toSingle: "Overlays séparés", app: "Ouvrir dans l’appli", done: "Terminé",
+    capture: "Cacher dans le stream", cardNow: "« Une carte » est active – les overlays séparés sont à un clic.", toSingle: "Overlays séparés", app: "Ouvrir la fenêtre", done: "Terminé",
     edit: "Glisse les overlays à leur place – ⚙ dans leur en-tête ouvre leurs réglages." },
 };
 // The overlays by group (as the template: groups of small switches).
@@ -220,12 +220,13 @@ function draw() {
 }
 async function done() {
   await call("/poe2/layout?do=edit&on=0");
-  call("/panel/close");
+  await call("/panel/close");
 }
 $("offU").onclick = async () => { const p = offPart; saidOff(""); if (p) await act(`/poe2/layout?do=part&v=${p}&on=1`); };
 $("done").onclick = done;
 $("x").onclick = done;
-$("app").onclick = () => call("/poe2/openapp");
+// The controls go: the main window is what is wanted now.
+$("app").onclick = async () => { await done(); call("/poe2/openapp"); };
 // Spieltest k (Loyd: „Alt+E und Esc schließen es ebenfalls“).
 addEventListener("keydown", (e) => { if (e.key === "Escape" || (e.altKey && e.code === "KeyE")) { e.preventDefault(); done(); } });
 // Opened: the edit mode starts (grid, frames, every overlay movable).

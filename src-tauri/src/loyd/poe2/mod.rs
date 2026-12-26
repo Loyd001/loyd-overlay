@@ -8082,6 +8082,13 @@ Item Level: 25
         // Something else in the clipboard: nothing at all.
         let mut q = Poe2::for_test();
         assert!(!q.note_copy("just a text", false) && q.note_kind_now(now).is_none());
+        // × closes it, the next Ctrl+C brings it again – every time.
+        for _ in 0..5 {
+            p.item_off_do("close");
+            assert!(p.note_kind_now(now).is_none());
+            assert!(!p.note_copy(after, false));
+            assert_eq!(p.note_kind_now(now), Some("itemoff"));
+        }
         // „Einschalten“: on again, and the item copied is shown without another look at the clipboard.
         p.item_off_do("now");
         assert!(p.x.layout.is_on(parts::ITEM) && p.note_kind_now(now).is_none());

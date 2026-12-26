@@ -12,10 +12,9 @@ pub const DONE_KEY: &str = "loyd.poe2.itemBack231";
 /// The hint „Item-Check ist aus – einschalten?“ („Nicht mehr zeigen“: "false"; Settings → PoE2 turns it on again).
 pub const HINT_KEY: &str = "loyd.poe2.itemOffHint";
 
-/// How long the hint stays, how long it then keeps quiet, and how often it shows in one run of the app.
+/// How long the hint stays after each copy. Every Ctrl+C over an item brings it, until „Einschalten“ or „Nicht mehr
+/// zeigen“ (Loyd's game test of 26.12.: it came once, and then Ctrl+C was silent again).
 pub const HINT_SHOWN_MS: i64 = 12_000;
-pub const HINT_GAP_MS: i64 = 10 * 60_000;
-pub const HINT_TIMES: u32 = 3;
 
 /// The update to 2.3.1, once: the item check on in the layout and in every kept profile. Returns (the layout changed,
 /// the profiles changed); the caller sets its switch in the settings and keeps `DONE_KEY`.
@@ -35,32 +34,21 @@ pub fn back_on(lay: &mut Layout, profiles: &mut Profiles) -> (bool, bool) {
     (now, kept)
 }
 
-/// The hint while the item check is off: shown until a time (0: not), when and how often it showed.
+/// The hint while the item check is off: shown until a time (0: not).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Hint {
     pub until: i64,
-    last: Option<i64>,
-    times: u32,
     /// The item copied while it is off, only in memory and only as long as the hint shows: „Einschalten“ shows it at
     /// once (nothing is read again).
     pub text: Option<String>,
 }
 
 impl Hint {
-    /// An item was copied while the item check is off. Whether the hint shows (again) now.
+    /// An item was copied while the item check is off: the hint shows, from now on as long as the first time.
     pub fn copied(&mut self, text: &str, now: i64, wanted: bool) -> bool {
         if !wanted {
             return false;
         }
-        if self.shows(now) {
-            self.text = Some(text.to_string());
-            return true;
-        }
-        if self.times >= HINT_TIMES || self.last.is_some_and(|l| now - l < HINT_GAP_MS) {
-            return false;
-        }
-        self.last = Some(now);
-        self.times += 1;
         self.until = now + HINT_SHOWN_MS;
         self.text = Some(text.to_string());
         true
@@ -155,17 +143,20 @@ mod tests {
     }
 
     #[test]
-    fn the_hint_is_rare_and_gives_the_item_back() {
+    fn the_hint_comes_with_every_copy_and_gives_the_item_back() {
         let mut h = Hint::default();
         assert!(!h.copied("a", 0, false), "„Nicht mehr zeigen“");
         assert!(h.copied("a", 1_000, true) && h.shows(1_000 + HINT_SHOWN_MS - 1) && !h.shows(1_000 + HINT_SHOWN_MS));
         assert!(h.copied("b", 2_000, true), "another item while it shows: that one");
-        assert_eq!(h.until, 1_000 + HINT_SHOWN_MS, "not longer for it");
+        assert_eq!(h.until, 2_000 + HINT_SHOWN_MS, "and as long again");
+        assert!(HINT_SHOWN_MS >= 8_000);
         assert_eq!(h.close().as_deref(), Some("b"));
-        assert!(!h.shows(2_001) && !h.copied("c", 60_000, true), "quiet for ten minutes");
-        assert_eq!(h.text, None, "nothing kept");
-        assert!(h.copied("c", 1_000 + HINT_GAP_MS, true) && h.copied("d", 1_000 + 2 * HINT_GAP_MS, true));
-        assert!(!h.copied("e", 1_000 + 9 * HINT_GAP_MS, true), "three times in one run at most");
+        assert!(!h.shows(2_001) && h.text.is_none(), "closed: nothing kept");
+        // Closed with ×, gone by itself, ten times in a row: the next Ctrl+C brings it every time.
+        for i in 0..10 {
+            let t = 3_000 + i * (HINT_SHOWN_MS + 1);
+            assert!(!h.shows(t) && h.copied("c", t, true) && h.shows(t + 8_000), "copy {i}");
+        }
         for l in ["de", "en", "fr"] {
             let (t, b) = hint_words(l);
             assert!(!t.is_empty() && t.chars().count() <= 48 && b.iter().all(|x| x.chars().count() <= 18), "{l}: one line at 440 px");

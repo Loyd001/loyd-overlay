@@ -2445,7 +2445,7 @@ mod hub_tests {
     }
 
     /// Umbau 2 (Loyd: „der echte Umbau“, Vorlage spiel-020s): the controls – narrow, at the right edge, every overlay
-    /// by group as a switch, size, see-through, UI size 1–5, „In der App öffnen“ and „Fertig“; opened, the edit
+    /// by group as a switch, size, see-through, UI size 1–5, „Hauptfenster öffnen“ and „Fertig“; opened, the edit
     /// mode starts, „Fertig“ or Esc ends it. Three languages.
     #[test]
     fn the_controls_at_the_right_edge() {

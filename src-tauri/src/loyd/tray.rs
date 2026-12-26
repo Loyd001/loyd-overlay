@@ -109,8 +109,7 @@ pub fn event(app: &tauri::AppHandle, id: &str) {
     }
 }
 
-/// "Öffnen" and a click on the icon: the view of the game running, else the
-/// start page.
+/// "Öffnen" and a click on the icon, a second start of the exe: the main window (games.rs).
 pub fn open(app: &tauri::AppHandle) {
     crate::loyd::games::open_from_tray(app);
 }
