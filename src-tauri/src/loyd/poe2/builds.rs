@@ -789,6 +789,9 @@ pub struct Progress {
     /// the next point is the build's way's first one not among them.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub asc_on: BTreeSet<String>,
+    /// 2.3.1: what each tick by place ("g:12", "x:1") stands for (keep.rs) – new build data moves it along.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub marks: BTreeMap<String, String>,
 }
 
 fn is_zero(n: &u32) -> bool {

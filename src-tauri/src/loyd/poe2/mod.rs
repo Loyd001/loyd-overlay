@@ -71,6 +71,7 @@ pub mod fits;
 pub mod lexikon;
 pub mod starthilfe;
 // 2.1.50: "Weniger ist mehr" – a new install starts lean, notes one after another.
+pub mod keep;
 pub mod lean;
 // loyd-overlay 2.1.51: „Ausrüstung in 1 Minute einrichten“.
 pub mod gearsetup;
@@ -1739,6 +1740,20 @@ impl Poe2 {
     /// a build kept under an old slug moves to the one that took its place – its progress with it – and the
     /// player playing now reads „Dein Build heißt jetzt …“. A slug that is gone with no successor stays as it
     /// is: the card then shows the picker (nothing blocks choosing). Returns how many moved.
+    /// 2.3.1: every kept tick at the step it stands for (keep.rs) – at the start, before and after new build data, and
+    /// with every save. True: a tick moved or went.
+    pub fn settle_picks(&mut self) -> bool {
+        let mut moved = false;
+        for pick in self.picks.values_mut() {
+            for (slug, p) in pick.builds.iter_mut() {
+                if let Some(b) = self.builds.get(slug) {
+                    moved |= keep::settle(b, p);
+                }
+            }
+        }
+        moved
+    }
+
     pub fn migrate_picks(&mut self, now: i64) -> usize {
         let lang = language(&self.dir);
         let who = self.run.character.clone();
@@ -1784,6 +1799,21 @@ impl Poe2 {
         }
         if moved > 0 {
             crate::loyd::diag::line(&format!("poe2 builds: {moved} kept build(s) moved to their successor"));
+        }
+        // 2.3.1: new build data – the ticks go with their steps, and the points the log showed are looked for again.
+        let mut settled = self.settle_picks();
+        if self.build_on() {
+            for (name, seen) in &self.passives {
+                let Some(pick) = self.picks.get_mut(name) else { continue };
+                let Some(b) = pick.slug.as_ref().and_then(|s| self.builds.get(s)) else { continue };
+                settled |= pick.progress().is_some_and(|p| passives::refresh(b, p, seen));
+            }
+        }
+        if settled {
+            crate::loyd::diag::line("poe2 builds: ticks moved with their steps");
+        }
+        let marked = self.picks.values().any(|p| p.builds.values().any(|b| !b.marks.is_empty()));
+        if moved > 0 || settled || marked {
             self.save_picks();
         }
         if let Some(text) = note {
@@ -1857,7 +1887,9 @@ impl Poe2 {
         }
     }
 
-    fn save_picks(&self) {
+    fn save_picks(&mut self) {
+        // 2.3.1: what each tick stands for goes with it (keep.rs).
+        self.settle_picks();
         let _ = crate::atomic_file::write(&self.dir.join(builds::FILE), serde_json::to_string_pretty(&self.picks).unwrap_or_default().as_bytes());
     }
 
