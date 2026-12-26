@@ -7,7 +7,7 @@
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
-pub const FILES: [(&str, &[u8]); 521] = [
+pub const FILES: [(&str, &[u8]); 523] = [
     ("asc/acolyte-of-chayula.webp", include_bytes!("../../../../src/loyd/poe2img/asc/acolyte-of-chayula.webp")),
     ("asc/amazon.webp", include_bytes!("../../../../src/loyd/poe2img/asc/amazon.webp")),
     ("asc/assassin.webp", include_bytes!("../../../../src/loyd/poe2img/asc/assassin.webp")),
@@ -88,6 +88,7 @@ pub const FILES: [(&str, &[u8]); 521] = [
     ("gems/close-combat-i.webp", include_bytes!("../../../../src/loyd/poe2img/gems/close-combat-i.webp")),
     ("gems/close-combat-ii.webp", include_bytes!("../../../../src/loyd/poe2img/gems/close-combat-ii.webp")),
     ("gems/cold-attunement.webp", include_bytes!("../../../../src/loyd/poe2img/gems/cold-attunement.webp")),
+    ("gems/cold-exposure.webp", include_bytes!("../../../../src/loyd/poe2img/gems/cold-exposure.webp")),
     ("gems/cold-mastery.webp", include_bytes!("../../../../src/loyd/poe2img/gems/cold-mastery.webp")),
     ("gems/cold-penetration.webp", include_bytes!("../../../../src/loyd/poe2img/gems/cold-penetration.webp")),
     ("gems/combat-frenzy.webp", include_bytes!("../../../../src/loyd/poe2img/gems/combat-frenzy.webp")),
@@ -124,6 +125,7 @@ pub const FILES: [(&str, &[u8]); 521] = [
     ("gems/elemental-army.webp", include_bytes!("../../../../src/loyd/poe2img/gems/elemental-army.webp")),
     ("gems/elemental-focus.webp", include_bytes!("../../../../src/loyd/poe2img/gems/elemental-focus.webp")),
     ("gems/elemental-weakness.webp", include_bytes!("../../../../src/loyd/poe2img/gems/elemental-weakness.webp")),
+    ("gems/emergency-reload.webp", include_bytes!("../../../../src/loyd/poe2img/gems/emergency-reload.webp")),
     ("gems/encroaching-ground.webp", include_bytes!("../../../../src/loyd/poe2img/gems/encroaching-ground.webp")),
     ("gems/engage.webp", include_bytes!("../../../../src/loyd/poe2img/gems/engage.webp")),
     ("gems/enraged-warcry-ii.webp", include_bytes!("../../../../src/loyd/poe2img/gems/enraged-warcry-ii.webp")),

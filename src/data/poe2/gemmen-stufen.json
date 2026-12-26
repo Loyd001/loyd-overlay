@@ -2,7 +2,7 @@
  "format": "loyd-poe2-gemmen",
  "version": 1,
  "stand": "1.0 (Path of Building dev, 14.12.2026)",
- "hinweis": "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md. 2.1.52: auch die Namen vor 1.0 bleiben (alte Builds). 2.2.0l: Skeletal Sniper und Spark Stufe 1 (doppelter Eintrag in Gems.lua: der letzte gilt), abgeglichen mit loyd.gg gemmen-stufen-1-0.json vom 19.12.2026. 26.12.2026: 22 Gemmen der überarbeiteten Builds dazu (Stufe aus loyd.gg gemmen.json).",
+ "hinweis": "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md. 2.1.52: auch die Namen vor 1.0 bleiben (alte Builds). 2.2.0l: Skeletal Sniper und Spark Stufe 1 (doppelter Eintrag in Gems.lua: der letzte gilt), abgeglichen mit loyd.gg gemmen-stufen-1-0.json vom 19.12.2026. 26.12.2026: 24 Gemmen der überarbeiteten Builds dazu (Stufe aus loyd.gg gemmen.json).",
  "gemmen": {
   "Arc": {
    "tier": 5,
@@ -162,6 +162,10 @@
   },
   "Elemental Weakness": {
    "tier": 7,
+   "kind": "skill"
+  },
+  "Emergency Reload": {
+   "tier": 11,
    "kind": "skill"
   },
   "Engage": {
@@ -880,6 +884,10 @@
   },
   "Cold Attunement": {
    "tier": 1,
+   "kind": "support"
+  },
+  "Cold Exposure": {
+   "tier": 4,
    "kind": "support"
   },
   "Cold Mastery": {

@@ -35875,7 +35875,7 @@
     "klasse": "/img/poe2/klassen/mercenary.webp",
     "aszendenz": "/img/poe2/asc/tactician.webp"
    },
-   "empfohlen": true,
+   "empfohlen": false,
    "haendler": [
     "projectile",
     "attack"
@@ -36072,48 +36072,108 @@
      },
      "gems": [
       {
-       "de": "Permafrostbolzen",
        "en": "Permafrost Bolts",
+       "de": "Permafrostbolzen",
        "fr": "Carreaux de permagivre",
        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
        "stufe": 1,
        "art": "fertigkeit"
-      }
-     ],
-     "text": {
-      "de": "„Permafrostbolzen“ von Anfang an.",
-      "en": "Permafrost Bolts from the start.",
-      "fr": "« Carreaux de permagivre » dès le début."
-     }
-    },
-    {
-     "at": {
-      "de": "Erste Wille-Gemme",
-      "en": "First spirit gem",
-      "fr": "Première gemme d’esprit"
-     },
-     "gems": [
-      {
-       "de": "Herold der Asche",
-       "en": "Herald of Ash",
-       "fr": "Héraut de la cendre",
-       "spielId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
-       "stufe": 4,
-       "art": "wille"
       },
       {
-       "de": "Fragmentierungsbolzen",
        "en": "Fragmentation Rounds",
+       "de": "Fragmentierungsbolzen",
        "fr": "Carreaux à fragmentation",
        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+       "stufe": 1,
+       "art": "fertigkeit"
+      },
+      {
+       "en": "Explosive Grenade",
+       "de": "Sprengstoffgranate",
+       "fr": "Grenade explosive",
+       "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
        "stufe": 1,
        "art": "fertigkeit"
       }
      ],
      "text": {
-      "de": "„Herold der Asche“; „Fragmentierungsbolzen“ zerschmettern eingefrorene Gegner.",
-      "en": "Herald of Ash; Fragmentation Rounds shatter frozen enemies.",
-      "fr": "« Héraut de la cendre » ; « Carreaux à fragmentation » brisent les ennemis gelés."
+      "de": "„Permafrostbolzen“ friert ein, „Fragmentierungsbolzen“ zerschlägt. Schieß erst um, wenn der Gegner gefroren ist. „Sprengstoffgranate“ wirfst du, während die Armbrust nachlädt.",
+      "en": "Permafrost Bolts freezes, Fragmentation Rounds shatters. Only switch once the enemy is frozen. Throw Explosive Grenade while the crossbow reloads.",
+      "fr": "« Carreaux de permagivre » gèle, « Carreaux à fragmentation » brise. Ne change que lorsque l’ennemi est gelé. Lance « Grenade explosive » pendant que l’arbalète recharge."
+     }
+    },
+    {
+     "at": {
+      "de": "Ab Stufe 10",
+      "en": "From level 10",
+      "fr": "Dès le niveau 10"
+     },
+     "gems": [
+      {
+       "en": "Herald of Ice",
+       "de": "Herold des Eises",
+       "fr": "Héraut de la glace",
+       "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+       "stufe": 4,
+       "art": "wille"
+      }
+     ],
+     "text": {
+      "de": "„Herold des Eises“, sobald du die ersten 30 Wille hast (König in den Nebeln in Akt 1): Zerschmetterte Gegner explodieren und treffen die Nachbarn.",
+      "en": "Herald of Ice as soon as you have your first 30 Spirit (King in the Mists in Act 1): shattered enemies explode and hit their neighbours.",
+      "fr": "« Héraut de la glace » dès tes 30 premiers points d’Esprit (Roi dans les Brumes, Acte 1) : les ennemis brisés explosent et touchent leurs voisins."
+     }
+    },
+    {
+     "at": {
+      "de": "Akt 2",
+      "en": "Act 2",
+      "fr": "Acte 2"
+     },
+     "gems": [
+      {
+       "en": "Elemental Armament II",
+       "de": "Elementare Bewaffnung II",
+       "fr": "Armement élémentaire II",
+       "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+       "stufe": 2,
+       "art": "unterstuetzung"
+      },
+      {
+       "en": "Cold Attunement",
+       "de": "Kälte-Einstimmung",
+       "fr": "Harmonie avec le froid",
+       "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
+       "stufe": 1,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Bessere Unterstützungen. Weitere Sockel zuerst in „Permafrostbolzen“, dann in „Fragmentierungsbolzen“, dann in „Herold des Eises“. Mach die erste Prüfung, sobald sie offen ist, und nimm im Baum „Schnelles Nachladen“ mit.",
+      "en": "Better supports. Extra sockets go into Permafrost Bolts first, then Fragmentation Rounds, then Herald of Ice. Do the first trial as soon as it opens, and pick up Rapid Reload on the tree.",
+      "fr": "De meilleurs soutiens. Les châsses en plus vont d’abord dans « Carreaux de permagivre », puis « Carreaux à fragmentation », puis « Héraut de la glace ». Fais la première épreuve dès qu’elle s’ouvre et prends « Rechargement rapide » dans l’arbre."
+     }
+    },
+    {
+     "at": {
+      "de": "Ab Stufe 22",
+      "en": "From level 22",
+      "fr": "Dès le niveau 22"
+     },
+     "gems": [
+      {
+       "en": "Freezing Mark",
+       "de": "Einfrierendes Mal",
+       "fr": "Marque glaciale",
+       "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+       "stufe": 7,
+       "art": "fertigkeit"
+      }
+     ],
+     "text": {
+      "de": "„Einfrierendes Mal“ für Bosse und zähe Gegner. Es kostet spürbar Mana, darum nicht auf jede Gruppe. Ab jetzt lohnt sich Manaraub auf den Handschuhen: Jeder Bolzen kostet Mana.",
+      "en": "Freezing Mark for bosses and tough enemies. It costs noticeable mana, so don’t use it on every pack. Mana leech on your gloves pays off from now on: every bolt costs mana.",
+      "fr": "« Marque glaciale » pour les boss et les ennemis coriaces. Elle coûte pas mal de mana, donc pas sur chaque groupe. Le vol de mana sur les gants devient utile : chaque carreau coûte du mana."
      }
     },
     {
@@ -36124,56 +36184,124 @@
      },
      "gems": [
       {
-       "de": "Herold des Eises",
-       "en": "Herald of Ice",
-       "fr": "Héraut de la glace",
-       "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
-       "stufe": 4,
-       "art": "wille"
-      },
-      {
-       "de": "Splitterverschlinger",
        "en": "Shard Scavenger",
+       "de": "Splitterverschlinger",
        "fr": "Rechargement opportun",
        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
        "stufe": 8,
        "art": "wille"
       },
       {
-       "de": "Windtänzer",
+       "en": "Ice Bite II",
+       "de": "Erfrierung II",
+       "fr": "Morsure du froid II",
+       "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupportTwo",
+       "stufe": 3,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Mit 60 Wille (zweite Belohnung im Azak-Moor) „Splitterverschlinger“: Verbrauchst du ein Einfrieren, ist die Armbrust sofort wieder voll und du bekommst eine Granate zurück. Kauf oder bau dir jetzt eine neue Armbrust mit viel physischem Schaden, sie macht am meisten aus.",
+      "en": "With 60 Spirit (second reward, in the Azak Bog) Shard Scavenger: consuming a freeze reloads your crossbow at once and gives back a grenade. Buy or craft a new crossbow with high physical damage now, it matters most.",
+      "fr": "Avec 60 d’Esprit (deuxième récompense, au Marais des Azaks), « Rechargement opportun » : consommer un gel recharge aussitôt l’arbalète et te rend une grenade. Achète ou fabrique maintenant une nouvelle arbalète avec beaucoup de dégâts physiques, c’est ce qui compte le plus."
+     }
+    },
+    {
+     "at": {
+      "de": "Akt 4",
+      "en": "Act 4",
+      "fr": "Acte 4"
+     },
+     "gems": [
+      {
+       "en": "Emergency Reload",
+       "de": "Notfall-Nachladung",
+       "fr": "Rechargement d'urgence",
+       "stufe": 11,
+       "art": "fertigkeit",
+       "spielId": "Metadata/Items/Gems/SkillGemEmergencyReload"
+      },
+      {
+       "en": "Cold Exposure",
+       "de": "Kälte-Anfälligkeit",
+       "fr": "Exposition au froid",
+       "stufe": 4,
+       "art": "unterstuetzung",
+       "spielId": "Metadata/Items/Gems/SkillGemColdExposureSupport"
+      }
+     ],
+     "text": {
+      "de": "„Notfall-Nachladung“ für Bosse: direkt nach dem Einfrieren drücken, dann dreimal „Fragmentierungsbolzen“. Sie braucht 45 Sekunden, also nicht für kleine Gruppen. „Kälte-Anfälligkeit“ macht gefrorene Gegner anfälliger. Im Baum lohnt sich „Wiederverwendbare Munition“.",
+      "en": "Emergency Reload for bosses: press it right after the freeze, then fire Fragmentation Rounds three times. Its cooldown is 45 seconds, so don’t waste it on small packs. Cold Exposure makes frozen enemies more vulnerable. Reusable Ammunition is worth it on the tree.",
+      "fr": "« Rechargement d'urgence » pour les boss : juste après le gel, puis trois fois « Carreaux à fragmentation ». Son temps de recharge est de 45 secondes, garde-le pour eux. « Exposition au froid » fragilise les ennemis gelés. Dans l’arbre, « Munitions réutilisables » vaut le coup."
+     }
+    },
+    {
+     "at": {
+      "de": "Akt 5",
+      "en": "Act 5",
+      "fr": "Acte 5"
+     },
+     "gems": [
+      {
        "en": "Wind Dancer",
+       "de": "Windtänzer",
        "fr": "Danseur du vent",
        "spielId": "Metadata/Items/Gems/SkillGemWindDancer",
+       "stufe": 4,
+       "art": "wille"
+      },
+      {
+       "en": "Rapid Attacks II",
+       "de": "Schnelle Angriffe II",
+       "fr": "Attaques rapides II",
+       "spielId": "Metadata/Items/Gems/SkillGemRapidAttacksSupportTwo",
+       "stufe": 4,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "40 Wille mehr in der Pilzbefallenen Krypta (Akt 5): „Windtänzer“ dazu. Bring Feuer-, Kälte- und Blitzwiderstand auf 75 %, bevor du mit den Karten anfängst. Im Baum bringt „Volle Ladung“ viel, weil du ständig zwischen zwei Munitionen wechselst.",
+      "en": "40 more Spirit in the Blighted Crypt: add Wind Dancer. Get fire, cold and lightning resistance to 75% before you start maps. On the tree Full Salvo adds a lot because you keep switching between two ammo types.",
+      "fr": "40 points d’Esprit de plus dans la Crypte infestée : ajoute « Danseur du vent ». Monte tes résistances au feu, au froid et à la foudre à 75 % avant les cartes. Dans l’arbre, « Pleine salve » apporte beaucoup, car tu alternes sans cesse deux munitions."
+     }
+    },
+    {
+     "at": {
+      "de": "Ab Stufe 65",
+      "en": "From level 65",
+      "fr": "Dès le niveau 65"
+     },
+     "gems": [
+      {
+       "en": "Freeze",
+       "de": "Einfrieren",
+       "fr": "Gel",
+       "spielId": "Metadata/Items/Gems/SkillGemFreezeSupport",
+       "stufe": 2,
+       "art": "unterstuetzung"
+      },
+      {
+       "en": "Close Combat II",
+       "de": "Gefecht II",
+       "fr": "Combat rapproché II",
+       "stufe": 5,
+       "art": "unterstuetzung",
+       "spielId": "Metadata/Items/Gems/SkillGemCloseCombatSupportTwo"
+      },
+      {
+       "en": "Herald of Ash",
+       "de": "Herold der Asche",
+       "fr": "Héraut de la cendre",
+       "spielId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
        "stufe": 4,
        "art": "wille"
       }
      ],
      "text": {
-      "de": "„Herold des Eises“ und „Splitterverschlinger“ im zweiten Waffenset; „Windtänzer“ für Ausweichen.",
-      "en": "Herald of Ice and Shard Scavenger on the second weapon set; Wind Dancer for evasion.",
-      "fr": "« Héraut de la glace » et « Rechargement opportun » sur le second set d’armes ; « Danseur du vent » pour l’évasion."
-     }
-    },
-    {
-     "at": {
-      "de": "Ab Stufe 55",
-      "en": "From level 55",
-      "fr": "Dès le niveau 55"
-     },
-     "gems": [
-      {
-       "de": "Gefecht II",
-       "en": "Close Combat II",
-       "fr": "Combat rapproché II",
-       "spielId": "Metadata/Items/Gems/SkillGemCloseCombatSupportTwo",
-       "stufe": 5,
-       "art": "unterstuetzung"
-      }
-     ],
-     "text": {
-      "de": "„Gefecht II“ dazu – vorher gibt es die Gemme noch nicht.",
-      "en": "Add Close Combat II – it isn’t available before this level.",
-      "fr": "Ajoute « Combat rapproché II » – la gemme n’est pas disponible avant ce niveau."
+      "de": "Fünfter Sockel: „Einfrieren“ in „Permafrostbolzen“ und „Gefecht II“ in „Fragmentierungsbolzen“. „Herold der Asche“ nur, wenn du noch 30 Wille frei hast.",
+      "en": "Fifth socket: Freeze in Permafrost Bolts and Close Combat II in Fragmentation Rounds. Herald of Ash only if you still have 30 Spirit to spare.",
+      "fr": "Cinquième châsse : « Gel » dans « Carreaux de permagivre » et « Combat rapproché II » dans « Carreaux à fragmentation ». « Héraut de la cendre » seulement s’il te reste 30 d’Esprit."
      }
     }
    ],
@@ -36278,6 +36406,136 @@
      "de": "Windtänzer",
      "en": "Wind Dancer",
      "fr": "Danseur du vent"
+    },
+    "Ice Bite I": {
+     "de": "Erfrierung I",
+     "en": "Ice Bite I",
+     "fr": "Morsure du froid I"
+    },
+    "Elemental Armament I": {
+     "de": "Elementare Bewaffnung I",
+     "en": "Elemental Armament I",
+     "fr": "Armement élémentaire I"
+    },
+    "Concentrated Area": {
+     "de": "Konzentrierter Bereich",
+     "en": "Concentrated Area",
+     "fr": "Zone concentrée"
+    },
+    "Double Barrel I": {
+     "de": "Doppellauf I",
+     "en": "Double Barrel I",
+     "fr": "Double canon I"
+    },
+    "Explosive Grenade": {
+     "de": "Sprengstoffgranate",
+     "en": "Explosive Grenade",
+     "fr": "Grenade explosive"
+    },
+    "Magnified Area I": {
+     "de": "Vergrößerter Bereich I",
+     "en": "Magnified Area I",
+     "fr": "Zone agrandie I"
+    },
+    "Elemental Armament II": {
+     "de": "Elementare Bewaffnung II",
+     "en": "Elemental Armament II",
+     "fr": "Armement élémentaire II"
+    },
+    "Cold Attunement": {
+     "de": "Kälte-Einstimmung",
+     "en": "Cold Attunement",
+     "fr": "Harmonie avec le froid"
+    },
+    "Freezing Mark": {
+     "de": "Einfrierendes Mal",
+     "en": "Freezing Mark",
+     "fr": "Marque glaciale"
+    },
+    "Prolonged Duration I": {
+     "de": "Verlängerte Dauer I",
+     "en": "Prolonged Duration I",
+     "fr": "Durée prolongée I"
+    },
+    "Ice Bite II": {
+     "de": "Erfrierung II",
+     "en": "Ice Bite II",
+     "fr": "Morsure du froid II"
+    },
+    "Deliberation": {
+     "de": "Behutsamkeit",
+     "en": "Deliberation",
+     "fr": "Délibération"
+    },
+    "Cooldown Recovery I": {
+     "de": "Abklingzeit I",
+     "en": "Cooldown Recovery I",
+     "fr": "Vitesse de recharge I"
+    },
+    "Eternal Mark": {
+     "de": "Ewiges Mal",
+     "en": "Eternal Mark",
+     "fr": "Marque éternelle"
+    },
+    "Cold Exposure": {
+     "de": "Kälte-Anfälligkeit",
+     "en": "Cold Exposure",
+     "fr": "Exposition au froid"
+    },
+    "Magnified Area II": {
+     "de": "Vergrößerter Bereich II",
+     "en": "Magnified Area II",
+     "fr": "Zone agrandie II"
+    },
+    "Prolonged Duration II": {
+     "de": "Verlängerte Dauer II",
+     "en": "Prolonged Duration II",
+     "fr": "Durée prolongée II"
+    },
+    "Emergency Reload": {
+     "de": "Notfall-Nachladung",
+     "en": "Emergency Reload",
+     "fr": "Rechargement d'urgence"
+    },
+    "Rapid Attacks II": {
+     "de": "Schnelle Angriffe II",
+     "en": "Rapid Attacks II",
+     "fr": "Attaques rapides II"
+    },
+    "Cooldown Recovery II": {
+     "de": "Abklingzeit II",
+     "en": "Cooldown Recovery II",
+     "fr": "Vitesse de recharge II"
+    },
+    "Elemental Penetration": {
+     "de": "Elementardurchdringung",
+     "en": "Elemental Penetration",
+     "fr": "Pénétration élémentaire"
+    },
+    "Mark of Siphoning II": {
+     "de": "Mal des Raubs II",
+     "en": "Mark of Siphoning II",
+     "fr": "Marque de siphonnement II"
+    },
+    "Freeze": {
+     "de": "Einfrieren",
+     "en": "Freeze",
+     "fr": "Gel"
+    },
+    "Charged Mark": {
+     "de": "Geladenes Mal",
+     "en": "Charged Mark",
+     "fr": "Marque chargée"
+    },
+    "Swift Affliction I": {
+     "de": "Schneller Verfall I",
+     "en": "Swift Affliction I",
+     "fr": "Affliction fulgurante I"
+    },
+    "Eternal Flame I": {
+     "de": "Ewige Flamme I",
+     "en": "Eternal Flame I",
+     "fr": "Flamme éternelle I"
     }
    },
    "aszendenzWeg": [
@@ -36663,9 +36921,9 @@
    "gemmen": [
     {
      "abschnitt": {
-      "de": "Frühe Kampagne",
-      "en": "Early campaign",
-      "fr": "Début de campagne"
+      "de": "Stufe 1–9",
+      "en": "Level 1–9",
+      "fr": "Niveau 1–9"
      },
      "ab": 1,
      "gruppen": [
@@ -36708,18 +36966,18 @@
        },
        "unterstuetzungen": [
         {
-         "en": "Elemental Armament I",
-         "de": "Elementare Bewaffnung I",
-         "fr": "Armement élémentaire I",
-         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
          "en": "Concentrated Area",
          "de": "Konzentrierter Bereich",
          "fr": "Zone concentrée",
          "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Double Barrel I",
+         "de": "Doppellauf I",
+         "fr": "Double canon I",
+         "spielId": "Metadata/Items/Gems/SkillGemDoubleBarrelSupport",
          "stufe": 1,
          "art": "unterstuetzung"
         }
@@ -36736,46 +36994,10 @@
        },
        "unterstuetzungen": [
         {
-         "en": "Multishot I",
-         "de": "Mehrfachschuss I",
-         "fr": "Tir multiple I",
-         "spielId": "Metadata/Items/Gems/SkillGemMultishotSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
          "en": "Magnified Area I",
          "de": "Vergrößerter Bereich I",
          "fr": "Zone agrandie I",
          "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        }
-       ]
-      },
-      {
-       "gemme": {
-        "en": "Herald of Ash",
-        "de": "Herold der Asche",
-        "fr": "Héraut de la cendre",
-        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Magnified Area I",
-         "de": "Vergrößerter Bereich I",
-         "fr": "Zone agrandie I",
-         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Swift Affliction I",
-         "de": "Schneller Verfall I",
-         "fr": "Affliction fulgurante I",
-         "spielId": "Metadata/Items/Gems/SkillGemSwiftAfflictionSupport",
          "stufe": 1,
          "art": "unterstuetzung"
         }
@@ -36881,18 +37103,18 @@
         "art": "fertigkeit"
        },
        "unterstuetzung": {
-        "en": "Elemental Armament I",
-        "de": "Elementare Bewaffnung I",
-        "fr": "Armement élémentaire I",
-        "icon": "/img/poe2/gems/elemental-armament-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
+        "en": "Concentrated Area",
+        "de": "Konzentrierter Bereich",
+        "fr": "Zone concentrée",
+        "icon": "/img/poe2/gems/concentrated-area.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
         "stufe": 1,
         "art": "unterstuetzung"
        },
        "warum": {
-        "de": "Mehr Elementarschaden für Angriffe",
-        "en": "More elemental damage for attacks",
-        "fr": "Plus de dégâts élémentaires aux attaques"
+        "de": "Kleinere Fläche, mehr Schaden",
+        "en": "Smaller area, more damage",
+        "fr": "Zone réduite, plus de dégâts"
        }
       },
       {
@@ -36907,18 +37129,17 @@
         "art": "fertigkeit"
        },
        "unterstuetzung": {
-        "en": "Concentrated Area",
-        "de": "Konzentrierter Bereich",
-        "fr": "Zone concentrée",
-        "icon": "/img/poe2/gems/concentrated-area.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+        "en": "Double Barrel I",
+        "de": "Doppellauf I",
+        "fr": "Double canon I",
+        "spielId": "Metadata/Items/Gems/SkillGemDoubleBarrelSupport",
         "stufe": 1,
         "art": "unterstuetzung"
        },
        "warum": {
-        "de": "Kleinere Fläche, mehr Schaden",
-        "en": "Smaller area, more damage",
-        "fr": "Zone réduite, plus de dégâts"
+        "de": "Zwei Bolzen pro Nachladen",
+        "en": "Two bolts per reload",
+        "fr": "Deux carreaux par rechargement"
        }
       },
       {
@@ -36950,18 +37171,772 @@
         "art": "fertigkeit"
        },
        "unterstuetzung": {
-        "en": "Multishot I",
-        "de": "Mehrfachschuss I",
-        "fr": "Tir multiple I",
-        "icon": "/img/poe2/gems/multishot-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemMultishotSupport",
+        "en": "Magnified Area I",
+        "de": "Vergrößerter Bereich I",
+        "fr": "Zone agrandie I",
+        "icon": "/img/poe2/gems/magnified-area-i.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
         "stufe": 1,
         "art": "unterstuetzung"
        },
        "warum": {
-        "de": "Mehr Projektile auf einmal",
-        "en": "More projectiles at once",
-        "fr": "Plus de projectiles à la fois"
+        "de": "Größere Fläche",
+        "en": "Bigger area",
+        "fr": "Zone plus grande"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 1, ab Stufe 10",
+      "en": "Act 1, from level 10",
+      "fr": "Acte 1, dès le niveau 10"
+     },
+     "ab": 10,
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Ice Bite I",
+         "de": "Erfrierung I",
+         "fr": "Morsure du froid I",
+         "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament I",
+         "de": "Elementare Bewaffnung I",
+         "fr": "Armement élémentaire I",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich",
+         "fr": "Zone concentrée",
+         "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Double Barrel I",
+         "de": "Doppellauf I",
+         "fr": "Double canon I",
+         "spielId": "Metadata/Items/Gems/SkillGemDoubleBarrelSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Magnified Area I",
+         "de": "Vergrößerter Bereich I",
+         "fr": "Zone agrandie I",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": []
+      }
+     ],
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "icon": "/img/poe2/gems/herald-of-ice.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "warum": {
+        "de": "Zerschmetterte Gegner explodieren in Eis",
+        "en": "Shattered enemies explode in ice",
+        "fr": "Les ennemis brisés explosent en glace"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 2",
+      "en": "Act 2",
+      "fr": "Acte 2"
+     },
+     "ab": 16,
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Ice Bite I",
+         "de": "Erfrierung I",
+         "fr": "Morsure du froid I",
+         "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Attunement",
+         "de": "Kälte-Einstimmung",
+         "fr": "Harmonie avec le froid",
+         "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich",
+         "fr": "Zone concentrée",
+         "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Double Barrel I",
+         "de": "Doppellauf I",
+         "fr": "Double canon I",
+         "spielId": "Metadata/Items/Gems/SkillGemDoubleBarrelSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Magnified Area I",
+         "de": "Vergrößerter Bereich I",
+         "fr": "Zone agrandie I",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Elemental Armament I",
+         "de": "Elementare Bewaffnung I",
+         "fr": "Armement élémentaire I",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      }
+     ],
+     "neu": [
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "icon": "/img/poe2/gems/permafrost-bolts.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Elemental Armament II",
+        "de": "Elementare Bewaffnung II",
+        "fr": "Armement élémentaire II",
+        "icon": "/img/poe2/gems/elemental-armament-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+        "stufe": 2,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Noch mehr Elementarschaden für Angriffe",
+        "en": "Even more elemental attack damage",
+        "fr": "Encore plus de dégâts élémentaires aux attaques"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "icon": "/img/poe2/gems/permafrost-bolts.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Cold Attunement",
+        "de": "Kälte-Einstimmung",
+        "fr": "Harmonie avec le froid",
+        "icon": "/img/poe2/gems/cold-attunement.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
+        "stufe": 1,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Zusätzlicher Kälteschaden",
+        "en": "Adds extra cold damage",
+        "fr": "Ajoute des dégâts de froid"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "icon": "/img/poe2/gems/fragmentation-rounds.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Elemental Armament II",
+        "de": "Elementare Bewaffnung II",
+        "fr": "Armement élémentaire II",
+        "icon": "/img/poe2/gems/elemental-armament-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+        "stufe": 2,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Noch mehr Elementarschaden für Angriffe",
+        "en": "Even more elemental attack damage",
+        "fr": "Encore plus de dégâts élémentaires aux attaques"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "icon": "/img/poe2/gems/herald-of-ice.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzung": {
+        "en": "Elemental Armament I",
+        "de": "Elementare Bewaffnung I",
+        "fr": "Armement élémentaire I",
+        "icon": "/img/poe2/gems/elemental-armament-i.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
+        "stufe": 1,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Mehr Elementarschaden für Angriffe",
+        "en": "More elemental damage for attacks",
+        "fr": "Plus de dégâts élémentaires aux attaques"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 2, ab Stufe 22",
+      "en": "Act 2, from level 22",
+      "fr": "Acte 2, dès le niveau 22"
+     },
+     "ab": 22,
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Ice Bite I",
+         "de": "Erfrierung I",
+         "fr": "Morsure du froid I",
+         "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Attunement",
+         "de": "Kälte-Einstimmung",
+         "fr": "Harmonie avec le froid",
+         "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich",
+         "fr": "Zone concentrée",
+         "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Double Barrel I",
+         "de": "Doppellauf I",
+         "fr": "Double canon I",
+         "spielId": "Metadata/Items/Gems/SkillGemDoubleBarrelSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Magnified Area I",
+         "de": "Vergrößerter Bereich I",
+         "fr": "Zone agrandie I",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Elemental Armament I",
+         "de": "Elementare Bewaffnung I",
+         "fr": "Armement élémentaire I",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Prolonged Duration I",
+         "de": "Verlängerte Dauer I",
+         "fr": "Durée prolongée I",
+         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      }
+     ],
+     "neu": [
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "icon": "/img/poe2/gems/freezing-mark.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "warum": {
+        "de": "Markierung macht Einfrieren leichter",
+        "en": "Mark makes freezing easier",
+        "fr": "La marque facilite le gel"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "icon": "/img/poe2/gems/freezing-mark.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Prolonged Duration I",
+        "de": "Verlängerte Dauer I",
+        "fr": "Durée prolongée I",
+        "icon": "/img/poe2/gems/prolonged-duration-i.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupport",
+        "stufe": 1,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Wirkt länger",
+        "en": "Lasts longer",
+        "fr": "Dure plus longtemps"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 3",
+      "en": "Act 3",
+      "fr": "Acte 3"
+     },
+     "ab": 33,
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Ice Bite II",
+         "de": "Erfrierung II",
+         "fr": "Morsure du froid II",
+         "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Attunement",
+         "de": "Kälte-Einstimmung",
+         "fr": "Harmonie avec le froid",
+         "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich",
+         "fr": "Zone concentrée",
+         "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Deliberation",
+         "de": "Behutsamkeit",
+         "fr": "Délibération",
+         "spielId": "Metadata/Items/Gems/SkillGemDeliberationSupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Magnified Area I",
+         "de": "Vergrößerter Bereich I",
+         "fr": "Zone agrandie I",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cooldown Recovery I",
+         "de": "Abklingzeit I",
+         "fr": "Vitesse de recharge I",
+         "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Elemental Armament I",
+         "de": "Elementare Bewaffnung I",
+         "fr": "Armement élémentaire I",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Prolonged Duration I",
+         "de": "Verlängerte Dauer I",
+         "fr": "Durée prolongée I",
+         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Eternal Mark",
+         "de": "Ewiges Mal",
+         "fr": "Marque éternelle",
+         "spielId": "Metadata/Items/Gems/SkillGemEternalMarkSupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Shard Scavenger",
+        "de": "Splitterverschlinger",
+        "fr": "Rechargement opportun",
+        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
+        "stufe": 8,
+        "art": "wille"
+       },
+       "unterstuetzungen": []
+      }
+     ],
+     "neu": [
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "icon": "/img/poe2/gems/permafrost-bolts.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Ice Bite II",
+        "de": "Erfrierung II",
+        "fr": "Morsure du froid II",
+        "icon": "/img/poe2/gems/ice-bite-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupportTwo",
+        "stufe": 3,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Mehr Kälteschaden nach dem Einfrieren",
+        "en": "More cold damage after freezing",
+        "fr": "Plus de dégâts de froid après un gel"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "icon": "/img/poe2/gems/fragmentation-rounds.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Deliberation",
+        "de": "Behutsamkeit",
+        "fr": "Délibération",
+        "icon": "/img/poe2/gems/deliberation.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemDeliberationSupport",
+        "stufe": 3,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Langsamer laufen, dafür mehr Schaden",
+        "en": "Move slower for more damage",
+        "fr": "Bouge plus lentement pour plus de dégâts"
        }
       },
       {
@@ -36976,18 +37951,1221 @@
         "art": "fertigkeit"
        },
        "unterstuetzung": {
-        "en": "Magnified Area I",
-        "de": "Vergrößerter Bereich I",
-        "fr": "Zone agrandie I",
-        "icon": "/img/poe2/gems/magnified-area-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
-        "stufe": 1,
+        "en": "Cooldown Recovery I",
+        "de": "Abklingzeit I",
+        "fr": "Vitesse de recharge I",
+        "icon": "/img/poe2/gems/cooldown-recovery-i.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupport",
+        "stufe": 3,
         "art": "unterstuetzung"
        },
        "warum": {
-        "de": "Größere Fläche",
-        "en": "Bigger area",
-        "fr": "Zone plus grande"
+        "de": "Abklingzeit läuft schneller ab",
+        "en": "Cooldown recovers faster",
+        "fr": "Le temps de recharge revient plus vite"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "icon": "/img/poe2/gems/freezing-mark.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Eternal Mark",
+        "de": "Ewiges Mal",
+        "fr": "Marque éternelle",
+        "icon": "/img/poe2/gems/eternal-mark.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemEternalMarkSupport",
+        "stufe": 3,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Markierung hält beim ersten Auslösen",
+        "en": "Mark survives its first activation",
+        "fr": "La marque survit à sa première activation"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Shard Scavenger",
+        "de": "Splitterverschlinger",
+        "fr": "Rechargement opportun",
+        "icon": "/img/poe2/gems/shard-scavenger.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
+        "stufe": 8,
+        "art": "wille"
+       },
+       "warum": {
+        "de": "Zustände verbrauchen lädt Armbrust nach",
+        "en": "Consuming ailments reloads your crossbow",
+        "fr": "Consommer une altération recharge l’arbalète"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 4",
+      "en": "Act 4",
+      "fr": "Acte 4"
+     },
+     "ab": 46,
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Ice Bite II",
+         "de": "Erfrierung II",
+         "fr": "Morsure du froid II",
+         "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Attunement",
+         "de": "Kälte-Einstimmung",
+         "fr": "Harmonie avec le froid",
+         "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Exposure",
+         "de": "Kälte-Anfälligkeit",
+         "fr": "Exposition au froid",
+         "stufe": 4,
+         "art": "unterstuetzung",
+         "spielId": "Metadata/Items/Gems/SkillGemColdExposureSupport"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich",
+         "fr": "Zone concentrée",
+         "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Deliberation",
+         "de": "Behutsamkeit",
+         "fr": "Délibération",
+         "spielId": "Metadata/Items/Gems/SkillGemDeliberationSupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Magnified Area II",
+         "de": "Vergrößerter Bereich II",
+         "fr": "Zone agrandie II",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cooldown Recovery I",
+         "de": "Abklingzeit I",
+         "fr": "Vitesse de recharge I",
+         "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Magnified Area II",
+         "de": "Vergrößerter Bereich II",
+         "fr": "Zone agrandie II",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Prolonged Duration II",
+         "de": "Verlängerte Dauer II",
+         "fr": "Durée prolongée II",
+         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Eternal Mark",
+         "de": "Ewiges Mal",
+         "fr": "Marque éternelle",
+         "spielId": "Metadata/Items/Gems/SkillGemEternalMarkSupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Shard Scavenger",
+        "de": "Splitterverschlinger",
+        "fr": "Rechargement opportun",
+        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
+        "stufe": 8,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Prolonged Duration II",
+         "de": "Verlängerte Dauer II",
+         "fr": "Durée prolongée II",
+         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Emergency Reload",
+        "de": "Notfall-Nachladung",
+        "fr": "Rechargement d'urgence",
+        "stufe": 11,
+        "art": "fertigkeit",
+        "spielId": "Metadata/Items/Gems/SkillGemEmergencyReload"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Cooldown Recovery I",
+         "de": "Abklingzeit I",
+         "fr": "Vitesse de recharge I",
+         "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      }
+     ],
+     "neu": [
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "icon": "/img/poe2/gems/permafrost-bolts.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Cold Exposure",
+        "de": "Kälte-Anfälligkeit",
+        "fr": "Exposition au froid",
+        "icon": "/img/poe2/gems/cold-exposure.webp",
+        "stufe": 4,
+        "art": "unterstuetzung",
+        "spielId": "Metadata/Items/Gems/SkillGemColdExposureSupport"
+       },
+       "warum": {
+        "de": "Einfrieren senkt den Kältewiderstand",
+        "en": "Freezing lowers cold resistance",
+        "fr": "Le gel baisse la résistance au froid"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "icon": "/img/poe2/gems/explosive-grenade.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Magnified Area II",
+        "de": "Vergrößerter Bereich II",
+        "fr": "Zone agrandie II",
+        "icon": "/img/poe2/gems/magnified-area-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+        "stufe": 3,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Noch größere Fläche",
+        "en": "Even bigger area",
+        "fr": "Zone encore plus grande"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "icon": "/img/poe2/gems/herald-of-ice.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzung": {
+        "en": "Elemental Armament II",
+        "de": "Elementare Bewaffnung II",
+        "fr": "Armement élémentaire II",
+        "icon": "/img/poe2/gems/elemental-armament-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+        "stufe": 2,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Noch mehr Elementarschaden für Angriffe",
+        "en": "Even more elemental attack damage",
+        "fr": "Encore plus de dégâts élémentaires aux attaques"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "icon": "/img/poe2/gems/herald-of-ice.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzung": {
+        "en": "Magnified Area II",
+        "de": "Vergrößerter Bereich II",
+        "fr": "Zone agrandie II",
+        "icon": "/img/poe2/gems/magnified-area-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+        "stufe": 3,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Noch größere Fläche",
+        "en": "Even bigger area",
+        "fr": "Zone encore plus grande"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "icon": "/img/poe2/gems/freezing-mark.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Prolonged Duration II",
+        "de": "Verlängerte Dauer II",
+        "fr": "Durée prolongée II",
+        "icon": "/img/poe2/gems/prolonged-duration-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupportTwo",
+        "stufe": 3,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Wirkung hält noch länger",
+        "en": "Effect lasts even longer",
+        "fr": "L’effet dure encore plus longtemps"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Shard Scavenger",
+        "de": "Splitterverschlinger",
+        "fr": "Rechargement opportun",
+        "icon": "/img/poe2/gems/shard-scavenger.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
+        "stufe": 8,
+        "art": "wille"
+       },
+       "unterstuetzung": {
+        "en": "Prolonged Duration II",
+        "de": "Verlängerte Dauer II",
+        "fr": "Durée prolongée II",
+        "icon": "/img/poe2/gems/prolonged-duration-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupportTwo",
+        "stufe": 3,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Wirkung hält noch länger",
+        "en": "Effect lasts even longer",
+        "fr": "L’effet dure encore plus longtemps"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Emergency Reload",
+        "de": "Notfall-Nachladung",
+        "fr": "Rechargement d'urgence",
+        "icon": "/img/poe2/gems/emergency-reload.webp",
+        "stufe": 11,
+        "art": "fertigkeit",
+        "spielId": "Metadata/Items/Gems/SkillGemEmergencyReload"
+       },
+       "warum": {
+        "de": "Alle Magazine sofort voll, Bolzen machen mehr Schaden",
+        "en": "All magazines full at once, bolts deal more damage",
+        "fr": "Tous les chargeurs pleins d’un coup, carreaux plus puissants"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Emergency Reload",
+        "de": "Notfall-Nachladung",
+        "fr": "Rechargement d'urgence",
+        "icon": "/img/poe2/gems/emergency-reload.webp",
+        "stufe": 11,
+        "art": "fertigkeit",
+        "spielId": "Metadata/Items/Gems/SkillGemEmergencyReload"
+       },
+       "unterstuetzung": {
+        "en": "Cooldown Recovery I",
+        "de": "Abklingzeit I",
+        "fr": "Vitesse de recharge I",
+        "icon": "/img/poe2/gems/cooldown-recovery-i.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupport",
+        "stufe": 3,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Abklingzeit läuft schneller ab",
+        "en": "Cooldown recovers faster",
+        "fr": "Le temps de recharge revient plus vite"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Akt 5 und 6 / Ende der Kampagne",
+      "en": "Acts 5 and 6 / end of campaign",
+      "fr": "Actes 5 et 6 / fin de campagne"
+     },
+     "ab": 53,
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Ice Bite II",
+         "de": "Erfrierung II",
+         "fr": "Morsure du froid II",
+         "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Attunement",
+         "de": "Kälte-Einstimmung",
+         "fr": "Harmonie avec le froid",
+         "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Exposure",
+         "de": "Kälte-Anfälligkeit",
+         "fr": "Exposition au froid",
+         "stufe": 4,
+         "art": "unterstuetzung",
+         "spielId": "Metadata/Items/Gems/SkillGemColdExposureSupport"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich",
+         "fr": "Zone concentrée",
+         "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Deliberation",
+         "de": "Behutsamkeit",
+         "fr": "Délibération",
+         "spielId": "Metadata/Items/Gems/SkillGemDeliberationSupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Rapid Attacks II",
+         "de": "Schnelle Angriffe II",
+         "fr": "Attaques rapides II",
+         "spielId": "Metadata/Items/Gems/SkillGemRapidAttacksSupportTwo",
+         "stufe": 4,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Magnified Area II",
+         "de": "Vergrößerter Bereich II",
+         "fr": "Zone agrandie II",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cooldown Recovery II",
+         "de": "Abklingzeit II",
+         "fr": "Vitesse de recharge II",
+         "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupportTwo",
+         "stufe": 4,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Magnified Area II",
+         "de": "Vergrößerter Bereich II",
+         "fr": "Zone agrandie II",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Prolonged Duration II",
+         "de": "Verlängerte Dauer II",
+         "fr": "Durée prolongée II",
+         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Eternal Mark",
+         "de": "Ewiges Mal",
+         "fr": "Marque éternelle",
+         "spielId": "Metadata/Items/Gems/SkillGemEternalMarkSupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Mark of Siphoning II",
+         "de": "Mal des Raubs II",
+         "fr": "Marque de siphonnement II",
+         "spielId": "Metadata/Items/Gems/SkillGemMarkOfSiphoningSupportTwo",
+         "stufe": 4,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Shard Scavenger",
+        "de": "Splitterverschlinger",
+        "fr": "Rechargement opportun",
+        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
+        "stufe": 8,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Prolonged Duration II",
+         "de": "Verlängerte Dauer II",
+         "fr": "Durée prolongée II",
+         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Emergency Reload",
+        "de": "Notfall-Nachladung",
+        "fr": "Rechargement d'urgence",
+        "stufe": 11,
+        "art": "fertigkeit",
+        "spielId": "Metadata/Items/Gems/SkillGemEmergencyReload"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Cooldown Recovery I",
+         "de": "Abklingzeit I",
+         "fr": "Vitesse de recharge I",
+         "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Wind Dancer",
+        "de": "Windtänzer",
+        "fr": "Danseur du vent",
+        "spielId": "Metadata/Items/Gems/SkillGemWindDancer",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": []
+      }
+     ],
+     "neu": [
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "icon": "/img/poe2/gems/fragmentation-rounds.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Rapid Attacks II",
+        "de": "Schnelle Angriffe II",
+        "fr": "Attaques rapides II",
+        "icon": "/img/poe2/gems/rapid-attacks-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemRapidAttacksSupportTwo",
+        "stufe": 4,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Noch schneller angreifen",
+        "en": "Attack even faster",
+        "fr": "Attaque encore plus vite"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "icon": "/img/poe2/gems/explosive-grenade.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Cooldown Recovery II",
+        "de": "Abklingzeit II",
+        "fr": "Vitesse de recharge II",
+        "icon": "/img/poe2/gems/cooldown-recovery-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupportTwo",
+        "stufe": 4,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Abklingzeit läuft noch schneller ab",
+        "en": "Cooldown recovers even faster",
+        "fr": "Le temps de recharge revient encore plus vite"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "icon": "/img/poe2/gems/freezing-mark.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Mark of Siphoning II",
+        "de": "Mal des Raubs II",
+        "fr": "Marque de siphonnement II",
+        "icon": "/img/poe2/gems/mark-of-siphoning-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemMarkOfSiphoningSupportTwo",
+        "stufe": 4,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Markierte Gegner geben Leben und Mana",
+        "en": "Marked enemies give life and mana",
+        "fr": "Les ennemis marqués rendent vie et mana"
+       }
+      },
+      {
+       "art": "gemme",
+       "gemme": {
+        "en": "Wind Dancer",
+        "de": "Windtänzer",
+        "fr": "Danseur du vent",
+        "icon": "/img/poe2/gems/wind-dancer.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemWindDancer",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "warum": {
+        "de": "Mehr Ausweichen, solange du nicht getroffen wirst",
+        "en": "More evasion while you aren’t hit",
+        "fr": "Plus d’évasion tant que tu n’es pas touché"
+       }
+      }
+     ]
+    },
+    {
+     "abschnitt": {
+      "de": "Erste Karten (ab Stufe 65)",
+      "en": "First maps (from level 65)",
+      "fr": "Premières cartes (dès le niveau 65)"
+     },
+     "ab": 65,
+     "gruppen": [
+      {
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Ice Bite II",
+         "de": "Erfrierung II",
+         "fr": "Morsure du froid II",
+         "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Attunement",
+         "de": "Kälte-Einstimmung",
+         "fr": "Harmonie avec le froid",
+         "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cold Exposure",
+         "de": "Kälte-Anfälligkeit",
+         "fr": "Exposition au froid",
+         "stufe": 4,
+         "art": "unterstuetzung",
+         "spielId": "Metadata/Items/Gems/SkillGemColdExposureSupport"
+        },
+        {
+         "en": "Freeze",
+         "de": "Einfrieren",
+         "fr": "Gel",
+         "spielId": "Metadata/Items/Gems/SkillGemFreezeSupport",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Concentrated Area",
+         "de": "Konzentrierter Bereich",
+         "fr": "Zone concentrée",
+         "spielId": "Metadata/Items/Gems/SkillGemConcentratedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Deliberation",
+         "de": "Behutsamkeit",
+         "fr": "Délibération",
+         "spielId": "Metadata/Items/Gems/SkillGemDeliberationSupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Rapid Attacks II",
+         "de": "Schnelle Angriffe II",
+         "fr": "Attaques rapides II",
+         "spielId": "Metadata/Items/Gems/SkillGemRapidAttacksSupportTwo",
+         "stufe": 4,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Close Combat II",
+         "de": "Gefecht II",
+         "fr": "Combat rapproché II",
+         "stufe": 5,
+         "art": "unterstuetzung",
+         "spielId": "Metadata/Items/Gems/SkillGemCloseCombatSupportTwo"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate",
+        "fr": "Grenade explosive",
+        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Magnified Area II",
+         "de": "Vergrößerter Bereich II",
+         "fr": "Zone agrandie II",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Cooldown Recovery II",
+         "de": "Abklingzeit II",
+         "fr": "Vitesse de recharge II",
+         "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupportTwo",
+         "stufe": 4,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Herald of Ice",
+        "de": "Herold des Eises",
+        "fr": "Héraut de la glace",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Elemental Armament II",
+         "de": "Elementare Bewaffnung II",
+         "fr": "Armement élémentaire II",
+         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
+         "stufe": 2,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Magnified Area II",
+         "de": "Vergrößerter Bereich II",
+         "fr": "Zone agrandie II",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Prolonged Duration II",
+         "de": "Verlängerte Dauer II",
+         "fr": "Durée prolongée II",
+         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Eternal Mark",
+         "de": "Ewiges Mal",
+         "fr": "Marque éternelle",
+         "spielId": "Metadata/Items/Gems/SkillGemEternalMarkSupport",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Mark of Siphoning II",
+         "de": "Mal des Raubs II",
+         "fr": "Marque de siphonnement II",
+         "spielId": "Metadata/Items/Gems/SkillGemMarkOfSiphoningSupportTwo",
+         "stufe": 4,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Charged Mark",
+         "de": "Geladenes Mal",
+         "fr": "Marque chargée",
+         "spielId": "Metadata/Items/Gems/SkillGemChargedMarkSupport",
+         "stufe": 5,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Shard Scavenger",
+        "de": "Splitterverschlinger",
+        "fr": "Rechargement opportun",
+        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
+        "stufe": 8,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Prolonged Duration II",
+         "de": "Verlängerte Dauer II",
+         "fr": "Durée prolongée II",
+         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupportTwo",
+         "stufe": 3,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Emergency Reload",
+        "de": "Notfall-Nachladung",
+        "fr": "Rechargement d'urgence",
+        "stufe": 11,
+        "art": "fertigkeit",
+        "spielId": "Metadata/Items/Gems/SkillGemEmergencyReload"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Cooldown Recovery II",
+         "de": "Abklingzeit II",
+         "fr": "Vitesse de recharge II",
+         "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupportTwo",
+         "stufe": 4,
+         "art": "unterstuetzung"
+        }
+       ]
+      },
+      {
+       "gemme": {
+        "en": "Wind Dancer",
+        "de": "Windtänzer",
+        "fr": "Danseur du vent",
+        "spielId": "Metadata/Items/Gems/SkillGemWindDancer",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": []
+      },
+      {
+       "gemme": {
+        "en": "Herald of Ash",
+        "de": "Herold der Asche",
+        "fr": "Héraut de la cendre",
+        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
+        "stufe": 4,
+        "art": "wille"
+       },
+       "unterstuetzungen": [
+        {
+         "en": "Magnified Area I",
+         "de": "Vergrößerter Bereich I",
+         "fr": "Zone agrandie I",
+         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Swift Affliction I",
+         "de": "Schneller Verfall I",
+         "fr": "Affliction fulgurante I",
+         "spielId": "Metadata/Items/Gems/SkillGemSwiftAfflictionSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        },
+        {
+         "en": "Eternal Flame I",
+         "de": "Ewige Flamme I",
+         "fr": "Flamme éternelle I",
+         "spielId": "Metadata/Items/Gems/SkillGemIgniteDurationSupport",
+         "stufe": 1,
+         "art": "unterstuetzung"
+        }
+       ]
+      }
+     ],
+     "neu": [
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen",
+        "fr": "Carreaux de permagivre",
+        "icon": "/img/poe2/gems/permafrost-bolts.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Freeze",
+        "de": "Einfrieren",
+        "fr": "Gel",
+        "icon": "/img/poe2/gems/freeze.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezeSupport",
+        "stufe": 2,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Friert Gegner viel schneller ein",
+        "en": "Freezes enemies much faster",
+        "fr": "Gèle les ennemis bien plus vite"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen",
+        "fr": "Carreaux à fragmentation",
+        "icon": "/img/poe2/gems/fragmentation-rounds.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
+        "stufe": 1,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Close Combat II",
+        "de": "Gefecht II",
+        "fr": "Combat rapproché II",
+        "icon": "/img/poe2/gems/close-combat-ii.webp",
+        "stufe": 5,
+        "art": "unterstuetzung",
+        "spielId": "Metadata/Items/Gems/SkillGemCloseCombatSupportTwo"
+       },
+       "warum": {
+        "de": "Noch mehr Schaden direkt vor dir",
+        "en": "Even more damage right in front of you",
+        "fr": "Encore plus de dégâts juste devant toi"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal",
+        "fr": "Marque glaciale",
+        "icon": "/img/poe2/gems/freezing-mark.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
+        "stufe": 7,
+        "art": "fertigkeit"
+       },
+       "unterstuetzung": {
+        "en": "Charged Mark",
+        "de": "Geladenes Mal",
+        "fr": "Marque chargée",
+        "icon": "/img/poe2/gems/charged-mark.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemChargedMarkSupport",
+        "stufe": 5,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Markierung erzeugt schockenden Boden",
+        "en": "Mark creates shocking ground",
+        "fr": "La marque crée un sol électrifiant"
+       }
+      },
+      {
+       "art": "unterstuetzung",
+       "gemme": {
+        "en": "Emergency Reload",
+        "de": "Notfall-Nachladung",
+        "fr": "Rechargement d'urgence",
+        "icon": "/img/poe2/gems/emergency-reload.webp",
+        "stufe": 11,
+        "art": "fertigkeit",
+        "spielId": "Metadata/Items/Gems/SkillGemEmergencyReload"
+       },
+       "unterstuetzung": {
+        "en": "Cooldown Recovery II",
+        "de": "Abklingzeit II",
+        "fr": "Vitesse de recharge II",
+        "icon": "/img/poe2/gems/cooldown-recovery-ii.webp",
+        "spielId": "Metadata/Items/Gems/SkillGemCooldownRecoverySupportTwo",
+        "stufe": 4,
+        "art": "unterstuetzung"
+       },
+       "warum": {
+        "de": "Abklingzeit läuft noch schneller ab",
+        "en": "Cooldown recovers even faster",
+        "fr": "Le temps de recharge revient encore plus vite"
        }
       },
       {
@@ -37058,515 +39236,6 @@
         "en": "More damage over time, shorter duration",
         "fr": "Plus de dégâts sur la durée, plus court"
        }
-      }
-     ]
-    },
-    {
-     "abschnitt": {
-      "de": "Späte Kampagne",
-      "en": "Late campaign",
-      "fr": "Fin de campagne"
-     },
-     "ab": 33,
-     "gruppen": [
-      {
-       "gemme": {
-        "en": "Permafrost Bolts",
-        "de": "Permafrostbolzen",
-        "fr": "Carreaux de permagivre",
-        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Ice Bite I",
-         "de": "Erfrierung I",
-         "fr": "Morsure du froid I",
-         "spielId": "Metadata/Items/Gems/SkillGemIceBiteSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Elemental Armament II",
-         "de": "Elementare Bewaffnung II",
-         "fr": "Armement élémentaire II",
-         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
-         "stufe": 2,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Freeze",
-         "de": "Einfrieren",
-         "fr": "Gel",
-         "spielId": "Metadata/Items/Gems/SkillGemFreezeSupport",
-         "stufe": 2,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Close Combat I",
-         "de": "Gefecht I",
-         "fr": "Combat rapproché I",
-         "spielId": "Metadata/Items/Gems/SkillGemCloseCombatSupport",
-         "stufe": 3,
-         "art": "unterstuetzung"
-        }
-       ]
-      },
-      {
-       "gemme": {
-        "en": "Fragmentation Rounds",
-        "de": "Fragmentierungsbolzen",
-        "fr": "Carreaux à fragmentation",
-        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Elemental Armament I",
-         "de": "Elementare Bewaffnung I",
-         "fr": "Armement élémentaire I",
-         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Cold Attunement",
-         "de": "Kälte-Einstimmung",
-         "fr": "Harmonie avec le froid",
-         "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Deliberation",
-         "de": "Behutsamkeit",
-         "fr": "Délibération",
-         "spielId": "Metadata/Items/Gems/SkillGemDeliberationSupport",
-         "stufe": 3,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Close Combat I",
-         "de": "Gefecht I",
-         "fr": "Combat rapproché I",
-         "spielId": "Metadata/Items/Gems/SkillGemCloseCombatSupport",
-         "stufe": 3,
-         "art": "unterstuetzung"
-        }
-       ]
-      },
-      {
-       "gemme": {
-        "en": "Explosive Grenade",
-        "de": "Sprengstoffgranate",
-        "fr": "Grenade explosive",
-        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Multishot I",
-         "de": "Mehrfachschuss I",
-         "fr": "Tir multiple I",
-         "spielId": "Metadata/Items/Gems/SkillGemMultishotSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Magnified Area I",
-         "de": "Vergrößerter Bereich I",
-         "fr": "Zone agrandie I",
-         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Elemental Armament I",
-         "de": "Elementare Bewaffnung I",
-         "fr": "Armement élémentaire I",
-         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Adhesive Grenades II",
-         "de": "Haftgranaten II",
-         "fr": "Grenades adhésives II",
-         "spielId": "Metadata/Items/Gems/SkillGemAdhesiveGrenadesSupportTwo",
-         "stufe": 3,
-         "art": "unterstuetzung"
-        }
-       ]
-      },
-      {
-       "gemme": {
-        "en": "Herald of Ash",
-        "de": "Herold der Asche",
-        "fr": "Héraut de la cendre",
-        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Magnified Area I",
-         "de": "Vergrößerter Bereich I",
-         "fr": "Zone agrandie I",
-         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Swift Affliction I",
-         "de": "Schneller Verfall I",
-         "fr": "Affliction fulgurante I",
-         "spielId": "Metadata/Items/Gems/SkillGemSwiftAfflictionSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Eternal Flame I",
-         "de": "Ewige Flamme I",
-         "fr": "Flamme éternelle I",
-         "geaendert10": {
-          "alt": {
-           "en": "Prolonged Duration II",
-           "de": "Verlängerte Dauer II",
-           "fr": "Durée prolongée II"
-          },
-          "grund": "passt",
-          "hinweis": {
-           "de": "In 1.0 geändert: „Verlängerte Dauer II“ passt nicht mehr auf „Herold der Asche“.",
-           "en": "Changed in 1.0: Prolonged Duration II no longer fits Herald of Ash.",
-           "fr": "Modifié en 1.0 : « Durée prolongée II » ne s’associe plus à « Héraut de la cendre »."
-          }
-         },
-         "spielId": "Metadata/Items/Gems/SkillGemIgniteDurationSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        }
-       ]
-      },
-      {
-       "gemme": {
-        "en": "Herald of Ice",
-        "de": "Herold des Eises",
-        "fr": "Héraut de la glace",
-        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Magnified Area I",
-         "de": "Vergrößerter Bereich I",
-         "fr": "Zone agrandie I",
-         "geaendert10": {
-          "alt": {
-           "en": "Overreach",
-           "de": "Übergriff",
-           "fr": "Atteinte"
-          },
-          "grund": "weg",
-          "hinweis": {
-           "de": "In 1.0 geändert: „Übergriff“ gibt es nicht mehr.",
-           "en": "Changed in 1.0: Overreach is no longer available.",
-           "fr": "Modifié en 1.0 : « Atteinte » n’est plus disponible."
-          }
-         },
-         "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Elemental Armament I",
-         "de": "Elementare Bewaffnung I",
-         "fr": "Armement élémentaire I",
-         "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Cold Attunement",
-         "de": "Kälte-Einstimmung",
-         "fr": "Harmonie avec le froid",
-         "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        }
-       ]
-      },
-      {
-       "gemme": {
-        "en": "Shard Scavenger",
-        "de": "Splitterverschlinger",
-        "fr": "Rechargement opportun",
-        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
-        "stufe": 8,
-        "art": "wille"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Prolonged Duration I",
-         "de": "Verlängerte Dauer I",
-         "fr": "Durée prolongée I",
-         "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupport",
-         "stufe": 1,
-         "art": "unterstuetzung"
-        }
-       ]
-      },
-      {
-       "gemme": {
-        "en": "Wind Dancer",
-        "de": "Windtänzer",
-        "fr": "Danseur du vent",
-        "spielId": "Metadata/Items/Gems/SkillGemWindDancer",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "unterstuetzungen": []
-      },
-      {
-       "gemme": {
-        "en": "Freezing Mark",
-        "de": "Einfrierendes Mal",
-        "fr": "Marque glaciale",
-        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
-        "stufe": 7,
-        "art": "fertigkeit"
-       },
-       "unterstuetzungen": [
-        {
-         "en": "Charged Mark",
-         "de": "Geladenes Mal",
-         "fr": "Marque chargée",
-         "spielId": "Metadata/Items/Gems/SkillGemChargedMarkSupport",
-         "stufe": 5,
-         "art": "unterstuetzung"
-        },
-        {
-         "en": "Mark of Siphoning II",
-         "de": "Mal des Raubs II",
-         "fr": "Marque de siphonnement II",
-         "spielId": "Metadata/Items/Gems/SkillGemMarkOfSiphoningSupportTwo",
-         "stufe": 4,
-         "art": "unterstuetzung"
-        }
-       ]
-      }
-     ],
-     "neu": [
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Permafrost Bolts",
-        "de": "Permafrostbolzen",
-        "fr": "Carreaux de permagivre",
-        "icon": "/img/poe2/gems/permafrost-bolts.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Elemental Armament II",
-        "de": "Elementare Bewaffnung II",
-        "fr": "Armement élémentaire II",
-        "icon": "/img/poe2/gems/elemental-armament-ii.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupportTwo",
-        "stufe": 2,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Noch mehr Elementarschaden für Angriffe",
-        "en": "Even more elemental attack damage",
-        "fr": "Encore plus de dégâts élémentaires aux attaques"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Permafrost Bolts",
-        "de": "Permafrostbolzen",
-        "fr": "Carreaux de permagivre",
-        "icon": "/img/poe2/gems/permafrost-bolts.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Freeze",
-        "de": "Einfrieren",
-        "fr": "Gel",
-        "icon": "/img/poe2/gems/freeze.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemFreezeSupport",
-        "stufe": 2,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Friert Gegner viel schneller ein",
-        "en": "Freezes enemies much faster",
-        "fr": "Gèle les ennemis bien plus vite"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Permafrost Bolts",
-        "de": "Permafrostbolzen",
-        "fr": "Carreaux de permagivre",
-        "icon": "/img/poe2/gems/permafrost-bolts.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Close Combat I",
-        "de": "Gefecht I",
-        "fr": "Combat rapproché I",
-        "icon": "/img/poe2/gems/close-combat-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemCloseCombatSupport",
-        "stufe": 3,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Mehr Schaden gegen Gegner direkt vor dir",
-        "en": "More damage to enemies close to you",
-        "fr": "Plus de dégâts contre les ennemis proches"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Fragmentation Rounds",
-        "de": "Fragmentierungsbolzen",
-        "fr": "Carreaux à fragmentation",
-        "icon": "/img/poe2/gems/fragmentation-rounds.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Cold Attunement",
-        "de": "Kälte-Einstimmung",
-        "fr": "Harmonie avec le froid",
-        "icon": "/img/poe2/gems/cold-attunement.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
-        "stufe": 1,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Zusätzlicher Kälteschaden",
-        "en": "Adds extra cold damage",
-        "fr": "Ajoute des dégâts de froid"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Fragmentation Rounds",
-        "de": "Fragmentierungsbolzen",
-        "fr": "Carreaux à fragmentation",
-        "icon": "/img/poe2/gems/fragmentation-rounds.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Deliberation",
-        "de": "Behutsamkeit",
-        "fr": "Délibération",
-        "icon": "/img/poe2/gems/deliberation.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemDeliberationSupport",
-        "stufe": 3,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Langsamer laufen, dafür mehr Schaden",
-        "en": "Move slower for more damage",
-        "fr": "Bouge plus lentement pour plus de dégâts"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Fragmentation Rounds",
-        "de": "Fragmentierungsbolzen",
-        "fr": "Carreaux à fragmentation",
-        "icon": "/img/poe2/gems/fragmentation-rounds.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Close Combat I",
-        "de": "Gefecht I",
-        "fr": "Combat rapproché I",
-        "icon": "/img/poe2/gems/close-combat-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemCloseCombatSupport",
-        "stufe": 3,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Mehr Schaden gegen Gegner direkt vor dir",
-        "en": "More damage to enemies close to you",
-        "fr": "Plus de dégâts contre les ennemis proches"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Explosive Grenade",
-        "de": "Sprengstoffgranate",
-        "fr": "Grenade explosive",
-        "icon": "/img/poe2/gems/explosive-grenade.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Elemental Armament I",
-        "de": "Elementare Bewaffnung I",
-        "fr": "Armement élémentaire I",
-        "icon": "/img/poe2/gems/elemental-armament-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
-        "stufe": 1,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Mehr Elementarschaden für Angriffe",
-        "en": "More elemental damage for attacks",
-        "fr": "Plus de dégâts élémentaires aux attaques"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Explosive Grenade",
-        "de": "Sprengstoffgranate",
-        "fr": "Grenade explosive",
-        "icon": "/img/poe2/gems/explosive-grenade.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
-        "stufe": 1,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Adhesive Grenades II",
-        "de": "Haftgranaten II",
-        "fr": "Grenades adhésives II",
-        "icon": "/img/poe2/gems/adhesive-grenades-ii.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemAdhesiveGrenadesSupportTwo",
-        "stufe": 3,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Granaten bleiben liegen, wo sie landen",
-        "en": "Grenades stop right where they land",
-        "fr": "Les grenades restent là où elles tombent"
-       }
       },
       {
        "art": "unterstuetzung",
@@ -37583,19 +39252,6 @@
         "en": "Eternal Flame I",
         "de": "Ewige Flamme I",
         "fr": "Flamme éternelle I",
-        "geaendert10": {
-         "alt": {
-          "en": "Prolonged Duration II",
-          "de": "Verlängerte Dauer II",
-          "fr": "Durée prolongée II"
-         },
-         "grund": "passt",
-         "hinweis": {
-          "de": "In 1.0 geändert: „Verlängerte Dauer II“ passt nicht mehr auf „Herold der Asche“.",
-          "en": "Changed in 1.0: Prolonged Duration II no longer fits Herald of Ash.",
-          "fr": "Modifié en 1.0 : « Durée prolongée II » ne s’associe plus à « Héraut de la cendre »."
-         }
-        },
         "icon": "/img/poe2/gems/eternal-flame-i.webp",
         "spielId": "Metadata/Items/Gems/SkillGemIgniteDurationSupport",
         "stufe": 1,
@@ -37606,252 +39262,14 @@
         "en": "Ignites last longer",
         "fr": "Les embrasements durent plus longtemps"
        }
-      },
-      {
-       "art": "gemme",
-       "gemme": {
-        "en": "Herald of Ice",
-        "de": "Herold des Eises",
-        "fr": "Héraut de la glace",
-        "icon": "/img/poe2/gems/herald-of-ice.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "warum": {
-        "de": "Zerschmetterte Gegner explodieren in Eis",
-        "en": "Shattered enemies explode in ice",
-        "fr": "Les ennemis brisés explosent en glace"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Herald of Ice",
-        "de": "Herold des Eises",
-        "fr": "Héraut de la glace",
-        "icon": "/img/poe2/gems/herald-of-ice.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "unterstuetzung": {
-        "en": "Magnified Area I",
-        "de": "Vergrößerter Bereich I",
-        "fr": "Zone agrandie I",
-        "geaendert10": {
-         "alt": {
-          "en": "Overreach",
-          "de": "Übergriff",
-          "fr": "Atteinte"
-         },
-         "grund": "weg",
-         "hinweis": {
-          "de": "In 1.0 geändert: „Übergriff“ gibt es nicht mehr.",
-          "en": "Changed in 1.0: Overreach is no longer available.",
-          "fr": "Modifié en 1.0 : « Atteinte » n’est plus disponible."
-         }
-        },
-        "icon": "/img/poe2/gems/magnified-area-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemMagnifiedAreaSupport",
-        "stufe": 1,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Größere Fläche, trifft mehr Gegner",
-        "en": "Bigger area, hits more enemies",
-        "fr": "Zone plus grande, touche plus d’ennemis"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Herald of Ice",
-        "de": "Herold des Eises",
-        "fr": "Héraut de la glace",
-        "icon": "/img/poe2/gems/herald-of-ice.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "unterstuetzung": {
-        "en": "Elemental Armament I",
-        "de": "Elementare Bewaffnung I",
-        "fr": "Armement élémentaire I",
-        "icon": "/img/poe2/gems/elemental-armament-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemElementalArmamentSupport",
-        "stufe": 1,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Mehr Elementarschaden für Angriffe",
-        "en": "More elemental damage for attacks",
-        "fr": "Plus de dégâts élémentaires aux attaques"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Herald of Ice",
-        "de": "Herold des Eises",
-        "fr": "Héraut de la glace",
-        "icon": "/img/poe2/gems/herald-of-ice.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "unterstuetzung": {
-        "en": "Cold Attunement",
-        "de": "Kälte-Einstimmung",
-        "fr": "Harmonie avec le froid",
-        "icon": "/img/poe2/gems/cold-attunement.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemAddedColdDamageSupport",
-        "stufe": 1,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Zusätzlicher Kälteschaden",
-        "en": "Adds extra cold damage",
-        "fr": "Ajoute des dégâts de froid"
-       }
-      },
-      {
-       "art": "gemme",
-       "gemme": {
-        "en": "Shard Scavenger",
-        "de": "Splitterverschlinger",
-        "fr": "Rechargement opportun",
-        "icon": "/img/poe2/gems/shard-scavenger.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
-        "stufe": 8,
-        "art": "wille"
-       },
-       "warum": {
-        "de": "Zustände verbrauchen lädt Armbrust nach",
-        "en": "Consuming ailments reloads your crossbow",
-        "fr": "Consommer une altération recharge l’arbalète"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Shard Scavenger",
-        "de": "Splitterverschlinger",
-        "fr": "Rechargement opportun",
-        "icon": "/img/poe2/gems/shard-scavenger.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
-        "stufe": 8,
-        "art": "wille"
-       },
-       "unterstuetzung": {
-        "en": "Prolonged Duration I",
-        "de": "Verlängerte Dauer I",
-        "fr": "Durée prolongée I",
-        "icon": "/img/poe2/gems/prolonged-duration-i.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemProlongedDurationSupport",
-        "stufe": 1,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Wirkt länger",
-        "en": "Lasts longer",
-        "fr": "Dure plus longtemps"
-       }
-      },
-      {
-       "art": "gemme",
-       "gemme": {
-        "en": "Wind Dancer",
-        "de": "Windtänzer",
-        "fr": "Danseur du vent",
-        "icon": "/img/poe2/gems/wind-dancer.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemWindDancer",
-        "stufe": 4,
-        "art": "wille"
-       },
-       "warum": {
-        "de": "Mehr Ausweichen, solange du nicht getroffen wirst",
-        "en": "More evasion while you aren’t hit",
-        "fr": "Plus d’évasion tant que tu n’es pas touché"
-       }
-      },
-      {
-       "art": "gemme",
-       "gemme": {
-        "en": "Freezing Mark",
-        "de": "Einfrierendes Mal",
-        "fr": "Marque glaciale",
-        "icon": "/img/poe2/gems/freezing-mark.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
-        "stufe": 7,
-        "art": "fertigkeit"
-       },
-       "warum": {
-        "de": "Markierung macht Einfrieren leichter",
-        "en": "Mark makes freezing easier",
-        "fr": "La marque facilite le gel"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Freezing Mark",
-        "de": "Einfrierendes Mal",
-        "fr": "Marque glaciale",
-        "icon": "/img/poe2/gems/freezing-mark.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
-        "stufe": 7,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Charged Mark",
-        "de": "Geladenes Mal",
-        "fr": "Marque chargée",
-        "icon": "/img/poe2/gems/charged-mark.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemChargedMarkSupport",
-        "stufe": 5,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Markierung erzeugt schockenden Boden",
-        "en": "Mark creates shocking ground",
-        "fr": "La marque crée un sol électrifiant"
-       }
-      },
-      {
-       "art": "unterstuetzung",
-       "gemme": {
-        "en": "Freezing Mark",
-        "de": "Einfrierendes Mal",
-        "fr": "Marque glaciale",
-        "icon": "/img/poe2/gems/freezing-mark.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemFreezingMark",
-        "stufe": 7,
-        "art": "fertigkeit"
-       },
-       "unterstuetzung": {
-        "en": "Mark of Siphoning II",
-        "de": "Mal des Raubs II",
-        "fr": "Marque de siphonnement II",
-        "icon": "/img/poe2/gems/mark-of-siphoning-ii.webp",
-        "spielId": "Metadata/Items/Gems/SkillGemMarkOfSiphoningSupportTwo",
-        "stufe": 4,
-        "art": "unterstuetzung"
-       },
-       "warum": {
-        "de": "Markierte Gegner geben Leben und Mana",
-        "en": "Marked enemies give life and mana",
-        "fr": "Les ennemis marqués rendent vie et mana"
-       }
       }
-     ],
-     "abUngefaehr": true
+     ]
     }
    ],
    "spielweise": {
-    "de": "Mit „Permafrostbolzen“ einfrieren, dann mit „Fragmentierungsbolzen“ zerschmettern. Bei Bossen vorher „Sprengstoffgranate“ legen und „Einfrierendes Mal“ setzen; zwischen zwei Einfrierungen weitere Granaten.",
-    "en": "Freeze with Permafrost Bolts, then shatter with Fragmentation Rounds. On bosses, pre-place Explosive Grenade and apply Freezing Mark; between freezes, more grenades.",
-    "fr": "Gèle avec « Carreaux de permagivre », puis brise avec « Carreaux à fragmentation ». Contre les boss, pose d’abord « Grenade explosive » et « Marque glaciale » ; entre deux gels, d’autres grenades."
+    "de": "Mit „Permafrostbolzen“ auf den Rand der Gruppe schießen, bis etwas gefriert, dann mit „Fragmentierungsbolzen“ zerschmettern. Die Splitter und „Herold des Eises“ treffen den Rest. Bei Bossen „Einfrierendes Mal“ setzen, einfrieren, ab Akt 4 „Notfall-Nachladung“ drücken und bis zu dreimal zerschlagen; während du nachlädst, „Sprengstoffgranate“ werfen.",
+    "en": "Fire Permafrost Bolts at the edge of the pack until something freezes, then shatter it with Fragmentation Rounds. The shards and Herald of Ice hit the rest. On bosses apply Freezing Mark, freeze, from Act 4 press Emergency Reload and shatter up to three times; throw Explosive Grenade while you reload.",
+    "fr": "Tire « Carreaux de permagivre » sur le bord du groupe jusqu’au gel, puis brise avec « Carreaux à fragmentation ». Les éclats et « Héraut de la glace » touchent le reste. Contre les boss : « Marque glaciale », gel, dès l’Acte 4 « Rechargement d'urgence », puis brise jusqu’à trois fois ; lance « Grenade explosive » pendant le rechargement."
    },
    "bossTipps": [
     {
@@ -37956,9 +39374,9 @@
       "fr": "Pas assez d’Esprit ?"
      },
      "a": {
-      "de": "Zuerst „Herold des Eises“, dann „Windtänzer“, dann „Herold der Asche“, zuletzt „Splitterverschlinger“. Fehlt Wille, fällt „Splitterverschlinger“ zuerst weg.",
-      "en": "First Herald of Ice, then Wind Dancer, then Herald of Ash, last Shard Scavenger. If Spirit runs short, drop Shard Scavenger first.",
-      "fr": "D’abord « Héraut de la glace », puis « Danseur du vent », puis « Héraut de la cendre », enfin « Rechargement opportun ». Si l’Esprit manque, retire « Rechargement opportun » en premier."
+      "de": "Zuerst „Herold des Eises“ (30 Wille, Akt 1), dann „Splitterverschlinger“ (Akt 3), dann „Windtänzer“ (Akt 5), zuletzt „Herold der Asche“. Fehlt Wille, fällt „Herold der Asche“ zuerst weg.",
+      "en": "First Herald of Ice (30 Spirit, Act 1), then Shard Scavenger (Act 3), then Wind Dancer (Act 5), last Herald of Ash. If Spirit runs short, drop Herald of Ash first.",
+      "fr": "D’abord « Héraut de la glace » (30 d’Esprit, Acte 1), puis « Rechargement opportun » (Acte 3), puis « Danseur du vent » (Acte 5), enfin « Héraut de la cendre ». Si l’Esprit manque, retire « Héraut de la cendre » en premier."
      }
     },
     {
@@ -38004,48 +39422,48 @@
       "fr": "Quelle munition et quand ?"
      },
      "a": {
-      "de": "„Permafrostbolzen“ friert ein, „Fragmentierungsbolzen“ zerschlägt gefrorene Gegner. Erst einfrieren, dann wechseln.",
-      "en": "Permafrost Bolts freezes, Fragmentation Rounds shatters frozen enemies. Freeze first, then switch.",
-      "fr": "« Carreaux de permagivre » gèle, « Carreaux à fragmentation » brise les ennemis gelés. Gèle d’abord, change ensuite."
+      "de": "„Permafrostbolzen“ friert ein, „Fragmentierungsbolzen“ zerschlägt gefrorene Gegner. Erst einfrieren, dann wechseln. Normale und magische Gegner zerschlägst du einmal, seltene öfter, einzigartige bis zu dreimal je Einfrieren. Beide Munitionen laden im Hintergrund nach, eine Armbrust reicht.",
+      "en": "Permafrost Bolts freezes, Fragmentation Rounds shatters frozen enemies. Freeze first, then switch. Normal and magic enemies shatter once, rare ones more often, unique ones up to three times per freeze. Both ammo types reload in the background, one crossbow is enough.",
+      "fr": "« Carreaux de permagivre » gèle, « Carreaux à fragmentation » brise les ennemis gelés. Gèle d’abord, change ensuite. Les ennemis normaux et magiques se brisent une fois, les rares plus souvent, les uniques jusqu’à trois fois par gel. Les deux munitions se rechargent en arrière-plan, une seule arbalète suffit."
      }
     }
    ],
    "wille": {
     "text": {
-     "de": "Am Anfang „Herold der Asche“. Ab Akt 3 zuerst „Herold des Eises“, dann „Windtänzer“, dann „Herold der Asche“, zuletzt „Splitterverschlinger“. Fehlt Wille, fällt „Splitterverschlinger“ zuerst weg.",
-     "en": "At the start Herald of Ash. From Act 3 first Herald of Ice, then Wind Dancer, then Herald of Ash, last Shard Scavenger. If Spirit runs short, drop Shard Scavenger first.",
-     "fr": "Au début, « Héraut de la cendre ». Dès l’Acte 3, d’abord « Héraut de la glace », puis « Danseur du vent », puis « Héraut de la cendre », enfin « Rechargement opportun ». Si l’Esprit manque, retire « Rechargement opportun » en premier."
+     "de": "Zuerst „Herold des Eises“ (30 Wille, Akt 1), dann „Splitterverschlinger“ (Akt 3), dann „Windtänzer“ (Akt 5), zuletzt „Herold der Asche“. Fehlt Wille, fällt „Herold der Asche“ zuerst weg.",
+     "en": "First Herald of Ice (30 Spirit, Act 1), then Shard Scavenger (Act 3), then Wind Dancer (Act 5), last Herald of Ash. If Spirit runs short, drop Herald of Ash first.",
+     "fr": "D’abord « Héraut de la glace » (30 d’Esprit, Acte 1), puis « Rechargement opportun » (Acte 3), puis « Danseur du vent » (Acte 5), enfin « Héraut de la cendre ». Si l’Esprit manque, retire « Héraut de la cendre » en premier."
     },
     "gemmen": [
      {
-      "de": "Herold der Asche",
-      "en": "Herald of Ash",
-      "fr": "Héraut de la cendre",
-      "spielId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
-      "stufe": 4,
-      "art": "wille"
-     },
-     {
-      "de": "Herold des Eises",
       "en": "Herald of Ice",
+      "de": "Herold des Eises",
       "fr": "Héraut de la glace",
       "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
       "stufe": 4,
       "art": "wille"
      },
      {
-      "de": "Splitterverschlinger",
       "en": "Shard Scavenger",
+      "de": "Splitterverschlinger",
       "fr": "Rechargement opportun",
       "spielId": "Metadata/Items/Gems/SkillGemShardScavenger",
       "stufe": 8,
       "art": "wille"
      },
      {
-      "de": "Windtänzer",
       "en": "Wind Dancer",
+      "de": "Windtänzer",
       "fr": "Danseur du vent",
       "spielId": "Metadata/Items/Gems/SkillGemWindDancer",
+      "stufe": 4,
+      "art": "wille"
+     },
+     {
+      "en": "Herald of Ash",
+      "de": "Herold der Asche",
+      "fr": "Héraut de la cendre",
+      "spielId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
       "stufe": 4,
       "art": "wille"
      }
@@ -38097,11 +39515,20 @@
     "fr": "Presque toutes les zones passent bien. Points d’Atlas d’abord pour plus de Pierres ; évite les zones où « Les Monstres ont un Seuil d’Altération augmenté »."
    },
    "endgameBoss": {
-    "de": "„Sprengstoffgranate“ vorlegen, „Einfrierendes Mal“ setzen, mit „Permafrostbolzen“ einfrieren und mit „Fragmentierungsbolzen“ zerschlagen; dazwischen weitere Granaten.",
-    "en": "Pre-place Explosive Grenade, apply Freezing Mark, freeze with Permafrost Bolts and shatter with Fragmentation Rounds; more grenades in between.",
-    "fr": "Pose « Grenade explosive », applique « Marque glaciale », gèle avec « Carreaux de permagivre » et brise avec « Carreaux à fragmentation » ; d’autres grenades entre-temps."
+    "de": "„Einfrierendes Mal“ setzen, mit „Permafrostbolzen“ einfrieren, „Notfall-Nachladung“ drücken und bis zu dreimal mit „Fragmentierungsbolzen“ zerschlagen. Danach ausweichen und „Sprengstoffgranate“ werfen, bis er wieder einfriert.",
+    "en": "Apply Freezing Mark, freeze with Permafrost Bolts, press Emergency Reload and shatter up to three times with Fragmentation Rounds. Then dodge and throw Explosive Grenade until it freezes again.",
+    "fr": "Applique « Marque glaciale », gèle avec « Carreaux de permagivre », utilise « Rechargement d'urgence » et brise jusqu’à trois fois avec « Carreaux à fragmentation ». Esquive ensuite et lance « Grenade explosive » jusqu’au prochain gel."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "hexenjaeger-1226",
+     "was": {
+      "de": "Leveln neu geschrieben: acht Schritte von Stufe 1 bis zu den ersten Karten, Gemmen-Plan je Akt, neue Reihenfolge beim Wille. „Notfall-Nachladung“ ist neu dabei.",
+      "en": "Levelling rewritten: eight steps from level 1 to the first maps, a gem plan per act and a new Spirit order. Emergency Reload is new.",
+      "fr": "Leveling réécrit : huit étapes du niveau 1 aux premières cartes, un plan de gemmes par acte et un nouvel ordre pour l’Esprit. « Rechargement d'urgence » s’ajoute."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -38169,7 +39596,7 @@
     "klasse": "/img/poe2/klassen/mercenary.webp",
     "aszendenz": "/img/poe2/asc/witchhunter.webp"
    },
-   "empfohlen": false,
+   "empfohlen": true,
    "haendler": [
     "projectile",
     "attack"
@@ -38212,8 +39639,7 @@
      "Armbrust-Munition hat feste Mana-Kosten pro Stufe; Fragmentation Rounds verliert den Bonus gegen einzigartige Gegner.",
      "Overreach gibt es nicht mehr.",
      "Sorcery Ward (Aszendenz) fängt höchstens 5.000 statt 32.000 Schaden ab.",
-     "Gemmen-Plan an 1.0 angepasst (12.12.2026, geprüft gegen die 1.0-Spieldaten): „Ewige Flamme I“ statt „Verlängerte Dauer II“ auf „Herold der Asche“; „Vergrößerter Bereich I“ statt „Übergriff“ auf „Herold des Eises“. Im Plan unten markiert.",
-     "Erhältlichkeit geprüft (13.12.2026, 1.0-Spieldaten): „Gefecht II“ erst ab Stufe 55."
+     "Leveln und Gemmen-Plan am 26.12.2026 neu geschrieben (1.0.1): jede Gemme steht erst dort, wo es sie laut Spieldaten gibt."
     ],
     "stand": "2026-12-11"
    },
@@ -38222,7 +39648,7 @@
     "ligastart": "mittel"
    },
    "fehler10": [
-    "Zu früh auf „Gefecht II“ warten: „Permafrostbolzen“ spielst du ab Stufe 1. „Gefecht I“ gibt es ab Stufe 33, „Gefecht II“ erst ab Stufe 55.",
+    "Zu früh umschalten: „Fragmentierungsbolzen“ zerschlagen nur gefrorene Gegner. Erst einfrieren, dann wechseln.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Erbarmungsloser Mörder (Pitiless Killer).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Armbrust mit viel Grundschaden und Angriffstempo",
     "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest."
@@ -38238,7 +39664,7 @@
     ],
     [
      "Wann nutze ich Permafrostbolzen?",
-     "Ab Stufe 1. Dazu kommt ab Stufe 33 „Gefecht I“, ab Stufe 55 „Gefecht II“."
+     "Ab Stufe 1 und bis ins Endgame. „Einfrierendes Mal“ kommt ab Stufe 22 dazu, „Splitterverschlinger“ in Akt 3, „Notfall-Nachladung“ in Akt 4."
     ],
     [
      "Welchen Aufstiegspunkt nehme ich zuerst?",
@@ -56332,82 +57758,6 @@
       "de": "„Detonieren“ zündet alle Fallen rund um dein Ziel. Mit 60 Wille läuft „Schrottsammler“ mit.",
       "en": "Detonate sets off all traps around your target. With 60 Spirit you can run Scrap Collector.",
       "fr": "« Detonate » déclenche tous les pièges autour de ta cible. Avec 60 d’Esprit, tu ajoutes « Scrap Collector »."
-     }
-    },
-    {
-     "at": {
-      "de": "Nach der dritten Prüfung",
-      "en": "After the third trial",
-      "fr": "Après la troisième épreuve"
-     },
-     "gems": [
-      {
-       "de": "Sprengfalle",
-       "en": "Cluster Trap",
-       "fr": "Cluster Trap",
-       "spielId": "Metadata/Items/Gems/SkillGemClusterTrap",
-       "stufe": 13,
-       "art": "fertigkeit"
-      },
-      {
-       "de": "Leerenfalle",
-       "en": "Null Trap",
-       "fr": "Null Trap",
-       "spielId": "Metadata/Items/Gems/SkillGemNullTrap",
-       "stufe": 11,
-       "art": "fertigkeit"
-      },
-      {
-       "de": "Verzweiflung",
-       "en": "Despair",
-       "fr": "Désespoir",
-       "spielId": "Metadata/Items/Gems/SkillGemDespair",
-       "stufe": 9,
-       "art": "fertigkeit"
-      }
-     ],
-     "text": {
-      "de": "Umstieg: „Sprengfalle“ wird deine Hauptfalle, „Leerenfalle“ räumt Gruppen, „Verzweiflung“ schwächt Bosse gegen deinen Chaosschaden. Bis dahin bleib bei „Eisfalle“ und „Erschütternde Falle“.",
-      "en": "Switch: Cluster Trap becomes your main trap, Null Trap clears packs, Despair weakens bosses to your chaos damage. Until then stay with Freezing Trap and Concussive Trap.",
-      "fr": "Changement : « Cluster Trap » devient ton piège principal, « Null Trap » nettoie les groupes, « Désespoir » affaiblit les boss face à tes dégâts de chaos. D’ici là, garde « Piège gelant » et « Piège percutant »."
-     }
-    },
-    {
-     "at": {
-      "de": "Nach der dritten Prüfung",
-      "en": "After the third trial",
-      "fr": "Après la troisième épreuve"
-     },
-     "gems": [
-      {
-       "de": "Sprengfalle",
-       "en": "Cluster Trap",
-       "fr": "Cluster Trap",
-       "spielId": "Metadata/Items/Gems/SkillGemClusterTrap",
-       "stufe": 13,
-       "art": "fertigkeit"
-      },
-      {
-       "de": "Leerenfalle",
-       "en": "Null Trap",
-       "fr": "Null Trap",
-       "spielId": "Metadata/Items/Gems/SkillGemNullTrap",
-       "stufe": 11,
-       "art": "fertigkeit"
-      },
-      {
-       "de": "Verzweiflung",
-       "en": "Despair",
-       "fr": "Désespoir",
-       "spielId": "Metadata/Items/Gems/SkillGemDespair",
-       "stufe": 9,
-       "art": "fertigkeit"
-      }
-     ],
-     "text": {
-      "de": "Umstieg: „Sprengfalle“ wird deine Hauptfalle, „Leerenfalle“ räumt Gruppen, „Verzweiflung“ schwächt Bosse gegen deinen Chaosschaden. Bis dahin bleib bei „Eisfalle“ und „Erschütternde Falle“.",
-      "en": "Switch: Cluster Trap becomes your main trap, Null Trap clears packs, Despair weakens bosses to your chaos damage. Until then stay with Freezing Trap and Concussive Trap.",
-      "fr": "Changement : « Cluster Trap » devient ton piège principal, « Null Trap » nettoie les groupes, « Désespoir » affaiblit les boss face à tes dégâts de chaos. D’ici là, garde « Piège gelant » et « Piège percutant »."
      }
     },
     {
