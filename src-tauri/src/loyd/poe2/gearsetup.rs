@@ -28,6 +28,8 @@ pub const OVER_SHOWN_MS: i64 = 6_000;
 
 /// How long „✓ Ausrüstung eingerichtet“ stays on the card.
 pub const DONE_SHOWN_MS: i64 = 10_000;
+/// „Doch Set II?“ stays at least this long – also when the next piece is copied, or the round ends.
+pub const RATHER_MS: i64 = 9_000;
 
 /// Everything needed is there: weapon set II may still come this long, then it ends by itself.
 pub const GRACE_MS: i64 = 30_000;
@@ -134,6 +136,16 @@ pub enum Took {
     NotGear,
 }
 
+/// A name for a button: at most `max` letters, cut at a word.
+fn short_name(name: &str, max: usize) -> String {
+    if name.chars().count() <= max {
+        return name.to_string();
+    }
+    let cut: String = name.chars().take(max).collect();
+    let at = cut.rfind([' ', '-']).filter(|i| *i >= 4).unwrap_or(cut.len());
+    format!("{}…", cut[..at].trim_end())
+}
+
 /// One round of the setup.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Run {
@@ -145,6 +157,12 @@ pub struct Run {
     pub held: [Option<Item>; 4],
     /// 2.3.1: the last weapon or ring kept by itself – it can still go to the other set or hand.
     pub last: Option<usize>,
+    /// Its name, until when it is offered for sure (`RATHER_MS`), and whether another piece came since (then only until then).
+    pub last_name: String,
+    pub last_until: i64,
+    pub last_over: bool,
+    /// The one kept by itself before it, while its time runs (Loyd: „verschwindet zu schnell“ – the next piece was copied).
+    pub before: Option<(usize, String, i64)>,
     /// 2.3.1: „Einrichten beenden“ pressed.
     pub stopped: Option<i64>,
     /// The last piece kept: (its place, its name) – or a flask („flask“).
@@ -245,7 +263,7 @@ impl Run {
         let m = if set == 2 { 10 } else { 8 };
         self.slots.swap(m, m + 1);
         self.held.swap(m - 8, m - 7);
-        if let Some(l) = self.last.as_mut().filter(|l| **l == m || **l == m + 1) {
+        for l in self.last.iter_mut().chain(self.before.iter_mut().map(|b| &mut b.0)).filter(|l| **l == m || **l == m + 1) {
             *l = if *l == m { m + 1 } else { m };
         }
         self.saved = self.saved.take().map(|(p, n)| if p == STEPS[m] { (STEPS[m + 1].into(), n) } else if p == STEPS[m + 1] { (STEPS[m].into(), n) } else { (p, n) });
@@ -256,6 +274,9 @@ impl Run {
         for i in 0..2 {
             self.slots.swap(8 + i, 10 + i);
             self.held.swap(i, 2 + i);
+        }
+        if let Some(b) = self.before.as_mut().filter(|b| b.0 >= 8) {
+            b.0 = if b.0 < 10 { b.0 + 2 } else { b.0 - 2 };
         }
     }
 
@@ -329,7 +350,7 @@ impl Run {
             }
         }
         self.saved = Some((STEPS[at].to_string(), name.to_string()));
-        self.last = None;
+        self.another(Some(at));
         self.drop_ask();
         self.ask = self.more.pop();
         self.not_gear = false;
@@ -337,10 +358,35 @@ impl Run {
         self.check(now);
     }
 
+    /// Another piece was kept (at `at`): the offer for the one before stays until its time is over.
+    fn another(&mut self, at: Option<usize>) {
+        self.last_over = true;
+        if self.last == at {
+            self.last = None;
+        }
+        self.before = self.before.take().filter(|b| Some(b.0) != at);
+    }
+
+    /// The pieces kept by themselves that can still go over now: (place, name, other than the one said on the line) – the
+    /// newest first.
+    pub fn rather(&self, now: i64) -> Vec<(usize, &str, bool)> {
+        let last = self.last.filter(|_| !self.last_over || now < self.last_until).map(|at| (at, self.last_name.as_str(), self.last_over));
+        let before = self.before.as_ref().filter(|b| now < b.2).map(|b| (b.0, b.1.as_str(), true));
+        last.into_iter().chain(before).filter(|(at, _, _)| self.slots[*at] == Slot::Kept).collect()
+    }
+
+    /// The older of the two is meant: it becomes the last one.
+    pub fn pick_before(&mut self) {
+        if let Some((at, name, until)) = self.before.take() {
+            self.before = self.last.map(|l| (l, std::mem::take(&mut self.last_name), self.last_until));
+            (self.last, self.last_name, self.last_until) = (Some(at), name, until);
+        }
+    }
+
     /// A flask or charm: said, no place.
     pub fn flask(&mut self, name: &str, now: i64) {
         self.saved = Some(("flask".into(), name.into()));
-        self.last = None;
+        self.another(None);
         self.drop_ask();
         self.ask = self.more.pop();
         self.not_gear = false;
@@ -368,7 +414,9 @@ impl Run {
     pub fn note(&self, now: i64, lang: &str) -> Option<Note> {
         let t = |de: &str, en: &str, fr: &str| match lang { "en" => en, "fr" => fr, _ => de }.to_string();
         if let Some(over) = self.over_at().filter(|o| *o <= now) {
-            if now - over >= OVER_SHOWN_MS {
+            // The offer „Doch Set II?“ keeps its time, also when the round ended with this piece.
+            let rather = self.rather_buttons(now, lang);
+            if now - over >= OVER_SHOWN_MS && (rather.is_empty() || now >= self.last_until.max(self.before.as_ref().map_or(0, |b| b.2))) {
                 return None;
             }
             // Never lost without a word: a weapon that had no place and got no answer.
@@ -379,7 +427,7 @@ impl Run {
                     Some(n) => t("Nicht gespeichert, kein Platz frei: {n}", "Not saved, no free place: {n}", "Pas enregistré, aucune place libre : {n}").replace("{n}", n),
                     None => t("✓ {k} Teile gespeichert", "✓ {k} pieces saved", "✓ {k} pièces enregistrées").replace("{k}", &self.kept().to_string()),
                 },
-                buttons: Vec::new(),
+                buttons: rather,
                 ok: left.is_none(),
             });
         }
@@ -392,10 +440,6 @@ impl Run {
             8 | 9 => t("Set I", "set I", "set I"),
             10 | 11 => t("Set II", "set II", "set II"),
             _ => String::new(),
-        };
-        let but = |at: usize| {
-            let to = place(match at { 6 => 7, 7 => 6, 8 | 9 => 10, _ => 8 });
-            (t("Doch {p}?", "Rather {p}?", "Plutôt {p} ?").replace("{p}", &to), "other")
         };
         let (text, mut buttons) = if let Some(a) = &self.ask {
             let two = if a.kind == "ring" { [(place(6), "ring1"), (place(7), "ring2")] } else { [(place(8), "set1"), (place(10), "set2")] };
@@ -412,13 +456,13 @@ impl Run {
                 Some(p) => t("✓ Gespeichert in {p}: {n}", "✓ Saved in {p}: {n}", "✓ Enregistré ({p}) : {n}").replace("{p}", &p),
                 None => t("✓ Gespeichert: {n}", "✓ Saved: {n}", "✓ Enregistré : {n}"),
             };
-            (format!("{} · {filled}/{NEEDED}", line.replace("{n}", n)), self.last.map(but).into_iter().collect())
+            (format!("{} · {filled}/{NEEDED}", line.replace("{n}", n)), self.rather_buttons(now, lang))
         } else {
             (t("Fahr über jedes Teil, das du trägst, und drück Strg+C.", "Hover over every piece you wear and press Ctrl+C.", "Survole chaque pièce portée et appuie sur Ctrl+C."), Vec::new())
         };
         // A place still empty after a while: „Trage nichts“ – also without the notes overlay.
         let mut text = text;
-        if let Some(m) = self.missing().filter(|_| self.ask.is_none() && self.last.is_none() && (filled >= MISSING_AFTER || now - self.last_at >= MISSING_IDLE_MS) && filled > 0) {
+        if let Some(m) = self.missing().filter(|_| self.ask.is_none() && self.rather(now).is_empty() && (filled >= MISSING_AFTER || now - self.last_at >= MISSING_IDLE_MS) && filled > 0) {
             text = t("Noch leer: {p} – trägst du da nichts?", "Still empty: {p} – wearing nothing there?", "Encore vide : {p} – rien là ?").replace("{p}", &place_name(STEPS[m], lang));
             buttons = vec![(t("Trage nichts", "Wearing nothing", "Rien"), "nothing")];
         }
@@ -426,9 +470,30 @@ impl Run {
         Some(Note { head, text, buttons, ok: false })
     }
 
-    /// 2.3.1: a piece kept by itself: it can still go to the other set or hand.
-    pub fn auto(&mut self, at: usize) {
-        self.last = Some(at);
+    /// „Doch Set II?“ for each piece that can still go over; with its name when the line says another one.
+    fn rather_buttons(&self, now: i64, lang: &str) -> Vec<(String, &'static str)> {
+        let t = |de: &str, en: &str, fr: &str| match lang { "en" => en, "fr" => fr, _ => de }.to_string();
+        self.rather(now)
+            .into_iter()
+            .map(|(at, name, other)| {
+                let to = match at {
+                    6 => t("rechter Ring", "right ring", "anneau droit"),
+                    7 => t("linker Ring", "left ring", "anneau gauche"),
+                    8 | 9 => t("Set II", "set II", "set II"),
+                    _ => t("Set I", "set I", "set I"),
+                };
+                let words = if other { t("{n}: doch {p}?", "{n}: rather {p}?", "{n} : plutôt {p} ?") } else { t("Doch {p}?", "Rather {p}?", "Plutôt {p} ?") };
+                (words.replace("{p}", &to).replace("{n}", &short_name(name, 12)), if self.last == Some(at) { "other" } else { "other2" })
+            })
+            .collect()
+    }
+
+    /// 2.3.1: a piece kept by itself: it can still go to the other set or hand – for at least `RATHER_MS`.
+    pub fn auto(&mut self, at: usize, name: &str, now: i64) {
+        if let Some(l) = self.last.filter(|l| *l != at && now < self.last_until) {
+            self.before = Some((l, std::mem::take(&mut self.last_name), self.last_until));
+        }
+        (self.last, self.last_name, self.last_until, self.last_over) = (Some(at), name.to_string(), now + RATHER_MS, false);
     }
 
     /// All needed places there: the end – at once when weapon set II is there too, else after a moment.
@@ -455,7 +520,7 @@ impl Run {
         serde_json::json!({
             "slots": STEPS.iter().zip(self.slots.iter()).enumerate().map(|(i, (p, s))| serde_json::json!({ "p": p, "s": state(*s), "free": i >= NEEDED })).collect::<Vec<_>>(),
             // 2.3.1: the last weapon or ring kept by itself – „doch Set II?“ ("set1", "ring1" …: where it is).
-            "auto": self.last.map(|at| match at { 6 => "ring1", 7 => "ring2", 8 | 9 => "set1", _ => "set2" }),
+            "auto": self.rather(now).first().filter(|r| !r.2).map(|(at, _, _)| match at { 6 => "ring1", 7 => "ring2", 8 | 9 => "set1", _ => "set2" }),
             "ask": self.ask.as_ref().map(|a| serde_json::json!({ "kind": a.kind, "name": a.name })),
             "saved": self.saved.as_ref().map(|(p, n)| serde_json::json!({ "place": p, "name": n })),
             "notGear": self.not_gear,
@@ -630,6 +695,46 @@ mod tests {
         r.finish(40);
         let n = r.note(41, "de").unwrap();
         assert!(!n.ok && n.text.contains("Fünfte"), "{n:?}");
+    }
+
+    /// Loyd's game test of 26.12.: „✓ Gespeichert in Set I · Doch Set II?“ was gone too soon – the next piece was copied.
+    #[test]
+    fn the_offer_stays_eight_seconds_whatever_comes_next() {
+        let ops = |r: &Run, t: i64| r.note(t, "de").map(|n| n.buttons.iter().map(|b| (b.0.clone(), b.1)).collect::<Vec<_>>()).unwrap_or_default();
+        let wand = it("Zauberstäbe", "Verkümmerter Zauberstab", "+1 zu Stufe aller Zauberfertigkeiten\n");
+        let shield = it("Schilde", "Wall", "+20 zu maximalem Leben\n");
+        let mut r = Run::new(0);
+        r.place(8, &wand.name, Some(&wand), 1_000);
+        r.auto(8, &wand.name, 1_000);
+        assert_eq!(ops(&r, 1_100)[0], ("Doch Set II?".to_string(), "other"));
+        // Alone it stays as long as nothing else comes.
+        assert_eq!(ops(&r, 60_000)[0].1, "other");
+        // The helmet half a second later: still there, now with the name.
+        r.place(0, "Kopf", None, 1_500);
+        for t in [1_500, 9_000, 1_000 + RATHER_MS - 1] {
+            assert_eq!(ops(&r, t)[0], ("Verkümmerter…: doch Set II?".to_string(), "other"), "{t}");
+        }
+        assert!(ops(&r, 1_000 + RATHER_MS).iter().all(|b| b.1 != "other"));
+        // The shield right after the wand: both can still go over.
+        let mut r = Run::new(0);
+        r.place(8, &wand.name, Some(&wand), 1_000);
+        r.auto(8, &wand.name, 1_000);
+        r.place(9, &shield.name, Some(&shield), 2_000);
+        r.auto(9, &shield.name, 2_000);
+        let o = ops(&r, 9_500);
+        assert_eq!((o[0].1, o[1].1, o[2].1), ("other", "other2", "stop"), "{o:?}");
+        assert!(o[0].0 == "Doch Set II?" && o[1].0.starts_with("Verkümmerter"), "{o:?}");
+        r.pick_before();
+        assert_eq!((r.last, r.last_name.as_str(), r.before.as_ref().map(|b| b.0)), (Some(8), wand.name.as_str(), Some(9)));
+        // The round ends with this piece: the offer keeps its time, then the note goes.
+        let mut r = Run::new(0);
+        for at in 0..12 {
+            r.place(at, "x", None, 10);
+        }
+        r.auto(9, "Wall", 10);
+        assert!(!r.active(11));
+        assert_eq!(ops(&r, 10 + 8_000).len(), 1);
+        assert!(r.note(10 + RATHER_MS + 1, "de").is_none() && OVER_SHOWN_MS < RATHER_MS);
     }
 
     #[test]

@@ -376,7 +376,13 @@ mod tests {
     #[test]
     fn showcase_leaves_the_players_state_as_it_was() {
         let mut p = player();
-        let before = p.state_json(NOW).to_string();
+        // `hasRecap` looks into the folder every test shares (another test may write a recap meanwhile): left out here.
+        let state = |p: &Poe2| {
+            let mut v = p.state_json(NOW);
+            v["hasRecap"] = json!(null);
+            v.to_string()
+        };
+        let before = state(&p);
         let run = serde_json::to_string(&p.run).unwrap();
         let (progress, picks, worn, loyd) = (format!("{:?}", p.progress.0), format!("{:?}", p.picks), format!("{:?}", p.x.worn), format!("{:?}", p.x.loyd));
         for k in 0..3 {
@@ -384,7 +390,7 @@ mod tests {
             assert_eq!(v["run"]["character"], CHAR);
             let _ = p.showcase_item(NOW, NOW - 60_000);
         }
-        assert_eq!(p.state_json(NOW).to_string(), before, "the player's state is the same after");
+        assert_eq!(state(&p), before, "the player's state is the same after");
         assert_eq!(serde_json::to_string(&p.run).unwrap(), run);
         assert_eq!(format!("{:?}", p.progress.0), progress);
         assert_eq!(format!("{:?}", p.picks), picks);

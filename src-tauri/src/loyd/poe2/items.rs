@@ -903,14 +903,19 @@ fn is_property_line(l: &str) -> bool {
 /// 2.1.39 (TEST-37, a sceptre's "Gewährt Fertigkeit: Stufe 5 Skelettkrieger" for a skeleton
 /// build): the skill an item grants and its level, as the item says it ("Skelettkrieger", 5).
 pub fn granted(item: &Item) -> Option<(String, u32)> {
-    let p = item.props.iter().find(|p| p.key.starts_with("skill:"))?;
-    let v = p.line.split_once(':').map_or(p.line.as_str(), |(_, v)| v).trim();
+    granted_words(&item.props.iter().find(|p| p.key.starts_with("skill:"))?.line)
+}
+
+/// The same from its line alone, the name as the game writes it.
+fn granted_words(line: &str) -> Option<(String, u32)> {
+    let (_, level) = granted_skill(line)?;
+    let v = line.split_once(':').map_or(line, |(_, v)| v).trim();
     let words: Vec<&str> = v.split_whitespace().collect();
     let name = match words.as_slice() {
         [w, n, rest @ ..] if w.chars().all(char::is_alphabetic) && n.parse::<u32>().is_ok() && !rest.is_empty() => rest.join(" "),
         _ => v.to_string(),
     };
-    Some((name, p.value as u32))
+    Some((name, level))
 }
 
 /// 2.1.39: a granted skill fits the build – one of its gems (`uses`, every language), or a minion
@@ -1074,18 +1079,72 @@ pub fn parse(text: &str) -> Option<Item> {
     Some(it)
 }
 
+/// How high a property's value must be: (good for wearing at item level 40 and up, really high – worth keeping or
+/// selling). Loyd's game test of 26.12.: „1 bis 6 Blitzschaden“ and „3 Mana pro getötetem Gegner“ on a spear of item level 2
+/// were called „Wertvolle Eigenschaften“ – only the kind of a property counted, never its value. None: never counted by itself.
+fn bars(key: &str, line: &str) -> Option<(f64, f64)> {
+    Some(match key {
+        "life" => (20.0, 90.0),
+        "lifePct" => (4.0, 8.0),
+        "mana" => (25.0, 110.0),
+        "es" => (15.0, 60.0),
+        "armour" | "evasion" => (30.0, 150.0),
+        "esPct" | "armourPct" | "evasionPct" => (25.0, 80.0),
+        "fireRes" | "coldRes" | "lightningRes" => (12.0, 36.0),
+        "allRes" => (5.0, 14.0),
+        "chaosRes" => (7.0, 20.0),
+        "str" | "dex" | "int" => (10.0, 30.0),
+        "allAttr" => (4.0, 14.0),
+        "moveSpeed" => (5.0, 30.0),
+        "spirit" => (10.0, 40.0),
+        "attackSpeed" => (6.0, 18.0),
+        "castSpeed" => (8.0, 24.0),
+        // „+3.5% zur kritischen Trefferchance“ is the weapon's own base – another scale than „35% increased“.
+        "critChance" if line_value(line) < 6.0 => (1.0, 3.5),
+        "critChance" => (10.0, 32.0),
+        "critDamage" => (10.0, 32.0),
+        "addedDamage" => (8.0, 40.0),
+        "addedAttackDamage" => (4.0, 16.0),
+        "physPct" => (40.0, 130.0),
+        "spellDamage" => (20.0, 85.0),
+        "elemDamage" => (14.0, 60.0),
+        "rarity" => (8.0, 20.0),
+        "lifeLeech" => (4.0, 8.0),
+        "block" => (10.0, 25.0),
+        "skillLevels" => (1.0, 2.0),
+        _ => return None,
+    })
+}
+
+/// A property's value counts as good (2), really high (3) or not at all (0), at the item's level: low items have low
+/// values, a good one for them is less – never less than half. „Really high“ is the same at every level.
+fn grade(key: &str, line: &str, level: Option<u32>) -> u8 {
+    let Some((good, high)) = bars(key, line) else { return 0 };
+    let v = line_value(line);
+    let f = if key == "skillLevels" { 1.0 } else { (level.unwrap_or(40) as f64 / 40.0).clamp(0.5, 1.0) };
+    if v >= high { 3 } else if v >= good * f { 2 } else { 0 }
+}
+
+/// Properties one of which alone makes a piece worth something when its value is really high.
+const ALONE: [&str; 5] = ["skillLevels", "physPct", "addedDamage", "moveSpeed", "spirit"];
+
 /// What the window shows, in `lang` (the overlay's language): the item, each
 /// property with its explanation, the rating and its reason.
 pub fn card_json(item: &Item, stats: &Stats, lang: &str) -> Value {
     let mods: Vec<(String, Option<(String, String, u8)>)> = item.mods.iter().map(|m| (m.clone(), stats.explain(m, &item.lang, lang))).collect();
     // The rating counts official texts only (a family's words are a guess).
     let exact: Vec<(String, String, u8)> = item.mods.iter().filter_map(|m| stats.exact(m, lang)).collect();
-    let score: f32 = exact.iter().map(|(_, _, w)| match w {
+    // 2.3.1: only with a value that is good for the item's level (`grade`).
+    let grades: Vec<u8> = item.mods.iter().filter(|m| stats.exact(m, lang).is_some()).zip(&exact).map(|(m, (k, _, _))| if is_rune_line(m) { 0 } else { grade(k, m, item.level) }).collect();
+    let score: f32 = exact.iter().zip(&grades).filter(|(_, g)| **g > 0).map(|((_, _, w), _)| match w {
         3 => 1.0,
         2 => 0.5,
         _ => 0.0,
     }).sum();
-    let best: Vec<String> = exact.iter().filter(|(_, _, w)| *w >= 3).map(|(k, _, _)| k.clone()).collect();
+    let best: Vec<String> = exact.iter().zip(&grades).filter(|((_, _, w), g)| *w >= 3 && **g > 0).map(|((k, _, _), _)| k.clone()).collect();
+    // „Wertvoll“: only really high values – two of them, or one that is worth it alone; a gem's or a unique's price is asked.
+    let high: Vec<&str> = exact.iter().zip(&grades).filter(|((_, _, w), g)| *w >= 2 && **g == 3).map(|((k, _, _), _)| k.as_str()).collect();
+    let precious = item.wearable() && !item.unidentified && matches!(item.rarity, Rarity::Magic | Rarity::Rare) && (high.len() >= 2 || high.iter().any(|k| ALONE.contains(k)));
     let (verdict, why) = rate(item, score);
     json!({
         "name": item.name,
@@ -1106,6 +1165,7 @@ pub fn card_json(item: &Item, stats: &Stats, lang: &str) -> Value {
         "verdict": verdict,
         "why": why,
         "valuable": best,
+        "precious": precious,
     })
 }
 
@@ -1332,7 +1392,13 @@ pub fn compare_with(new: &Item, worn: &Item, stats: &Stats, want: &[String], not
         let meh = w <= NOT_WEIGHT || def.is_some_and(|dk| wants_def && !want.iter().any(|x| x == dk));
         let both = va > 0.0 && vb > 0.0 && (def.is_some() || !k.starts_with("prop:") || k == "prop:dps");
         let r = |v: f64| (v * 10.0).round() / 10.0;
-        reasons.push((w, share.abs(), json!({ "up": d > 0.0, "name": name, "line": line, "new": both.then(|| r(va)), "old": both.then(|| r(vb)), "meh": meh })));
+        // 2.3.1: spirit and a granted skill by their name, whole („Gewährt Fertigkeit: Stufe 5 Skelettkrieg“ was cut off).
+        let gift = match k.strip_prefix("prop:") {
+            Some("spirit") => json!({ "spirit": true }),
+            Some(p) if p.starts_with("skill:") => granted_words(line).map_or(Value::Null, |(n, l)| json!({ "skill": n, "level": l, "old": (vb > 0.0 && va > 0.0).then_some(vb) })),
+            _ => Value::Null,
+        };
+        reasons.push((w, share.abs(), json!({ "up": d > 0.0, "name": name, "gift": gift, "gone": !(va > 0.0 && vb > 0.0), "line": line, "new": both.then(|| r(va)), "old": both.then(|| r(vb)), "meh": meh })));
     }
     // The ones that count most first, at most eight.
     diffs.sort_by(|x, y| y.0.total_cmp(&x.0));
@@ -1598,6 +1664,107 @@ mod tests {
 
     fn stats() -> Stats {
         Stats::parse(BUILT_IN).expect("built-in item stats")
+    }
+
+    fn made(class: &str, rarity: &str, level: u32, mods: &str) -> Item {
+        let two = if rarity == "Rare" { "Dread Track\n" } else { "" };
+        parse(&format!("Item Class: {class}\nRarity: {rarity}\n{two}Test Piece\n--------\nItem Level: {level}\n--------\n{mods}\n")).unwrap()
+    }
+
+    /// Loyd's game test of 26.12. (picture 5): „Wertvolle Eigenschaften – evtl. aufheben oder verkaufen“ over a spear of item
+    /// level 2 with 1 to 6 lightning damage – and below it „lohnt sich selten“. „Wertvoll“ only with really high values.
+    #[test]
+    fn worth_something_only_with_really_high_values() {
+        let s = stats();
+        // The game's own text of that spear (Ctrl+Alt+C form).
+        let spear = parse("Gegenstandsklasse: Speere\nSeltenheit: Magisch\nSummender Hartholz-Speer der Aufnahme\n--------\nPhysischer Schaden: 5-9\nBlitzschaden: 1-6 (lightning)\nKritische Trefferchance: 5.00%\nAngriffe pro Sekunde: 1.60\n--------\nGegenstandsstufe: 2\n--------\nGewährt Fertigkeit: Speerwurf\n--------\n{ Präfix-Modifikator \"Summender\" (Level: 10) — Schaden, Elementar, Blitz, Angriff }\nFügt 1 bis 6(4-6) Blitzschaden hinzu\n{ Suffix-Modifikator \"der Aufnahme\" (Level: 8) — Mana }\nErhaltet 3(2-3) Mana pro getötetem Gegner\n").unwrap();
+        let c = card_json(&spear, &s, "de");
+        assert_eq!((c["precious"].as_bool(), c["verdict"].as_str(), c["valuable"].as_array().map(Vec::len)), (Some(false), Some("trash"), Some(0)), "{c}");
+        let weak: [(&str, &str, u32, &str); 24] = [
+            ("Spears", "Magic", 2, "Adds 1 to 6 Lightning Damage"),
+            ("Bows", "Magic", 11, "Adds 3 to 5 Cold Damage"),
+            ("Swords", "Magic", 60, "Adds 6 to 10 Physical Damage"),
+            ("Rings", "Magic", 5, "+8 to maximum Life"),
+            ("Rings", "Magic", 80, "+22 to maximum Life"),
+            ("Boots", "Magic", 40, "10% increased Movement Speed"),
+            ("Gloves", "Magic", 30, "+7% to Fire Resistance"),
+            ("Gloves", "Magic", 70, "+18% to Cold Resistance\n+30 to Accuracy Rating"),
+            ("Maces", "Magic", 15, "25% increased Physical Damage"),
+            ("Axes", "Rare", 25, "48% increased Physical Damage\n+12 to Strength"),
+            ("Helmets", "Rare", 20, "+14 to maximum Life\n+9% to Lightning Resistance\n+18 to maximum Mana"),
+            ("Body Armours", "Rare", 65, "+35 to maximum Life\n+15% to Fire Resistance\n+20 to Stun Threshold"),
+            ("Amulets", "Magic", 12, "+12 to maximum Mana\n+6 to Intelligence"),
+            ("Amulets", "Rare", 45, "+1 to Level of all Spell Skills\n+30 to maximum Mana"),
+            ("Belts", "Magic", 33, "+16 to Strength\n+25 to maximum Life"),
+            ("Wands", "Magic", 9, "16% increased Spell Damage"),
+            ("Wands", "Rare", 40, "35% increased Spell Damage\n9% increased Cast Speed"),
+            ("Quivers", "Magic", 22, "Adds 1 to 4 Physical Damage to Attacks"),
+            ("Shields", "Magic", 18, "+20 to Armour"),
+            ("Boots", "Rare", 50, "15% increased Movement Speed\n+10% to Chaos Resistance"),
+            ("Rings", "Rare", 55, "9% increased Rarity of Items found\n+20% to Fire Resistance"),
+            ("Sceptres", "Magic", 25, "+15 to Spirit"),
+            ("Bows", "Magic", 70, "+1.5% to Critical Hit Chance"),
+            ("Daggers", "Magic", 3, "Gain 3 Mana per enemy killed\n5% increased Light Radius"),
+        ];
+        for (class, rarity, level, mods) in weak {
+            let c = card_json(&made(class, rarity, level, mods), &s, "de");
+            assert_eq!(c["precious"], false, "{class} {level}: {mods}\n{c}");
+        }
+        let strong: [(&str, &str, u32, &str); 24] = [
+            ("Bows", "Magic", 78, "155% increased Physical Damage"),
+            ("Crossbows", "Rare", 75, "Adds 30 to 55 Physical Damage\n+12 to Dexterity"),
+            ("Spears", "Magic", 80, "Adds 5 to 180 Lightning Damage"),
+            ("Boots", "Magic", 82, "35% increased Movement Speed"),
+            ("Boots", "Rare", 70, "30% increased Movement Speed\n+60 to maximum Life"),
+            ("Amulets", "Magic", 77, "+3 to Level of all Minion Skills"),
+            ("Amulets", "Rare", 60, "+2 to Level of all Spell Skills\n+40 to maximum Mana"),
+            ("Wands", "Magic", 81, "+5 to Level of all Spell Skills"),
+            ("Sceptres", "Rare", 80, "+52 to Spirit\n+20 to Intelligence"),
+            ("Body Armours", "Rare", 78, "+140 to maximum Life\n+42% to Fire Resistance"),
+            ("Helmets", "Rare", 80, "+110 to maximum Life\n+38% to Cold Resistance\n+36% to Lightning Resistance"),
+            ("Rings", "Rare", 75, "+95 to maximum Life\n26% increased Rarity of Items found"),
+            ("Rings", "Rare", 79, "+16% to all Elemental Resistances\n+130 to maximum Mana"),
+            ("Gloves", "Rare", 80, "Adds 12 to 22 Physical Damage to Attacks\n20% increased Attack Speed"),
+            ("Belts", "Rare", 74, "+120 to maximum Life\n+24% to Chaos Resistance"),
+            ("Staves", "Rare", 80, "110% increased Spell Damage\n30% increased Cast Speed"),
+            ("Quivers", "Rare", 76, "Adds 14 to 24 Physical Damage to Attacks\n38% increased Critical Hit Chance"),
+            ("Shields", "Rare", 77, "95% increased Armour\n+100 to maximum Life"),
+            ("Amulets", "Rare", 78, "+45 to Spirit\n+30 to Strength"),
+            ("Gloves", "Magic", 81, "+100 to maximum Life\n+44% to Lightning Resistance"),
+            ("Bows", "Rare", 80, "+4.4% to Critical Hit Chance\n22% increased Attack Speed"),
+            ("Body Armours", "Rare", 82, "100% increased Energy Shield\n+80 to maximum Energy Shield"),
+            ("Swords", "Rare", 79, "170% increased Physical Damage\nAdds 20 to 38 Physical Damage"),
+            ("Two Hand Maces", "Magic", 68, "Adds 45 to 80 Fire Damage"),
+        ];
+        for (class, rarity, level, mods) in strong {
+            let c = card_json(&made(class, rarity, level, mods), &s, "de");
+            assert_eq!(c["precious"], true, "{class} {level}: {mods}\n{c}");
+        }
+        // The page says it only then, and never „lohnt sich selten“ under it.
+        let page = include_str!("item.html");
+        assert!(page.contains("const valuable = !!it.precious || r.v === \"trade\";") && page.contains("s.item.precious ? t.pMagicHigh : t.pMagic"));
+        assert_eq!(page.matches("Wertvolle Eigenschaften").count(), 1);
+    }
+
+    /// The same picture: „Weniger Wille + Gewährt Fertigkeit: Stufe 5 Skelettkrieg.“ – a name is never cut, and what is
+    /// lost as a whole is said by its name.
+    #[test]
+    fn a_lost_skill_is_named_whole() {
+        let s = stats();
+        let sceptre = parse("Gegenstandsklasse: Zepter\nSeltenheit: Selten\nRunen-Weber\nRasselndes Zepter\n--------\nWille: 117\n--------\nErfordert: Stufe 1\n--------\nGegenstandsstufe: 15\n--------\nGewährt Fertigkeit: Stufe 5 Skelettkrieger\n--------\n+45 zu maximalem Mana\n").unwrap();
+        let spear = parse("Gegenstandsklasse: Speere\nSeltenheit: Magisch\nSummender Speer\n--------\nPhysischer Schaden: 5-9\nAngriffe pro Sekunde: 1.60\n--------\nGegenstandsstufe: 2\n--------\nFügt 1 bis 6 Blitzschaden hinzu\n").unwrap();
+        let want = ["minion".to_string(), "spirit".to_string()];
+        let c = compare(&spear, &sceptre, &s, &want, &[], false);
+        assert_eq!(c["verdict"], "worse");
+        let down = c["reason"]["down"].as_array().unwrap();
+        let skill = down.iter().find(|x| x["gift"]["skill"].is_string()).unwrap_or_else(|| panic!("{c}"));
+        assert_eq!((skill["gift"]["skill"].as_str(), skill["gift"]["level"].as_u64(), skill["gone"].as_bool()), (Some("Skelettkrieger"), Some(5), Some(true)));
+        assert!(down.iter().any(|x| x["gift"]["spirit"] == true && x["gone"] == true), "{c}");
+        let page = include_str!("item.html");
+        for w in ["rLose: \"Du verlierst\"", "rLose: \"You lose\"", "rLose: \"Tu perds\""] {
+            assert!(page.contains(w), "{w}");
+        }
+        assert!(!page.contains("|| \"\").slice(0, 40)") && !page.contains("|| \"\").slice(0, 30)"), "never cut in a word");
     }
 
     /// 2.1.51b (TEST-51): weapon set II was kept as „Du kannst diesen Gegenstand nicht benutzen. Seine

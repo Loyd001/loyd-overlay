@@ -218,10 +218,12 @@ mod tests {
         let at = |id: &str| page.find(&format!("id=\"{id}\"")).unwrap_or_else(|| panic!("{id} gone"));
         let det = at("det");
         assert!(at("top1") < at("price") && at("price") < at("dtog") && at("dtog") < det, "verdict, price, then Details");
-        for id in ["grants", "fit", "verdict", "cmp", "craft", "wear", "gain", "mods"] {
+        // 2.3.1: whether it fits the build and what is lost decide – above „Mehr“.
+        assert!(at("price") < at("fit") && at("fit") < at("cmp") && at("cmp") < at("wearTop") && at("wearTop") < at("dtog"));
+        for id in ["grants", "verdict", "craft", "wear", "gain", "mods"] {
             assert!(at(id) > det, "{id} is in the details (still there, folded)");
         }
-        assert!(page.contains("<div id=\"det\" hidden>") && page.contains("detOpen = !!s.details") && page.contains("/poe2/cardset?k=loyd.poe2.itemDetails"));
+        assert!(page.contains("<div id=\"det\" hidden>") && page.contains("detOpen = !!s.details") && page.contains("/poe2/cardset?k=loyd.poe2.itemMore"));
         for lang in ["de", "en", "fr"] {
             let block = &page[page.find(&format!("\n  {lang}: {{ topTrade: ")).unwrap_or_else(|| panic!("{lang}"))..];
             for k in ["topTrade", "topWorse", "topBetter", "more"] {
@@ -229,7 +231,7 @@ mod tests {
             }
         }
         assert!(include_str!("server.rs").contains("super::ITEM_DETAILS_KEY => v == \"true\" || v == \"false\""));
-        assert_eq!(super::super::ITEM_DETAILS_KEY, "loyd.poe2.itemDetails");
+        assert_eq!(super::super::ITEM_DETAILS_KEY, "loyd.poe2.itemMore");
     }
 
     /// 2.1.50 (Loyd's photo: grey scroll bar, heading cut, "Ungeschnittene Fer…"): every window as

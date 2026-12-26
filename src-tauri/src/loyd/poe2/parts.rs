@@ -816,7 +816,7 @@ pub fn usual_height(part: &str) -> f64 {
         "times" => 280.0,
         // loyd-overlay: Spieltest s – four lines (Ctrl in town).
         "keys" => 112.0,
-        "bar" => 132.0,
+        "bar" => 168.0,
         "gear" => 220.0,
         "notes" => 120.0,
         // Umbau 2, Teil C: the XP light, the stopwatch, the Spickzettel.
@@ -2340,7 +2340,7 @@ mod tests {
         assert!(page.contains("const tooSmall = !!PART && h > innerHeight + 4;"));
         assert!(page.contains("const scrolls = h > max || (tooSmall && (own || Date.now() - smallSince > 600));"));
         assert!(page.contains("addEventListener(\"resize\", () => { if (s) { reportSize(); reportHits();"));
-        assert!(page.contains("html.scrolls { overflow-y: auto; }") && page.contains("html.scrolls::-webkit-scrollbar { width: 13px; }"));
+        assert!(page.contains("html.scrolls { overflow-y: auto; }") && page.contains("html.scrolls::-webkit-scrollbar { width: 0; height: 0; }"));
         let panel = include_str!("../panel.html");
         assert!(panel.contains("/poe2/layout?do=size&v=") && panel.matches("sz: { compact:").count() == 3);
     }

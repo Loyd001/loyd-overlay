@@ -187,7 +187,8 @@ pub fn core_height(part: &str) -> f64 {
         "gear" => 130.0,
         "lex" => 80.0,
         "cheat" => 150.0,
-        "bar" => 132.0,
+        // 2.3.1: with a build's buttons and the foot whole (measured: 164 px).
+        "bar" => 168.0,
         // loyd-overlay: Spieltest s – a fourth line (Ctrl in town): 98 px measured, as much room to spare as before.
         "keys" => 112.0,
         "xp" => 60.0,

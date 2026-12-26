@@ -1478,6 +1478,13 @@ impl Poe2 {
             }
             // 2.3.1 (#46): „doch Set II?“ – the last weapon or ring to the other set or hand.
             "other" => self.gear_setup_other(now),
+            // The one kept before the last (its time still runs).
+            "other2" => {
+                if let Some(r) = self.x.gear_setup.as_mut() {
+                    r.pick_before();
+                }
+                self.gear_setup_other(now);
+            }
             "finish" => {
                 if let Some(r) = self.x.gear_setup.as_mut() {
                     r.finish(now);
@@ -1552,7 +1559,7 @@ impl Poe2 {
         if let Some(r) = self.x.gear_setup.as_mut() {
             r.place(at, &item.name, Some(item), now);
             if at >= 6 {
-                r.auto(at);
+                r.auto(at, &item.name, now);
             }
             if swapped {
                 r.swap_hands(if at >= 10 { 2 } else { 1 });
@@ -1581,7 +1588,7 @@ impl Poe2 {
                 r.place(from, &other.name, None, now);
             }
             r.place(to, &item.name, None, now);
-            r.auto(to);
+            r.auto(to, &item.name, now);
             self.save_worn();
             self.changed();
             return;
@@ -1610,7 +1617,7 @@ impl Poe2 {
         r.swap_sets();
         let new_at = if at < 10 { at + 2 } else { at - 2 };
         r.saved = Some((gearsetup::STEPS[new_at].into(), item.name.clone()));
-        r.last = Some(new_at);
+        r.auto(new_at, &item.name, now);
         r.last_at = now;
         self.save_worn();
         self.changed();
@@ -1620,7 +1627,7 @@ impl Poe2 {
     fn setup_json(&self, now: i64) -> Option<serde_json::Value> {
         let n = self.x.gear_setup.as_ref()?.note(now, &language(&self.dir))?;
         let main = n.buttons.len() > 1;
-        let buttons: Vec<serde_json::Value> = n.buttons.iter().map(|(t, op)| json!({ "t": t, "op": op, "p": main && *op != "stop" })).collect();
+        let buttons: Vec<serde_json::Value> = n.buttons.iter().map(|(t, op)| json!({ "t": t, "op": op, "p": main && !matches!(*op, "stop" | "other2") })).collect();
         Some(json!({ "text": n.text, "head": n.head, "kind": "setup", "quest": true, "ok": n.ok, "buttons": buttons }))
     }
 
@@ -1665,8 +1672,7 @@ impl Poe2 {
         let filters: Vec<serde_json::Value> = self.x.price_filters.iter().map(price::Filter::json).collect();
         // 2.1.50 (NACHTEST 4): the player's own choice first; else folded only in a new install's
         // "Einfach" – open in Profi and in every install from before.
-        let mode = self.x.layout.mode().unwrap_or_else(|| card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false));
-        let details = details_open(setting(&self.dir, ITEM_DETAILS_KEY).as_deref(), mode, setting(&self.dir, lean::FIRST_KEY).is_some());
+        let details = details_open(setting(&self.dir, ITEM_DETAILS_KEY).as_deref());
         // 2.1.50 (text diet): "Esc oder Klick ins Spiel schließt." for the first three items of a start.
         let close_hint = self.x.item_no <= 3;
         // 2.1.53 (TEST-53): right where the success happened – under „✓ Gemerkt“ in the item window too.
@@ -3526,16 +3532,12 @@ pub fn fullscreen_text(lang: &str) -> (String, String) {
 /// 2.1.34: the card's "❓ Anleitung" button (on unless "false"; × on the card, Settings).
 pub const GUIDE_BTN_KEY: &str = "loyd.poe2.guideBtn";
 /// 2.1.50: the item window's "Details ▾" open ("true") or folded (none: folded).
-pub const ITEM_DETAILS_KEY: &str = "loyd.poe2.itemDetails";
+pub const ITEM_DETAILS_KEY: &str = "loyd.poe2.itemMore";
 
-/// 2.1.50 (NACHTEST 4): "Mehr" in the item window open or folded – the kept choice; else folded only
-/// in "Einfach" of a new install (`fresh`: it has the first start's time), open in Profi and before.
-pub fn details_open(kept: Option<&str>, mode: &str, fresh: bool) -> bool {
-    match kept {
-        Some("true") => true,
-        Some("false") => false,
-        _ => !(mode == "simple" && fresh),
-    }
+/// "Mehr" in the item window: folded, unless the player left it open. 2.3.1 (Loyd's game test: the window reached over the
+/// flasks): folded for everyone at first (a new key), what decides stands above it.
+pub fn details_open(kept: Option<&str>) -> bool {
+    kept == Some("true")
 }
 
 /// 2.1.34 (TEST-24): the Client.txt read right now – the very file the route
@@ -6921,10 +6923,7 @@ mod tests {
     #[test]
     fn nachtest_details_verdict_and_first_start() {
         // 4: the player's choice first; folded only in a new install's Einfach.
-        assert!(!details_open(None, "simple", true), "new install, Einfach: folded");
-        assert!(details_open(None, "pro", true), "Profi: open");
-        assert!(details_open(None, "simple", false), "an install from before: open");
-        assert!(details_open(Some("true"), "simple", true) && !details_open(Some("false"), "pro", false), "kept choice wins");
+        assert!(!details_open(None) && !details_open(Some("false")) && details_open(Some("true")), "folded until opened");
         let page = include_str!("item.html");
         // 50b-2: the whole width, as large and bold as the verdict line on top, in gold.
         assert!(page.contains(".dtog { display: block; width: 100%; margin-top: 8px; border: 1.5px solid rgba(240, 200, 105, .75); background: rgba(240, 200, 105, .15); color: #f3dc9a; border-radius: 9px; font: 800 15px/1.3"));
@@ -7921,6 +7920,27 @@ mod tests {
     #[ignore]
     fn dump_item_states() {
         let Ok(out) = std::env::var("LOYD_DUMP") else { return };
+        // Loyd's game test of 26.12. (picture 5): the spear against the sceptre and shield; the same spear with nothing kept.
+        {
+            let mut p = Poe2::for_test();
+            p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+            p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+            p.run.character = Some("Speertest".into());
+            p.picks.insert("Speertest".into(), builds::Pick { slug: Some("minion-army-infernalist".into()), ..Default::default() });
+            let spear = "Gegenstandsklasse: Speere\nSeltenheit: Magisch\nSummender Hartholz-Speer der Aufnahme\n--------\nPhysischer Schaden: 5-9\nBlitzschaden: 1-6 (lightning)\nKritische Trefferchance: 5.00%\nAngriffe pro Sekunde: 1.60\n--------\nGegenstandsstufe: 2\n--------\nGewährt Fertigkeit: Speerwurf\n--------\n{ Präfix-Modifikator \"Summender\" (Level: 10) — Schaden, Elementar, Blitz, Angriff }\nFügt 1 bis 6(4-6) Blitzschaden hinzu\n{ Suffix-Modifikator \"der Aufnahme\" (Level: 8) — Mana }\nErhaltet 3(2-3) Mana pro getötetem Gegner\n";
+            p.note_clipboard(spear);
+            p.x.item_price = p.price_offer();
+            let _ = std::fs::write(std::path::Path::new(&out).join("speer-leer.json"), p.item_json().to_string());
+            p.note_clipboard("Gegenstandsklasse: Zepter\nSeltenheit: Selten\nRunen-Weber\nRasselndes Zepter\n--------\nWille: 117\n--------\nErfordert: Stufe 1\n--------\nGegenstandsstufe: 15\n--------\nGewährt Fertigkeit: Stufe 5 Skelettkrieger\n--------\n+45 zu maximalem Mana\n");
+            p.wear_item(1, None);
+            p.note_clipboard("Gegenstandsklasse: Schilde\nSeltenheit: Magisch\nGesplitterter Turmschild des Salamanders\n--------\nRüstung: 40\n--------\nErfordert: Stufe 6, 19 Str\n--------\nGegenstandsstufe: 9\n--------\n+9% zu Feuerwiderstand\n");
+            p.wear_item(1, Some("off"));
+            p.note_clipboard(spear);
+            p.x.item_price = p.price_offer();
+            let _ = std::fs::write(std::path::Path::new(&out).join("speer.json"), p.item_json().to_string());
+            p.x.worn.remove("Speertest");
+            p.save_worn();
+        }
         let mut p = Poe2::for_test();
         let _ = std::fs::remove_file(p.dir_path().join(WORN));
         p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
