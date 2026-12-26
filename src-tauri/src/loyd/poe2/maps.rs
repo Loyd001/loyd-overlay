@@ -187,6 +187,16 @@ impl Tracker {
     }
 
     /// For `who`: has any map.
+    /// 2.3.1: the maps kept under `from` are `to`'s. True: there were some.
+    pub fn rename(&mut self, from: &str, to: &str) -> bool {
+        let mut any = false;
+        for m in self.maps.iter_mut().filter(|m| m.who == from) {
+            m.who = to.to_string();
+            any = true;
+        }
+        any
+    }
+
     pub fn any(&self, who: &str) -> bool {
         self.maps.iter().any(|m| m.who == who)
     }

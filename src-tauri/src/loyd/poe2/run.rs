@@ -95,6 +95,9 @@ pub struct Run {
     /// 2.3.1: when the player said that this one plays.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub said_at: Option<i64>,
+    /// 2.3.1: the name was typed by hand („Anderer Charakter“) and the log has not said it yet.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub typed: bool,
 }
 
 impl Run {

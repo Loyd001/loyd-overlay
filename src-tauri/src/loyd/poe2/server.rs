@@ -483,8 +483,16 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             }
             // 2.3.1 (#45): „Wer spielt gerade?“ and „Pausiert – weiter?“.
             if matches!(kind, Some("who" | "paused")) {
-                state.lock().who_do(param("op").as_deref().unwrap_or(""), param("n").as_deref().unwrap_or(""), now);
-                if param("op").as_deref() != Some("more") {
+                let op = param("op").unwrap_or_default();
+                if op == "other" {
+                    let ok = state.lock().who_other(&param("n").unwrap_or_default(), param("l").and_then(|l| l.parse().ok()).unwrap_or(0), &param("c").unwrap_or_default(), now);
+                    if ok {
+                        super::focus_game();
+                    }
+                    return respond(&mut stream, "200 OK", "text/plain", if ok { b"ok" } else { b"no" });
+                }
+                state.lock().who_do(&op, param("n").as_deref().unwrap_or(""), now);
+                if !matches!(op.as_str(), "more" | "form" | "back") {
                     super::focus_game();
                 }
                 return respond(&mut stream, "200 OK", "text/plain", b"ok");
@@ -595,7 +603,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" | "/poe2/watch" | "/poe2/cheat" | "/poe2/demo" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/whoask" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" | "/poe2/watch" | "/poe2/cheat" | "/poe2/demo" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -832,6 +840,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                     Some(n) => s.pick_char(Some(n), crate::clock::now_ms()),
                     None => {}
                 },
+                // 2.3.1: „Wer spielt gerade?“ (or „Anderer Charakter“) opened by hand.
+                "/poe2/whoask" => {
+                    s.x.who.closed = false;
+                    s.x.who.form = param("form").is_some();
+                    s.x.who.opened = crate::clock::now_ms();
+                }
                 "/poe2/restart" => s.restart_progress(),
                 // Umbau 2, Teil C: the stopwatch's buttons; the Spickzettel's ‹ › and a picture removed.
                 "/poe2/watch" => {

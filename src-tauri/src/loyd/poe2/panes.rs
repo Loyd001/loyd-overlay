@@ -128,6 +128,14 @@ pub const LOOKS: [(Look, Edge, f64, f64, [u8; 3]); 46] = [
 const TOLERANCE: i32 = 26;
 /// How long after the key the look waits (the game draws its window first).
 const LOOK_AFTER_MS: u64 = 220;
+/// 2.3.1 (Loyd's game test of 26.12.: P, and every overlay stayed over the passive tree): the full-screen windows fade
+/// in and out slowly – after 220 ms the look saw nothing of the tree yet and overruled the key. Opened, the key counts
+/// and its look waits this long …
+const FULL_OPEN_AFTER_MS: u64 = 2_500;
+/// … closed, this long (it fades out quicker).
+const FULL_CLOSE_AFTER_MS: u64 = 900;
+/// So long after the key that opened a full-screen window a look that does not see it (still loading) changes nothing.
+pub const FULL_TRUST_MS: i64 = 2_400;
 
 /// A point of `LOOKS` on the game's picture `sw`×`sh` (px).
 pub fn look_at(i: usize, sw: f64, sh: f64) -> (f64, f64) {
@@ -364,6 +372,8 @@ const VK_ESCAPE: u32 = 0x1B;
 pub struct Press {
     pub changed: bool,
     pub look: bool,
+    /// How long the look waits (ms; longer while a full-screen window fades in or out).
+    pub wait: u64,
 }
 
 /// What the player has open, by his keys and the looks.
@@ -382,11 +392,22 @@ pub struct State {
     right_by_key: bool,
     /// The last key was Esc – only then can the Esc menu have opened (a look after another key never opens it).
     esc_last: bool,
+    /// 2.3.1: when a key opened the full-screen window that is open (ms; 0: none did).
+    full_at: i64,
+}
+
+/// The passive tree, the map, the atlas.
+fn full_screen(p: &Pane) -> bool {
+    matches!(p, Pane::Full | Pane::Passive)
 }
 
 impl State {
     /// A key pressed (`mods`: 0 none, 1 Shift, 2 Ctrl, 3 Alt).
     pub fn key_down(&mut self, vk: u32, mods: u8, keys: &Keys) -> Press {
+        self.key_down_at(vk, mods, keys, crate::clock::now_ms())
+    }
+
+    pub fn key_down_at(&mut self, vk: u32, mods: u8, keys: &Keys, now: i64) -> Press {
         if self.held.contains(&vk) {
             return Press::default();
         }
@@ -449,7 +470,19 @@ impl State {
                 None => {}
             }
         }
-        Press { changed: self.open != before, look }
+        let (was, is) = (before.iter().any(full_screen), self.open.iter().any(full_screen));
+        if is && self.open != before {
+            self.full_at = now;
+        } else if !is {
+            self.full_at = 0;
+        }
+        let wait = match (look, was, is) {
+            (false, ..) => 0,
+            (_, _, true) => FULL_OPEN_AFTER_MS,
+            (_, true, _) => FULL_CLOSE_AFTER_MS,
+            _ => LOOK_AFTER_MS,
+        };
+        Press { changed: self.open != before, look, wait }
     }
 
     pub fn key_up(&mut self, vk: u32) {
@@ -458,8 +491,16 @@ impl State {
 
     /// What a look saw: it decides; what it could not tell stays as the key made it.
     pub fn seen(&mut self, s: Seen) -> bool {
+        self.seen_at(s, crate::clock::now_ms())
+    }
+
+    pub fn seen_at(&mut self, s: Seen, now: i64) -> bool {
         let before = self.open.clone();
+        // Just opened by its key and not drawn yet: the key counts. (Was it really the other way round, the next key
+        // pressed by hand looks again – `open_key_looks`.)
+        let loading = self.full_at > 0 && now - self.full_at < FULL_TRUST_MS && self.open.iter().any(full_screen);
         match s.full {
+            Some(false) if loading => return false,
             Some(true) => {
                 let p = if self.passive_last { Pane::Passive } else { Pane::Full };
                 self.open.retain(|o| !matches!(o, Pane::Full | Pane::Passive));
@@ -549,7 +590,7 @@ pub fn covered(part: &str, r: (f64, f64, f64, f64), open: &[Pane], sw: f64, sh: 
     open.iter().any(|p| !(*p == Pane::Passive && part == OVER_PASSIVE) && super::places::hit(r, rect(*p, sw, sh)))
 }
 
-static STATE: Mutex<State> = Mutex::new(State { open: Vec::new(), chat: false, held: Vec::new(), left_by: None, passive_last: false, right_by_key: false, esc_last: false });
+static STATE: Mutex<State> = Mutex::new(State { open: Vec::new(), chat: false, held: Vec::new(), left_by: None, passive_last: false, right_by_key: false, esc_last: false, full_at: 0 });
 static KEYS: Mutex<Option<Keys>> = Mutex::new(None);
 /// Counts every change (the windows' loop looks at once).
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -732,10 +773,10 @@ fn look_once(_g: (i32, i32, i32, i32), _ours: &[(i32, i32, i32, i32)]) -> Option
 
 /// After a key press: one look, a little later (the game draws its window first) – unless another key press came in
 /// between (then only its look runs). Never more looks than key presses.
-fn look_soon() -> u64 {
+fn look_soon(wait: u64) -> u64 {
     let me = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
     std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(LOOK_AFTER_MS));
+        std::thread::sleep(std::time::Duration::from_millis(wait));
         if ASKED.load(Ordering::SeqCst) != me || !on() || !crate::loyd::games::poe2_in_front() {
             return;
         }
@@ -972,9 +1013,9 @@ pub fn start() {
                         changed();
                     }
                     if p.look && on() {
-                        look_soon();
+                        look_soon(p.wait);
                     } else if ctrl_looks(vk, fresh, calm(), STATE.lock().chat) && on() {
-                        let me = look_soon();
+                        let me = look_soon(LOOK_AFTER_MS);
                         CTRL_LOOK.store(me, Ordering::SeqCst);
                     } else if on() && {
                         let now = crate::clock::now_ms();
@@ -982,7 +1023,7 @@ pub fn start() {
                         open_key_looks(fresh, any_open(), STATE.lock().chat, if ctrl { 0 } else { mods_held() }, now - OPEN_LOOK_AT.load(Ordering::SeqCst))
                     } {
                         OPEN_LOOK_AT.store(crate::clock::now_ms(), Ordering::SeqCst);
-                        let me = look_soon();
+                        let me = look_soon(LOOK_AFTER_MS);
                         // Ctrl alone: a key after it (Ctrl+C) takes its look back, as in town.
                         if matches!(vk, 0x11 | 0xA2 | 0xA3) {
                             CTRL_LOOK.store(me, Ordering::SeqCst);
@@ -1112,6 +1153,42 @@ mod tests {
         assert!(press(&mut s, U).changed && s.open == vec![Pane::Full]);
         assert!(press_m(&mut s, U, 2).look, "Ctrl+U: the atlas");
         assert!(!press(&mut s, 0x41).look, "A (walking): nothing, no look");
+    }
+
+    /// 2.3.1, Loyd's game test of 26.12. (05:33:09, „full 0/4 shut“ right after P, all overlays over the tree): what the
+    /// look saw then changes nothing, only „Dein Build“ stays; once drawn the look sees it, and P closes it again.
+    #[test]
+    fn the_passive_tree_fades_in_slowly() {
+        let none = Seen { left: Some(false), right: Some(false), menu: Some(false), full: Some(false), vendor: None };
+        let keys = Keys::default();
+        let mut s = State::default();
+        let p = s.key_down_at(P, 0, &keys, 10_000);
+        assert!(p.changed && p.look && p.wait == FULL_OPEN_AFTER_MS && FULL_OPEN_AFTER_MS as i64 > FULL_TRUST_MS, "the look waits longer for a full-screen window");
+        s.key_up(P);
+        assert!(!s.seen_at(none, 10_220) && s.open == vec![Pane::Passive], "not drawn yet: the key counts");
+        // Any other key in that time (it looks too): the same.
+        s.key_down_at(0x41, 0, &keys, 11_000);
+        s.key_up(0x41);
+        assert!(!s.seen_at(none, 11_220) && s.open == vec![Pane::Passive]);
+        for part in ["quest", "gems", "map", "times", "plan", "bar", "lex", "info", "keys", "xp"] {
+            assert!(covered(part, (320.0, 130.0, 256.0, 380.0), &s.open, 2560.0, 1440.0), "{part} goes");
+        }
+        assert!(!covered("build", (320.0, 130.0, 256.0, 380.0), &s.open, 2560.0, 1440.0), "„Dein Build“ stays");
+        assert!(!s.seen_at(Seen { full: Some(true), ..none }, 12_000) && s.open == vec![Pane::Passive]);
+        // Later a look that does not see it any more decides (closed with a click, walked away).
+        let mut t = s.clone();
+        assert!(t.seen_at(none, 10_000 + FULL_TRUST_MS) && t.open.is_empty());
+        // P again: closed at once; its look waits too (the tree fades out).
+        let p = s.key_down_at(P, 0, &keys, 20_000);
+        assert!(p.changed && p.wait == FULL_CLOSE_AFTER_MS && s.open.is_empty());
+        assert!(!s.seen_at(none, 20_900) && s.open.is_empty());
+        // The side windows are as quick as before.
+        let mut s = State::default();
+        assert!(s.key_down_at(I, 0, &keys, 1_000).wait == LOOK_AFTER_MS);
+        // P typed somewhere it opens nothing: its own look, after the trust, puts the overlays back.
+        let mut s = State::default();
+        s.key_down_at(P, 0, &keys, 1_000);
+        assert!(s.seen_at(none, 1_000 + FULL_OPEN_AFTER_MS as i64) && s.open.is_empty());
     }
 
     /// Loyd (20.12.): the space bar closes all – without a look (it rolls all the time in a fight); Enter (chat), Tab
@@ -1350,7 +1427,7 @@ mod tests {
         assert!(!open_key_looks(true, true, false, 0, OPEN_LOOK_GAP_MS - 1) && open_key_looks(true, true, false, 1, OPEN_LOOK_GAP_MS), "at most one per 0.2 s");
         let me_src = include_str!("panes.rs");
         let thread = &me_src[me_src.find("let p = STATE.lock().key_down(vk, mods_held(), &keys);").unwrap()..me_src.find("hook();\n        crate::loyd::mouse::on_click").unwrap()];
-        assert!(thread.contains("open_key_looks(fresh, any_open(), STATE.lock().chat,") && thread.matches("look_soon()").count() == 3, "one look per press");
+        assert!(thread.contains("open_key_looks(fresh, any_open(), STATE.lock().chat,") && thread.matches("look_soon(").count() == 3, "one look per press");
         // Only noticed: the click never looks.
         let src = include_str!("panes.rs");
         let f = &src[src.find("on_click(click_wanted").unwrap()..];

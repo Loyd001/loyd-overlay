@@ -728,6 +728,17 @@ pub fn official_of(name: &str) -> Option<(&'static str, &'static (String, String
     official().iter().find(|(en, (_, de, fr, _))| en.to_lowercase() == n || de.to_lowercase() == n || fr.to_lowercase() == n).map(|(en, v)| (en.as_str(), v))
 }
 
+/// 2.3.1: the classes to choose from (id, name in `lang`), by name.
+pub fn base_classes(lang: &str) -> Vec<(&'static str, String)> {
+    let mut v: Vec<(&'static str, String)> = official()
+        .iter()
+        .filter(|(_, x)| x.3)
+        .map(|(en, (cls, de, fr, _))| (cls.as_str(), match lang { "en" => en, "fr" => fr, _ => de }.clone()))
+        .collect();
+    v.sort_by(|a, b| a.1.cmp(&b.1));
+    v
+}
+
 /// The picture key of a class or Ascendancy (its English name, lower case,
 /// dashes): /poe2/img/asc/<key>.webp or /poe2/img/klassen/<cls>.webp.
 pub fn img_key(en: &str) -> String {

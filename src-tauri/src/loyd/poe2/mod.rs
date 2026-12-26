@@ -275,6 +275,8 @@ pub struct Extra {
     pub item_upgraded: Option<String>,
     /// 2.1.37: names seen joining or leaving your area (party members, never yours).
     pub joined: std::collections::BTreeSet<String>,
+    /// 2.3.1: the beginner notes of this session (text, what was remembered as said) – unsaid ones are forgotten again.
+    pub told_now: Vec<(String, String)>,
     /// 2.2.0: whose passive lines this session's are (a level up or death of a character in it), and the
     /// lines waiting for it (passives.rs).
     pub pass_owner: Option<String>,
@@ -296,10 +298,6 @@ pub struct Extra {
     /// been in (it starts in the Riverbank) is an existing character – the one
     /// played before it. `after_select`: the next area is the first after it.
     pub after_select: bool,
-    /// The areas the new (unnamed) character has been in since its start.
-    pub fresh_seen: std::collections::BTreeSet<String>,
-    /// Who played before the new character started.
-    pub before_fresh: Option<String>,
     /// How far in the route each character got (route index), from every area it entered.
     pub furthest: std::collections::BTreeMap<String, usize>,
     /// 2.1.37: your other characters' runs (poe2-runs.json), back when you play them again.
@@ -353,18 +351,6 @@ fn set_json(mine: Option<&std::collections::BTreeMap<String, String>>, n: u8) ->
         "both": hands == Some(items::Hands::Two),
         "bow": hands == Some(items::Hands::Bow),
     })
-}
-
-/// 2.1.51: who logged in, by the first area after the character selection. None: the one playing (its
-/// last area or town); Some(Some(name)): another known character there (only one); Some(None): nobody known.
-pub fn who_logged_in(now: &run::Run, others: &std::collections::BTreeMap<String, run::Run>, area: &str) -> Option<Option<String>> {
-    let fits = |r: &run::Run| r.area_id.as_deref() == Some(area) || r.town.as_deref() == Some(area);
-    // Where the one playing was is not known yet (a fresh start of the app): it stays.
-    if fits(now) || (now.area_id.is_none() && now.town.is_none()) {
-        return None;
-    }
-    let there: Vec<&String> = others.iter().filter(|(_, r)| fits(r)).map(|(n, _)| n).collect();
-    Some(if there.len() == 1 { Some(there[0].clone()) } else { None })
 }
 
 /// 2.1.39: a town or hideout by the game's area id ("G1_town" … "G6_town", interludes, hideouts) –
@@ -1443,7 +1429,7 @@ impl Poe2 {
         self.x.worn.get(&self.run.character.clone().unwrap_or_default()).map_or(0, |m| m.len())
     }
 
-    fn save_worn(&self) {
+    pub(super) fn save_worn(&self) {
         let _ = crate::atomic_file::write(&self.file(WORN), serde_json::to_string_pretty(&self.x.worn).unwrap_or_default().as_bytes());
     }
 
@@ -2228,7 +2214,8 @@ impl Poe2 {
         // 2.1.52a (a player, 14.12. 18:28: „der Knopf funktioniert gar nicht“): the build window offers „Build wählen“
         // also while the character is not known yet (no level up in the log since the app started) – kept under
         // "" until it is named (`apply_event`), never a button that does nothing.
-        if !self.build_on() || self.builds.builds.is_empty() {
+        // 2.3.1: nobody's build while it is asked who plays.
+        if !self.build_on() || self.builds.builds.is_empty() || self.x.who.ask && self.run.character.is_none() {
             return serde_json::Value::Null;
         }
         let who_owned = self.run.character.clone().unwrap_or_default();
@@ -2881,6 +2868,11 @@ impl Poe2 {
                     // 2.3.1 (#45): what was played until here stays where it was counted; the next login is a new question.
                     self.run.claim = None;
                 }
+                // 2.3.1: the notes of the one who played are not the next one's.
+                self.drop_character_notes();
+                if self.x.who.ask && self.run.character.is_none() {
+                    self.drop_nobody();
+                }
             }
             parser::Event::Area { id, level } => {
                 // Spieltest j: the loading screen closes the game's windows.
@@ -2900,45 +2892,25 @@ impl Poe2 {
                     }
                     self.x.last_reload = at;
                 }
+                // 2.1.51 (TikTok: „erst Shadow, dann Duelist – nur das alte vom Shadow“): never silently the one before.
                 let first_after_select = std::mem::take(&mut self.x.after_select);
                 let fresh_start = *id == self.patterns.start.area && *level == self.patterns.start.area_level;
-                let was_named = self.run.character.is_some();
-                // 2.3.1 (#45): the log leaves open who logged in (two of them may stand here, or none) – then it is asked.
-                let open = first_after_select && !fresh_start && who::unsure(&self.run, &self.x.others, id);
+                // 2.3.1 (#45): the log names nobody at the login – asked, and until the answer counted for nobody.
+                let open = first_after_select && self.who_open(id, fresh_start);
                 if fresh_start {
                     self.x.who = who::Who::default();
                 }
-                if self.run.character.is_none() && !fresh_start {
-                    // 2.3.1: of several others the only one that was here, not just the one played last.
-                    let only = {
-                        let mut there = self.x.others.iter().filter(|(_, r)| who::fits(r, id)).map(|(n, _)| n.clone());
-                        there.next().filter(|_| there.next().is_none())
-                    };
-                    match self.x.before_fresh.clone().map(|b| only.unwrap_or(b)) {
-                        // Logged in somewhere the new character never was: the one played before.
-                        Some(back) if first_after_select && !self.x.fresh_seen.contains(id) => {
-                            crate::loyd::diag::line("poe2: an existing character logged in (not the new one)");
-                            self.switch_to(Some(&back));
-                            changed = true;
-                        }
-                        _ => {
-                            self.x.fresh_seen.insert(id.clone());
-                        }
-                    }
+                if open {
+                    crate::loyd::diag::line("poe2: somebody logged in – asked who plays");
+                    self.who_nobody();
+                    changed = true;
                 }
-                // 2.1.51 (TikTok: „erst Shadow, dann Duelist – nur das alte vom Shadow“): the log names nobody
-                // at the login. The first area after the character selection says who plays: the one whose last
-                // area or town it is; none of them – a character not known yet (named by its first level up),
-                // never silently the one before.
-                if first_after_select && was_named && !fresh_start {
-                    if let Some(to) = who_logged_in(&self.run, &self.x.others, id) {
-                        crate::loyd::diag::line(if to.is_some() { "poe2: another of your characters logged in" } else { "poe2: a character not known yet logged in" });
-                        self.switch_to(to.as_deref());
-                        changed = true;
-                    }
-                }
-                if first_after_select && !fresh_start {
+                if first_after_select && (open || !fresh_start) {
                     self.who_login(open, at, live);
+                    // The town's minutes count too – for whoever it turns out to be.
+                    if open && live {
+                        self.run.auto_start(at);
+                    }
                 }
                 // 2.3.1 (#45): picked by hand and now in a fight area – it plays, its clock runs.
                 if live && self.x.unconfirmed && !is_town_id(id) {
@@ -2966,6 +2938,8 @@ impl Poe2 {
                 self.x.who.paused = self.run.paused_at.is_some();
                 changed = true;
             }
+            // 2.3.1: somebody unknown, while only the player's word says who plays.
+            parser::Event::LevelUp { name, class, level } if live && !unnamed && self.run.claim.is_some() => self.who_heard(name, class, *level, at),
             // A party member while the new character has no name yet: not it.
             parser::Event::LevelUp { name, .. } if unnamed && self.x.joined.contains(name) => return false,
             // A new character's first area (the start area at its level) while
@@ -2999,6 +2973,7 @@ impl Poe2 {
         }
         if unnamed && self.run.character.is_some() {
             self.who_known();
+            self.adopt_nobody();
         }
         // The fresh run just got its name: what was ticked meanwhile is its own.
         if unnamed {
@@ -3056,11 +3031,6 @@ impl Poe2 {
         };
         let mut old = std::mem::take(&mut self.run);
         old.idle();
-        if to.is_none() {
-            // 2.1.37d: who played before the new character, and where the new one has been.
-            self.x.before_fresh = old.character.clone();
-            self.x.fresh_seen = std::collections::BTreeSet::from([self.patterns.start.area.clone()]);
-        }
         match old.character.clone() {
             Some(c) => {
                 self.x.others.insert(c, old);
@@ -3085,11 +3055,42 @@ impl Poe2 {
         self.miss_warning = None;
         self.x.missed.clear();
         self.last_route_area = None;
+        self.drop_character_notes();
         crate::loyd::diag::line(if to.is_some() { "poe2: another of your characters plays" } else { "poe2: a new character starts" });
         if let Ok(text) = serde_json::to_string_pretty(&self.x.others) {
             let _ = crate::atomic_file::write(&self.file(OTHERS), text.as_bytes());
         }
         self.dirty = true;
+    }
+
+    /// 2.3.1 (Loyd, 26.12.: „Bald Aufstiegs-Prüfung: Akt 2“ over a character in act 1): what the notes say of the one who
+    /// played – trials, levels, builds, best times, its gear – goes with it; one that never showed comes again when it plays.
+    pub fn drop_character_notes(&mut self) {
+        let now = crate::clock::now_ms();
+        let ticks = oldticks::hint(&language(&self.dir));
+        let told = std::mem::take(&mut self.x.told_now);
+        let of_character = |n: &(String, &'static str, i64, i64)| match n.1 {
+            "build" | "milestone" | "miss" => n.0 != ticks,
+            "info" => n.0.starts_with("ℹ️") || told.iter().any(|(t, _)| *t == n.0),
+            _ => false,
+        };
+        let gone: Vec<String> = self.notes.iter().filter(|n| of_character(n) && n.2 > now).map(|n| n.0.clone()).collect();
+        self.notes.retain(|n| !of_character(n));
+        let ids: Vec<String> = told.into_iter().filter(|(t, _)| gone.contains(t)).map(|(_, id)| id).collect();
+        if !ids.is_empty() {
+            let dir = self.dir.clone();
+            let set = self.x.starthilfe.get_or_insert_with(|| starthilfe::load(&dir));
+            set.retain(|id| !ids.contains(id));
+            starthilfe::save(&dir, set);
+        }
+        self.callout = None;
+        self.act_done = None;
+        self.miss_warning = None;
+        self.build_flash = 0;
+        self.x.auto_tick = None;
+        self.x.boss_deaths = None;
+        self.x.gear_setup = None;
+        self.x.level_warn = Default::default();
     }
 
     /// 2.1.37: whether a part window has something to show now. The boss only
@@ -4288,7 +4289,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     // was none) belong to the character playing now – nothing is lost.
                     s.adopt_unnamed_ticks();
                     let timed: Vec<(i64, parser::Event)> = history.iter().filter_map(|l| Some((parser::line_time(l).unwrap_or(0), parser::parse_line(&patterns, l)?))).collect();
-                    s.who_after(before, &timed, now);
+                    s.who_after(before, &timed, now, game_running());
                     // The campaign so far: up to the furthest area this character entered.
                     s.catch_up_furthest();
                     // Maps run while the app was closed (the log's own times;
@@ -4663,7 +4664,8 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                 }
                 s.picks_hint_now(crate::clock::now_ms());
             }
-            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), matches!(kind, Some("pane" | "itemoff" | "dropped" | "who" | "paused" | "setup")));
+            let form = state.lock().x.who.form;
+            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), note_size(kind, form));
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
             let trades = !state.lock().x.trades.is_empty();
             wins::show_trade_window(&app, trades);
@@ -5136,14 +5138,14 @@ fn create_callout_window(app: &tauri::AppHandle, port: u16) {
 /// middle where no overlay ever stands (places.rs `KEEP_OUT` „Gebietsname“ and „Spielfigur“: 0.6 screen heights wide).
 /// loyd-overlay: Spieltest o/p (Loyd: „verdeckt Namen im Spiel dahinter“) – narrow and flat (one line, the
 /// button small), at the very top: the names of the things around the figure stand lower.
-pub fn hint_size(sh: f64) -> (f64, f64) {
-    (440.0_f64.min(0.5 * sh), 72.0)
+pub fn hint_size(want: (f64, f64), sh: f64) -> (f64, f64) {
+    (want.0.min(if want.0 > 440.0 { 0.58 } else { 0.5 } * sh), want.1)
 }
 
 /// Where the hint's window stands (physical px): its top at 0.015 screen heights, in the middle.
-pub fn hint_place(monitor: (f64, f64, f64, f64), scale: f64) -> (i32, i32) {
+pub fn hint_place(want: (f64, f64), monitor: (f64, f64, f64, f64), scale: f64) -> (i32, i32) {
     let (mx, my, mw, mh) = monitor;
-    let w = hint_size(mh / scale.max(0.5)).0 * scale;
+    let w = hint_size(want, mh / scale.max(0.5)).0 * scale;
     ((mx + (mw - w) / 2.0) as i32, (my + mh * 0.015) as i32)
 }
 
@@ -5157,22 +5159,32 @@ pub fn callout_place(monitor: (f64, f64, f64, f64), scale: f64, edge: bool) -> (
     }
 }
 
-fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge: bool, small: bool) {
+/// 2.3.1: how large the window of a note with buttons is (logical px, before the screen's own limit); None: the large one.
+pub fn note_size(kind: Option<&str>, form: bool) -> Option<(f64, f64)> {
+    match kind? {
+        "who" if form => Some((470.0, 176.0)),
+        "who" => Some((540.0, 104.0)),
+        "pane" | "itemoff" | "dropped" | "paused" | "setup" => Some((440.0, 72.0)),
+        _ => None,
+    }
+}
+
+fn show_callout_window(app: &tauri::AppHandle, show: bool, clickable: bool, edge: bool, small: Option<(f64, f64)>) {
     use tauri::Manager;
     // 2.1.47: clicks pass through – except while a live or answer note shows (6–10 s, its own small window).
     static CLICKS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     static EDGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     // Spieltest n: the hint „Truhe oder Händler offen?“ takes clicks (its button) – only as large as it is, so the
     // game keeps the clicks around it.
-    static SMALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    static SMALL: Mutex<Option<(f64, f64)>> = parking_lot::const_mutex(None);
     let Some(w) = app.get_webview_window(CALLOUT_LABEL) else { return };
-    let small_changed = show && SMALL.swap(small, std::sync::atomic::Ordering::SeqCst) != small;
+    let small_changed = show && std::mem::replace(&mut *SMALL.lock(), small) != small;
     if show && (EDGE.swap(edge, std::sync::atomic::Ordering::SeqCst) != edge || small_changed) {
         if let Ok(Some(m)) = w.primary_monitor() {
             let screen = (m.position().x as f64, m.position().y as f64, m.size().width as f64, m.size().height as f64);
-            let (cw, ch) = if small { hint_size(screen.3 / m.scale_factor().max(0.5)) } else { (900.0, 150.0) };
+            let (cw, ch) = small.map_or((900.0, 150.0), |s| hint_size(s, screen.3 / m.scale_factor().max(0.5)));
             let _ = w.set_size(tauri::LogicalSize::new(cw, ch));
-            let (x, y) = if small { hint_place(screen, m.scale_factor()) } else { callout_place(screen, m.scale_factor(), edge) };
+            let (x, y) = small.map_or_else(|| callout_place(screen, m.scale_factor(), edge), |s| hint_place(s, screen, m.scale_factor()));
             let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
         }
     }
@@ -5844,7 +5856,8 @@ impl Poe2 {
             set.insert(id.clone());
         }
         starthilfe::save(&dir, set);
-        for (_, text) in notes {
+        for (id, text) in notes {
+            self.x.told_now.push((text.clone(), id));
             self.push_note(text, "info", 9_000, now);
         }
     }
@@ -6240,18 +6253,22 @@ mod controls_tests {
             l.apply_set(set);
             let on: Vec<&'static str> = parts::PARTS.iter().copied().filter(|p| l.is_on(p)).collect();
             for (sw, sh, dpi) in [(1920.0, 1080.0, 1.0), (1536.0, 864.0, 1.25), (1280.0, 720.0, 1.5), (2560.0, 1440.0, 1.0), (2048.0, 1152.0, 1.25), (3840.0, 2160.0, 1.0)] {
-                let (hx, hy) = hint_place((0.0, 0.0, sw, sh), 1.0);
-                let (hw, hh) = hint_size(sh);
+                for (kind, form) in [("pane", false), ("who", false), ("who", true)] {
+                let want = note_size(Some(kind), form).unwrap();
+                let (hx, hy) = hint_place(want, (0.0, 0.0, sw, sh), 1.0);
+                let (hw, hh) = hint_size(want, sh);
                 let hint = (hx as f64, hy as f64, hw, hh);
                 // Spieltest o: at the top, in the area name's place and the figure's below it (no overlay there).
                 let name = places::zone(&places::KEEP_OUT[1], sw, sh);
                 let figure = places::zone(&places::KEEP_OUT[2], sw, sh);
                 assert!(hint.0 >= figure.0 && hint.0 + hw <= figure.0 + figure.2 && hint.1 >= name.1 && hint.1 + hh <= figure.1 + figure.3, "{sw}×{sh}: in the free places");
-                assert!(hint.1 + hh <= (0.09 * sh).max(110.0) && hw <= 440.0, "{sw}×{sh}: small and high – it covers few names around the figure");
+                assert!(kind == "who" || hint.1 + hh <= (0.09 * sh).max(110.0) && hw <= 440.0, "{sw}×{sh}: small and high – it covers few names around the figure");
+                assert!(hint.1 + hh <= 230.0, "the question stands high too");
                 let f = places::plan(&l, &on, sw, sh, places::first_scale(sh), dpi, &[]);
                 for (p, (bx, by, bh)) in &f.places {
                     let bw = if *p == parts::KNOB { *bh } else { l.width(p) * f.scale };
                     assert!(!places::hit(hint, (*bx, *by, bw, *bh)), "{set} {sw}×{sh}: the hint over {p}");
+                }
                 }
             }
         }
@@ -6527,9 +6544,11 @@ mod tests {
         p.picks.insert("Schatti".into(), builds::Pick { slug: Some("trap-infiltrator".into()), ..Default::default() });
         // The Duelist, known from before (last in the act 1 town).
         p.x.others.insert("Duelli".into(), run::Run { character: Some("Duelli".into()), class: Some("Duelist".into()), level: 14, area_id: Some("G1_town".into()), town: Some("G1_town".into()), area_level: 15, ..Default::default() });
-        // Back to the selection, the Duelist logs in – no level up: known at once.
+        // Back to the selection, the Duelist logs in: asked (2.3.1), he stands first – one click.
         select(&mut p, 3_000);
         area(&mut p, "G1_town", 15, 4_000);
+        assert!(p.run.character.is_none() && p.who_note(4_000) == Some("who") && p.who_names()[0].0 == "Duelli");
+        p.pick_char(Some("Duelli"), 4_500);
         assert_eq!((p.run.character.as_deref(), p.run.class.as_deref()), (Some("Duelli"), Some("Duelist")));
         assert!(p.x.others.contains_key("Schatti"), "the Shadow kept with its build");
         // His build is not the Shadow's: the picker, by his class.
@@ -6559,15 +6578,18 @@ mod tests {
         // And back to the Shadow (its town): its own build again – two characters in turn.
         select(&mut p, 5_000);
         area(&mut p, "G2_town", 32, 6_000);
+        assert_eq!(p.who_names()[0].0, "Schatti");
+        p.pick_char(Some("Schatti"), 6_500);
         assert_eq!(p.run.character.as_deref(), Some("Schatti"));
         assert_eq!(p.picks.get("Schatti").and_then(|x| x.slug.as_deref()), Some("trap-infiltrator"));
         select(&mut p, 7_000);
         area(&mut p, "G1_town", 15, 8_000);
+        p.pick_char(Some("Duelli"), 8_500);
         assert_eq!(p.run.character.as_deref(), Some("Duelli"));
-        // The same character again (its own town): stays.
+        // The same place again: he stands first.
         select(&mut p, 9_000);
         area(&mut p, "G1_town", 15, 10_000);
-        assert_eq!(p.run.character.as_deref(), Some("Duelli"));
+        assert_eq!(p.who_names()[0].0, "Duelli");
         // Somewhere none of them was: not known yet – never silently the one before; all builds to pick.
         select(&mut p, 11_000);
         area(&mut p, "G3_town", 45, 12_000);
@@ -6575,13 +6597,6 @@ mod tests {
         // Its first level up names it (an existing one: back to it).
         p.apply_event(&parser::Event::LevelUp { name: "Duelli".into(), class: "Duelist".into(), level: 15 }, 13_000, true);
         assert_eq!(p.run.character.as_deref(), Some("Duelli"));
-        // who_logged_in, plainly.
-        let r = |area: &str, town: &str| run::Run { area_id: Some(area.into()), town: Some(town.into()), ..Default::default() };
-        let others = std::collections::BTreeMap::from([("B".to_string(), r("G1_5", "G1_town"))]);
-        assert_eq!(who_logged_in(&r("G2_6", "G2_town"), &others, "G2_town"), None);
-        assert_eq!(who_logged_in(&r("G2_6", "G2_town"), &others, "G1_town"), Some(Some("B".into())));
-        assert_eq!(who_logged_in(&r("G2_6", "G2_town"), &others, "G4_town"), Some(None));
-        assert_eq!(who_logged_in(&run::Run::default(), &others, "G4_town"), None, "nothing known of the one playing: it stays");
     }
 
     /// 2.1.51b (TEST-51: „Das schicken wir mit“ – Loyd is one person, „wir“ sounds like a team): no
@@ -7038,6 +7053,10 @@ mod tests {
                     p.apply_event(&e, start, false);
                 }
                 assert_eq!(p.run.area_id.as_deref(), Some("G2_town"));
+                // 2.3.1: asked, and answered.
+                assert!(p.x.who.ask);
+                p.change_to(Some("Hexenkind"), start);
+                p.who_known();
             }
             assert!(p.run.running(), "the clock from before runs");
             let before = p.run.elapsed(start);
@@ -7575,6 +7594,9 @@ mod tests {
             scene("Lichtfall"),
         ];
         replay(&mut p, "Lyra", 16, &events);
+        // 2.3.1: asked, she stands first.
+        assert!(p.run.character.is_none() && p.x.who.ask && p.who_names()[0].0 == "Lyra");
+        p.pick_char(Some("Lyra"), 1_500);
         assert_eq!(p.run.character.as_deref(), Some("Lyra"), "the existing character, not a new one");
         assert_eq!(p.run.level, 16);
         let done = p.state_json(1)["count"]["done"].as_u64().unwrap();

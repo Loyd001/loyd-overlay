@@ -63,6 +63,18 @@ body.edge { justify-content: flex-end; align-items: flex-start; padding: 8px 0; 
 #note.quest #bq { display: flex; }
 #note.quest #bq:empty { display: none; }
 #bq button { min-width: 0; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; padding: 3px 12px; font: 700 12px/1.2 Inter, "Segoe UI", sans-serif; cursor: pointer; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
+/* „Wer spielt gerade?“: the names, below them „Anderer Charakter“ and „+ Neuer“; „Anderer Charakter“: a small form. */
+#note.who { padding: 8px 40px 9px 16px; font-size: 16px; }
+#note.who #bq { flex-wrap: wrap; margin-top: 7px; row-gap: 5px; }
+#note.who #bq i { flex-basis: 100%; height: 0; }
+#note.who #bq button { font-size: 13px; padding: 4px 13px; max-width: 196px; }
+#note.who #bq button.s { font-size: 11.5px; padding: 2px 11px; font-weight: 600; background: none; border-color: rgba(255, 255, 255, .22); color: #d9d9e0; }
+#bf { display: none; grid-template-columns: 1fr 76px 150px; gap: 5px 8px; margin-top: 7px; text-align: left; }
+#note.form #bf { display: grid; }
+#bf label { font: 600 11px/1.2 Inter, "Segoe UI", sans-serif; color: #c9c9d2; }
+#bf input, #bf select { width: 100%; box-sizing: border-box; height: 30px; margin-top: 3px; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .28); background: #17171d; color: #fff; font: 600 13px/1 Inter, "Segoe UI", sans-serif; user-select: text; }
+#bf input:focus, #bf select:focus { outline: 2px solid #f5a03c; outline-offset: -1px; }
+#bf .bad { border-color: #ff3d6e; }
 #bq button.p { background: #f5a03c; color: #17110a; border-color: #f5a03c; }
 #note.quest.hasx #x { display: block; width: 24px; height: 24px; right: 9px; font-size: 14px; }
 #note.itemoff #x { display: block; width: 24px; height: 24px; right: 9px; font-size: 14px; }
@@ -73,7 +85,7 @@ body.edge { justify-content: flex-end; align-items: flex-start; padding: 8px 0; 
 </style>
 </head>
 <body>
-<div id="note"><small id="nh"></small><span id="nt"></span><div id="bt"><button id="now" type="button"></button><button id="later" type="button"></button></div><div id="bq"></div><button id="x" type="button" aria-label="close">×</button></div>
+<div id="note"><small id="nh"></small><span id="nt"></span><div id="bt"><button id="now" type="button"></button><button id="later" type="button"></button></div><form id="bf" autocomplete="off"></form><div id="bq"></div><button id="x" type="button" aria-label="close">×</button></div>
 <script>
 const note = document.getElementById("note"), nt = document.getElementById("nt");
 const TOKEN = "__LOYD_TOKEN__";
@@ -91,14 +103,36 @@ bq.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   e.stopPropagation();
+  if (b.dataset.op === "other") return other();
   act(b.dataset.op + (b.dataset.n ? "&n=" + encodeURIComponent(b.dataset.n) : ""));
 });
+// „Anderer Charakter“: name, level, class – all three, else the missing one is marked.
+const bf = document.getElementById("bf");
+function drawForm(f) {
+  if (!f) { bf.replaceChildren(); return; }
+  const field = (label, el) => { const l = document.createElement("label"); l.append(label, el); return l; };
+  const name = document.createElement("input"), level = document.createElement("input"), cls = document.createElement("select");
+  name.id = "fn"; name.maxLength = 30; name.spellcheck = false;
+  level.id = "fl"; level.inputMode = "numeric"; level.maxLength = 3;
+  cls.id = "fc"; cls.append(new Option("–", ""), ...f.classes.map(([id, t]) => new Option(t, id)));
+  bf.replaceChildren(field(f.name, name), field(f.level, level), field(f.cls, cls));
+  setTimeout(() => { window.focus(); name.focus(); }, 60);
+}
+function other() {
+  const v = ["fn", "fl", "fc"].map((i) => document.getElementById(i));
+  const ok = [/^[\p{L}\p{N}_-]{2,30}$/u.test(v[0].value.trim()), /^[1-9]\d{0,2}$/.test(v[1].value.trim()) && +v[1].value <= 100, !!v[2].value];
+  v.forEach((x, i) => x.classList.toggle("bad", !ok[i]));
+  if (ok.every(Boolean)) act("other&n=" + encodeURIComponent(v[0].value.trim()) + "&l=" + (+v[1].value) + "&c=" + v[2].value);
+  else v[ok.indexOf(false)].focus();
+}
+bf.addEventListener("submit", (e) => { e.preventDefault(); other(); });
+bf.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); other(); } else if (e.key === "Escape") act("back"); });
 let last = null;
 async function poll() {
   let s = null;
   try { s = await (await fetch("/poe2/callout/state", { cache: "no-store" })).json(); } catch {}
   const text = s && s.text, own = text && s.buttons && typeof s.buttons[0] === "object" || s && s.quest;
-  const key = text && own ? (s.head || "") + text + JSON.stringify(s.buttons || []) : text;
+  const key = text && own ? (s.head || "") + text + JSON.stringify(s.buttons || []) + (s.form ? "form" : "") : text;
   if (key !== last) {
     last = key;
     if (text) {
@@ -108,7 +142,10 @@ async function poll() {
       note.classList.toggle("quest", !!own);
       note.classList.toggle("ok", !!s.ok);
       note.classList.toggle("hasx", !!(own && s.x));
-      bq.replaceChildren(...(own ? s.buttons || [] : []).map((x) => { const b = document.createElement("button"); b.type = "button"; b.textContent = x.t; b.title = x.t; b.dataset.op = x.op; if (x.n) b.dataset.n = x.n; if (x.p) b.className = "p"; return b; }));
+      note.classList.toggle("who", s.kind === "who");
+      note.classList.toggle("form", !!s.form);
+      drawForm(s.form);
+      bq.replaceChildren(...(own ? s.buttons || [] : []).flatMap((x, i, all) => { const b = document.createElement("button"); b.type = "button"; b.textContent = x.t; b.title = x.t; b.dataset.op = x.op; if (x.n) b.dataset.n = x.n; if (x.p) b.className = "p"; if (x.row === 2) b.className = "s"; return x.row === 2 && all[i - 1] && all[i - 1].row !== 2 ? [document.createElement("i"), b] : [b]; }));
       note.classList.toggle("build", s.kind === "build");
       note.classList.toggle("milestone", s.kind === "milestone");
       note.classList.toggle("miss", s.kind === "miss");
