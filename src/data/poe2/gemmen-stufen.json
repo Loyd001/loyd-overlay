@@ -2,7 +2,7 @@
  "format": "loyd-poe2-gemmen",
  "version": 1,
  "stand": "1.0 (Path of Building dev, 14.12.2026)",
- "hinweis": "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md. 2.1.52: auch die Namen vor 1.0 bleiben (alte Builds). 2.2.0l: Skeletal Sniper und Spark Stufe 1 (doppelter Eintrag in Gems.lua: der letzte gilt), abgeglichen mit loyd.gg gemmen-stufen-1-0.json vom 19.12.2026.",
+ "hinweis": "Stufe (tier) und Art je Gemme aus den Spieldaten (Path of Building PoE2, Data/Gems.lua). Nur Gemmen, die unsere Builds nutzen. Erzeugt mit src/loyd/gemmen/make-gemmen.cjs – zum Launch nur neu erzeugen, siehe LIESMICH.md. 2.1.52: auch die Namen vor 1.0 bleiben (alte Builds). 2.2.0l: Skeletal Sniper und Spark Stufe 1 (doppelter Eintrag in Gems.lua: der letzte gilt), abgeglichen mit loyd.gg gemmen-stufen-1-0.json vom 19.12.2026. 26.12.2026: 22 Gemmen der überarbeiteten Builds dazu (Stufe aus loyd.gg gemmen.json).",
  "gemmen": {
   "Arc": {
    "tier": 5,
@@ -104,6 +104,10 @@
    "tier": 4,
    "kind": "spirit"
   },
+  "Cull The Weak": {
+   "tier": 3,
+   "kind": "skill"
+  },
   "Cyclone": {
    "tier": 7,
    "kind": "skill"
@@ -158,6 +162,10 @@
   },
   "Elemental Weakness": {
    "tier": 7,
+   "kind": "skill"
+  },
+  "Engage": {
+   "tier": 1,
    "kind": "skill"
   },
   "Entangle": {
@@ -260,6 +268,10 @@
    "tier": 5,
    "kind": "skill"
   },
+  "Galvanic Rounds": {
+   "tier": 5,
+   "kind": "skill"
+  },
   "Galvanic Shards": {
    "tier": 9,
    "kind": "skill"
@@ -278,6 +290,10 @@
   },
   "Glacial Cascade": {
    "tier": 1,
+   "kind": "skill"
+  },
+  "Gladiator's Prowess": {
+   "tier": 9,
    "kind": "skill"
   },
   "Grim Bargain": {
@@ -335,6 +351,10 @@
   "Intimidate": {
    "tier": 3,
    "kind": "skill"
+  },
+  "Jagged Edge": {
+   "tier": 4,
+   "kind": "spirit"
   },
   "Killing Palm": {
    "tier": 1,
@@ -419,6 +439,10 @@
   "Pestilent Volley": {
    "tier": 3,
    "kind": "skill"
+  },
+  "Plague Bearer": {
+   "tier": 4,
+   "kind": "spirit"
   },
   "Poisonburst Arrow": {
    "tier": 1,
@@ -544,6 +568,10 @@
    "tier": 0,
    "kind": "spirit"
   },
+  "Soul Extraction": {
+   "tier": 11,
+   "kind": "skill"
+  },
   "Spark": {
    "tier": 1,
    "kind": "skill"
@@ -656,6 +684,10 @@
    "tier": 7,
    "kind": "skill"
   },
+  "Whirling Assault": {
+   "tier": 11,
+   "kind": "skill"
+  },
   "Whirling Blades": {
    "tier": 7,
    "kind": "skill"
@@ -690,6 +722,10 @@
   }
  },
  "unterstuetzungen": {
+  "Abundant Remnants II": {
+   "tier": 4,
+   "kind": "support"
+  },
   "Accelerated Growth": {
    "tier": 2,
    "kind": "support"
@@ -700,6 +736,14 @@
   },
   "Aftershock I": {
    "tier": 2,
+   "kind": "support"
+  },
+  "Aftershock II": {
+   "tier": 4,
+   "kind": "support"
+  },
+  "Ancestral Advantage": {
+   "tier": 3,
    "kind": "support"
   },
   "Ancestral Call I": {
@@ -728,6 +772,10 @@
   },
   "Beguiling Shades": {
    "tier": 3,
+   "kind": "support"
+  },
+  "Blazing Critical": {
+   "tier": 4,
    "kind": "support"
   },
   "Blind I": {
@@ -802,6 +850,10 @@
    "tier": 1,
    "kind": "support"
   },
+  "Charge Profusion II": {
+   "tier": 5,
+   "kind": "support"
+  },
   "Charged Mark": {
    "tier": 5,
    "kind": "support"
@@ -820,6 +872,10 @@
   },
   "Close Combat I": {
    "tier": 3,
+   "kind": "support"
+  },
+  "Close Combat II": {
+   "tier": 5,
    "kind": "support"
   },
   "Cold Attunement": {
@@ -900,6 +956,10 @@
   },
   "Double Barrel I": {
    "tier": 1,
+   "kind": "support"
+  },
+  "Durability I": {
+   "tier": 2,
    "kind": "support"
   },
   "Durability II": {
@@ -1030,6 +1090,14 @@
    "tier": 2,
    "kind": "support"
   },
+  "Galvanising Blades I": {
+   "tier": 1,
+   "kind": "support"
+  },
+  "Galvanising Blades II": {
+   "tier": 3,
+   "kind": "support"
+  },
   "Harmonic Remnants II": {
    "tier": 3,
    "kind": "support"
@@ -1150,6 +1218,10 @@
    "tier": 5,
    "kind": "support"
   },
+  "Mana Leech": {
+   "tier": 2,
+   "kind": "support"
+  },
   "Mark for Death": {
    "tier": 2,
    "kind": "support"
@@ -1184,6 +1256,10 @@
   },
   "Minion Splash I": {
    "tier": 2,
+   "kind": "support"
+  },
+  "Mobility": {
+   "tier": 3,
    "kind": "support"
   },
   "Momentum": {
@@ -1310,6 +1386,10 @@
    "tier": 5,
    "kind": "support"
   },
+  "Reprieve": {
+   "tier": 3,
+   "kind": "support"
+  },
   "Retreat I": {
    "tier": 1,
    "kind": "support"
@@ -1344,6 +1424,10 @@
   },
   "Second Wind I": {
    "tier": 2,
+   "kind": "support"
+  },
+  "Second Wind II": {
+   "tier": 4,
    "kind": "support"
   },
   "Second Wind III": {
@@ -1432,6 +1516,10 @@
   },
   "Urgent Totems II": {
    "tier": 3,
+   "kind": "support"
+  },
+  "Volt": {
+   "tier": 2,
    "kind": "support"
   },
   "Wildshards I": {
