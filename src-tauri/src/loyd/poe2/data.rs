@@ -195,7 +195,7 @@ pub fn refresh(state: &Arc<Mutex<Poe2>>, dir: &Path) -> Value {
     }
     // Builds (and their new pictures).
     let bf = builds::Fields::load(dir);
-    let builds_now = state.lock().builds.builds.len();
+    let builds_now = state.lock().builds.builds.iter().filter(|b| !super::ownbuild::is_own(&b.slug)).count();
     match first(&builds::URLS, &mut tags, |t| builds::Builds::parse(t, &bf).is_some_and(|b| plausible(b.builds.len(), builds_now, 1))) {
         Ok(Some(text)) => {
             let pics = fetch_pictures(dir, &text);
@@ -204,6 +204,8 @@ pub fn refresh(state: &Arc<Mutex<Poe2>>, dir: &Path) -> Value {
                 // 2.3.1: the ticks know their steps before the new data comes (keep.rs), then move along.
                 s.settle_picks();
                 s.builds = builds::Builds::load(dir, &bf);
+                // 2.4.0: the player's own builds behind them again.
+                s.attach_own();
                 // 2.1.51c: loyd.gg's `nachfolger` – a kept old build moves to its successor.
                 s.migrate_picks(crate::clock::now_ms());
                 drop(s);

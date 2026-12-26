@@ -128,6 +128,36 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
         fresh_state();
         return respond(&mut stream, "200 OK", "application/json", out.to_string().as_bytes());
     }
+    // 2.4.0: „Eigenes Build“ – the code the player pasted (Ctrl+V in the window's field); it stays on this PC.
+    if method == "POST" && path == "/poe2/own/add" {
+        let query = target.split_once('?').map_or("", |(_, q)| q);
+        let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
+        if param("t").as_deref() != Some(token()) {
+            return respond(&mut stream, "403 Forbidden", "text/plain", b"no");
+        }
+        let mut length = 0usize;
+        loop {
+            let mut header = String::new();
+            if reader.read_line(&mut header)? == 0 || header.trim().is_empty() {
+                break;
+            }
+            if let Some((k, v)) = header.split_once(':') {
+                if k.trim().eq_ignore_ascii_case("content-length") {
+                    length = v.trim().parse().unwrap_or(0);
+                }
+            }
+        }
+        // The page sends at most a bit more than the longest code: too long is said in words.
+        if length > 4 * super::buildcode::MAX_CODE {
+            return respond(&mut stream, "413 Payload Too Large", "text/plain", b"size");
+        }
+        stream.set_read_timeout(Some(Duration::from_secs(15)))?;
+        let mut body = vec![0u8; length];
+        std::io::Read::read_exact(&mut reader, &mut body)?;
+        let out = state.lock().own_add(&String::from_utf8_lossy(&body), param("cls").as_deref());
+        fresh_state();
+        return respond(&mut stream, "200 OK", "application/json; charset=utf-8", out.to_string().as_bytes());
+    }
     if method == "POST" && (path == "/poe2/share" || path == "/poe2/recap/save") {
         // The picture to share (PNG, made on the page): saved under
         // Pictures\loyd.gg. Only with the page's token, at most 8 MB.
@@ -269,6 +299,8 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 Some("searches") => Some(state.lock().searches_json()),
                 // "Meine Ausrüstung" (2.1.32): everything kept as worn.
                 Some("gear") => Some(state.lock().gear_json()),
+                // 2.4.0: the player's own builds.
+                Some("own") => Some(state.lock().own_json()),
                 // The loot filter: installed where, or why not; the steps in the game.
                 Some("fullscreen") => {
                     let (title, text) = super::fullscreen_text(&lang);
@@ -603,7 +635,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
             respond(&mut stream, "200 OK", "application/json", body)
         }
         // The overlay page's own calls, each with the page's token.
-        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/whoask" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" | "/poe2/watch" | "/poe2/cheat" | "/poe2/demo" => {
+        "/poe2/ui" | "/poe2/check" | "/poe2/drag" | "/poe2/partresize" | "/poe2/scale" | "/poe2/dismiss" | "/poe2/glossaryToggle" | "/poe2/dismissShare" | "/poe2/settings" | "/poe2/item/close" | "/poe2/item/drag" | "/poe2/item/size" | "/poe2/size" | "/poe2/features" | "/poe2/build" | "/poe2/recap" | "/poe2/missed" | "/poe2/item/trade" | "/poe2/item/price" | "/poe2/item/filter" | "/poe2/item/runes" | "/poe2/item/wear" | "/poe2/cardset" | "/poe2/cardpanel" | "/poe2/tree/do" | "/poe2/trade/do" | "/poe2/filter" | "/poe2/report" | "/poe2/updatecheck" | "/poe2/pickLog" | "/poe2/endgame" | "/poe2/endgame/open" | "/poe2/searches" | "/poe2/example" | "/poe2/item/unwear" | "/poe2/gear" | "/poe2/coach" | "/poe2/strip" | "/poe2/testquit" | "/poe2/reportok" | "/poe2/lang" | "/poe2/shareFolder" | "/poe2/char" | "/poe2/whoask" | "/poe2/restart" | "/poe2/layout" | "/poe2/discord" | "/poe2/gearsetup" | "/poe2/context" | "/poe2/support" | "/poe2/report/browser" | "/poe2/openapp" | "/poe2/watch" | "/poe2/cheat" | "/poe2/demo" | "/poe2/own" => {
             let query = target.split_once('?').map_or("", |(_, q)| q);
             let param = |k: &str| query.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).map(decode);
             if param("t").as_deref() != Some(token()) {
@@ -1156,6 +1188,15 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                         open(Some("/panel?mode=recap"));
                     }
                 }
+                // 2.4.0: the window „Eigenes Build“, and its buttons.
+                "/poe2/own" => match param("do") {
+                    Some(what) => s.own_do(&what, &param("slug").unwrap_or_default(), &param("arg").unwrap_or_default()),
+                    None => {
+                        if let Some(open) = crate::loyd::guide::PANEL.get() {
+                            open(Some("/panel?mode=own"));
+                        }
+                    }
+                },
                 // The build's buttons on the card (builds.rs).
                 "/poe2/build" => {
                     let what = param("do").unwrap_or_default();
@@ -1241,7 +1282,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 super::start_price(state);
             }
             // The guide or the tree opened in the browser: it keeps the keyboard.
-            let opened = (path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"))) || path == "/poe2/report" || path == "/poe2/report/browser" || (path == "/poe2/layout" && param("do").as_deref() == Some("menu"));
+            let opened = (path == "/poe2/build" && matches!(param("do").as_deref(), Some("tree" | "guide"))) || path == "/poe2/report" || path == "/poe2/own" || path == "/poe2/report/browser" || (path == "/poe2/layout" && param("do").as_deref() == Some("menu"));
             // The tree's frame keeps the keyboard while open (Esc / × close it).
             let own = (path == "/poe2/tree/do" && param("op").as_deref() != Some("close")) || (path == "/poe2/trade/do" && matches!(param("op").as_deref(), Some("size" | "drag")));
             give_focus(state, if opened || own { "/poe2/build/open" } else { path });

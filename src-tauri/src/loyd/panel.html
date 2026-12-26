@@ -169,6 +169,22 @@ body.recapMode main { overflow: hidden; display: flex; flex-direction: column; a
 /* 2.1.39: the first page – eight large tiles, a symbol and a word or three. */
 .home { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 8px 2px 4px; }
 /* 2.1.50: lean "Einfach" – everything back with one click. */
+/* 2.4.0: „Eigenes Build“. */
+.own textarea { display: block; width: 100%; height: 58px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--accent); background: rgba(0, 0, 0, .25); color: var(--ink); font: 14px/1.4 Inter, "Segoe UI", sans-serif; resize: none; user-select: text; }
+.own .omsg { margin-top: 10px; font-weight: 700; }
+.own .omsg.ok { color: #79e2a0; } .own .omsg.no { color: #ffb36b; }
+.own .ocls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.own .ob { padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.own .ob:first-of-type { margin-top: 12px; }
+.own .ob .t { display: flex; align-items: center; gap: 8px; }
+.own .ob .t > span { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.own .ob small { display: block; color: var(--mute); font-size: 12px; font-weight: 400; }
+.own .ob .b { padding: 3px 10px; white-space: nowrap; }
+.own .ob input { flex: 1; min-width: 0; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0, 0, 0, .25); color: var(--ink); font: 14px Inter, "Segoe UI", sans-serif; user-select: text; }
+.own .ob .st { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; font-size: 12.5px; }
+.own .ob .st .b { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.own .ob .st .on { border-color: var(--accent); background: rgba(255, 200, 90, .16); }
+.own .ob .no { margin-top: 5px; color: var(--mute); font-size: 12.5px; line-height: 1.4; }
 /* 2.1.51: the report window. */
 .rep { white-space: normal; }
 .rep [hidden] { display: none !important; }
@@ -554,6 +570,60 @@ async function load() {
     };
     const reload = async () => draw(await (await fetch("/panel/state?mode=gear", { cache: "no-store" })).json());
     draw(s);
+  } else if (mode === "own") {
+    // 2.4.0: „Eigenes Build“ – one field, Ctrl+V, done. Read only at the paste itself (a key press), never at a click.
+    const OT = {
+      de: { title: "🧙 Eigenes Build", how: "Kopiere den Code aus Path of Building 2. Dann klick ins Feld und drück Strg+V.", ph: "Hier Strg+V drücken", ok: "✓ Übernommen. „Nächster Punkt“ und Gemmen folgen jetzt deinem Build.", read: "Ich lese den Code …", err: "Das hat nicht geklappt. Versuch es bitte noch einmal.", ask: "Für welche Klasse ist das Build?", full: "5 von 5 Builds. Lösch eins, dann passt ein neues hinein.", use: "Nehmen", on: "✓ Aktiv", name: "Umbenennen", save: "Speichern", drop: "Löschen", sure: "Wirklich löschen?", stage: "Stand:", pts: "{n} Punkte", none: "Stand {n}" },
+      en: { title: "🧙 Your own build", how: "Copy the code from Path of Building 2. Then click the field and press Ctrl+V.", ph: "Press Ctrl+V here", ok: "✓ Done. “Next point” and gems now follow your build.", read: "I am reading the code …", err: "That did not work. Please try again.", ask: "Which class is the build for?", full: "5 of 5 builds. Delete one to make room.", use: "Use", on: "✓ Active", name: "Rename", save: "Save", drop: "Delete", sure: "Really delete?", stage: "Stage:", pts: "{n} points", none: "Stage {n}" },
+      fr: { title: "🧙 Ton propre build", how: "Copie le code de Path of Building 2. Puis clique dans le champ et fais Ctrl+V.", ph: "Fais Ctrl+V ici", ok: "✓ C’est fait. « Prochain point » et les gemmes suivent maintenant ton build.", read: "Je lis le code …", err: "Ça n’a pas marché. Réessaie, s’il te plaît.", ask: "Pour quelle classe est ce build ?", full: "5 builds sur 5. Supprimes-en un pour faire de la place.", use: "Choisir", on: "✓ Actif", name: "Renommer", save: "Enregistrer", drop: "Supprimer", sure: "Vraiment supprimer ?", stage: "Étape :", pts: "{n} points", none: "Étape {n}" },
+    };
+    const x = OT[s.lang] || OT.de, LONGEST = 200000;
+    let o = s, msg = null, ask = null, code = "", sure = "", ren = "", busy = false;
+    const draw = () => {
+      const one = (b) => `<div class="ob"><div class="t">` +
+        (ren === b.slug ? `<input id="oname" maxlength="30" value="${esc(b.name)}" placeholder="${esc(b.title)}" data-tip="pnOwnName"><button class="b p" data-osave="${esc(b.slug)}" data-tip="pnOwnName">${esc(x.save)}</button>`
+          : `<span>${esc(b.title)}<small>${esc(b.who)} · ${esc(x.pts.replace("{n}", b.points))}</small></span><button class="b${b.on ? "" : " p"}" data-ouse="${esc(b.slug)}" data-tip="pnOwnUse"${b.on ? " disabled" : ""}>${esc(b.on ? x.on : x.use)}</button><button class="b" data-oren="${esc(b.slug)}" data-tip="pnOwnName">${esc(x.name)}</button><button class="b" data-odrop="${esc(b.slug)}" data-tip="pnOwnDrop">${esc(sure === b.slug ? x.sure : x.drop)}</button>`) + `</div>` +
+        (b.stages.length > 1 ? `<div class="st"><span>${esc(x.stage)}</span>${b.stages.map((n, i) => `<button class="b${i === b.stage ? " on" : ""}" data-ostage="${i}" data-oslug="${esc(b.slug)}" data-tip="pnOwnStage">${esc(n || x.none.replace("{n}", i + 1))}</button>`).join("")}</div>` : "") +
+        (b.notes.length && b.on ? `<div class="no">${b.notes.map(esc).join("<br>")}</div>` : "") + `</div>`;
+      $("main").innerHTML = `<div class="note own"><h2>${esc(x.title)}</h2>${esc(o.full ? x.full : x.how)}` +
+        (o.full ? "" : `<textarea id="ocode" data-tip="pnOwnCode" spellcheck="false" autocomplete="off" placeholder="${esc(x.ph)}"></textarea>`) +
+        (msg ? `<div class="omsg ${msg.ok ? "ok" : "no"}">${esc(msg.text)}</div>` : "") +
+        (ask ? `<div class="ocls">${ask.map(([id, n]) => `<button class="b" data-ocls="${esc(id)}" data-tip="pnOwnCls">${esc(n)}</button>`).join("")}</div>` : "") + o.list.map(one).join("") + `</div>`;
+      $("foot").innerHTML = `<span class="dots"></span><button class="b p" id="ok" data-tip="pnOk">${esc(t.ok)}</button>`;
+      $("ok").onclick = done;
+      const f = $("ocode");
+      if (f) {
+        // No reading of the clipboard with the mouse: the right click's „Einfügen“ stays away.
+        f.oncontextmenu = (e) => e.preventDefault();
+        f.onpaste = (e) => { e.preventDefault(); code = (e.clipboardData || { getData: () => "" }).getData("text") || ""; send(""); };
+        f.oninput = () => { f.value = ""; };
+        if (!ren) f.focus();
+      }
+      const on = (sel, fn) => { for (const b of document.querySelectorAll(sel)) b.onclick = () => fn(b); };
+      const act = async (what, slug, arg) => { msg = null; ask = null; sure = ""; ren = ""; await call(`/poe2/own?do=${what}&slug=${encodeURIComponent(slug)}&arg=${encodeURIComponent(arg || "")}`); await reload(); };
+      on("[data-ocls]", (b) => send(b.dataset.ocls));
+      on("[data-ouse]", (b) => act("use", b.dataset.ouse));
+      on("[data-ostage]", (b) => act("stage", b.dataset.oslug, b.dataset.ostage));
+      on("[data-oren]", (b) => { ren = b.dataset.oren; sure = ""; draw(); $("oname").focus(); });
+      on("[data-osave]", (b) => act("name", b.dataset.osave, $("oname").value));
+      on("[data-odrop]", (b) => { if (sure !== b.dataset.odrop) { sure = b.dataset.odrop; draw(); return; } act("drop", b.dataset.odrop); });
+      if ($("oname")) $("oname").onkeydown = (e) => { if (e.key === "Enter") act("name", ren, $("oname").value); };
+      requestAnimationFrame(() => fit());
+    };
+    const reload = async () => { o = await (await fetch("/panel/state?mode=own", { cache: "no-store" })).json(); draw(); };
+    const send = async (cls) => {
+      if (busy) return;
+      busy = true; ask = null; msg = { ok: true, text: x.read }; draw();
+      let r = null;
+      // Far too long: a bit more than the limit goes, the answer says it is too large.
+      try { r = await (await fetch(`/poe2/own/add?t=${TOKEN}&cls=${encodeURIComponent(cls)}`, { method: "POST", body: code.slice(0, LONGEST + 1000) })).json(); } catch {}
+      busy = false;
+      if (r && r.ok) { msg = { ok: true, text: x.ok }; code = ""; }
+      else if (r && r.ask) { msg = { ok: false, text: x.ask }; ask = r.ask; }
+      else msg = { ok: false, text: (r && r.text) || x.err };
+      await reload();
+    };
+    draw();
   } else if (mode === "fullscreen") {
     // PoE2 in exclusive full screen: how to switch (2.1.31).
     $("main").innerHTML = `<div class="note"><h2>🖥️ ${esc(s.title)}</h2>${esc(s.text)}</div>`;

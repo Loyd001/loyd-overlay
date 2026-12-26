@@ -611,14 +611,16 @@ impl Builds {
     /// 2.1.51 (TikTok: „nur das alte vom Shadow“): `all` – every class, the recognised one first; also by
     /// itself when the class has no full build (only previews or none) – never stuck.
     pub fn picker_json_with(&self, class: &str, lang: &str, all: bool) -> Value {
-        let mine = self.for_class(class);
+        // 2.4.0: the player's own builds apart, whatever their class.
+        let is_own = |b: &Build| super::ownbuild::is_own(&b.slug);
+        let mine: Vec<&Build> = self.for_class(class).into_iter().filter(|b| !is_own(b)).collect();
         let full = mine.iter().any(|b| b.v10 != "vorschau");
         let all = all || (!class.trim().is_empty() && !full);
         let mut chosen: Vec<&Build> = if all { mine.clone() } else { mine };
         let group = |b: &Build| format!("{} · {}", super::buildfile::class_name(&b.cls, lang), b.asc.get(lang).unwrap_or(""));
         if all {
             let have: Vec<String> = chosen.iter().map(|b| b.slug.clone()).collect();
-            chosen.extend(self.builds.iter().filter(|b| !have.contains(&b.slug)));
+            chosen.extend(self.builds.iter().filter(|b| !have.contains(&b.slug) && !is_own(b)));
             // 2.1.52b (TEST-52: „Alle Klassen anzeigen“ was in no order): by class and Ascendancy – your class
             // first, then the others A–Z –, in each group recommended first, then by rank.
             let own: Option<String> = self.for_class(class).first().map(|b| b.cls.clone());
@@ -643,7 +645,8 @@ impl Builds {
             })
             .collect();
         let new_class = list.is_empty() && !class.trim().is_empty();
-        json!({ "builds": list, "note": self.note.get(lang), "newClass": new_class, "class": class, "all": all, "canAll": !class.trim().is_empty() })
+        let own: Vec<Value> = self.builds.iter().filter(|b| is_own(b)).map(|b| json!({ "slug": b.slug, "title": b.title.get(lang), "group": group(b) })).collect();
+        json!({ "own": own, "builds": list, "note": self.note.get(lang), "newClass": new_class, "class": class, "all": all, "canAll": !class.trim().is_empty() })
     }
 }
 
@@ -1620,7 +1623,8 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         },
         "img": img_key(b.asc.get("en").unwrap_or("")), "clsImg": b.cls,
         "asc": asc, "ascName": b.asc.get(lang),
-        "tree": tree_url(&b.slug, level, lang),
+        // 2.4.0: loyd.gg does not know an own build.
+        "tree": (!super::ownbuild::is_own(&b.slug)).then(|| tree_url(&b.slug, level, lang)),
         // 2.1.38: the way in the passive tree, numbered, around the next point, and where it goes.
         "way": super::baum::get().drawing(&b.cls, &b.nodes, nodes.first().map(|n| n.point), lang),
         "small": nodes.first().map(|n| n.small),

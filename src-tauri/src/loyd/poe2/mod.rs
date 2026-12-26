@@ -62,12 +62,10 @@ pub mod tour;
 pub mod cut;
 // 2.1.39: the build as a .build file for the game's Build Planner.
 pub mod buildfile;
-// 2.4.0: the player's own build (a pasted code or .build file), read and made into one of ours. No surface yet
-// (hence `dead_code`: remove both when the window for it is there).
-#[allow(dead_code)]
+// 2.4.0: the player's own build (a pasted code or .build file), read, made into one of ours, and kept.
 pub mod buildcode;
-#[allow(dead_code)]
 pub mod ownbuild;
+pub mod ownstore;
 // 2.2.0: the passive points a character has, from the log.
 pub mod passives;
 pub mod gems10;
@@ -182,6 +180,8 @@ pub struct Poe2 {
 /// What 2.1.25 added to the state (one place for both starts).
 #[derive(Default)]
 pub struct Extra {
+    /// 2.4.0: the player's own builds.
+    pub own: ownstore::Shelf,
     /// Umbau 2, Teil C: the stopwatch and the Spickzettel picture shown now.
     pub watch: tools::Watch,
     pub cheat_i: usize,
@@ -433,6 +433,7 @@ impl Extra {
         }
         Extra {
             told: read_json(&dir.join(TOLD)),
+            own: ownstore::Shelf::load(dir),
             worn,
             maps: maps::Tracker::load(dir),
             endgame: endgame::Plan::load(dir),
@@ -1944,6 +1945,67 @@ impl Poe2 {
         let _ = crate::atomic_file::write(&self.dir.join(builds::FILE), serde_json::to_string_pretty(&self.picks).unwrap_or_default().as_bytes());
     }
 
+    /// 2.4.0: the own builds behind loyd.gg's.
+    pub fn attach_own(&mut self) {
+        self.x.own.attach(&mut self.builds);
+    }
+
+    /// The window „Eigenes Build“.
+    pub fn own_json(&self) -> serde_json::Value {
+        self.x.own.json(self.picked_slug(), &language(&self.dir))
+    }
+
+    /// A pasted code: kept and picked at once. Not taken: what is picked stays as it is.
+    pub fn own_add(&mut self, code: &str, class: Option<&str>) -> serde_json::Value {
+        match self.x.own.add(code, class) {
+            Ok(slug) => {
+                self.x.own.save(&self.dir);
+                self.attach_own();
+                self.build_do("pick", &slug);
+                crate::loyd::diag::line("poe2 builds: an own build taken");
+                json!({ "ok": true, "slug": slug })
+            }
+            Err(no) => no.json(&language(&self.dir)),
+        }
+    }
+
+    /// „Nehmen“, another stage, a new name, gone.
+    pub fn own_do(&mut self, what: &str, slug: &str, arg: &str) {
+        if self.x.own.own(slug).is_none() {
+            return;
+        }
+        // The ticks know their steps before the build changes (keep.rs), then move along.
+        self.settle_picks();
+        let changed = match what {
+            "use" => {
+                self.build_do("pick", slug);
+                return;
+            }
+            "stage" => arg.parse().is_ok_and(|n| self.x.own.set_stage(slug, n)),
+            "name" => self.x.own.rename(slug, arg),
+            "drop" => {
+                for p in self.picks.values_mut() {
+                    p.builds.remove(slug);
+                    if p.slug.as_deref() == Some(slug) {
+                        p.slug = None;
+                        p.none = true;
+                    }
+                }
+                self.x.own.drop(slug)
+            }
+            _ => false,
+        };
+        if !changed {
+            return;
+        }
+        self.x.own.save(&self.dir);
+        self.attach_own();
+        self.save_picks();
+        if what != "drop" && self.picked_slug() == Some(slug) {
+            self.build_file_follows(crate::clock::now_ms());
+        }
+    }
+
     pub fn save_passives(&self) {
         let _ = crate::atomic_file::write(&self.dir.join(passives::FILE), serde_json::to_string(&self.passives).unwrap_or_default().as_bytes());
     }
@@ -2263,6 +2325,11 @@ impl Poe2 {
                     v["node"]["free"] = json!(false);
                 }
                 v["qr"] = json!(self.qr_url());
+                // 2.4.0: an own build – what to know about it instead of loyd.gg's note; no window with loyd.gg's tree.
+                if let Some(o) = self.x.own.own(&b.slug) {
+                    v["own"] = json!(true);
+                    v["note"] = json!(Some(o.notes(lang).join(" ")).filter(|n| !n.is_empty()));
+                }
                 // 2.1.53 (a report: a „Hunter“ with the Deadeye's bow build): a build of another class – said on the card.
                 if let Some(mine) = self.run.class.as_deref().and_then(builds::class_id).filter(|c| *c != b.cls) {
                     v["otherClass"] = json!({ "build": buildfile::class_name(&b.cls, lang), "mine": buildfile::class_name(mine, lang) });
@@ -2502,6 +2569,8 @@ impl Poe2 {
         // 2.1.52a (a report without a build): the build always – „keiner“ when none is picked (also before the
         // character has a name: its pick under "").
         let slug = self.picks.get(self.run.character.as_deref().unwrap_or("")).and_then(|p| p.slug.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| "keiner".into());
+        // 2.4.0: of an own build nothing goes along, not even its name.
+        let slug = if ownbuild::is_own(&slug) { "eigenes".to_string() } else { slug };
         let build_name = self.builds.get(&slug).and_then(|b| b.title.get(&language(&self.dir)).map(str::to_string)).unwrap_or_default();
         let mode = self.x.layout.mode().unwrap_or_else(|| card_mode_from(setting(&self.dir, CARD_MODE_KEY).as_deref(), false));
         // 2.1.51b (TEST-51: „Ansicht: profi“): what the player chose – „Alles“ or „Einfach“ (or the card).
@@ -2571,6 +2640,16 @@ impl Poe2 {
     /// list opens (the build box shown, the Begleiter on) with a clear note.
     pub fn need_build(&mut self) {
         let lang = language(&self.dir);
+        // 2.4.0: an own build is picked – loyd.gg has no tree and no page for it; the way is drawn in the box.
+        if self.picked_slug().is_some_and(ownbuild::is_own) {
+            let text = match lang.as_str() {
+                "en" => "🧙 For your own build the way is in “Your build”, not in the big tree.",
+                "fr" => "🧙 Pour ton propre build, le chemin est dans « Ton build », pas dans le grand arbre.",
+                _ => "🧙 Bei deinem eigenen Build steht der Weg in „Dein Build“, nicht im großen Baum.",
+            };
+            self.push_note(text.to_string(), "toast", 6_000, crate::clock::now_ms());
+            return;
+        }
         let was_off = !self.build_on();
         if was_off {
             set_setting(builds::KEY, "true");
@@ -3644,7 +3723,11 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
         glossary: glossary::Glossary::load(&dir),
         bosses: bosses::Bosses::load(&dir, &bosses::Fields::load(&dir)),
         callouts: callouts::Callouts::load(&dir),
-        builds: builds::Builds::load(&dir, &builds::Fields::load(&dir)),
+        builds: {
+            let mut b = builds::Builds::load(&dir, &builds::Fields::load(&dir));
+            ownstore::Shelf::load(&dir).attach(&mut b);
+            b
+        },
         build_fields: builds::Fields::load(&dir),
         picks: {
             let mut p: builds::Picks = read_json(&dir.join(builds::FILE));
@@ -5935,7 +6018,7 @@ impl Poe2 {
 
     /// The tree for the app's window (`node`: the passive to show).
     pub fn tree_url_at(&self, node: Option<&str>) -> Option<String> {
-        let slug = self.picked_slug()?;
+        let slug = self.picked_slug().filter(|s| !ownbuild::is_own(s))?;
         Some(builds::tree_url_app(slug, self.run.level, &language(&self.dir), node))
     }
 
@@ -5977,7 +6060,7 @@ impl Poe2 {
 
     /// The build's passive tree on loyd.gg at the level now.
     pub fn tree_url(&self) -> Option<String> {
-        let slug = self.picked_slug()?;
+        let slug = self.picked_slug().filter(|s| !ownbuild::is_own(s))?;
         Some(builds::tree_url(slug, self.run.level, &language(&self.dir)))
     }
 }

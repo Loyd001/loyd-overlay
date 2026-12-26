@@ -76,6 +76,10 @@ pub(crate) fn class_name(cls: &str, lang: &str) -> &'static str {
 }
 
 pub fn short_name(b: &Build, lang: &str) -> String {
+    // 2.4.0: an own build says „Mein Titan“ or the player's name (ownstore.rs).
+    if let Some(own) = b.short.0.get(lang).map(|s| plain(s)).filter(|s| super::ownbuild::is_own(&b.slug) && !s.is_empty() && s.chars().count() <= NAME_MAX) {
+        return own;
+    }
     if let Some(own) = b.short.0.get(lang).map(|s| plain(s)).filter(|s| s.starts_with(NAME_PREFIX) && s.chars().count() <= NAME_MAX) {
         return own;
     }

@@ -350,6 +350,7 @@ body.lean1 #doneSteps .step .tx { white-space: nowrap; overflow: hidden; text-ov
 .build .due { margin-top: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--gold); color: var(--gold); font-weight: 600; font-size: var(--t-s); display: flex; gap: 6px; align-items: center; }
 .build .due span { flex: 1; }
 .build .pick { display: block; width: 100%; text-align: left; margin-top: 5px; padding: 6px 8px; font-size: var(--t-s); }
+.build .pick.own { border-style: dashed; border-color: var(--gold); }
 .build .pick.rec { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
 /* 2.1.37e: the badge on its own line when there is no room (never cut off). */
 .build .pick { white-space: normal; }
@@ -1897,6 +1898,13 @@ const T231s = {
   en: { more: "More", less: "Less", play: "How to play this build", packs: "Packs", bosses: "Bosses", gemsDone: "All gems done" },
   fr: { more: "Plus", less: "Moins", play: "Comment jouer ce build", packs: "Groupes", bosses: "Boss", gemsDone: "Toutes les gemmes sont faites" },
 };
+/** 2.4.0: the player's own builds. */
+const T240s = {
+  de: { own: "Eigenes Build", how: "Code aus Path of Building 2 einfügen", mine: "Meine Builds" },
+  en: { own: "Your own build", how: "Paste a code from Path of Building 2", mine: "My builds" },
+  fr: { own: "Ton propre build", how: "Coller un code de Path of Building 2", mine: "Mes builds" },
+};
+const T240 = () => T240s[s.lang] || T240s.de;
 const T231 = () => T231s[s.lang] || T231s.de;
 /** 2.3.1: „So spielst du den Build“ – loyd.gg's words, folded until it is opened. */
 function playHtml(b) {
@@ -1995,6 +2003,9 @@ function drawBuild2(t) {
     // 2.1.37e (Loyd thought the app finds the build from the game): say what to do.
     // 2.1.51: never stuck with one class – „Alle Klassen anzeigen“ (on by itself when the class has no full build).
     html = head + `<div class="bh"><b>${esc(t.bPickTitle)}</b>${b.canAll ? `<button class="mini hit" data-bdo="pickall" data-tip="pickAll">${esc(b.all ? t.bOnlyClass : t.bAllClasses)}</button>` : ""}</div><div class="bclick">👉 ${esc((T2[s.lang] || T2.de).bClick)}</div>` +
+      // 2.4.0: the own ones first, and the tile to add one.
+      ((b.own || []).length ? `<div class="bgrp">${esc(T240().mine)}</div>` + b.own.map((x) => `<button class="mini hit pick" data-bpick="${esc(x.slug)}" data-tip="buildPick">${x.slug === b.chosen ? "✓ " : ""}${esc(x.title)}<small>${esc(x.group)}</small></button>`).join("") : "") +
+      `<button class="mini hit pick own" data-bown="1" data-tip="ownBuild">➕ ${esc(T240().own)}<small>${esc(T240().how)}</small></button>` + ((b.own || []).length && b.builds.length && !b.builds[0].group ? `<div class="bgrp">loyd.gg</div>` : "") +
       b.builds.map((x, i) => (x.group && (i === 0 || b.builds[i - 1].group !== x.group) ? `<div class="bgrp">${esc(x.group)}</div>` : "") + `<button class="mini hit pick${x.recommended ? " rec" : ""}" data-bpick="${esc(x.slug)}" data-tip="buildPick">${x.slug === b.chosen ? "✓ " : ""}${esc(x.title)}` +
         (x.recommended ? ` <span class="tag gold">${esc(t.bRec)}</span>` : "") + (x.v10 ? ` <span class="tag">${esc(x.v10)}</span>` : "") + (x.untested ? ` <span class="tag quiet" data-tip="untested">${esc(t.bUntested)}</span>` : "") +
         `<small>${esc(x.forWhom || "")}</small>` + (x.plus || x.minus ? `<small class="pm">${x.plus ? "+ " + esc(x.plus) : ""}${x.plus && x.minus ? " · " : ""}${x.minus ? "− " + esc(x.minus) : ""}</small>` : "") + (x.fav ? `<span class="tag gold">${esc(x.fav)}</span>` : "") + (x.goal ? `<span class="tag">${esc(x.goal)}</span>` : "") + `<span class="tag">${esc(t.bRank)} ${esc(x.tier)}</span><span class="tag">${esc(x.diff)}</span>` +
@@ -2006,7 +2017,7 @@ function drawBuild2(t) {
   } else {
     const p = b.progress || {};
     const pct = p.pointsTotal ? Math.round(100 * p.points / p.pointsTotal) : 0;
-    const row = (cls, src, label, name, why, at, key, own) => `<div class="row${own && own.browsing ? " browsing" : ""}">${icon(cls, src)}<div class="tx${String(key).startsWith("n:") ? ` hit tn" data-treenode="${esc(String(key).slice(2))}" data-tip="node` : `" data-tip="gem`}"><div class="lb">${esc(label)}</div><div class="nm">${own && own.chip || ""}${esc(name)}</div>` +
+    const row = (cls, src, label, name, why, at, key, own) => `<div class="row${own && own.browsing ? " browsing" : ""}">${icon(cls, src)}<div class="tx${String(key).startsWith("n:") ? (b.own ? `" data-tip="nodeOwn` : ` hit tn" data-treenode="${esc(String(key).slice(2))}" data-tip="node`) : `" data-tip="gem`}"><div class="lb">${esc(label)}</div><div class="nm">${own && own.chip || ""}${esc(name)}</div>` +
       (why ? `<div class="why">${esc(why)}</div>` : "") + `<div class="at">${esc(at)}</div></div>` + (own ? own.html : `<button class="mini hit" data-btick="${esc(key)}" data-tip="tick">✓</button>`) + `</div>`;
     // 2.1.47: the point – ‹ › to look at the ones before/after (nothing changes), ← back one, ✓ done.
     const br = b.browse || [], cur = b.node ? br.findIndex((x) => x.key === b.node.key) : -1;
@@ -2045,7 +2056,7 @@ function drawBuild2(t) {
  *  in „Dein Build“, or in the bar while the bar is on. */
 function buildBtnsHtml(t, b) {
   const bl = (x) => (NEOON ? "" : esc(x));
-  return buildMainHtml(t) + `<div class="bb${NEOON ? " icons" : ""}"><button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${bl(t.bTree)}</button><button class="btn hit" id="searches" data-tip="searches">${ico("search")}${bl(t.bSearches)}</button><button class="btn hit" id="bshare" data-tip="buildShare">${NEOON ? ico("share") : "📤 " + esc(t.bShare)}</button></div>` + buildMsgHtml(t);
+  return buildMainHtml(t) + `<div class="bb${NEOON ? " icons" : ""}">${b && b.own ? `<button class="btn hit" data-bown="1" data-tip="ownBuild">${ico("build")}${bl(T240().own)}</button>` : `<button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${bl(t.bTree)}</button>`}<button class="btn hit" id="searches" data-tip="searches">${ico("search")}${bl(t.bSearches)}</button><button class="btn hit" id="bshare" data-tip="buildShare">${NEOON ? ico("share") : "📤 " + esc(t.bShare)}</button></div>` + buildMsgHtml(t);
 }
 /** 2.3.1: the two most used ones, always with their words. */
 const buildMainHtml = (t) => `<div class="bb main"><button class="btn hit" id="bfile" data-tip="buildFile">${ico("play")}<span>${esc(t.bFile)}</span></button><button class="btn hit" id="vendor" data-tip="vendor">${ico("vendor")}<span>${esc(t.bVendor)}</span></button></div>`;
@@ -2831,6 +2842,7 @@ document.addEventListener("click", async (e) => {
   else if (b.dataset.cheat) { await call(`/poe2/cheat?do=${b.dataset.cheat}`); }
   else if (b.dataset.bundo && undoTick) { await call(`/poe2/build?do=tick&arg=${encodeURIComponent(undoTick.key)}`); undoTick = null; lastText = ""; }
   else if (b.dataset.bnav) { const br = (s && s.build && s.build.browse) || []; const cur = br.findIndex((x) => s.build.node && x.key === s.build.node.key); browseAt = b.dataset.bnav === "0" ? null : Math.max(0, Math.min(br.length - 1, (browseAt == null ? cur : browseAt) + +b.dataset.bnav)); draw(); return; }
+  else if (b.dataset.bown) await call("/poe2/own");
   else if (b.dataset.bdo) await call(`/poe2/build?do=${b.dataset.bdo}`);
   else if (b.dataset.wayfold) { const f = b.closest(".bway").classList.contains("folded"); localStorage.setItem("loyd.poe2.buildWay", f ? "1" : "0"); lastBuild = ""; draw(); }
   else if (b.dataset.bfold) { const f = FOLDS[b.dataset.bfold] ? b.dataset.bfold : 1; localStorage.setItem(FOLDS[f], isOpen(f) ? "0" : "1"); draw(); }
