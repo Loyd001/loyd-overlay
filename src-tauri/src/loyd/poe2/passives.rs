@@ -60,9 +60,9 @@ pub fn main_count(set: &BTreeSet<String>) -> usize {
     set.iter().filter(|i| !is_asc(i)).count()
 }
 
-/// Ascendancy points seen allocated (net).
+/// Ascendancy points seen allocated (net). 2.3.1: without the free ones (`buildfile::ASC_FREE`).
 pub fn asc_count(set: &BTreeSet<String>) -> usize {
-    set.iter().filter(|i| is_asc(i)).count()
+    set.iter().filter(|i| is_asc(i) && !super::buildfile::ASC_FREE.contains(&i.as_str())).count()
 }
 
 /// A build point's game id (builds.json's number → GGG's id, build-ids.json).
@@ -107,7 +107,11 @@ pub fn refresh(b: &Build, p: &mut Progress, seen: &Seen) -> bool {
     changed |= p.asc_spent != spent;
     p.asc_spent = spent;
     // 2.2.0m: which ones – the next point is the build's way's first one not among them.
-    let asc_on: BTreeSet<String> = seen.on.iter().filter(|i| is_asc(i)).cloned().collect();
+    let mut asc_on: BTreeSet<String> = seen.on.iter().filter(|i| is_asc(i)).cloned().collect();
+    // 2.3.1: a free one comes with the Ascendancy – never the next point to take.
+    if !asc_on.is_empty() {
+        asc_on.extend(super::buildfile::asc_way(b).into_iter().filter(|i| super::buildfile::ASC_FREE.contains(&i.as_str())));
+    }
     changed |= p.asc_on != asc_on;
     p.asc_on = asc_on;
     let trials = asc_count(&seen.on).div_ceil(2).min(4) as u32;

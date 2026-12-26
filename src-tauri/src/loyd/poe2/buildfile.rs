@@ -364,6 +364,9 @@ pub fn asc_way(b: &Build) -> Vec<String> {
 /// 2.2.0: the Ascendancy points of a build for the file, in the order of the trials: for each point
 /// the way to it from what is taken already (the start first), small points included. GGG's ids.
 pub const ASC_POINTS: usize = 8;
+/// 2.3.1: Ascendancy passives that come with the Ascendancy and cost no point (loyd.gg, build check of 25.12.2026):
+/// „Blutige Magie“ (Blood Mage) and „Meisterwerk des Schmieds“ (Smith of Kitava). GGG's ids.
+pub const ASC_FREE: [&str; 2] = ["AscendancyWitch2Notable3", "AscendancyWarrior3Notable6_0"];
 
 pub fn asc_passives(asc: &str, steps: &[super::builds::AscStep]) -> Vec<String> {
     let tree = &asc_tree()["baum"][asc];
@@ -405,7 +408,8 @@ pub fn asc_passives(asc: &str, steps: &[super::builds::AscStep]) -> Vec<String> 
             way.push(p.clone());
         }
         // The game gives 8 Ascendancy points (4 trials × 2): a point beyond them stays out.
-        if taken.len() - 1 + way.len() > ASC_POINTS {
+        let cost = |l: &[String]| l.iter().skip_while(|k| k.as_str() == start).filter(|k| !nodes[k.as_str()]["id"].as_str().is_some_and(|i| ASC_FREE.contains(&i))).count();
+        if cost(&taken) + cost(&way) > ASC_POINTS {
             continue;
         }
         way.reverse();
@@ -745,6 +749,25 @@ mod tests {
         assert!(d["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gem/SkillGemTameBeast"), "Bestie zähmen");
     }
 
+    /// 2.3.1: the free Ascendancy passives („Blutige Magie“, „Meisterwerk des Schmieds“) cost none of the 8 points: the
+    /// way has 8 points beside them, and they are never the next one to take.
+    #[test]
+    fn free_ascendancy_passives_cost_no_point() {
+        for (asc, free) in [("Witch2", ASC_FREE[0]), ("Warrior3", ASC_FREE[1])] {
+            let nodes = asc_tree()["baum"][asc]["knoten"].as_object().unwrap();
+            let steps: Vec<super::super::builds::AscStep> = nodes
+                .iter()
+                .filter(|(_, n)| n["id"].as_str().is_some_and(|i| i.contains("Notable")))
+                .map(|(k, _)| super::super::builds::AscStep { trial: 1, id: k.parse().ok(), ..Default::default() })
+                .collect();
+            let way = asc_passives(asc, &steps);
+            assert!(way.iter().any(|i| i == free), "{asc}");
+            assert_eq!(way.iter().filter(|i| i.as_str() != free).count(), ASC_POINTS, "{asc}: {way:?}");
+        }
+        let on = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<std::collections::BTreeSet<String>>();
+        assert_eq!(super::super::passives::asc_count(&on(&[ASC_FREE[0], "AscendancyWitch2Small1"])), 1);
+    }
+
     /// 2.2.0: every build's Ascendancy points are in the file – the way from the start to each point of its
     /// trials, GGG's ids of its own Ascendancy, at most 8 points (4 trials × 2), the chosen points included.
     #[test]
@@ -756,7 +779,9 @@ mod tests {
             assert!(!ids.is_empty(), "{}: no Ascendancy points", b.slug);
             assert!(ids.iter().all(|i| i.starts_with(&format!("Ascendancy{asc}"))), "{}: {ids:?}", b.slug);
             assert!(!ids.iter().any(|i| i.contains("Start")), "{}: the start is not a point", b.slug);
-            assert!(ids.len() <= 8, "{}: {} points {ids:?}", b.slug, ids.len());
+            // 2.3.1: the free ones cost no point.
+            let cost = ids.iter().filter(|i| !ASC_FREE.contains(i)).count();
+            assert!(cost <= 8, "{}: {cost} points {ids:?}", b.slug);
             let tree = &asc_tree()["baum"][asc]["knoten"];
             // Every chosen point is in – unless the build names more than 8 points' worth (then the later ones).
             let missing: Vec<u32> = b.asc_steps.iter().filter_map(|s| s.id).filter(|s| !tree[s.to_string()]["id"].as_str().is_some_and(|i| ids.contains(&i))).collect();
