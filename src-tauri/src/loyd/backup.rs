@@ -105,6 +105,19 @@ pub fn copies(root: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// 2.3.1 (oldticks.rs): one file as each complete copy has it, with the copy's time – the oldest first.
+pub fn file_over_time(root: &Path, name: &str) -> Vec<(i64, Option<String>)> {
+    let mut out: Vec<(i64, Option<String>)> = copies(root)
+        .into_iter()
+        .filter_map(|c| {
+            let at = serde_json::from_slice::<Value>(&std::fs::read(c.join(MANIFEST)).ok()?).ok()?.get("zeit")?.as_i64()?;
+            Some((at, std::fs::read_to_string(c.join(name)).ok()))
+        })
+        .collect();
+    out.sort_by_key(|c| c.0);
+    out
+}
+
 /// The files of a copy: name → bytes.
 fn files_of(copy: &Path) -> Vec<(String, Vec<u8>)> {
     OWN.iter().filter_map(|n| std::fs::read(copy.join(n)).ok().map(|b| (n.to_string(), b))).collect()

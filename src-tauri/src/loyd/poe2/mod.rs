@@ -72,6 +72,8 @@ pub mod lexikon;
 pub mod starthilfe;
 // 2.1.50: "Weniger ist mehr" – a new install starts lean, notes one after another.
 pub mod keep;
+// 2.3.1: ticks 2.3.0 kept by their place, read by the list they were made in – once.
+pub mod oldticks;
 pub mod lean;
 // loyd-overlay 2.1.51: „Ausrüstung in 1 Minute einrichten“.
 pub mod gearsetup;
@@ -259,6 +261,8 @@ pub struct Extra {
     pub build_on_now: bool,
     /// 2.1.52: the question „Hattest du vorher …?“ answered in this run (the setting may still be on its way).
     pub back_asked: bool,
+    /// 2.3.1: „Deine Builds wurden aktualisiert …“ waits until it can be seen in the game (oldticks.rs).
+    pub picks_hint: bool,
     /// 2.1.50: the notes over the game cannot be seen now (PoE2 not the game shown or not in front):
     /// the one-time notes (live, answer, update) wait – never spent unseen.
     pub unseen: bool,
@@ -1820,6 +1824,55 @@ impl Poe2 {
             self.push_note(text, "build", 10_000, now);
         }
         moved
+    }
+
+    /// 2.3.1, once at the first start after the update: the ticks of 2.3.0 by the list they were made in (oldticks.rs).
+    pub fn rescue_picks(&mut self) {
+        match setting(&self.dir, oldticks::DONE_KEY).as_deref() {
+            None => {}
+            Some(v) => {
+                self.x.picks_hint = v == "hint";
+                return;
+            }
+        }
+        let known = oldticks::Known::read(&self.dir, crate::loyd::backup::default_root().as_deref(), &self.build_fields);
+        self.x.picks_hint = self.rescue_picks_with(&known);
+        set_setting(oldticks::DONE_KEY, if self.x.picks_hint { "hint" } else { "done" });
+    }
+
+    /// The same with what is known given. True: the player should look over the ticks.
+    pub fn rescue_picks_with(&mut self, known: &oldticks::Known) -> bool {
+        if self.picks.is_empty() {
+            return false;
+        }
+        oldticks::keep_a_copy(&self.dir);
+        let found = oldticks::rescue(&mut self.picks, known);
+        if found.ticks == 0 {
+            return false;
+        }
+        self.settle_picks();
+        let mut gone = 0;
+        for (who, pick) in self.picks.iter_mut() {
+            let Some(b) = pick.slug.as_ref().and_then(|s| self.builds.get(s)) else { continue };
+            // The points the log showed: found again by the game's own numbers.
+            if let (Some(seen), Some(p)) = (self.passives.get(who), pick.progress()) {
+                passives::refresh(b, p, seen);
+            }
+            gone += pick.progress().map_or(0, |p| p.gone.len());
+        }
+        self.save_picks();
+        crate::loyd::diag::line(&format!("poe2 builds: ticks of 2.3.0 read by their old list, once: {found:?}, steps gone {gone}"));
+        found.unsure > 0 || gone > 0
+    }
+
+    /// The hint after it, once – from the moment it can be seen in the game.
+    pub fn picks_hint_now(&mut self, now: i64) {
+        if !self.x.picks_hint || self.x.unseen || !self.game_running || self.x.in_menu || self.x.layout.edit || demo::on() || !self.build_on() {
+            return;
+        }
+        self.x.picks_hint = false;
+        self.push_note(oldticks::hint(&language(&self.dir)).to_string(), "build", oldticks::HINT_MS, now);
+        set_setting(oldticks::DONE_KEY, "done");
     }
 
     /// 2.1.52 (NACHFOLGER-RUECKNAHME.md): a player 2.1.51 moved to a successor (no `vorher` kept) – asked once
@@ -3621,6 +3674,8 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     let _ = APP.set(app.clone());
     migrate_card_look(&dir);
     // 2.1.51c: a build kept under a slug loyd.gg merged into another one moves to it.
+    // 2.3.1: before that, once: what the ticks of 2.3.0 stand for (loyd.gg's builds changed on 26.12.2026).
+    state.lock().rescue_picks();
     state.lock().migrate_picks(crate::clock::now_ms());
     // 2.1.50: a new install's first start – only "Was jetzt?" and the item check.
     if crate::loyd::new_install() {
@@ -4606,6 +4661,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     s.x.drop_wait = false;
                     s.x.drop_until = crate::clock::now_ms() + DROP_SHOWN_MS;
                 }
+                s.picks_hint_now(crate::clock::now_ms());
             }
             show_callout_window(&app, notes, notes && mine, kind == Some("toast"), matches!(kind, Some("pane" | "itemoff" | "dropped" | "who" | "paused" | "setup")));
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).

@@ -311,6 +311,18 @@ pub fn fill_levels(levels: &[Option<u32>]) -> Vec<u32> {
     out
 }
 
+/// loyd.gg's builds as last fetched, in the app's folder.
+pub const KEPT: &str = "poe2-builds.json";
+
+/// A builds.json's day ("2026-12-25"); one without it counts as the newest (never put aside).
+fn dated(text: &str) -> String {
+    #[derive(Deserialize)]
+    struct Day {
+        datum: Option<String>,
+    }
+    serde_json::from_str::<Day>(text).ok().and_then(|d| d.datum).unwrap_or_else(|| "9999".into())
+}
+
 impl Builds {
     pub fn parse(text: &str, f: &Fields) -> Option<Self> {
         let v: Value = serde_json::from_str(text).ok()?;
@@ -547,8 +559,10 @@ impl Builds {
     }
 
     pub fn load(dir: &Path, f: &Fields) -> Self {
-        std::fs::read_to_string(dir.join("poe2-builds.json"))
+        std::fs::read_to_string(dir.join(KEPT))
             .ok()
+            // 2.3.1: a kept copy older than the list built in (an update without internet) does not win over it.
+            .filter(|t| dated(t) >= dated(BUILT_IN))
             .and_then(|t| Self::parse(&t, f))
             .or_else(|| Self::parse(BUILT_IN, f))
             .unwrap_or_default()
@@ -792,6 +806,9 @@ pub struct Progress {
     /// 2.3.1: what each tick by place ("g:12", "x:1") stands for (keep.rs) – new build data moves it along.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub marks: BTreeMap<String, String>,
+    /// 2.3.1: ticked steps the build has no more ("g:Volcano||1#1", keep.rs) – ticked again when they come back.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub gone: BTreeSet<String>,
 }
 
 fn is_zero(n: &u32) -> bool {
