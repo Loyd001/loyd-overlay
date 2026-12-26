@@ -2095,7 +2095,8 @@ mod tests {
         assert!(sw.len() >= 4, "the skill and its supports: {}", sw.len());
         assert_eq!((sw[0].gem.get("de"), sw[0].gem.get("fr")), (Some("Skelettkrieger"), Some("Invocation de Guerriers squelettiques")));
         let deadeye = bs.get("lightning-arrow-deadeye").unwrap();
-        assert!(deadeye.gems.iter().any(|g| g.gem.get("de") == Some("Bestie zähmen")));
+        // 25.12.2026: loyd.gg took „Bestie zähmen“ out of this build; „Stromschlagpfeil“ is new.
+        assert!(deadeye.gems.iter().any(|g| g.gem.get("de") == Some("Stromschlagpfeil")));
         let witch = bs.get("minion-army-infernalist").unwrap();
         assert!(witch.nodes.iter().any(|n| n.name.get("en") == Some("Raw Destruction")));
         assert!(!witch.nodes.iter().any(|n| n.name.get("en") == Some("Raw Power")));
@@ -2124,7 +2125,7 @@ mod tests {
         assert!(at(2).contains("Nahkampfschaden"), "{}", at(2));
         assert!(at(3).contains("Attribut: Stärke"), "an attribute point says which one: {}", at(3));
         assert!(at(16).contains("Schmiedehammer") && at(16).contains("ungeschnittenen Gemmen"), "{}", at(16));
-        assert!(notes.iter().any(|(_, n)| n.contains("Aszendenz 1: nimm Steinhaut")), "trial 1");
+        assert!(notes.iter().any(|(_, n)| n.contains("Aszendenz 1: nimm Kolossale Kapazität")), "trial 1");
         assert_eq!(notes.iter().filter(|(_, n)| n.contains("Schmiedehammer")).count(), 1, "a section is told once");
         let card = card_json(&bs, b, pick.progress().unwrap(), 40, 3, "de");
         assert!(card["node"]["point"].as_u64().unwrap() >= 39, "{card}");
@@ -2144,8 +2145,11 @@ mod tests {
         let skills = plan["skills"].as_array().unwrap();
         let sups = plan["supports"].as_array().unwrap();
         assert!(!skills.is_empty() && !sups.is_empty(), "{plan}");
-        let bolt = skills.iter().find(|g| g["name"] == "Schleuderblitz").expect("Schleuderblitz at level 8");
-        assert_eq!(bolt["tier"], 0, "not cut: from the staff");
+        // 25.12.2026: loyd.gg took „Schleuderblitz“ (from the staff) out; the sceptre's skill shows the same.
+        assert!(!skills.iter().any(|g| g["name"] == "Schleuderblitz"));
+        let witch = card_json(&bs, bs.get("minion-army-infernalist").unwrap(), &Progress::default(), 8, 1, "de");
+        let sw = witch["plan"]["skills"].as_array().unwrap().iter().find(|g| g["name"] == "Skelettkrieger").expect("Skelettkrieger").clone();
+        assert_eq!(sw["tier"], 0, "not cut: from the sceptre");
         assert!(sups.iter().all(|u| u["into"].is_string() && u["name"].is_string()));
         let names: Vec<&str> = sups.iter().filter_map(|u| u["name"].as_str()).collect();
         let mut uniq = names.clone();
@@ -2621,7 +2625,7 @@ mod available {
         let get = |slug: &str| all.iter().find(|b| b["slug"] == slug).unwrap().to_string();
         assert!(get("ice-strike-invoker").contains("\"Rage I\"") && get("minion-army-infernalist").contains("\"Minion Splash I\"") && get("walking-calamity-shaman").contains("\"Fist of War I\""));
         let volcano = all.iter().find(|b| b["slug"] == "volcano-oracle").unwrap();
-        let early = volcano["gemmen"].as_array().unwrap().iter().find(|s| s["abschnitt"]["de"] == "Stufe 6–30").unwrap();
+        let early = volcano["gemmen"].as_array().unwrap().iter().find(|s| s["ab"] == 6).unwrap();
         assert!(!early.to_string().contains("Fire Exposure"), "Noonyha: not for level 6–30");
     }
 

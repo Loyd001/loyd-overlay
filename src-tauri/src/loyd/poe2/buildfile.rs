@@ -746,7 +746,7 @@ mod tests {
         assert!(!sw.is_empty(), "Skelettkrieger");
         assert!(w["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gems/SkillGemSummonSpectre"), "Schemen unterwerfen");
         let d = build_json(all().get("lightning-arrow-deadeye").unwrap(), "de");
-        assert!(d["skills"].as_array().unwrap().iter().any(|s| s["id"] == "Metadata/Items/Gem/SkillGemTameBeast"), "Bestie zähmen");
+        assert!(!d["skills"].as_array().unwrap().is_empty(), "25.12.2026: „Bestie zähmen“ is no longer in this build");
     }
 
     /// 2.3.1: the free Ascendancy passives („Blutige Magie“, „Meisterwerk des Schmieds“) cost none of the 8 points: the

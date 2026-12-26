@@ -399,7 +399,9 @@ mod tests {
         let mut p = Progress::default();
         refresh(b, &mut p, &seen);
         assert_eq!(p.trials_done, BTreeSet::from([1]), "two points: the first trial");
-        assert!(builds::Build::asc_taken(&p, 1) && !builds::Build::asc_taken(&p, 0), "the hound taken, the vassal not");
+        // 25.12.2026: the hound is the build's fourth point now.
+        let at = |n: u32| b.asc_steps.iter().position(|a| a.id == Some(n)).unwrap();
+        assert!(builds::Build::asc_taken(&p, at(17754)) && !builds::Build::asc_taken(&p, at(13174)), "the hound taken, the vassal not");
         let next = b.next_asc(&p).expect("a next one");
         assert_eq!(next.1[0].get("de"), Some("Vasall von K'Tash"), "the build's first not taken – not „Verändertes Fleisch“");
         assert_eq!(b.asc_open(&p).0, 0, "both points spent: none free");
@@ -416,12 +418,12 @@ mod tests {
         let mut r = Progress::default();
         refresh(b, &mut r, &back);
         assert!(!builds::Build::asc_taken(&r, 1));
-        // The vassal allocated later: the next is the third.
+        // The vassal allocated later: the next is the second („Verändertes Fleisch“, 25.12.2026).
         let mut later = back.clone();
         later.apply(&vassal, true);
         later.apply("AscendancyWitch1Notable10", true);
         refresh(b, &mut r, &later);
-        assert_eq!(b.next_asc(&r).map(|n| n.0), Some(3));
+        assert_eq!(b.next_asc(&r).map(|n| n.0), Some(2));
     }
 
     /// 2.2.0m (Loyd's test of 2.2.0l, 19.12. 17:20: „Du hast 1 Aszendenzpunkt! Nimm jetzt: Verändertes Fleisch“, the game
