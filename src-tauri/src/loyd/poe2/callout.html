@@ -53,6 +53,13 @@ body.edge { justify-content: flex-end; align-items: flex-start; padding: 8px 0; 
 #note.quest.hasx { padding-right: 40px; }
 #note.quest.ok { border-color: #79e2a0; box-shadow: 0 0 0 3px rgba(121, 226, 160, .2), 0 6px 18px rgba(0, 0, 0, .45); }
 #note.quest #nt { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nh { display: none; font: 600 11px/1.2 Inter, "Segoe UI", sans-serif; color: #f5c37f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#note.quest #nh:not(:empty) { display: block; }
+#note.quest.ok #nh { color: #bff0cf; }
+#note.quest #nh:not(:empty) ~ #nt { font-size: 13px; }
+#note.quest #nh:not(:empty) ~ #bq { margin-top: 3px; }
+#note.quest #nh:not(:empty) ~ #bq button { padding: 2px 11px; font-size: 11.5px; }
+#note.quest.tight { padding: 5px 14px; }
 #note.quest #bq { display: flex; }
 #note.quest #bq:empty { display: none; }
 #bq button { min-width: 0; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; padding: 3px 12px; font: 700 12px/1.2 Inter, "Segoe UI", sans-serif; cursor: pointer; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
@@ -66,7 +73,7 @@ body.edge { justify-content: flex-end; align-items: flex-start; padding: 8px 0; 
 </style>
 </head>
 <body>
-<div id="note"><span id="nt"></span><div id="bt"><button id="now" type="button"></button><button id="later" type="button"></button></div><div id="bq"></div><button id="x" type="button" aria-label="close">×</button></div>
+<div id="note"><small id="nh"></small><span id="nt"></span><div id="bt"><button id="now" type="button"></button><button id="later" type="button"></button></div><div id="bq"></div><button id="x" type="button" aria-label="close">×</button></div>
 <script>
 const note = document.getElementById("note"), nt = document.getElementById("nt");
 const TOKEN = "__LOYD_TOKEN__";
@@ -91,11 +98,13 @@ async function poll() {
   let s = null;
   try { s = await (await fetch("/poe2/callout/state", { cache: "no-store" })).json(); } catch {}
   const text = s && s.text, own = text && s.buttons && typeof s.buttons[0] === "object" || s && s.quest;
-  const key = text && own ? text + JSON.stringify(s.buttons || []) : text;
+  const key = text && own ? (s.head || "") + text + JSON.stringify(s.buttons || []) : text;
   if (key !== last) {
     last = key;
     if (text) {
       nt.textContent = text;
+      document.getElementById("nh").textContent = s.head || "";
+      note.classList.toggle("tight", !!s.head);
       note.classList.toggle("quest", !!own);
       note.classList.toggle("ok", !!s.ok);
       note.classList.toggle("hasx", !!(own && s.x));

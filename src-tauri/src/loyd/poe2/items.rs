@@ -407,7 +407,7 @@ impl Item {
             Some(Twice::Charm)
         } else if c == "rings" || c == "ringe" || c.contains("anneau") || c == "ring" {
             Some(Twice::Ring)
-        } else if self.hand || ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w)) || is_weapon_class(&c) {
+        } else if self.hand || ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foki", "foyer"].iter().any(|w| c.contains(w)) || is_weapon_class(&c) {
             Some(Twice::Set)
         } else {
             None
@@ -507,7 +507,7 @@ impl Item {
         let c = self.class.to_lowercase();
         if self.quiver() {
             "quiver"
-        } else if ["foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w)) {
+        } else if ["foci", "focus", "fokus", "foki", "foyer"].iter().any(|w| c.contains(w)) {
             "focus"
         } else if ["shield", "schild", "bouclier", "buckler"].iter().any(|w| c.contains(w)) {
             "shield"
@@ -521,7 +521,7 @@ impl Item {
     /// A shield, quiver or focus: the off hand of a weapon set.
     pub fn off_hand(&self) -> bool {
         let c = self.class.to_lowercase();
-        ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foyer"].iter().any(|w| c.contains(w))
+        ["shield", "schild", "bouclier", "buckler", "quiver", "köcher", "carquois", "foci", "focus", "fokus", "foki", "foyer"].iter().any(|w| c.contains(w))
     }
 
     /// How many hands a weapon takes (2.1.35): a bow both, but its off hand
@@ -533,6 +533,8 @@ impl Item {
         if any(&["bow", "bows", "bogen", "bögen", "arc", "arcs"]) {
             Hands::Bow
         } else if c.contains("two hand") || c.contains("zweihand") || c.contains("deux mains")
+            // 2.3.1: a druid's talisman (a weapon with attacks per second) takes both hands (`hands_of_kind`).
+            || self.hand && c.contains("talisman")
             || any(&["staff", "staves", "quarterstaff", "quarterstaves", "stab", "stäbe", "kampfstab", "kampfstäbe", "bâton", "bâtons", "crossbow", "crossbows", "armbrust", "armbrüste", "arbalète", "arbalètes"])
         {
             Hands::Two
@@ -551,6 +553,15 @@ pub fn hands_of_kind(kind: &str) -> Hands {
         "bow" => Hands::Bow,
         "crossbow" | "staff" | "quarterstaff" | "talisman" => Hands::Two,
         _ => Hands::One,
+    }
+}
+
+/// 2.3.1: a main hand and an off hand no set can hold together (a two-hander leaves none, a bow only a quiver).
+pub fn clash(main: &Item, off: &Item) -> bool {
+    match main.hands() {
+        Hands::Two => true,
+        Hands::Bow => !off.quiver(),
+        Hands::One => off.quiver(),
     }
 }
 

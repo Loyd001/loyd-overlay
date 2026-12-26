@@ -1,8 +1,11 @@
 //! 2.1.51 „Ausrüstung in 1 Minute einrichten“: the pieces a character wears, kept for the item check.
 //! 2.1.51b (TEST-51: a fixed order was missed – Loyd copied any piece and got „Das passt nicht hierher“):
 //! any order. The player copies each worn piece (Strg+C); its place comes from the game's item class.
-//! Asked only where the class does not say it: a ring (left or right) and a weapon (set I or II) – two
-//! big buttons. Flasks and charms are recognised and kept but are no place the setup waits for.
+//! 2.3.1 (report #46: „die Waffen werden nicht als ausgerüstet erkannt“, a witch with a sceptre in the simple view):
+//! every weapon was asked for (set I or II), and the question showed only in the notes overlay – which the simple view
+//! does not have. Unanswered, the weapon was lost. Now a piece is kept at once: a weapon in set I while it fits there
+//! („doch Set II?“), a ring on the left hand first; asked only when set I is taken – and then it is kept in set II
+//! meanwhile. All of it is said at the top of the game too (`note`), in every view. Flasks and charms are recognised and kept but are no place the setup waits for.
 //! „Trage nichts“ only at the end, at a place still empty („Noch leer: Gürtel – trägst du keinen?“).
 //! Afterwards the item check compares with the real gear; changing a piece later: Strg+C + 📌 as before.
 //!
@@ -19,6 +22,9 @@ pub const NEEDED: usize = 10;
 
 /// Settings: the offer after the first start was answered (Los or Später) – not again by itself.
 pub const ASKED_KEY: &str = "loyd.poe2.gearSetupAsked";
+
+/// 2.3.1: how long „Einrichten beendet – der Item-Check ist wieder da“ shows over the game.
+pub const OVER_SHOWN_MS: i64 = 6_000;
 
 /// How long „✓ Ausrüstung eingerichtet“ stays on the card.
 pub const DONE_SHOWN_MS: i64 = 10_000;
@@ -103,12 +109,14 @@ pub enum Slot {
     Taken,
 }
 
-/// A copy whose place the class does not say: „ring“ (left or right) or „weapon“ (set I or II).
+/// A copy asked about: „ring“ (left or right) or „weapon“ (set I or II).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ask {
     pub kind: &'static str,
     pub name: String,
     pub text: String,
+    /// 2.3.1: where it is kept meanwhile (None: no free place – the question stays until it is answered).
+    pub at: Option<usize>,
 }
 
 /// What a copy means for the setup.
@@ -116,6 +124,8 @@ pub struct Ask {
 pub enum Took {
     /// Kept at this place.
     Place(usize),
+    /// 2.3.1: a weapon or ring kept at this place by itself – „doch Set II?“.
+    Auto(usize),
     /// Ring or weapon: the two buttons.
     Ask,
     /// A flask or charm: recognised, kept, no place waited for.
@@ -128,7 +138,15 @@ pub enum Took {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Run {
     pub slots: [Slot; 12],
+    /// The question shown (the newest); `more`: older ones still without a place.
     pub ask: Option<Ask>,
+    pub more: Vec<Ask>,
+    /// 2.3.1: the weapons kept this round (set I main, off, set II main, off): what fits beside them.
+    pub held: [Option<Item>; 4],
+    /// 2.3.1: the last weapon or ring kept by itself – it can still go to the other set or hand.
+    pub last: Option<usize>,
+    /// 2.3.1: „Einrichten beenden“ pressed.
+    pub stopped: Option<i64>,
     /// The last piece kept: (its place, its name) – or a flask („flask“).
     pub saved: Option<(String, String)>,
     /// The last copy was nothing one wears.
@@ -150,7 +168,95 @@ impl Run {
     /// 2.3.1: never for ever – while it runs Ctrl+C brings no item window; forgotten (its line out of sight), the item
     /// check stayed silent until the app was started again. It ends `IDLE_END_MS` after the last copy, at most `MAX_MS` long.
     pub fn active(&self, now: i64) -> bool {
-        self.done_at.is_none_or(|d| now < d) && now - self.last_at < IDLE_END_MS && now - self.started < MAX_MS
+        self.over_at().is_none_or(|t| now < t)
+    }
+
+    /// 2.3.1: when it ends (or ended), as things stand: „Einrichten beenden“, all there, forgotten, or too long.
+    pub fn over_at(&self) -> Option<i64> {
+        let done = self.done_at.filter(|_| !self.open());
+        [self.stopped, done, Some(self.last_at + IDLE_END_MS), Some(self.started + MAX_MS)].into_iter().flatten().min()
+    }
+
+    /// 2.3.1: a question about a piece that has no place yet – the round does not end over it.
+    fn open(&self) -> bool {
+        self.ask.iter().chain(&self.more).any(|a| a.at.is_none())
+    }
+
+    /// 2.3.1: does the piece fit into set `set` beside what was kept there this round? Its place then.
+    pub fn fits_set(&self, set: u8, item: &Item) -> Option<usize> {
+        let (main, off) = if set == 2 { (10, 11) } else { (8, 9) };
+        let free = |i: usize| matches!(self.slots[i], Slot::Empty | Slot::Nothing);
+        let (m, o) = (self.held[main - 8].as_ref(), self.held[off - 8].as_ref());
+        let fits = |ok: bool, at: usize| ok.then_some(at);
+        if item.off_hand() {
+            return fits(free(off) && super::items::off_hand_blocked(m.map(Item::hands), item).is_none(), off);
+        }
+        match item.hands() {
+            Hands::Two => fits(free(main) && free(off), main),
+            Hands::Bow => fits(free(main) && (free(off) || o.is_some_and(Item::quiver)), main),
+            Hands::One if free(main) => fits(!o.is_some_and(Item::quiver), main),
+            Hands::One => fits(free(off) && m.is_some_and(Item::one_handed_weapon), off),
+        }
+    }
+
+    /// 2.3.1: a copy asked about; an older question without a place waits behind it.
+    pub fn asked(&mut self, ask: Ask, now: i64) {
+        self.drop_ask();
+        self.ask = Some(ask);
+        self.not_gear = false;
+        self.last_at = now;
+    }
+
+    /// The question goes; one whose piece has no place yet is kept for later.
+    fn drop_ask(&mut self) {
+        if let Some(a) = self.ask.take().filter(|a| a.at.is_none()) {
+            self.more.retain(|x| x.text != a.text);
+            self.more.push(a);
+        }
+    }
+
+    /// Answered: this question is gone, an older one comes back.
+    pub fn answered(&mut self, text: &str, now: i64) {
+        // All was there before the answer: a moment for it, not over at once.
+        self.done_at = self.done_at.map(|d| d.max(now + DONE_SHOWN_MS));
+        self.last_at = now;
+        self.more.retain(|a| a.text != text);
+        if self.ask.as_ref().is_some_and(|a| a.text == text) {
+            self.ask = None;
+        }
+        if self.ask.is_none() {
+            self.ask = self.more.pop();
+        }
+    }
+
+    /// The place `at` is free again (its piece went to the other set).
+    pub fn free(&mut self, at: usize) {
+        self.slots[at] = Slot::Empty;
+        if at >= 8 {
+            self.held[at - 8] = None;
+        }
+        if (at == 8 || at == 10) && self.slots[at + 1] == Slot::Taken {
+            self.slots[at + 1] = Slot::Empty;
+        }
+    }
+
+    /// Both hands of set `set` swapped (a sceptre beside a wand: `super::wear_into`).
+    pub fn swap_hands(&mut self, set: u8) {
+        let m = if set == 2 { 10 } else { 8 };
+        self.slots.swap(m, m + 1);
+        self.held.swap(m - 8, m - 7);
+        if let Some(l) = self.last.as_mut().filter(|l| **l == m || **l == m + 1) {
+            *l = if *l == m { m + 1 } else { m };
+        }
+        self.saved = self.saved.take().map(|(p, n)| if p == STEPS[m] { (STEPS[m + 1].into(), n) } else if p == STEPS[m + 1] { (STEPS[m].into(), n) } else { (p, n) });
+    }
+
+    /// Set I and set II swapped.
+    pub fn swap_sets(&mut self) {
+        for i in 0..2 {
+            self.slots.swap(8 + i, 10 + i);
+            self.held.swap(i, 2 + i);
+        }
     }
 
     pub fn kept(&self) -> usize {
@@ -162,7 +268,7 @@ impl Run {
         (0..NEEDED).find(|i| self.slots[*i] == Slot::Empty)
     }
 
-    /// Where a copy goes. A ring: the free side if one side is kept; a weapon: always asked (set I or II).
+    /// Where a copy goes. A ring: the free side; a weapon: set I while it fits there, else asked (2.3.1).
     pub fn place_for(&self, item: &Item) -> Took {
         if !item.wearable() {
             return Took::NotGear;
@@ -172,12 +278,13 @@ impl Run {
         }
         match kind(item) {
             Some("ring") => match (self.slots[6], self.slots[7]) {
-                (Slot::Empty, Slot::Empty) => Took::Ask,
+                // 2.3.1: the first one left by itself – an unanswered question lost it.
+                (Slot::Empty, Slot::Empty) => Took::Auto(6),
                 (Slot::Empty, _) => Took::Place(6),
                 (_, Slot::Empty) => Took::Place(7),
                 _ => Took::Ask,
             },
-            Some("weapon" | "off") => Took::Ask,
+            Some("weapon" | "off") => self.fits_set(1, item).map_or(Took::Ask, Took::Auto),
             Some(k) => Took::Place(index(k)),
             None => Took::NotGear,
         }
@@ -199,16 +306,32 @@ impl Run {
     /// A piece kept at `at`. A two-hander takes its set's off hand; one more piece may end the round.
     pub fn place(&mut self, at: usize, name: &str, item: Option<&Item>, now: i64) {
         self.slots[at] = Slot::Kept;
+        if at >= 8 {
+            self.held[at - 8] = item.cloned();
+            // As `super::wear_into` keeps them: what cannot be held together goes.
+            let (m, o) = if at % 2 == 0 { (at, at + 1) } else { (at - 1, at) };
+            if let (Some(a), Some(b)) = (&self.held[m - 8], &self.held[o - 8]) {
+                if super::items::clash(a, b) {
+                    self.free(if at == m { o } else { m });
+                    self.slots[at] = Slot::Kept;
+                }
+            }
+        }
         if at == 8 || at == 10 {
             let off = at + 1;
             match item.map(Item::hands) {
-                Some(Hands::Two) => self.slots[off] = Slot::Taken,
+                Some(Hands::Two) => {
+                    self.slots[off] = Slot::Taken;
+                    self.held[off - 8] = None;
+                }
                 _ if self.slots[off] == Slot::Taken => self.slots[off] = Slot::Empty,
                 _ => {}
             }
         }
         self.saved = Some((STEPS[at].to_string(), name.to_string()));
-        self.ask = None;
+        self.last = None;
+        self.drop_ask();
+        self.ask = self.more.pop();
         self.not_gear = false;
         self.last_at = now;
         self.check(now);
@@ -217,7 +340,9 @@ impl Run {
     /// A flask or charm: said, no place.
     pub fn flask(&mut self, name: &str, now: i64) {
         self.saved = Some(("flask".into(), name.into()));
-        self.ask = None;
+        self.last = None;
+        self.drop_ask();
+        self.ask = self.more.pop();
         self.not_gear = false;
         self.last_at = now;
     }
@@ -234,7 +359,76 @@ impl Run {
     /// „Fertig“: ends now.
     pub fn finish(&mut self, now: i64) {
         self.done_at = Some(now);
-        self.ask = None;
+        self.stopped = Some(now);
+        self.drop_ask();
+    }
+
+    /// 2.3.1: what the game shows at its top while the setup runs (Ctrl+C brings no item window then – it says why), and
+    /// shortly after: (the small line, the line, the buttons (words, op), good news).
+    pub fn note(&self, now: i64, lang: &str) -> Option<Note> {
+        let t = |de: &str, en: &str, fr: &str| match lang { "en" => en, "fr" => fr, _ => de }.to_string();
+        if let Some(over) = self.over_at().filter(|o| *o <= now) {
+            if now - over >= OVER_SHOWN_MS {
+                return None;
+            }
+            // Never lost without a word: a weapon that had no place and got no answer.
+            let left = self.ask.iter().chain(&self.more).filter(|a| a.at.is_none()).map(|a| a.name.as_str()).next();
+            return Some(Note {
+                head: t("Einrichten beendet – der Item-Check ist wieder da.", "Setup ended – the item check is back.", "Configuration terminée – la vérif. d’objet est de retour."),
+                text: match left {
+                    Some(n) => t("Nicht gespeichert, kein Platz frei: {n}", "Not saved, no free place: {n}", "Pas enregistré, aucune place libre : {n}").replace("{n}", n),
+                    None => t("✓ {k} Teile gespeichert", "✓ {k} pieces saved", "✓ {k} pièces enregistrées").replace("{k}", &self.kept().to_string()),
+                },
+                buttons: Vec::new(),
+                ok: left.is_none(),
+            });
+        }
+        let head = t("Ausrüstung einrichten läuft – so lange macht der Item-Check Pause.", "Gear setup is running – the item check pauses meanwhile.", "Configuration de l’équipement en cours – la vérif. d’objet attend.");
+        let stop = (t("Einrichten beenden", "End setup", "Terminer"), "stop");
+        let filled = (0..NEEDED).filter(|i| self.slots[*i] != Slot::Empty).count();
+        let place = |at: usize| match at {
+            6 => t("linker Ring", "left ring", "anneau gauche"),
+            7 => t("rechter Ring", "right ring", "anneau droit"),
+            8 | 9 => t("Set I", "set I", "set I"),
+            10 | 11 => t("Set II", "set II", "set II"),
+            _ => String::new(),
+        };
+        let but = |at: usize| {
+            let to = place(match at { 6 => 7, 7 => 6, 8 | 9 => 10, _ => 8 });
+            (t("Doch {p}?", "Rather {p}?", "Plutôt {p} ?").replace("{p}", &to), "other")
+        };
+        let (text, mut buttons) = if let Some(a) = &self.ask {
+            let two = if a.kind == "ring" { [(place(6), "ring1"), (place(7), "ring2")] } else { [(place(8), "set1"), (place(10), "set2")] };
+            let q = if a.kind == "ring" { t("{n} – welche Hand?", "{n} – which hand?", "{n} – quelle main ?") } else { t("{n} – Set I oder Set II?", "{n} – set I or set II?", "{n} – set I ou set II ?") };
+            (q.replace("{n}", &a.name), two.to_vec())
+        } else if self.not_gear {
+            (t("Das trägst du nicht – fahr über ein Teil in deiner Ausrüstung.", "You don’t wear that – hover over a piece of your gear.", "Tu ne portes pas ça – survole une pièce de ton équipement."), Vec::new())
+        } else if self.missing().is_none() {
+            (t("✓ Alles da. Zweites Waffenset? Auch Strg+C.", "✓ All there. Second weapon set? Ctrl+C too.", "✓ Tout est là. Deuxième set d’armes ? Ctrl+C aussi."), Vec::new())
+        } else if let Some((p, n)) = &self.saved {
+            let at = STEPS.iter().position(|s| s == p);
+            let place = at.map(place).filter(|p| !p.is_empty());
+            let line = match place {
+                Some(p) => t("✓ Gespeichert in {p}: {n}", "✓ Saved in {p}: {n}", "✓ Enregistré ({p}) : {n}").replace("{p}", &p),
+                None => t("✓ Gespeichert: {n}", "✓ Saved: {n}", "✓ Enregistré : {n}"),
+            };
+            (format!("{} · {filled}/{NEEDED}", line.replace("{n}", n)), self.last.map(but).into_iter().collect())
+        } else {
+            (t("Fahr über jedes Teil, das du trägst, und drück Strg+C.", "Hover over every piece you wear and press Ctrl+C.", "Survole chaque pièce portée et appuie sur Ctrl+C."), Vec::new())
+        };
+        // A place still empty after a while: „Trage nichts“ – also without the notes overlay.
+        let mut text = text;
+        if let Some(m) = self.missing().filter(|_| self.ask.is_none() && self.last.is_none() && (filled >= MISSING_AFTER || now - self.last_at >= MISSING_IDLE_MS) && filled > 0) {
+            text = t("Noch leer: {p} – trägst du da nichts?", "Still empty: {p} – wearing nothing there?", "Encore vide : {p} – rien là ?").replace("{p}", &place_name(STEPS[m], lang));
+            buttons = vec![(t("Trage nichts", "Wearing nothing", "Rien"), "nothing")];
+        }
+        buttons.push(stop);
+        Some(Note { head, text, buttons, ok: false })
+    }
+
+    /// 2.3.1: a piece kept by itself: it can still go to the other set or hand.
+    pub fn auto(&mut self, at: usize) {
+        self.last = Some(at);
     }
 
     /// All needed places there: the end – at once when weapon set II is there too, else after a moment.
@@ -260,6 +454,8 @@ impl Run {
         };
         serde_json::json!({
             "slots": STEPS.iter().zip(self.slots.iter()).enumerate().map(|(i, (p, s))| serde_json::json!({ "p": p, "s": state(*s), "free": i >= NEEDED })).collect::<Vec<_>>(),
+            // 2.3.1: the last weapon or ring kept by itself – „doch Set II?“ ("set1", "ring1" …: where it is).
+            "auto": self.last.map(|at| match at { 6 => "ring1", 7 => "ring2", 8 | 9 => "set1", _ => "set2" }),
             "ask": self.ask.as_ref().map(|a| serde_json::json!({ "kind": a.kind, "name": a.name })),
             "saved": self.saved.as_ref().map(|(p, n)| serde_json::json!({ "place": p, "name": n })),
             "notGear": self.not_gear,
@@ -271,6 +467,32 @@ impl Run {
             "filled": filled,
         })
     }
+}
+
+/// 2.3.1: what `Run::note` says.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Note {
+    pub head: String,
+    pub text: String,
+    pub buttons: Vec<(String, &'static str)>,
+    pub ok: bool,
+}
+
+/// A place's name for the note.
+pub fn place_name(step: &str, lang: &str) -> String {
+    let n = match step {
+        "helm" => ["Helm", "helmet", "casque"],
+        "body" => ["Körperrüstung", "body armour", "armure"],
+        "gloves" => ["Handschuhe", "gloves", "gants"],
+        "boots" => ["Stiefel", "boots", "bottes"],
+        "belt" => ["Gürtel", "belt", "ceinture"],
+        "amulet" => ["Amulett", "amulet", "amulette"],
+        "ring1" => ["linker Ring", "left ring", "anneau gauche"],
+        "ring2" => ["rechter Ring", "right ring", "anneau droit"],
+        "set1main" | "set2main" => ["Waffe", "weapon", "arme"],
+        _ => ["Nebenhand", "off hand", "main secondaire"],
+    };
+    n[match lang { "en" => 1, "fr" => 2, _ => 0 }].to_string()
 }
 
 /// The offer on the card („🎒 Ausrüstung in 1 Minute einrichten?“): once, after the first start's
@@ -302,9 +524,9 @@ mod tests {
         assert_eq!(r.place_for(&boots), Took::Place(3));
         assert_eq!(r.place_for(&en_gloves), Took::Place(2));
         assert_eq!(r.place_for(&fr_belt), Took::Place(4));
-        assert_eq!(r.place_for(&ring), Took::Ask, "a ring: left or right?");
-        assert_eq!(r.place_for(&wand), Took::Ask, "a weapon: set I or II?");
-        assert_eq!(r.place_for(&shield), Took::Ask);
+        assert_eq!(r.place_for(&ring), Took::Auto(6), "2.3.1: the first ring left");
+        assert_eq!(r.place_for(&wand), Took::Auto(8), "2.3.1: the first weapon in set I");
+        assert_eq!(r.place_for(&shield), Took::Auto(9));
         assert_eq!(key("ring1", &ring), "ringe#1");
         assert_eq!(key("ring2", &ring), "ringe#2");
         assert_eq!(key("set1main", &wand), "set1:main");
@@ -328,6 +550,86 @@ mod tests {
         // Copies go on (each one counts as going on) – but never longer than a quarter of an hour.
         r.last_at = 1_000 + MAX_MS - 10;
         assert!(r.active(1_000 + MAX_MS - 1) && !r.active(1_000 + MAX_MS));
+    }
+
+    #[test]
+    fn weapons_go_to_set_one_while_they_fit() {
+        let of = |class: &str| it(class, class, "+20 zu maximalem Leben\n");
+        let (wand, sceptre, focus, shield) = (of("Zauberstäbe"), of("Zepter"), of("Fokusse"), of("Schilde"));
+        let (bow, quiver, staff, two) = (of("Bögen"), of("Köcher"), of("Kampfstäbe"), of("Zweihandstreitkolben"));
+        // Every pair in both orders: all in set I, no question.
+        for (a, b) in [(&wand, &sceptre), (&sceptre, &focus), (&sceptre, &shield), (&wand, &focus), (&bow, &quiver)] {
+            for (x, y) in [(a, b), (b, a)] {
+                let mut r = Run::new(0);
+                for i in [x, y] {
+                    let Took::Auto(at) = r.place_for(i) else { panic!("{} then {}: asked", x.class, y.class) };
+                    assert!(at == 8 || at == 9, "{} then {}", x.class, y.class);
+                    r.place(at, &i.name, Some(i), 1);
+                }
+                assert_eq!((r.slots[8], r.slots[9]), (Slot::Kept, Slot::Kept));
+                // Set I is taken now: only then a question; there is room in set II.
+                for z in [&wand, &sceptre, &bow, &staff, &two, &shield] {
+                    assert_eq!(r.place_for(z), Took::Ask, "{} after {} and {}", z.class, x.class, y.class);
+                    assert!(r.fits_set(2, z).is_some());
+                }
+            }
+        }
+        // A two-hander fills set I; it does not fit beside a shield, nor a shield beside it, nor a wand beside a quiver.
+        for t in [&staff, &two] {
+            let mut r = Run::new(0);
+            r.place(8, "t", Some(t), 1);
+            assert_eq!((r.slots[9], r.place_for(&shield), r.place_for(&wand)), (Slot::Taken, Took::Ask, Took::Ask));
+            let mut r = Run::new(0);
+            r.place(9, "s", Some(&shield), 1);
+            assert_eq!(r.place_for(t), Took::Ask);
+        }
+        let mut r = Run::new(0);
+        r.place(9, "q", Some(&quiver), 1);
+        assert_eq!((r.place_for(&wand), r.place_for(&bow)), (Took::Ask, Took::Auto(8)));
+        // A druid's talisman takes both hands.
+        let mut tal = of("Talismane");
+        tal.hand = true;
+        assert_eq!(tal.hands(), Hands::Two);
+    }
+
+    #[test]
+    fn the_note_says_why_no_item_window_comes() {
+        let helm = it("Helme", "Kopf", "+20 zu maximalem Leben\n");
+        for l in ["de", "en", "fr"] {
+            let mut r = Run::new(0);
+            let n = r.note(10, l).unwrap();
+            assert!(!n.head.is_empty() && n.head.chars().count() <= 75 && n.text.chars().count() <= 62, "{l}: {n:?}");
+            assert_eq!(n.buttons.last().unwrap().1, "stop", "„Einrichten beenden“ always");
+            r.place(0, "Kopf", Some(&helm), 20);
+            // All three minutes long, to the end – and then that it is over.
+            for t in [21, 60_000, 20 + IDLE_END_MS - 1] {
+                let n = r.note(t, l).unwrap();
+                assert!(r.active(t) && n.buttons.iter().any(|b| b.1 == "stop"), "{l} at {t}");
+            }
+            assert_eq!(r.note(60_000, l).unwrap().buttons[0].1, "nothing", "„Trage nichts“ also without the notes overlay");
+            let end = 20 + IDLE_END_MS;
+            assert!(!r.active(end));
+            let n = r.note(end + 1, l).unwrap();
+            assert!(n.ok && n.buttons.is_empty() && n.text.contains('1'));
+            assert!(r.note(end + OVER_SHOWN_MS, l).is_none());
+        }
+        // A weapon without a place and without an answer: the setup does not end over it, and at the end it says so.
+        let mut r = Run::new(0);
+        for at in 0..12 {
+            r.place(at, "x", None, 10);
+        }
+        assert!(!r.active(11));
+        let mut r = Run::new(0);
+        for at in 0..10 {
+            r.place(at, "x", None, 10);
+        }
+        r.asked(Ask { kind: "weapon", name: "Fünfte".into(), text: "t".into(), at: None }, 20);
+        assert!(r.active(10 + GRACE_MS + 1), "the question stays");
+        r.place(0, "y", None, 30);
+        assert_eq!(r.ask.as_ref().map(|a| a.name.as_str()), Some("Fünfte"), "also after another copy");
+        r.finish(40);
+        let n = r.note(41, "de").unwrap();
+        assert!(!n.ok && n.text.contains("Fünfte"), "{n:?}");
     }
 
     #[test]

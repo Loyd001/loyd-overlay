@@ -380,22 +380,16 @@ pub const LAST_ITEM_FILE: &str = "letzter-item-text.txt";
 /// 2.1.39: a piece put into its place; a weapon set stays possible as in the game – a
 /// two-handed weapon takes both hands (a bow keeps its quiver), something in the off
 /// hand frees the hand of a two-hander (a quiver stays with a bow).
-pub fn wear_into(m: &mut std::collections::BTreeMap<String, String>, key: &str, text: String) {
+/// 2.3.1 (#46): a sceptre beside a wand is held in the off hand, whichever was kept first; true when the two hands were
+/// swapped for it.
+pub fn wear_into(m: &mut std::collections::BTreeMap<String, String>, key: &str, text: String) -> bool {
     if let Some((set, hand)) = key.split_once(':').filter(|(s, _)| s.starts_with("set")) {
         let other = format!("{set}:{}", if hand == "main" { "off" } else { "main" });
         let new = items::parse(&text);
         let old = m.get(&other).and_then(|t| items::parse(t));
         let clash = match (hand, new.as_ref(), old.as_ref()) {
-            ("main", Some(n), Some(o)) => match n.hands() {
-                items::Hands::Two => true,
-                items::Hands::Bow => !o.quiver(),
-                items::Hands::One => o.quiver(),
-            },
-            ("off", Some(n), Some(o)) => match o.hands() {
-                items::Hands::Two => true,
-                items::Hands::Bow => !n.quiver(),
-                items::Hands::One => n.quiver(),
-            },
+            ("main", Some(n), Some(o)) => items::clash(n, o),
+            ("off", Some(n), Some(o)) => items::clash(o, n),
             _ => false,
         };
         if clash {
@@ -403,6 +397,18 @@ pub fn wear_into(m: &mut std::collections::BTreeMap<String, String>, key: &str, 
         }
     }
     m.insert(key.to_string(), text);
+    if let Some((set, _)) = key.split_once(':').filter(|(s, _)| s.starts_with("set")) {
+        let (main, off) = (format!("{set}:main"), format!("{set}:off"));
+        let kind = |k: &str| m.get(k).and_then(|t| items::parse(t)).and_then(|i| i.weapon_kind());
+        if kind(&main) == Some("sceptre") && kind(&off) == Some("wand") {
+            if let (Some(a), Some(b)) = (m.remove(&main), m.remove(&off)) {
+                m.insert(main, b);
+                m.insert(off, a);
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// 2.1.35: weapon-set pieces kept by their class before ("zauberstäbe#1")
@@ -1150,9 +1156,14 @@ impl Poe2 {
             let words: Vec<String> = b.values.weapons.iter().map(|w| w.to_lowercase()).collect();
             let sceptre = words.iter().any(|w| items::weapon_kind_of(w) == Some("sceptre"));
             let c = item.class.to_lowercase();
-            let focus = ["foci", "focus", "fokus", "foyer"].iter().any(|x| c.contains(x));
-            let named = words.iter().any(|w| if focus { ["foci", "focus", "fokus", "foyer"].iter().any(|x| w.contains(x)) } else { ["shield", "schild", "bouclier", "buckler"].iter().any(|x| w.contains(x)) });
-            if sceptre && !named {
+            let focus = ["foci", "focus", "fokus", "foki", "foyer"].iter().any(|x| c.contains(x));
+            let named = words.iter().any(|w| if focus { ["foci", "focus", "fokus", "foki", "foyer"].iter().any(|x| w.contains(x)) } else { ["shield", "schild", "bouclier", "buckler"].iter().any(|x| w.contains(x)) });
+            // 2.3.1 (#46): the sceptre in the main hand already – then a focus or shield beside it is right.
+            let main_sceptre = self.x.worn.get(&who).is_some_and(|m| {
+                let n = if m.contains_key("set1:main") || m.contains_key("set1:off") { 1 } else { 2 };
+                m.get(&format!("set{n}:main")).and_then(|t| items::parse(t)).and_then(|i| i.weapon_kind()) == Some("sceptre")
+            });
+            if sceptre && !named && !main_sceptre {
                 card["offNeeds"] = json!("sceptre");
                 if card["fit"].is_object() {
                     card["fit"]["verdict"] = json!("bad");
@@ -1208,6 +1219,11 @@ impl Poe2 {
                     if !same.is_empty() {
                         k = same;
                     }
+                }
+                // 2.3.1 (#46): a minion build with a wand and a focus (or shield): the new sceptre goes to the off hand.
+                let off = format!("set{n}:off");
+                if k.len() == 1 && item.weapon_kind() == Some("sceptre") && values.want.iter().any(|w| w == "minion") && at(&format!("set{n}:main")).and_then(|m| m.weapon_kind()) == Some("wand") && at(&off).is_some_and(|o| o.off_hand()) {
+                    k = vec![(n, off)];
                 }
                 k
             } else {
@@ -1446,24 +1462,43 @@ impl Poe2 {
                 self.save_worn();
             }
             "ring1" | "ring2" | "set1" | "set2" => {
-                let Some(ask) = self.x.gear_setup.as_ref().and_then(|r| r.ask.clone()) else { return };
+                let Some(r) = self.x.gear_setup.as_mut() else { return };
+                let Some(ask) = r.ask.clone() else { return };
                 let Some(item) = items::parse(&ask.text) else { return };
-                let Some(r) = self.x.gear_setup.as_ref() else { return };
-                let at = match op {
-                    "ring1" => 6,
-                    "ring2" => 7,
-                    "set1" => r.weapon_place(1, &item),
-                    _ => r.weapon_place(2, &item),
-                };
-                self.gear_setup_keep(at, &item, now);
-                return;
+                r.answered(&ask.text, now);
+                match ask.at {
+                    // 2.3.1: kept in the other set meanwhile – over to the one said.
+                    Some(at) => {
+                        r.last = Some(at);
+                        if (op == "set1") != (at < 10) {
+                            self.gear_setup_other(now);
+                        }
+                    }
+                    None => {
+                        let at = match op {
+                            "ring1" => 6,
+                            "ring2" => 7,
+                            "set1" => r.weapon_place(1, &item),
+                            _ => r.weapon_place(2, &item),
+                        };
+                        self.gear_setup_keep(at, &item, now);
+                    }
+                }
             }
+            // 2.3.1 (#46): „doch Set II?“ – the last weapon or ring to the other set or hand.
+            "other" => self.gear_setup_other(now),
             "finish" => {
                 if let Some(r) = self.x.gear_setup.as_mut() {
                     r.finish(now);
                 }
             }
-            "stop" => self.x.gear_setup = None,
+            // 2.3.1 (#43): said over the game for a moment (`gearsetup::Run::note`).
+            "stop" => {
+                if let Some(r) = self.x.gear_setup.as_mut() {
+                    r.stopped = Some(now);
+                    r.done_at = None;
+                }
+            }
             _ => return,
         }
         self.changed();
@@ -1479,16 +1514,19 @@ impl Poe2 {
         let same = self.x.worn.get(&who).and_then(|m| m.iter().find(|(_, t)| **t == item.text).map(|(k, _)| k.clone()));
         let same_at = same.and_then(|k| (0..gearsetup::STEPS.len()).find(|i| gearsetup::holds(gearsetup::STEPS[*i], &k, &item.text)));
         match (took, same_at) {
-            (gearsetup::Took::Ask, Some(at)) | (gearsetup::Took::Place(at), _) => {
+            (gearsetup::Took::Ask | gearsetup::Took::Auto(_), Some(at)) | (gearsetup::Took::Place(at) | gearsetup::Took::Auto(at), _) => {
                 self.gear_setup_keep(at, &item, now);
                 return;
             }
             (gearsetup::Took::Ask, None) => {
                 let kind = if gearsetup::kind(&item) == Some("ring") { "ring" } else { "weapon" };
+                // 2.3.1 (#46): kept in set II meanwhile, when it fits there – an unanswered question loses nothing.
+                let at = r.fits_set(2, &item).filter(|_| kind == "weapon");
+                if let Some(at) = at {
+                    self.gear_setup_keep(at, &item, now);
+                }
                 if let Some(r) = self.x.gear_setup.as_mut() {
-                    r.ask = Some(gearsetup::Ask { kind, name: item.name.clone(), text: item.text.clone() });
-                    r.not_gear = false;
-                    r.last_at = now;
+                    r.asked(gearsetup::Ask { kind, name: item.name.clone(), text: item.text.clone(), at: r.last.or(at).filter(|_| at.is_some()) }, now);
                 }
             }
             (gearsetup::Took::Flask, _) => {
@@ -1518,13 +1556,81 @@ impl Poe2 {
     /// 2.1.51b: the piece kept at place `at` (index into gearsetup::STEPS).
     fn gear_setup_keep(&mut self, at: usize, item: &items::Item, now: i64) {
         let who = self.run.character.clone().unwrap_or_default();
-        wear_into(self.x.worn.entry(who).or_default(), &gearsetup::key(gearsetup::STEPS[at], item), item.text.clone());
+        let swapped = wear_into(self.x.worn.entry(who).or_default(), &gearsetup::key(gearsetup::STEPS[at], item), item.text.clone());
         self.save_worn();
         if let Some(r) = self.x.gear_setup.as_mut() {
             r.place(at, &item.name, Some(item), now);
+            if at >= 6 {
+                r.auto(at);
+            }
+            if swapped {
+                r.swap_hands(if at >= 10 { 2 } else { 1 });
+            }
         }
         crate::loyd::guide::with(|g| g.used("wornItem"));
         self.changed();
+    }
+
+    /// 2.3.1 (#46): the last weapon or ring kept by itself goes to the other set or hand; what is there and cannot stay
+    /// beside it changes over too – nothing is lost.
+    fn gear_setup_other(&mut self, now: i64) {
+        let who = self.run.character.clone().unwrap_or_default();
+        let Some(r) = self.x.gear_setup.as_mut() else { return };
+        let Some(at) = r.last else { return };
+        let m = self.x.worn.entry(who).or_default();
+        if at < 8 {
+            let (from, to) = (at, if at == 6 { 7 } else { 6 });
+            let key_of = |m: &std::collections::BTreeMap<String, String>, at: usize| m.iter().find(|(k, t)| gearsetup::holds(gearsetup::STEPS[at], k, t)).map(|(k, _)| k.clone());
+            let Some((text, item)) = key_of(m, from).and_then(|k| m.remove(&k)).and_then(|t| items::parse(&t).map(|i| (t, i))) else { return };
+            let beside = key_of(m, to).and_then(|k| m.remove(&k));
+            m.insert(item.slot_key(if to == 6 { 1 } else { 2 }), text);
+            r.free(from);
+            if let Some(other) = beside.and_then(|t| items::parse(&t)) {
+                m.insert(other.slot_key(if from == 6 { 1 } else { 2 }), other.text.clone());
+                r.place(from, &other.name, None, now);
+            }
+            r.place(to, &item.name, None, now);
+            r.auto(to);
+            self.save_worn();
+            self.changed();
+            return;
+        }
+        let Some(item) = r.held[at - 8].clone() else { return };
+        let (from, to): (u8, u8) = if at < 10 { (1, 2) } else { (2, 1) };
+        let hand = |at: usize| if at % 2 == 0 { "main" } else { "off" };
+        let before = r.clone();
+        r.free(at);
+        if let Some(p) = r.fits_set(to, &item) {
+            m.remove(&format!("set{from}:{}", hand(at)));
+            self.gear_setup_keep(p, &item, now);
+            return;
+        }
+        // No room beside what is there: the two sets change places.
+        *r = before;
+        for h in ["main", "off"] {
+            let (a, b) = (m.remove(&format!("set{from}:{h}")), m.remove(&format!("set{to}:{h}")));
+            if let Some(t) = a {
+                m.insert(format!("set{to}:{h}"), t);
+            }
+            if let Some(t) = b {
+                m.insert(format!("set{from}:{h}"), t);
+            }
+        }
+        r.swap_sets();
+        let new_at = if at < 10 { at + 2 } else { at - 2 };
+        r.saved = Some((gearsetup::STEPS[new_at].into(), item.name.clone()));
+        r.last = Some(new_at);
+        r.last_at = now;
+        self.save_worn();
+        self.changed();
+    }
+
+    /// 2.3.1 (#43): the setup's note over the game, in every view.
+    fn setup_json(&self, now: i64) -> Option<serde_json::Value> {
+        let n = self.x.gear_setup.as_ref()?.note(now, &language(&self.dir))?;
+        let main = n.buttons.len() > 1;
+        let buttons: Vec<serde_json::Value> = n.buttons.iter().map(|(t, op)| json!({ "t": t, "op": op, "p": main && *op != "stop" })).collect();
+        Some(json!({ "text": n.text, "head": n.head, "kind": "setup", "quest": true, "ok": n.ok, "buttons": buttons }))
     }
 
     pub fn gear_drop(&mut self, who: &str, key: &str) {
@@ -1584,6 +1690,13 @@ impl Poe2 {
         if self.note_kind_now(now) == Some("itemoff") {
             let (text, buttons) = itemback::hint_words(&language(&self.dir));
             return json!({ "text": text, "left": self.x.item_off.until - now, "kind": "itemoff", "buttons": buttons, "sound": sound });
+        }
+        // 2.3.1 (#43): the gear setup runs – no item window comes, and here it says why.
+        if self.note_kind_now(now) == Some("setup") {
+            if let Some(mut v) = self.setup_json(now) {
+                v["sound"] = sound;
+                return v;
+            }
         }
         // 2.3.1: overlays left out for want of room – with „Doch zeigen“.
         if self.note_kind_now(now) == Some("dropped") {
@@ -1975,6 +2088,9 @@ impl Poe2 {
         // 2.3.1: the answer to a key press comes first (a few seconds).
         if self.x.item_off.shows(now) && !demo::on() {
             return Some("itemoff");
+        }
+        if !demo::on() && self.x.gear_setup.as_ref().is_some_and(|r| r.note(now, "de").is_some()) {
+            return Some("setup");
         }
         if self.x.drop_until > now && !self.x.layout.dropped.is_empty() && !demo::on() {
             return Some("dropped");
@@ -4446,7 +4562,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // The notes' window: while PoE2 is the game shown and they are on.
             // 2.1.47: a live or answer note shows also with callouts and the build off; it takes clicks.
             let kind = state.lock().note_kind_now(crate::clock::now_ms());
-            let mine = matches!(kind, Some("live" | "reply" | "update" | "pane" | "itemoff" | "dropped" | "who" | "paused"));
+            let mine = matches!(kind, Some("live" | "reply" | "update" | "pane" | "itemoff" | "dropped" | "who" | "paused" | "setup"));
             // 2.1.50: live, answer and update show also with the overlay hidden (F7, the knob) – tips do not.
             // Umbau, Teil C: no notes over the recording while the Vorführ-Modus runs.
             let notes = !demo::on() && front && ((by_hand || auto) && { let s = state.lock(); s.callouts_on() || s.build_on() } || (by_hand || auto_any) && mine);
@@ -4459,7 +4575,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     s.x.drop_until = crate::clock::now_ms() + DROP_SHOWN_MS;
                 }
             }
-            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), matches!(kind, Some("pane" | "itemoff" | "dropped" | "who" | "paused")));
+            show_callout_window(&app, notes, notes && mine, kind == Some("toast"), matches!(kind, Some("pane" | "itemoff" | "dropped" | "who" | "paused" | "setup")));
             // Kaufanfragen: also with PoE2 not in front (a buyer waits).
             let trades = !state.lock().x.trades.is_empty();
             wins::show_trade_window(&app, trades);
@@ -6511,6 +6627,136 @@ mod tests {
         assert!(panel.contains("modes: { Alles: \"Alles\", Einfach: \"Einfach\", Karte: \"Karte\" }"));
     }
 
+    /// 2.3.1 (report #46: a witch with a sceptre, simple view): the weapons are kept without an answer, and the item check
+    /// compares with the right hand – also for a minion build.
+    #[test]
+    fn weapons_are_kept_and_compared_with_the_right_hand() {
+        let now = crate::clock::now_ms();
+        let it = |class: &str, name: &str, line: &str| format!("Gegenstandsklasse: {class}\nSeltenheit: Selten\n{name}\nX\n--------\nGegenstandsstufe: 30\n--------\n{line}\n");
+        let wand = it("Zauberstäbe", "Alter Stab", "+1 zu Stufe aller Zauberfertigkeiten");
+        let sceptre = it("Zepter", "Altes Zepter", "Kreaturen verursachen 20% mehr Schaden");
+        let focus = it("Fokusse", "Alter Fokus", "+20 zu maximalem Leben");
+        let shield = it("Schilde", "Alter Schild", "+20 zu maximalem Leben");
+        let (bow, quiver) = (it("Bögen", "Alter Bogen", "+20 zu maximalem Leben"), it("Köcher", "Alter Köcher", "+20 zu maximalem Leben"));
+        let staff = it("Stäbe", "Alter Zweihänder", "+20 zu maximalem Leben");
+        let fresh = |minion: bool| {
+            let mut p = Poe2::for_test();
+            p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+            p.run.character = Some("Me".into());
+            if minion {
+                p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
+                p.build_do("pick", "minion-army-infernalist");
+            }
+            p.gear_setup_do("start", now);
+            p
+        };
+        let name = |p: &Poe2, key: &str| p.x.worn.get("Me").and_then(|m| m.get(key)).and_then(|t| items::parse(t)).map(|i| i.name);
+        // No question is answered at all; every pair in both orders ends up in set I, each piece in its hand.
+        for (main, off) in [(&wand, &sceptre), (&sceptre, &focus), (&sceptre, &shield), (&bow, &quiver)] {
+            for pair in [[main, off], [off, main]] {
+                let mut p = fresh(false);
+                for t in pair {
+                    assert!(!p.note_clipboard(t), "no item window during the setup");
+                }
+                let want = |t: &str| items::parse(t).map(|i| i.name);
+                assert_eq!((name(&p, "set1:main"), name(&p, "set1:off")), (want(main), want(off)));
+                assert_eq!(p.gear_kept(), 2, "nothing in set II");
+            }
+        }
+        // A two-hander after them: set I is taken – kept in set II at once, and asked.
+        let mut p = fresh(false);
+        for t in [&wand, &sceptre, &staff] {
+            p.note_clipboard(t);
+        }
+        assert_eq!(name(&p, "set2:main").as_deref(), Some("Alter Zweihänder"), "kept without an answer");
+        assert_eq!(p.state_json(now)["gearSetup"]["ask"]["kind"], "weapon");
+        // „Set I“: the two sets change places, nothing is lost.
+        p.gear_setup_do("set1", now);
+        assert_eq!((name(&p, "set1:main").as_deref(), name(&p, "set2:main").as_deref(), name(&p, "set2:off").as_deref()), (Some("Alter Zweihänder"), Some("Alter Stab"), Some("Altes Zepter")));
+        assert!(p.state_json(now)["gearSetup"]["ask"].is_null());
+        // „Doch Set II?“ on a single weapon, and back.
+        let mut p = fresh(false);
+        p.note_clipboard(&sceptre);
+        p.gear_setup_do("other", now);
+        assert_eq!((name(&p, "set1:main"), name(&p, "set2:main").as_deref()), (None, Some("Altes Zepter")));
+        p.gear_setup_do("other", now);
+        assert_eq!((name(&p, "set1:main").as_deref(), name(&p, "set2:main")), (Some("Altes Zepter"), None));
+        // Two rings on the wrong hands: they change over.
+        let (r1, r2) = (it("Ringe", "Eins", "+5 zu maximalem Leben"), it("Ringe", "Zwei", "+6 zu maximalem Leben"));
+        p.note_clipboard(&r1);
+        p.note_clipboard(&r2);
+        assert_eq!((name(&p, "ringe#1").as_deref(), name(&p, "ringe#2").as_deref()), (Some("Eins"), Some("Zwei")));
+        p.gear_setup_do("other", now);
+        assert_eq!((name(&p, "ringe#1").as_deref(), name(&p, "ringe#2").as_deref()), (Some("Zwei"), Some("Eins")));
+        // Afterwards, for a minion build: a new sceptre against the old sceptre, a new wand against the old wand, a new
+        // focus against the old focus – with the sceptre in the main hand no „you need the sceptre there“.
+        let better = |t: &str| t.replace("Alte", "Neue").replace("+20 zu max", "+40 zu max").replace("20% mehr", "30% mehr");
+        for (pair, new, against) in [
+            ([&wand, &sceptre], &sceptre, "Altes Zepter"),
+            ([&sceptre, &wand], &sceptre, "Altes Zepter"),
+            ([&sceptre, &wand], &wand, "Alter Stab"),
+            ([&sceptre, &focus], &sceptre, "Altes Zepter"),
+            ([&sceptre, &focus], &focus, "Alter Fokus"),
+            ([&sceptre, &shield], &shield, "Alter Schild"),
+            ([&wand, &focus], &sceptre, "Alter Fokus"),
+        ] {
+            let mut p = fresh(true);
+            for t in pair {
+                p.note_clipboard(t);
+            }
+            p.gear_setup_do("stop", now);
+            assert!(p.note_clipboard(&better(new)), "the item check is back at once");
+            let c = p.item_card().unwrap();
+            assert_eq!(c["worn"]["names"], json!([against]), "{new}");
+            assert!(c["worn"]["compare"].is_object() && c["offNeeds"].is_null(), "{new}: {}", c["worn"]);
+        }
+        // A focus where the build's sceptre is in the off hand: still a clear no.
+        let mut p = fresh(true);
+        p.note_clipboard(&wand);
+        p.note_clipboard(&sceptre);
+        p.gear_setup_do("stop", now);
+        p.note_clipboard(&focus);
+        assert_eq!(p.item_card().unwrap()["offNeeds"], "sceptre");
+    }
+
+    /// 2.3.1 (report #43): „Mal ist der Item-Check da, dann will ich die Rüstung einfügen und dann kann ich kein Item mehr
+    /// abrufen“ – this very order, in the simple view.
+    #[test]
+    fn report_43_the_item_check_comes_back() {
+        let mut p = Poe2::for_test();
+        p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+        p.run.character = Some("Me".into());
+        p.x.layout.apply_set("beginner");
+        assert!(p.x.layout.is_lean() || p.x.layout.mode() == Some("simple"));
+        assert!(!p.x.layout.is_on("notes"), "the simple view has no notes overlay: the setup was invisible there");
+        let now = crate::clock::now_ms();
+        let body = "Gegenstandsklasse: Körperrüstungen\nSeltenheit: Selten\nWams\nX\n--------\nGegenstandsstufe: 30\n--------\n+20 zu maximalem Leben\n";
+        // The item check works …
+        assert!(p.note_clipboard(body));
+        assert!(p.note_kind_now(now) != Some("setup"));
+        // … „Ausrüstung einrichten“, one piece, and then away from it.
+        p.gear_setup_do("start", now);
+        assert!(!p.note_clipboard(body), "taken by the setup: no item window");
+        assert_eq!(p.note_kind_now(now), Some("setup"), "and the game says why, in every view");
+        let v = p.callout_json(now);
+        assert!(v["head"].as_str().unwrap().contains("Item-Check"), "{v}");
+        assert!(v["buttons"].as_array().unwrap().iter().any(|b| b["op"] == "stop" && b["t"] == "Einrichten beenden"), "{v}");
+        // „Einrichten beenden“: the next Ctrl+C brings the window, and it is said.
+        p.gear_setup_do("stop", now);
+        let now = crate::clock::now_ms();
+        assert!(p.callout_json(now)["ok"] == true);
+        assert!(p.note_clipboard(body));
+        // Forgotten: said all three minutes long; after them the item check is back by itself.
+        p.gear_setup_do("start", now - gearsetup::IDLE_END_MS + 2_000);
+        assert_eq!(p.note_kind_now(now), Some("setup"));
+        p.gear_setup_do("start", now - gearsetup::IDLE_END_MS - gearsetup::OVER_SHOWN_MS);
+        assert!(p.note_kind_now(now) != Some("setup"));
+        assert!(p.note_clipboard(body), "never silent for good");
+        // Its page knows the buttons and the small line.
+        let c = include_str!("callout.html");
+        assert!(c.contains("id=\"nh\"") && c.contains("b.dataset.op = x.op"));
+    }
+
     /// 2.1.51: „Ausrüstung in 1 Minute einrichten“. 2.1.51b (TEST-51): any order – the place from the
     /// class, a question only for a ring or a weapon, „Trage nichts“ frees a place still empty,
     /// afterwards the item check compares with the real piece.
@@ -6526,11 +6772,12 @@ mod tests {
         p.gear_setup_do("start", now);
         assert_eq!(p.state_json(now)["gearSetup"]["slots"][0]["s"], "empty");
         assert_eq!(p.state_json(now)["gearOffer"], false, "no offer while it runs");
-        // A ring first (Loyd's „Das passt nicht hierher“): asked left or right, nothing kept yet.
+        // A ring first (Loyd's „Das passt nicht hierher“). 2.3.1: kept on the left hand at once – „Doch rechter Ring?“.
         assert!(!p.note_clipboard(ring), "no item window during the setup");
         let st = p.state_json(now)["gearSetup"].clone();
-        assert_eq!((st["ask"]["kind"].as_str(), st["ask"]["name"].as_str(), p.gear_kept()), (Some("ring"), Some("Himmlische Spule"), 0));
-        p.gear_setup_do("ring2", now);
+        assert_eq!((st["auto"].as_str(), st["saved"]["name"].as_str(), p.gear_kept(), st["ask"].is_null()), (Some("ring1"), Some("Himmlische Spule"), 1, true));
+        p.gear_setup_do("other", now);
+        assert_eq!(p.gear_kept(), 1);
         assert!(p.x.worn["Me"].keys().any(|k| k.ends_with("#2")), "right ring kept");
         assert_eq!(p.state_json(now)["gearSetup"]["slots"][7]["s"], "kept");
         // The helmet: its place from its class, no question.
@@ -6543,8 +6790,9 @@ mod tests {
         // A wand: set I or II?
         let wand = "Gegenstandsklasse: Zauberstäbe\nSeltenheit: Selten\nDu kannst diesen Gegenstand nicht benutzen. Seine Eigenschaften werden ignoriert.\nDüsterer Stab\nZauberstab der Asche\n--------\nGegenstandsstufe: 22\n--------\n+1 zu Stufe aller Zauberfertigkeiten\n";
         assert!(!p.note_clipboard(wand));
-        assert_eq!(p.state_json(now)["gearSetup"]["ask"]["kind"], "weapon");
-        p.gear_setup_do("set2", now);
+        assert!(p.x.worn["Me"].contains_key("set1:main") && p.state_json(now)["gearSetup"]["auto"] == "set1", "2.3.1: kept in set I at once");
+        p.gear_setup_do("other", now);
+        assert!(!p.x.worn["Me"].contains_key("set1:main"));
         assert!(p.x.worn["Me"].contains_key("set2:main"));
         assert_eq!(p.state_json(now)["gearSetup"]["saved"]["name"], "Düsterer Stab", "never the game's warning line");
         // Something not worn: said, nothing kept.

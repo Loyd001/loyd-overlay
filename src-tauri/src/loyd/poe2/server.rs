@@ -475,6 +475,12 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 super::focus_game();
                 return respond(&mut stream, "200 OK", "text/plain", b"ok");
             }
+            // 2.3.1 (#43, #46): the gear setup's note.
+            if kind == Some("setup") {
+                state.lock().gear_setup_do(param("op").as_deref().unwrap_or(""), now);
+                super::focus_game();
+                return respond(&mut stream, "200 OK", "text/plain", b"ok");
+            }
             // 2.3.1 (#45): „Wer spielt gerade?“ and „Pausiert – weiter?“.
             if matches!(kind, Some("who" | "paused")) {
                 state.lock().who_do(param("op").as_deref().unwrap_or(""), param("n").as_deref().unwrap_or(""), now);
