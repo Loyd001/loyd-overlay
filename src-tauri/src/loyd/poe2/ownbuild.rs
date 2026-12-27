@@ -84,6 +84,8 @@ struct Gem {
     meta: bool,
     /// Granted by an item, the tree or the weapon: no gem to buy or cut.
     granted: bool,
+    /// 0: a gem of its own, 1: granted by the tree, 2: by an item or the weapon.
+    given: u8,
 }
 
 struct Data {
@@ -119,7 +121,7 @@ fn data() -> &'static Data {
             let or_en = |i: usize| g[i].as_str().unwrap_or(en).to_string();
             let kind = g[4].as_str().unwrap_or("");
             let i = d.gems.len();
-            d.gems.push(Gem { id: id.clone(), text: text(or_en(1), en.to_string(), or_en(2)), from: g[3].as_u64().unwrap_or(0) as u32, support: kind == "u", spirit: kind == "w", meta: g[5].as_u64() == Some(1), granted: g[6].as_u64().unwrap_or(0) > 0 });
+            d.gems.push(Gem { id: id.clone(), text: text(or_en(1), en.to_string(), or_en(2)), from: g[3].as_u64().unwrap_or(0) as u32, support: kind == "u", spirit: kind == "w", meta: g[5].as_u64() == Some(1), granted: g[6].as_u64().unwrap_or(0) > 0, given: g[6].as_u64().unwrap_or(0).min(2) as u8 });
             d.by_id.insert(plain_id(id), i);
             let key = (en.to_lowercase(), kind == "u");
             if d.by_name.get(&key).is_none_or(|j| rank(id, en) < rank(&d.gems[*j].id, en)) {
@@ -155,6 +157,13 @@ pub fn is_own(slug: &str) -> bool {
 pub fn for_file(t: &Text) -> bool {
     let d = data();
     t.get("en").and_then(|en| d.by_name.get(&(en.to_lowercase(), false))).is_none_or(|i| !d.gems[*i].meta && !d.gems[*i].granted)
+}
+
+/// 2.4.0: a gem by its English name – (a support?, 0: a gem of its own, 1: granted by the tree or Ascendancy, 2: by an item
+/// or the weapon). `support`: looked for among the supports first. None: not known.
+pub fn gem_kind(en: &str, support: bool) -> Option<(bool, u8)> {
+    let d = data();
+    super::gems10::candidates(en).into_iter().find_map(|n| [support, !support].iter().find_map(|s| d.by_name.get(&(n.to_lowercase(), *s)))).map(|i| (d.gems[*i].support, d.gems[*i].given))
 }
 
 /// The number in a title: (it is an act, the number) – "Level 30", "Akt 3", "60".
@@ -271,7 +280,8 @@ fn sorted(s: &Stage) -> Sorted {
                 continue;
             }
         }
-        if tree.is_start(x) || super::buildfile::is_asc_start(x) {
+        // 2.4.0 (tree 1.0.1): the campaign's free rewards are no points – neither set nor "could not match".
+        if tree.is_start(x) || tree.is_quest(x) || super::buildfile::is_asc_start(x) {
             continue;
         }
         if tree.knoten.contains_key(&x) {
@@ -734,6 +744,20 @@ mod tests {
         v.active = 1;
         let o = make(&v, &Choice::default()).unwrap();
         assert_eq!((o.order, o.stage), (Order::Computed, 1));
+    }
+
+    /// 2.4.0 (tree 1.0.1): Path of Building may list the campaign's free rewards – neither set nor „nicht zuordnen“.
+    #[test]
+    fn the_campaigns_rewards_change_nothing() {
+        let raw = buildcode::read(code("titan")).unwrap();
+        let (mut more, was) = (raw.clone(), make(&raw, &Choice::default()).unwrap());
+        for s in &mut more.stages {
+            s.points.extend([7753, 7855, 9654, 14354]);
+        }
+        assert!([7753, 7855, 9654, 14354].iter().all(|x| baum::get().is_quest(*x)));
+        let now = make(&more, &Choice::default()).unwrap();
+        assert_eq!(ids(&now.build), ids(&was.build));
+        assert_eq!((now.unknown_points, now.loose_points, now.build.points_total), (was.unknown_points, was.loose_points, was.build.points_total));
     }
 
     #[test]

@@ -55,14 +55,21 @@ pub fn is_asc(id: &str) -> bool {
     id.starts_with("Ascendancy")
 }
 
+/// 2.4.0 (tree 1.0.1): a point one sets, by the tree the app has. The campaign's 19 free rewards are in the game's tree
+/// since 1.0.1 and are none – and an id we do not know may be one of them: neither counted nor "not in your build".
+pub fn is_point(id: &str) -> bool {
+    super::buildfile::point_of(id).is_some()
+}
+
 /// Points of the big tree seen allocated (net).
 pub fn main_count(set: &BTreeSet<String>) -> usize {
-    set.iter().filter(|i| !is_asc(i)).count()
+    set.iter().filter(|i| !is_asc(i) && is_point(i)).count()
 }
 
 /// Ascendancy points seen allocated (net). 2.3.1: without the free ones (`buildfile::ASC_FREE`).
+/// 2.4.0: nor one the game took away (1.0.1: the Stormweaver's „Shaper of Winter“).
 pub fn asc_count(set: &BTreeSet<String>) -> usize {
-    set.iter().filter(|i| is_asc(i) && !super::buildfile::ASC_FREE.contains(&i.as_str())).count()
+    set.iter().filter(|i| is_asc(i) && is_point(i) && !super::buildfile::ASC_FREE.contains(&i.as_str())).count()
 }
 
 /// A build point's game id (builds.json's number → GGG's id, build-ids.json).
@@ -501,13 +508,26 @@ mod tests {
     fn free_is_never_claimed_wrongly() {
         let mut s = Seen::default();
         assert!(may_be_free(None, 10), "nothing seen: as before");
-        for i in 0..27 {
-            s.apply(&format!("p{i}"), true);
+        // 2.4.0: real points; the campaign's 19 free rewards (not known by their game ids) count for none.
+        for id in all().builds[0].nodes.iter().filter_map(|n| node_game_id(&n.id)).take(27) {
+            s.apply(&id, true);
+        }
+        for i in 0..19 {
+            s.apply(&format!("quest_reward_unknown{i}"), true);
         }
         s.apply("AscendancyWitch1Small7", true);
         assert_eq!(main_count(&s.on), 27);
         assert!(!may_be_free(Some(&s), 28), "level 28: 27 points – all spent (Loyd: „Fertigkeitspunkte: 0“)");
         assert!(may_be_free(Some(&s), 29));
+    }
+
+    /// 2.4.0: 1.0.1 took the Stormweaver's „Shaper of Winter“ away – one who had it has a point free, not one spent.
+    #[test]
+    fn a_point_the_game_took_away_is_not_spent() {
+        assert!(!is_point("AscendancySorceress1Notable8"));
+        let on: BTreeSet<String> = ["AscendancySorceress1Notable8", "AscendancyWitch1Small7"].map(String::from).into();
+        assert_eq!(asc_count(&on), 1);
+        assert_eq!(main_count(&on), 0);
     }
 
     #[test]

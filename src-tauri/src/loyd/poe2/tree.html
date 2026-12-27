@@ -30,14 +30,25 @@ header input { width: 90px; accent-color: #6f5ae0; }
 header button { cursor: pointer; border: 1px solid var(--line); background: rgba(26, 31, 74, .85); color: var(--ink); border-radius: 6px; font: 600 11.5px Inter, sans-serif; padding: 3px 8px; }
 header button.x { border: 0; background: transparent; font-size: 17px; padding: 0 9px; color: var(--mute); }
 header button.x:hover { background: rgba(255, 61, 110, .85); color: #fff; }
-iframe { flex: 1; border: 0; width: 100%; background: #0b0f24; }
+.view { flex: 1; position: relative; min-height: 0; background: #0b0f24; }
+iframe { position: absolute; inset: 0; border: 0; width: 100%; height: 100%; }
 .pn { flex: none; padding: 6px 12px; font-size: 12px; line-height: 1.35; color: #dff9ff; background: rgba(94, 231, 255, .14); border-bottom: 1px solid var(--line); }
 .pn[hidden], .lg[hidden] { display: none; }
 /* 2.3.1 (a beginner took this tree and the game's planner for two different ways): what the colours mean, in one line. */
 .lg { flex: none; padding: 6px 12px; font-size: 12px; line-height: 1.45; color: #c9cff5; background: rgba(8, 11, 29, .95); border-bottom: 1px solid var(--line); }
 .lg b { font-weight: 600; }
 .lg .g { color: #f0c26a; } .lg .n { color: #5ee7ff; } .lg .s { color: #9aa4e0; }
-.note { flex: 1; display: none; place-items: center; text-align: center; padding: 20px; color: #c9cff5; }
+/* 2.4.0 (a player: „lädt nicht, dauerhaft Fehler“): never an empty window – one sentence and „Nochmal versuchen“ over it,
+   or, while the app cannot tell, as a line at the top. */
+.note { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 20px; color: #dfe4ff; font-size: 15px; line-height: 1.45; background: #0b0f24; }
+.note p { max-width: 460px; }
+.note[hidden] { display: none; }
+.note.line { inset: 0 0 auto; display: flex; justify-content: center; align-items: center; padding: 6px 12px; font-size: 12.5px; background: rgba(8, 11, 29, .95); border-bottom: 1px solid var(--line); }
+.note.line[hidden] { display: none; }
+.note button { cursor: pointer; border: 1px solid var(--accent); background: rgba(94, 231, 255, .16); color: var(--ink); border-radius: 8px; font: 600 14px Inter, "Segoe UI", sans-serif; padding: 8px 16px; }
+.note button:hover { background: rgba(94, 231, 255, .3); }
+.note.line button { font-size: 12px; padding: 3px 10px; }
+.note button[hidden] { display: none; }
 .grip { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize;
   background: linear-gradient(135deg, transparent 50%, rgba(150, 170, 255, .55) 50%, rgba(150, 170, 255, .55) 60%, transparent 60%, transparent 70%, rgba(150, 170, 255, .55) 70%, rgba(150, 170, 255, .55) 80%, transparent 80%); }
 </style>
@@ -49,20 +60,63 @@ iframe { flex: 1; border: 0; width: 100%; background: #0b0f24; }
     <button type="button" id="browser"></button><button type="button" class="x" id="close">✕</button></header>
   <div class="pn" id="pn" hidden></div>
   <div class="lg" id="lg" hidden></div>
-  <iframe id="tree" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="strict-origin"></iframe>
-  <div class="note" id="note"></div>
+  <div class="view"><iframe id="tree" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="strict-origin"></iframe>
+    <div class="note" id="note" role="status"><p id="say"></p><button type="button" id="again" hidden></button></div></div>
 </div>
 <div class="grip" id="grip"></div>
 <script>
 const TOKEN = "__LOYD_TOKEN__";
 const T = {
-  de: { title: "Passivbaum", mine: "Gold: schon gesetzt", line: "Gestrichelt: später", see: "Durchsicht", browser: "Im Browser ↗", hint: "F6 oder Esc schließt", none: "Wähle zuerst deinen Build auf der Karte.", now: "Gold: dein Weg bis Stufe {l}", next: "Hellblau: dein nächster Punkt", later: "Dunkle Nummern: später", small: "Kleine Punkte dazwischen liegen im Spiel-Planer manchmal anders – nimm dann die im Spiel.", patch: "Path of Exile 2 1.0 ist da – der Passivbaum wurde überarbeitet. Der Weg wird gerade auf 1.0 aktualisiert und kann bis dahin abweichen." },
-  en: { title: "Passive tree", mine: "Gold: already taken", line: "Dashed: later", see: "See-through", browser: "In the browser ↗", hint: "F6 or Esc closes it", none: "Pick your build on the card first.", now: "Gold: your way up to level {l}", next: "Light blue: your next point", later: "Dark numbers: later", small: "Small points in between are sometimes different in the game’s planner – then take the ones in the game.", patch: "Path of Exile 2 1.0 is here – the passive tree was reworked. The way is being updated to 1.0 and may differ until then." },
-  fr: { title: "Arbre passif", mine: "Or : déjà pris", line: "Pointillé : plus tard", see: "Transparence", browser: "Dans le navigateur ↗", hint: "F6 ou Échap ferme", none: "Choisis d’abord ton build sur la carte.", now: "Or : ton chemin jusqu’au niveau {l}", next: "Bleu clair : ton prochain point", later: "Numéros foncés : plus tard", small: "Les petits points entre deux diffèrent parfois dans le planificateur du jeu – prends alors ceux du jeu.", patch: "Path of Exile 2 1.0 est là – l’arbre passif a été remanié. Le chemin est en cours de mise à jour pour 1.0 et peut différer d’ici là." },
+  de: { title: "Passivbaum", mine: "Gold: schon gesetzt", line: "Gestrichelt: später", see: "Durchsicht", browser: "Im Browser ↗", hint: "F6 oder Esc schließt", none: "Wähle zuerst deinen Build auf der Karte.", again: "Nochmal versuchen", load: "Lädt …", netz: "Ich erreiche loyd.gg nicht. Hast du Internet?", seite: "loyd.gg antwortet gerade nicht.", leer: "Der Passivbaum ist nicht geladen.", alt: "„Microsoft Edge WebView2“ auf deinem PC ist zu alt. Aktualisiere es, dann geht der Passivbaum.", weg: "Diesen Weg kann ich hier nicht zeigen. Er steht in „Dein Build“.", unklar: "Siehst du keinen Passivbaum?", now: "Gold: dein Weg bis Stufe {l}", next: "Hellblau: dein nächster Punkt", later: "Dunkle Nummern: später", small: "Kleine Punkte dazwischen liegen im Spiel-Planer manchmal anders – nimm dann die im Spiel.", patch: "Path of Exile 2 1.0 ist da – der Passivbaum wurde überarbeitet. Der Weg wird gerade auf 1.0 aktualisiert und kann bis dahin abweichen." },
+  en: { title: "Passive tree", mine: "Gold: already taken", line: "Dashed: later", see: "See-through", browser: "In the browser ↗", hint: "F6 or Esc closes it", none: "Pick your build on the card first.", again: "Try again", load: "Loading …", netz: "I can’t reach loyd.gg. Are you online?", seite: "loyd.gg isn’t answering right now.", leer: "The passive tree did not load.", alt: "“Microsoft Edge WebView2” on your PC is too old. Update it and the passive tree will work.", weg: "I can’t show this way here. You’ll find it in “Your build”.", unklar: "Don’t see a passive tree?", now: "Gold: your way up to level {l}", next: "Light blue: your next point", later: "Dark numbers: later", small: "Small points in between are sometimes different in the game’s planner – then take the ones in the game.", patch: "Path of Exile 2 1.0 is here – the passive tree was reworked. The way is being updated to 1.0 and may differ until then." },
+  fr: { title: "Arbre passif", mine: "Or : déjà pris", line: "Pointillé : plus tard", see: "Transparence", browser: "Dans le navigateur ↗", hint: "F6 ou Échap ferme", none: "Choisis d’abord ton build sur la carte.", again: "Réessayer", load: "Chargement …", netz: "Je n’arrive pas à joindre loyd.gg. Tu as Internet ?", seite: "loyd.gg ne répond pas pour l’instant.", leer: "L’arbre passif ne s’est pas chargé.", alt: "« Microsoft Edge WebView2 » sur ton PC est trop ancien. Mets-le à jour et l’arbre passif marchera.", weg: "Je ne peux pas afficher ce chemin ici. Tu le trouves dans « Ton build ».", unklar: "Tu ne vois pas d’arbre passif ?", now: "Or : ton chemin jusqu’au niveau {l}", next: "Bleu clair : ton prochain point", later: "Numéros foncés : plus tard", small: "Les petits points entre deux diffèrent parfois dans le planificateur du jeu – prends alors ceux du jeu.", patch: "Path of Exile 2 1.0 est là – l’arbre passif a été remanié. Le chemin est en cours de mise à jour pour 1.0 et peut différer d’ici là." },
 };
 const $ = (id) => document.getElementById(id);
 const call = (p) => fetch(`${p}${p.includes("?") ? "&" : "?"}t=${TOKEN}`, { cache: "no-store" }).catch(() => {});
-let seq = -1;
+let seq = -1, t = T.de, run = 0, seen = "", said = "load";
+/** loyd.gg's page needs at least this browser (`Object.hasOwn` in its tree). */
+const CHROME_MIN = 93;
+const chrome = Number((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || 999);
+/** What stands over the page: "" nothing, "load" „Lädt …“, else a reason with „Nochmal versuchen“. */
+function say(why) {
+  said = why;
+  const n = $("note");
+  n.hidden = !why; n.classList.toggle("line", why === "unklar");
+  // No legend over a page that is not there.
+  $("lg").style.display = why && why !== "unklar" && why !== "load" ? "none" : "";
+  $("say").textContent = why ? t[why] : "";
+  $("again").textContent = t.again; $("again").hidden = !why || why === "load";
+}
+/** The page anew – always in a new frame: the same address again (a page that failed stayed failed until 2.3.1), and one
+ *  that differs only behind the `#` (an own way), would not load again otherwise. */
+function show(url) {
+  const old = $("tree"), f = old.cloneNode(false), mine = ++run;
+  f.removeAttribute("src");
+  seen = "";
+  if (url) f.src = url;
+  old.replaceWith(f);
+  if (!url) return;
+  say("load");
+  for (const ms of [3000, 9000, 20000]) setTimeout(() => look(mine, ms), ms);
+}
+/** Nothing to be seen yet: why? The page's word (tree_eye.js) comes first, then what the app reaches. */
+async function look(mine, ms) {
+  if (mine !== run || seen === "ok") return;
+  if (chrome < CHROME_MIN) return say("alt");
+  let why = null;
+  try { why = (await (await fetch("/poe2/tree/check", { cache: "no-store" })).json()).why; } catch {}
+  if (mine !== run || seen === "ok") return;
+  if (why) return say(why);
+  // loyd.gg answers: given time first; then what the page says of itself – and where it says nothing, only a line.
+  if (ms >= 9000) say(seen === "leer" ? "leer" : "unklar");
+}
+window.addEventListener("message", (e) => {
+  if (e.source !== $("tree").contentWindow || e.origin !== "https://loyd.gg" || !e.data) return;
+  const v = e.data.loydBaum;
+  if (v !== "ok" && v !== "leer") return;
+  seen = v;
+  if (v === "ok") say("");
+});
 /** What is lit and what comes later (the page's own colours; its level and next point are in its address). */
 function legend(url, t) {
   const q = url ? new URL(url).searchParams : null, on = !!(q && q.get("build")), own = /#weg=/.test(url);
@@ -79,11 +133,12 @@ function legend(url, t) {
   if (q.get("knoten")) { put("b", "n", t.next); put("span", "", " · "); }
   put("b", "s", t.later); put("span", "", ". " + t.small);
 }
+let shown = "";
 async function poll() {
   let s = null;
   try { s = await (await fetch("/poe2/tree/state", { cache: "no-store" })).json(); } catch {}
   if (!s) return;
-  const t = T[s.lang] || T.de;
+  if (t !== (T[s.lang] || T.de)) { t = T[s.lang] || T.de; say(said); }
   $("title").innerHTML = `loyd<b>.gg</b> · ${t.title}`;
   $("title").title = t.hint;
   $("opt").textContent = t.see; $("browser").textContent = t.browser;
@@ -94,16 +149,16 @@ async function poll() {
   if (s.seq !== seq) {
     seq = s.seq;
     const ok = typeof s.url === "string" && s.url.startsWith("https://loyd.gg/");
-    $("tree").style.display = ok ? "block" : "none";
-    $("note").style.display = ok ? "none" : "grid";
-    $("note").textContent = t.none;
-    if (ok && $("tree").src !== s.url) $("tree").src = s.url;
+    // The same page, already there: it stays (zoom and place). Else anew.
+    if (!ok) { show(""); say(s.own ? "weg" : "none"); shown = ""; }
+    else if (s.url !== shown || seen !== "ok") { shown = s.url; show(s.url); }
     legend(ok ? s.url : "", t);
   }
 }
 $("head").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button,input,label")) { e.preventDefault(); call("/poe2/tree/do?op=drag"); } });
 $("grip").addEventListener("mousedown", (e) => { e.preventDefault(); call("/poe2/tree/do?op=resize"); });
 $("close").onclick = () => call("/poe2/tree/do?op=close");
+$("again").onclick = () => { say("load"); call("/poe2/tree/do?op=again"); };
 $("browser").onclick = () => call("/poe2/tree/do?op=browser");
 $("op").oninput = () => document.documentElement.style.setProperty("--op", $("op").value / 100);
 $("op").onchange = () => call(`/poe2/tree/do?op=opacity&v=${$("op").value}`);

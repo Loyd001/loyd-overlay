@@ -618,6 +618,14 @@ svg.ico { width: 1.15em; height: 1.15em; flex: none; }
 .asklg i.p { background: none; border: 1.5px dashed #9cc8ff; }
 /* Umbau 3: the gems overlay – the list open, the copy buttons at hand. */
 .gemsSec .plh { margin-top: 8px; }
+/* 2.4.0: skill, support, not to buy – a word in its own colour, and a bar in it beside the list. */
+.gk { display: inline-block; padding: 1px 7px; border-radius: 5px; border: 1px solid currentColor; font-size: 11px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.gk.skill { color: #6fe3ff; background: rgba(94, 231, 255, .14); }
+.gk.support { color: #ffb86b; background: rgba(255, 170, 80, .15); }
+.gk.given { color: #c9cde0; background: rgba(200, 205, 230, .08); border-style: dashed; }
+.gkh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 6px; }
+.gemsSec .steps.plan { border-left: 3px solid transparent; padding-left: 8px; }
+.gemsSec .steps.plan.gk-skill { border-color: #6fe3ff; } .gemsSec .steps.plan.gk-support { border-color: #ffb86b; } .gemsSec .steps.plan.gk-given { border-left-style: dashed; border-color: #8d93ab; }
 .build .bfnew.c { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12px; }
 .build .bfnew.c > span { flex: 1 1 6em; min-width: 6em; }
 .build .bfok.c { padding: 6px 28px 6px 8px; font-size: 12px; }
@@ -1904,6 +1912,15 @@ const T240s = {
   en: { own: "Your own build", how: "Paste a code from Path of Building 2", mine: "My builds" },
   fr: { own: "Ton propre build", how: "Coller un code de Path of Building 2", mine: "Mes builds" },
 };
+/** 2.4.0 (a player: skill and support gems clearer apart for beginners): each gem's own label – a word and a colour. */
+const GKs = {
+  de: { skill: "Fertigkeit", support: "Unterstützung", item: "Vom Gegenstand", tree: "Aus dem Passivbaum", weapon: "Von der Waffe", no: "Nicht kaufen – hast du ohne Gemme" },
+  en: { skill: "Skill", support: "Support", item: "From the item", tree: "From the passive tree", weapon: "From the weapon", no: "Don’t buy – yours without a gem" },
+  fr: { skill: "Compétence", support: "Soutien", item: "Vient de l’objet", tree: "De l’arbre passif", weapon: "Vient de l’arme", no: "N’achète pas – tu l’as sans gemme" },
+};
+const GK = () => GKs[s.lang] || GKs.de;
+const gGiven = (k) => k === "item" || k === "tree" || k === "weapon";
+const gChip = (k) => GK()[k] ? `<span class="gk ${k === "skill" || k === "support" ? k : "given"}" data-tip="${k === "skill" ? "gemSkill" : k === "support" ? "gemSup" : "gemGiven"}">${esc(GK()[k])}</span>` : "";
 const T240 = () => T240s[s.lang] || T240s.de;
 const T231 = () => T231s[s.lang] || T231s.de;
 /** 2.3.1: „So spielst du den Build“ – loyd.gg's words, folded until it is opened. */
@@ -2166,7 +2183,7 @@ function drawGems(t) {
     // 2.3.1 (a wrong ✓, and the gem was gone): ← as at the passive points – it works hours later too – and „Rückgängig“.
     const gBack = `<button class="mini hit" data-bdo="gemback" data-tip="gemBack"${b.gemBack ? "" : " disabled"}>←</button>`;
     const g = b.gem, ic = (cls, src) => src ? `<span class="ic ${cls} has"><img src="${esc(src)}" alt="" onerror="this.parentNode.classList.remove('has');this.remove()"></span>` : `<span class="ic ${cls}"></span>`;
-    html = head + (g ? `<div class="row">${ic(g.support ? "sup" : "gem", g.icon)}<div class="tx" data-tip="gem"><div class="lb">${esc(t.bGem)}</div><div class="nm">${esc(g.text)}</div>` +
+    html = head + (g ? `<div class="row">${ic(g.support ? "sup" : "gem", g.icon)}<div class="tx" data-tip="gem"><div class="lb">${esc(t.bGem)} ${gChip(g.kind)}</div><div class="nm">${esc(g.text)}</div>` +
       (g.why ? `<div class="why">${esc(g.why)}</div>` : "") + `<div class="at">${esc(t.bFrom.replace("{l}", g.from))}</div></div><span class="rb">${gBack}<button class="mini hit" data-btick="${esc(g.key)}" data-bname="${esc(g.text)}" data-tip="tick">✓</button></span></div>`
       : b.gemBack ? `<div class="row"><div class="tx"><div class="nm">${esc(T231().gemsDone)}</div></div><span class="rb">${gBack}</span></div>` : "") + undoRow(t) +
       planHtml(b, t, true);
@@ -2184,7 +2201,7 @@ function planHtml(b, t, own) {
   const p = b.plan;
   if (!p || !p.groups || !p.groups.length) return "";
   const on = own || isOpen("plan");
-  const cut = (b.cutNext || []).length ? `<div class="cutnext" data-tip="buildPlan">✂️ ${esc(t.bCutNext)} <b>${esc(b.cutNext[0])}</b>${b.cutNext.length > 1 ? ` <small>· ${esc(t.bCutThen)} ${b.cutNext.slice(1).map(esc).join(" → ")}</small>` : ""}</div>` : "";
+  const cut = (b.cutNext || []).length ? `<div class="cutnext" data-tip="buildPlan">✂️ ${esc(t.bCutNext)} ${gChip(b.cutKind)} <b>${esc(b.cutNext[0])}</b>${b.cutNext.length > 1 ? ` <small>· ${esc(t.bCutThen)} ${b.cutNext.slice(1).map(esc).join(" → ")}</small>` : ""}</div>` : "";
   return cut + (own ? `<div class="plh">💎 ${esc(t.gemsList.replace("{t}", p.title || ""))}</div>` : `<button class="doneTog hit" data-bfold="plan" style="margin-top:6px" data-tip="buildPlan">${ico(on ? "down" : "right")}<span>💎 ${esc(t.bPlan.replace("{t}", p.title || ""))}</span></button>`) +
     // 2.2.0 (for beginners): skills and supports apart, each with the uncut gem's level to cut it from.
     (on ? planLists(p, t) +
@@ -2209,13 +2226,18 @@ function gemChunks(names) {
 }
 function planLists(p, t) {
   const tier = (x) => x.tier ? ` <span class="tag">${esc(t.bTier.replace("{n}", x.tier))}</span>` : x.tier === 0 ? ` <span class="tag quiet">${esc(t.bNoCut)}</span>` : "";
-  const sk = p.skills || [], su = p.supports || [];
+  // 2.4.0: a skill that stands among another's supports (inside a meta gem) is one to cut from a skill gem; what comes
+  // from an item or the tree stands apart – nothing to buy, so no search text for it.
+  const every = (p.skills || []).concat(p.supports || []);
+  const sk = every.filter((g) => g.kind === "skill"), su = every.filter((g) => g.kind === "support"), no = every.filter((g) => gGiven(g.kind));
+  const kh = (k, text) => `<div class="plh gkh">${gChip(k)}<span>${esc(text.split(" – ")[1] || text)}</span></div>`;
   const G = GEMT[s.lang] || GEMT.de, cp = (n) => `<button class="mini hit gcp" type="button" data-gemcopy="${esc(gemOne(n))}" data-tip="gemCopy">${ico("copy")}</button>`;
   const chunks = gemChunks(sk.concat(su).map((g) => g.name));
   return `<div class="gall">${chunks.map((c, i) => `<button class="mini hit" type="button" data-gemcopy="${esc(c)}" data-tip="gemCopyAll">${ico("copy")} ${esc(chunks.length > 1 ? G.part.replace("{i}", i + 1) : G.all)}</button>`).join("")}</div>` +
     (Date.now() - gemMsgAt < 6000 ? `<div class="bmsg">${esc(G.done)}</div>` : "") +
-    `<div class="plh">${esc(t.bSkillGems)}</div><ul class="steps plan">${sk.map((g) => `<li><span><b>${esc(g.name)}</b>${tier(g)}${g.spirit ? ` <span class="tag">${esc(t.bSpirit)}</span>` : ""}</span>${cp(g.name)}</li>`).join("")}</ul>` +
-    (su.length ? `<div class="plh">${esc(t.bSupportGems)}</div><ul class="steps plan">${su.map((g) => `<li><span><b>${esc(g.name)}</b>${tier(g)}<small>→ ${esc(g.into)}</small></span>${cp(g.name)}</li>`).join("")}</ul>` : "");
+    (sk.length ? `${kh("skill", t.bSkillGems)}<ul class="steps plan gk-skill">${sk.map((g) => `<li><span><b>${esc(g.name)}</b>${tier(g)}${g.spirit ? ` <span class="tag">${esc(t.bSpirit)}</span>` : ""}${g.into ? `<small>→ ${esc(g.into)}</small>` : ""}</span>${cp(g.name)}</li>`).join("")}</ul>` : "") +
+    (no.length ? `<div class="plh gkh" data-tip="gemGiven"><span>${esc(GK().no)}</span></div><ul class="steps plan gk-given">${no.map((g) => `<li><span><b>${esc(g.name)}</b> ${gChip(g.kind)}</span></li>`).join("")}</ul>` : "") +
+    (su.length ? `${kh("support", t.bSupportGems)}<ul class="steps plan gk-support">${su.map((g) => `<li><span><b>${esc(g.name)}</b>${tier(g)}<small>→ ${esc(g.into)}</small></span>${cp(g.name)}</li>`).join("")}</ul>` : "");
 }
 /** 2.1.46 (Loyd live: two points after the trial, only "Aszendenz 1" small in the box): points to spend now,
  *  big – the node, what it does, how to find it in the game, what comes after; ✓ when taken. */

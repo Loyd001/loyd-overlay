@@ -99,6 +99,9 @@ windows = { version = "0.59", features = [
     "Win32_System_Com",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",
+    # loyd-overlay: 2.4.0 – the box with „Nochmal versuchen“ (loyd/retry.rs), and Windows' language for it.
+    "Win32_UI_Controls",
+    "Win32_Globalization",
     # loyd-overlay: 2.1.48 – the Store package asks the Microsoft Store for an update (loyd/store.rs).
     "Services_Store",
     "Foundation_Collections",

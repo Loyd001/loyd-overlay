@@ -329,6 +329,20 @@ pub fn img_dir(dir: &Path) -> PathBuf {
     dir.join(IMG_DIR)
 }
 
+/// 2.4.0: does a page answer, and how? Err(true): not in time, Err(false): not reached. Nothing of it is kept.
+#[cfg(feature = "loyd-net")]
+pub fn answers(url: &str) -> Result<u16, bool> {
+    tauri::async_runtime::block_on(async {
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(8)).user_agent("loyd-overlay").build().map_err(|_| false)?;
+        client.get(url).send().await.map(|r| r.status().as_u16()).map_err(|e| e.is_timeout())
+    })
+}
+
+#[cfg(not(feature = "loyd-net"))]
+pub fn answers(_url: &str) -> Result<u16, bool> {
+    Err(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

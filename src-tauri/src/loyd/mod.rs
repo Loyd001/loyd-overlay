@@ -29,6 +29,8 @@ mod icons_check;
 pub mod mouse;
 // 2.2.0: the settings window (loyd/settings.html).
 pub mod settings;
+/// 2.4.0: the box with „Nochmal versuchen“ where no window of ours can open.
+pub mod retry;
 pub mod tray;
 pub mod update;
 pub mod poe2;

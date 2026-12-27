@@ -78,6 +78,8 @@ pub mod starthilfe;
 pub mod keep;
 // 2.3.1: ticks 2.3.0 kept by their place, read by the list they were made in – once.
 pub mod oldticks;
+/// 2.4.0: two builds' ways changed with the tree of 1.0.1 – the progress carried over.
+pub mod waymove;
 pub mod lean;
 // loyd-overlay 2.1.51: „Ausrüstung in 1 Minute einrichten“.
 pub mod gearsetup;
@@ -1839,6 +1841,24 @@ impl Poe2 {
         set_setting(oldticks::DONE_KEY, if self.x.picks_hint { "hint" } else { "done" });
     }
 
+    /// 2.4.0, once at the first start after the update: the ways 1.0.1 changed (waymove.rs).
+    pub fn carry_ways_once(&mut self) {
+        if setting(&self.dir, waymove::DONE_KEY).is_some() {
+            return;
+        }
+        let n = self.carry_ways();
+        if n > 0 {
+            crate::loyd::diag::line(&format!("poe2 builds: the way of 1.0.1 – {n} characters' progress carried over"));
+            self.save_picks();
+        }
+        set_setting(waymove::DONE_KEY, "true");
+    }
+
+    pub fn carry_ways(&mut self) -> usize {
+        let level = |who: &str| if self.run.character.as_deref() == Some(who) { self.run.level } else { self.x.others.get(who).map_or(0, |r| r.level) };
+        waymove::carry_all(&mut self.picks, &self.builds, level)
+    }
+
     /// The same with what is known given. True: the player should look over the ticks.
     pub fn rescue_picks_with(&mut self, known: &oldticks::Known) -> bool {
         if self.picks.is_empty() {
@@ -2102,7 +2122,7 @@ impl Poe2 {
                     self.build_flash = now + 3_000;
                 }
             }
-            if live && on && self.run.character.as_deref() == Some(who) && !passives::on_way(&b, id) && setting(&self.dir, passives::WARN_KEY).as_deref() != Some("false") {
+            if live && on && self.run.character.as_deref() == Some(who) && passives::is_point(id) && !passives::on_way(&b, id) && setting(&self.dir, passives::WARN_KEY).as_deref() != Some("false") {
                 let lang = language(&self.dir);
                 self.push_note(passives::off_way_note(name, &lang), "build", 8_000, now);
             }
@@ -3776,6 +3796,7 @@ pub fn start(app: tauri::AppHandle, dir: PathBuf) {
     // 2.1.51c: a build kept under a slug loyd.gg merged into another one moves to it.
     // 2.3.1: before that, once: what the ticks of 2.3.0 stand for (loyd.gg's builds changed on 26.12.2026).
     state.lock().rescue_picks();
+    state.lock().carry_ways_once();
     state.lock().migrate_picks(crate::clock::now_ms());
     // 2.1.50: a new install's first start – only "Was jetzt?" and the item check.
     if crate::loyd::new_install() {
@@ -3968,9 +3989,7 @@ fn window_op(app: &tauri::AppHandle, op: WindowOp) {
         WindowOp::Tree("open") => {
             if let Some(state) = STATE.get() {
                 let url = state.lock().x.tree_url.clone();
-                if let Some(u) = url {
-                    wins::tree_open(app, state, &u);
-                }
+                wins::tree_open(app, state, url.as_deref());
             }
         }
         WindowOp::Tree(o) => wins::tree_op(app, o),
@@ -6082,6 +6101,11 @@ impl Poe2 {
         }
     }
 
+    /// 2.4.0: an own build is picked.
+    pub fn own_picked(&self) -> bool {
+        self.picked_slug().is_some_and(ownbuild::is_own)
+    }
+
     /// The build's passive tree on loyd.gg at the level now.
     pub fn tree_url(&self) -> Option<String> {
         let slug = self.picked_slug().filter(|s| !ownbuild::is_own(s))?;
@@ -6641,6 +6665,37 @@ mod launch_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2.4.0: the app closed right after a character switch – the time of both is on the disk at once, not with the
+    /// loop's next saving two seconds later (then up to that much of the old one's time, or the new one's run, was gone).
+    #[test]
+    fn a_switch_loses_no_time_when_the_app_closes_at_once() {
+        let mut p = Poe2::for_test();
+        let read = |p: &Poe2, f: &str| std::fs::read_to_string(p.dir.join(f)).unwrap_or_default();
+        p.switch_to(Some("Schatti"));
+        p.run.level = 30;
+        p.run.active_ms = 3_600_000;
+        p.dirty = true;
+        p.save();
+        // 1.7 s played since the loop saved last, not yet written; the other one has two hours.
+        p.run.active_ms += 1_700;
+        p.x.others.insert("Duelli".into(), run::Run { character: Some("Duelli".into()), level: 14, active_ms: 7_200_000, ..Default::default() });
+        p.switch_to(Some("Duelli"));
+        // Closed now: only the files count.
+        let now: run::Run = serde_json::from_str(&read(&p, "poe2-run.json")).unwrap();
+        let others: std::collections::BTreeMap<String, run::Run> = serde_json::from_str(&read(&p, OTHERS)).unwrap();
+        assert_eq!((now.character.as_deref(), now.active_ms, now.level), (Some("Duelli"), 7_200_000, 14));
+        assert_eq!((others["Schatti"].active_ms, others["Schatti"].level), (3_601_700, 30));
+        assert!(!others.contains_key("Duelli"), "nobody twice");
+        // And back: nobody's time gone.
+        p.run.active_ms += 900;
+        p.switch_to(Some("Schatti"));
+        let others: std::collections::BTreeMap<String, run::Run> = serde_json::from_str(&read(&p, OTHERS)).unwrap();
+        assert_eq!(others["Duelli"].active_ms, 7_200_900);
+        assert_eq!(serde_json::from_str::<run::Run>(&read(&p, "poe2-run.json")).unwrap().active_ms, 3_601_700);
+        // What came after the last saving goes to the disk when the app closes (app.rs).
+        assert!(include_str!("../../app.rs").contains("tauri::RunEvent::Exit => {\n                crate::loyd::poe2::save_at_exit();"));
+    }
 
     /// 2.1.51 (TikTok: „Erst Shadow gespielt, dann auf Duelist umgestiegen – oben nur das alte vom Shadow“): the
     /// character switch is known at the login (its first area), not at the next level up; each keeps its build.
@@ -7232,16 +7287,28 @@ mod tests {
         let off_on_way = passives::on_way(&b, "minion_offence21_");
         p.apply_event(&parser::parse_line(&pats, &off).unwrap(), 3_000, true);
         assert_eq!(p.notes.iter().any(|n| n.0.contains("„Unbarmherzige Gefallene“ gehört nicht zu deinem Build")), !off_on_way);
-        let far = l("Successfully allocated passive skill id: projectile_far_away7, name: Weit weg");
+        // 2.4.0: a real point far from the way – and one the app does not know (the campaign's rewards) says nothing.
+        let quest = l("Successfully allocated passive skill id: quest_reward_unknown1, name: Uhtreds Segen");
+        let told = p.notes.len();
+        p.apply_event(&parser::parse_line(&pats, &quest).unwrap(), 3_400, true);
+        assert_eq!(p.notes.len(), told, "a free reward is no point off the way");
+        let deadeye = p.builds.get("lightning-arrow-deadeye").unwrap().clone();
+        let others: Vec<String> = deadeye.nodes.iter().filter_map(|n| passives::node_game_id(&n.id)).filter(|i| !passives::on_way(&b, i)).collect();
+        let far = l(&format!("Successfully allocated passive skill id: {}, name: Weit weg", others[0]));
         p.apply_event(&parser::parse_line(&pats, &far).unwrap(), 3_500, true);
         assert!(p.notes.iter().any(|n| n.0.contains("„Weit weg“ gehört nicht zu deinem Build")), "{:?}", p.notes);
         let n = p.notes.len();
-        p.apply_event(&parser::parse_line(&pats, &l("Successfully allocated passive skill id: projectile_far_away8, name: Auch weg")).unwrap(), 3_600, false);
+        p.apply_event(&parser::parse_line(&pats, &l("Successfully allocated passive skill id: quest_reward_unknown2, name: Auch weg")).unwrap(), 3_600, false);
         assert_eq!(p.notes.len(), n, "read back: no warning");
         // Level 28 and 27 points seen: no „Passivpunkt frei“.
         p.run.level = 28;
-        for i in 0..27 {
-            p.apply_event(&parser::Event::Passive { id: format!("seen_point{i}"), on: true, name: String::new() }, 4_000, false);
+        // 2.4.0: 19 rewards of the campaign take none of the 27 away.
+        for i in 0..19 {
+            p.apply_event(&parser::Event::Passive { id: format!("quest_reward_unknown{i}"), on: true, name: String::new() }, 4_000, false);
+        }
+        assert!(passives::may_be_free(p.passives.get("Loydtwitchtv"), 28), "the rewards are no points set");
+        for id in others.iter().take(27) {
+            p.apply_event(&parser::Event::Passive { id: id.clone(), on: true, name: String::new() }, 4_000, false);
         }
         assert_eq!(p.build_json("de")["node"]["free"], false);
         assert!(p.passives["Loydtwitchtv"].on.len() >= 27);

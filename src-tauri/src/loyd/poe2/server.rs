@@ -557,8 +557,14 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
             let json = {
                 let s = state.lock();
                 let opacity = super::setting(s.dir_path(), super::wins::TREE_OPACITY_KEY).and_then(|v| v.parse::<u32>().ok()).unwrap_or(100).clamp(40, 100);
-                serde_json::json!({ "seq": s.x.tree_seq, "url": s.x.tree_url, "opacity": opacity, "lang": super::language(s.dir_path()), "buildNote": crate::loyd::remote::build_note(crate::clock::now_ms()) }).to_string()
+                serde_json::json!({ "seq": s.x.tree_seq, "url": s.x.tree_url, "own": s.own_picked(), "opacity": opacity, "lang": super::language(s.dir_path()), "buildNote": crate::loyd::remote::build_note(crate::clock::now_ms()) }).to_string()
             };
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
+        }
+        // 2.4.0: nothing to be seen in the window – why (asked outside the lock).
+        "/poe2/tree/check" => {
+            let url = state.lock().x.tree_url.clone();
+            let json = serde_json::json!({ "why": super::wins::tree_check(url.as_deref()) }).to_string();
             respond(&mut stream, "200 OK", "application/json; charset=utf-8", json.as_bytes())
         }
         "/poe2/trade" => {
@@ -945,6 +951,13 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
                     Some("drag") => ops.push(super::WindowOp::Tree("drag")),
                     Some("resize") => ops.push(super::WindowOp::Tree("resize")),
                     Some("close") => ops.push(super::WindowOp::Tree("close")),
+                    // 2.4.0: „Nochmal versuchen“ – the page anew, with the build as it is now.
+                    Some("again") => {
+                        if s.x.tree_url.is_none() || s.own_picked() {
+                            s.x.tree_url = s.tree_url_at(None);
+                        }
+                        s.x.tree_seq += 1;
+                    }
                     Some("opacity") => {
                         if let Some(v) = param("v").and_then(|v| v.parse::<u32>().ok()).filter(|v| (40..=100).contains(v)) {
                             super::set_setting(super::wins::TREE_OPACITY_KEY, &v.to_string());
@@ -1211,6 +1224,11 @@ fn serve(mut stream: TcpStream, state: &Arc<Mutex<Poe2>>) -> std::io::Result<()>
                         match s.tree_url_at(node.as_deref()) {
                             Some(url) => {
                                 s.x.tree_url = Some(url);
+                                ops.push(super::WindowOp::Tree("open"));
+                            }
+                            // 2.4.0: an own build whose way the page cannot take: said in the window.
+                            None if s.own_picked() => {
+                                s.x.tree_url = None;
                                 ops.push(super::WindowOp::Tree("open"));
                             }
                             None => s.need_build(),

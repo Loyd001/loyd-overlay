@@ -5020,11 +5020,13 @@
       },
       {
        "id": 27417,
-       "en": "Prospero's Pact",
+       "en": "Explosives Expert",
        "art": "notable",
        "punkt": 54,
        "warum": {
-        "de": "Weitere Fallen-Boni beim Auslösen aus der Verstohlenheit"
+        "de": "Fallen zünden etwas schneller, kritische Treffer mit Fallen machen mehr Schaden",
+        "en": "Traps go off a little sooner, critical hits with traps deal more damage",
+        "fr": "Les pièges se déclenchent un peu plus vite, leurs coups critiques font plus de dégâts"
        }
       },
       {
@@ -6061,7 +6063,7 @@
     {
      "punkt": 54,
      "id": 27417,
-     "en": "Prospero's Pact",
+     "en": "Explosives Expert",
      "art": "notable"
     },
     {

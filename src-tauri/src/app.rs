@@ -34,6 +34,10 @@ fn flush_settings(app: &tauri::AppHandle) {
 
 pub fn run() {
     logging::logger::init_logging();
+    // 2.4.0: without WebView2 no window opens – said once, with „Nochmal versuchen“.
+    if !crate::loyd::retry::webview_there() {
+        return;
+    }
     let context = tauri::generate_context!();
     tauri::Builder::default()
         // Every window asks its browser to keep its memory low.

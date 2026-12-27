@@ -73,6 +73,10 @@ pub struct Baum {
     /// 2.1.43: what you choose at a point (Lessons in War: a skill; Traditions of Combat: a point):
     /// id → [(effect, option point, English name)].
     wahl: HashMap<u32, Vec<(Option<u64>, Option<u64>, String)>>,
+    /// 2.4.0 (tree 1.0.1): the campaign's rewards, in the tree since then: free, nothing to choose, never a point set.
+    quest: HashSet<u32>,
+    /// 2.4.0: the names a point at the same place had before (27417 was "Prospero's Pact" until 1.0.1).
+    frueher: HashMap<u32, Vec<String>>,
     pub stand: String,
 }
 
@@ -162,6 +166,11 @@ impl Baum {
             let l = list.as_array().into_iter().flatten().filter_map(|c| Some((c.get("effect").and_then(Value::as_u64), c.get("id").and_then(Value::as_u64), c.get("en")?.as_str()?.to_string()))).collect();
             b.wahl.insert(id, l);
         }
+        b.quest = v.get("quest").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, _)| id.parse().ok()).collect();
+        for (id, l) in v.get("frueher").and_then(Value::as_object).into_iter().flatten() {
+            let Ok(id) = id.parse::<u32>() else { continue };
+            b.frueher.insert(id, l.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect());
+        }
         for (asc, x) in v.get("aszendenzVarianten").and_then(Value::as_object).into_iter().flatten() {
             let Some(basis) = x.get("basis").and_then(Value::as_str) else { continue };
             let namen = x.get("namen").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, n)| Some((id.parse::<u32>().ok()?, n.as_str()?.to_string()))).collect();
@@ -189,8 +198,15 @@ impl Baum {
     /// 2.1.41: `en` is a name of node `id` – its own or one of its class names. GGG's 1.0 export
     /// gave some old ids to OTHER points ("Distracting Presence" → "Momentum"): a build's point is
     /// only this node when the names agree (umzug.cjs checks the same).
+    /// 2.4.0: a name it had at this place before counts too – a builds.json from before the game's patch means this point.
     pub fn known_as(&self, id: u32, en: &str) -> bool {
         self.knoten.get(&id).is_some_and(|k| k.name == en || self.optionen.get(&id).is_some_and(|o| o.values().any(|n| n == en)))
+            || self.frueher.get(&id).is_some_and(|l| l.iter().any(|n| n == en))
+    }
+
+    /// 2.4.0: a free reward from the campaign (Path of Building may list it among the points).
+    pub fn is_quest(&self, id: u32) -> bool {
+        self.quest.contains(&id)
     }
 
     /// The official name in DE/EN/FR; None for German/French when we do not have them.
@@ -582,6 +598,36 @@ mod tests {
         assert!(b.knoten.len() > 4000, "the whole main tree");
         assert_eq!(b.starts.get("Witch"), Some(&54447));
         assert_eq!(b.starts.get("Sorceress"), Some(&54447), "witch and sorceress share a start");
+    }
+
+    /// 2.4.0, the tree of 1.0.1: „Prosperos Pakt“ is 9609 now, 27417 is „Sprengstoffexperte“ – a builds.json from
+    /// before (the old name at 27417) and one from after both lead there; another name does not.
+    #[test]
+    fn a_renamed_point_is_found_by_both_names() {
+        let b = get();
+        assert_eq!(b.name_en(9609, "Shadow"), Some("Prospero's Pact"));
+        assert_eq!(b.name_en(27417, "Shadow"), Some("Explosives Expert"));
+        assert!(b.known_as(27417, "Explosives Expert") && b.known_as(27417, "Prospero's Pact") && !b.known_as(27417, "Volatile Grenades"));
+        assert!(!b.known_as(9609, "Explosives Expert"));
+        assert_eq!(moved("27417"), "27417", "the place stays, only its name is another");
+        for old in ["Prospero's Pact", "Explosives Expert"] {
+            let way = b.expand("shadow", vec![node(27417, old, 5)], None);
+            assert_eq!(way.last().map(|n| (n.id.as_str(), n.name.get("de").unwrap_or_default().to_string())), Some(("27417", "Sprengstoffexperte".to_string())), "{old}");
+        }
+    }
+
+    /// 2.4.0: the campaign's 19 free rewards are in the tree now – no way leads through one, none counts as a point.
+    #[test]
+    fn the_campaigns_rewards_are_no_points() {
+        let b = get();
+        assert_eq!(b.quest.len(), 19);
+        for id in &b.quest {
+            assert!(b.is_quest(*id) && !b.adj.contains_key(id), "{id}: no way to it");
+        }
+        let bs = super::super::builds::Builds::parse(super::super::builds::BUILT_IN, &serde_json::from_str(super::super::builds::BUILT_IN_FIELDS).unwrap()).unwrap();
+        for x in &bs.builds {
+            assert!(x.nodes.iter().all(|n| !b.is_quest(n.id.parse().unwrap())), "{}", x.slug);
+        }
     }
 
     /// TEST: "Raw Power" – for a witch the game shows "Raw Destruction".

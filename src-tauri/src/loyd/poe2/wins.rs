@@ -40,7 +40,9 @@ pub fn tree_toggle(app: &tauri::AppHandle, state: &Mutex<Poe2>) {
     }
     let url = state.lock().tree_url_at(None);
     match url {
-        Some(u) => tree_open(app, state, &u),
+        Some(u) => tree_open(app, state, Some(&u)),
+        // 2.4.0: an own build whose way the page cannot take: said in the window.
+        None if state.lock().own_picked() => tree_open(app, state, None),
         None => {
             // No build chosen: the card says what to do (its build block). 2.1.53: and opens the list with a note.
             let mut s = state.lock();
@@ -52,19 +54,46 @@ pub fn tree_toggle(app: &tauri::AppHandle, state: &Mutex<Poe2>) {
     }
 }
 
-/// The tree window with `url` (loyd.gg only).
-pub fn tree_open(app: &tauri::AppHandle, state: &Mutex<Poe2>, url: &str) {
-    use tauri::Manager;
-    if !tree_url_ok(url) {
-        return;
+/// 2.4.0: the window could not be made – a small box says so, with „Nochmal versuchen“ (retry.rs).
+fn tree_failed(app: &tauri::AppHandle, url: Option<&str>) {
+    let (app, url) = (app.clone(), url.map(str::to_string));
+    std::thread::spawn(move || {
+        let Some(state) = super::STATE.get() else { return };
+        let lang = super::language(state.lock().dir_path());
+        if crate::loyd::retry::ask(crate::loyd::retry::no_window(&lang), &lang) {
+            tree_open(&app, state, url.as_deref());
+        }
+    });
+}
+
+/// 2.4.0 (a player: „Passivbaum lädt nicht, dauerhaft Fehler“): why the page may not come – asked by our frame while
+/// nothing is to be seen. "netz": loyd.gg not reached; "seite": it does not answer in time, or with an error; "": it
+/// answers. Never the part behind the `#` (the player's own way).
+pub fn tree_check(url: Option<&str>) -> &'static str {
+    let Some(url) = url.filter(|u| tree_url_ok(u)) else { return "" };
+    let page = url.split('#').next().unwrap_or(url);
+    check_of(super::data::answers(page))
+}
+
+fn check_of(got: Result<u16, bool>) -> &'static str {
+    match got {
+        Ok(200..=399) => "",
+        Ok(_) | Err(true) => "seite",
+        Err(false) => "netz",
     }
+}
+
+/// The tree window with `url` (loyd.gg only). None: the page has no place for this way (the window says so).
+pub fn tree_open(app: &tauri::AppHandle, state: &Mutex<Poe2>, url: Option<&str>) {
+    use tauri::Manager;
+    let url = url.filter(|u| tree_url_ok(u));
     let (port, dir) = {
         let mut s = state.lock();
-        s.x.tree_url = Some(url.to_string());
+        s.x.tree_url = url.map(str::to_string);
         s.x.tree_seq += 1;
         (s.port, s.dir_path().to_path_buf())
     };
-    let Some(port) = port else { return };
+    let Some(port) = port else { return tree_failed(app, url) };
     crate::loyd::guide::with(|g| g.used("tree"));
     if let Some(w) = app.get_webview_window(TREE_LABEL) {
         let _ = w.show();
@@ -77,6 +106,8 @@ pub fn tree_open(app: &tauri::AppHandle, state: &Mutex<Poe2>, url: &str) {
         tauri::WebviewWindowBuilder::new(app, TREE_LABEL, tauri::WebviewUrl::External(page)),
         crate::platform::ProcessGroup::Plugins,
     )
+    // 2.4.0: whether the page shows something – nothing else goes out of it (tree_eye.js).
+    .initialization_script_for_all_frames(include_str!("tree_eye.js"))
     .title("loyd.gg – Passivbaum")
     .decorations(false)
     .transparent(true)
@@ -106,7 +137,7 @@ pub fn tree_open(app: &tauri::AppHandle, state: &Mutex<Poe2>, url: &str) {
         Ok(w) => w,
         Err(e) => {
             crate::loyd::diag::line(&format!("tree window: not created: {e}"));
-            return;
+            return tree_failed(app, url);
         }
     };
     let screens: Vec<(i32, i32, i32, i32)> = w.available_monitors().unwrap_or_default().iter()
@@ -262,5 +293,39 @@ pub fn trade_height(app: &tauri::AppHandle, h: f64) {
     use tauri::Manager;
     if let Some(w) = app.get_webview_window(TRADE_LABEL) {
         let _ = w.set_size(tauri::LogicalSize::new(TRADE_WIDTH, h.clamp(60.0, super::max_height(&w))));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 2.4.0 (a player: „Passivbaum lädt nicht, dauerhaft Fehler“): what the app finds out about a page that does not come.
+    #[test]
+    fn why_the_tree_does_not_come() {
+        for (got, want) in [(Ok(200), ""), (Ok(304), ""), (Ok(404), "seite"), (Ok(500), "seite"), (Ok(522), "seite"), (Err(true), "seite"), (Err(false), "netz")] {
+            assert_eq!(check_of(got), want, "{got:?}");
+        }
+        // Never another site, and nothing asked without an address.
+        assert_eq!(tree_check(None), "");
+        assert_eq!(tree_check(Some("https://example.com/poe2/passivbaum")), "");
+    }
+
+    /// Never an empty window: every reason has its sentence and the button, in three languages; a page that failed is
+    /// loaded anew (until 2.3.1 the same address stayed as it was – „dauerhaft“).
+    #[test]
+    fn the_tree_window_never_stays_empty() {
+        let page = include_str!("tree.html");
+        for k in ["again: \"", "load: \"", "netz: \"", "seite: \"", "leer: \"", "alt: \"", "weg: \"", "unklar: \"", "none: \""] {
+            assert_eq!(page.matches(&format!(" {k}")).count(), 3, "{k}");
+        }
+        assert!(page.contains("else if (s.url !== shown || seen !== \"ok\") { shown = s.url; show(s.url); }"));
+        assert!(page.contains("call(\"/poe2/tree/do?op=again\")") && page.contains("$(\"again\").hidden = !why || why === \"load\";"));
+        // Only loyd.gg's own frame may speak, and only these two words count.
+        assert!(page.contains("e.source !== $(\"tree\").contentWindow || e.origin !== \"https://loyd.gg\""));
+        let eye = include_str!("tree_eye.js");
+        assert!(eye.contains("location.origin !== \"https://loyd.gg\"") && !eye.contains("fetch(") && !eye.contains("localStorage"));
+        // The own way goes along behind the `#` only: the check asks for the page without it.
+        assert!(include_str!("wins.rs").contains("url.split('#').next()"));
     }
 }

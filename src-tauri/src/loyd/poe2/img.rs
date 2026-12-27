@@ -7,7 +7,7 @@
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
 
-pub const FILES: [(&str, &[u8]); 523] = [
+pub const FILES: [(&str, &[u8]); 524] = [
     ("asc/acolyte-of-chayula.webp", include_bytes!("../../../../src/loyd/poe2img/asc/acolyte-of-chayula.webp")),
     ("asc/amazon.webp", include_bytes!("../../../../src/loyd/poe2img/asc/amazon.webp")),
     ("asc/assassin.webp", include_bytes!("../../../../src/loyd/poe2img/asc/assassin.webp")),
@@ -415,6 +415,7 @@ pub const FILES: [(&str, &[u8]); 523] = [
     ("knoten/dexteritydazenotable.webp", include_bytes!("../../../../src/loyd/poe2img/knoten/dexteritydazenotable.webp")),
     ("knoten/dexterityimpalenotable.webp", include_bytes!("../../../../src/loyd/poe2img/knoten/dexterityimpalenotable.webp")),
     ("knoten/dexterityspeedrecoverynode.webp", include_bytes!("../../../../src/loyd/poe2img/knoten/dexterityspeedrecoverynode.webp")),
+    ("knoten/dexterityspeedrecoverynotable.webp", include_bytes!("../../../../src/loyd/poe2img/knoten/dexterityspeedrecoverynotable.webp")),
     ("knoten/dexteritystealthnotable.webp", include_bytes!("../../../../src/loyd/poe2img/knoten/dexteritystealthnotable.webp")),
     ("knoten/dmgreduction.webp", include_bytes!("../../../../src/loyd/poe2img/knoten/dmgreduction.webp")),
     ("knoten/druidgenericshapeshiftnotable.webp", include_bytes!("../../../../src/loyd/poe2img/knoten/druidgenericshapeshiftnotable.webp")),

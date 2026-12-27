@@ -826,6 +826,9 @@ pub struct Progress {
     /// 2.3.1: ticked steps the build has no more ("g:Volcano||1#1", keep.rs) – ticked again when they come back.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub gone: BTreeSet<String>,
+    /// 2.4.0: points new on the build's way that the level had already passed (waymove.rs) – open until taken.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub fresh: BTreeSet<String>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -959,6 +962,29 @@ fn gem_plan(sections: &[&Value], f: &Fields) -> Vec<GemPlan> {
 }
 
 /// 2.2.0: a plan section's supports, each once: its name, the skill it goes into, its uncut gem's level.
+/// 2.4.0 (a player: skill and support gems clearer apart for beginners): what a gem of the build is, for its label –
+/// "skill", "support", or not to be bought or found: "item" (from the item), "tree" (from the passive tree or the
+/// Ascendancy), "weapon" (its plain attack). `linked`: it stands among a skill's supports (a skill inside a meta gem too).
+pub fn gem_kind(t: &Text, linked: bool) -> &'static str {
+    let en = t.get("en").unwrap_or("");
+    if en.eq_ignore_ascii_case("weapon basic attack") {
+        return "weapon";
+    }
+    match super::ownbuild::gem_kind(en, linked) {
+        Some((_, 1)) => "tree",
+        Some((_, 2)) => "item",
+        Some((true, _)) => "support",
+        Some((false, _)) => "skill",
+        None if linked => "support",
+        None => "skill",
+    }
+}
+
+/// Not to be bought, found or cut: it comes with an item, the weapon or the tree.
+pub fn given(kind: &str) -> bool {
+    matches!(kind, "item" | "tree" | "weapon")
+}
+
 fn plan_supports(b: &Build, s: &GemPlan, lang: &str) -> Vec<Value> {
     let mut seen: Vec<String> = Vec::new();
     let mut out = Vec::new();
@@ -969,7 +995,7 @@ fn plan_supports(b: &Build, s: &GemPlan, lang: &str) -> Vec<Value> {
                 continue;
             }
             seen.push(en.clone());
-            out.push(json!({ "name": b.support_shown(&g.gem, u, lang), "into": super::gems10::shown(&g.gem, lang), "tier": super::cut::tier_of(&en, true).map(|t| t.0) }));
+            out.push(json!({ "name": b.support_shown(&g.gem, u, lang), "into": super::gems10::shown(&g.gem, lang), "kind": gem_kind(u, true), "tier": super::cut::tier_of(&en, true).map(|t| t.0) }));
         }
     }
     out
@@ -1242,7 +1268,7 @@ impl Build {
         if p.log_on.contains(key) {
             return true;
         }
-        if p.log_off.contains(key) {
+        if p.log_off.contains(key) || p.fresh.contains(key) {
             return false;
         }
         self.auto_done(key, level)
@@ -1269,6 +1295,16 @@ impl Build {
         g.support.as_ref().is_some_and(|s| super::gems10::removed(s.get("en").unwrap_or("")) || self.support_fit(&g.gem, s) == super::fits::Fit::No)
     }
 
+    /// 2.4.0: what the step gets: its gem, or the support to link.
+    pub fn step_kind(g: &GemStep) -> &'static str {
+        g.support.as_ref().map_or_else(|| gem_kind(&g.gem, false), |s| gem_kind(s, true))
+    }
+
+    /// 2.4.0: a gem to cut or buy next – it fits, and does not come with an item or the tree.
+    pub fn to_get(&self, g: &GemStep) -> bool {
+        !self.not_to_cut(g) && !given(Self::step_kind(g))
+    }
+
     /// A support's name in the plan, marked when it does not fit its skill in 1.0.
     fn support_shown(&self, skill: &Text, support: &Text, lang: &str) -> String {
         let s = super::gems10::shown(support, lang);
@@ -1288,6 +1324,15 @@ impl Build {
                 super::gems10::shown(&g.gem, lang),
                 t3(lang, "nicht schneiden", "don’t cut it", "ne la taille pas")
             ),
+            // 2.4.0: never „Neu: …“ for a skill nobody can buy – where it comes from.
+            None if given(gem_kind(&g.gem, false)) => {
+                let from = match gem_kind(&g.gem, false) {
+                    "tree" => t3(lang, "kommt aus dem Passivbaum, nicht kaufen", "comes from the passive tree, don’t buy it", "vient de l’arbre passif, ne l’achète pas"),
+                    "weapon" => t3(lang, "kommt von der Waffe, nicht kaufen", "comes from the weapon, don’t buy it", "vient de l’arme, ne l’achète pas"),
+                    _ => t3(lang, "kommt vom Gegenstand, nicht kaufen", "comes from the item, don’t buy it", "vient de l’objet, ne l’achète pas"),
+                };
+                format!("{} – {from}", super::gems10::shown(&g.gem, lang))
+            }
             _ => Self::gem_text(g, lang),
         }
     }
@@ -1355,7 +1400,8 @@ pub fn level_up_note(bs: &Builds, b: &Build, p: &mut Progress, level: u32, lang:
     let sections: BTreeSet<u32> = b.gems.iter().map(|g| g.from).filter(|f| *f <= level && !p.told_sections.contains(f)).collect();
     if let Some(&from) = sections.iter().max() {
         p.told_sections.extend(sections.iter().copied());
-        let new: Vec<&GemStep> = b.gems.iter().filter(|g| g.from == from).collect();
+        // 2.4.0: only gems to cut – not the skill a sceptre brings along.
+        let new: Vec<&GemStep> = b.gems.iter().filter(|g| g.from == from && !given(Build::step_kind(g))).collect();
         if let Some(first) = new.first() {
             let more = new.len().saturating_sub(1);
             let mut s = b.step_text(first, lang);
@@ -1479,7 +1525,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     let nodes = b.next_nodes(p, level);
     let gems = b.next_gems(p, level);
     let node_json = |n: &Node| json!({ "key": format!("n:{}", n.id), "name": name(&n.name, lang), "point": n.point, "keystone": n.keystone, "why": n.why.get(lang), "icon": icon_url(&n.icon), "unofficial": n.unofficial && lang == "de", "attr": n.attr.as_deref().filter(|a| !a.is_empty()) });
-    let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": b.step_text(g, lang), "from": g.from, "support": g.support.is_some(), "why": g.why.get(lang), "icon": icon_url(&g.icon) });
+    let gem_json = |(i, g): &(usize, &GemStep)| json!({ "key": format!("g:{i}"), "text": b.step_text(g, lang), "from": g.from, "support": g.support.is_some(), "kind": Build::step_kind(g), "why": g.why.get(lang), "icon": icon_url(&g.icon) });
     // The next steps, and the last two done (to untick).
     let mut steps: Vec<(u32, Value)> = Vec::new();
     for n in nodes.iter().take(3) {
@@ -1492,7 +1538,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     steps.truncate(3);
     // 2.1.47 (Loyd live: above "danach Fressrausch I", below "Loyalität"): the gem to cut next is always
     // among the next steps, so the cut line and the steps say the same.
-    if let Some(first) = gems.iter().find(|(_, g)| !b.not_to_cut(g)) {
+    if let Some(first) = gems.iter().find(|(_, g)| b.to_get(g)) {
         let key = format!("g:{}", first.0);
         if !steps.iter().any(|(_, v)| v["key"] == key.as_str()) {
             if steps.len() >= 3 {
@@ -1593,7 +1639,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
             "groups": s.groups.iter().map(|g| json!({ "gem": super::gems10::shown(&g.gem, lang), "supports": g.supports.iter().map(|u| b.support_shown(&g.gem, u, lang)).collect::<Vec<_>>(), "spirit": g.spirit })).collect::<Vec<_>>(),
             // 2.2.0 (a player, for beginners: skill and support gems apart – which uncut gem gives which): skills and
             // supports in two lists, each with the level of the uncut gem to cut it from (0: not cut – a weapon or item).
-            "skills": s.groups.iter().map(|g| json!({ "name": super::gems10::shown(&g.gem, lang), "tier": super::cut::tier_of(g.gem.get("en").unwrap_or(""), false).map(|t| t.0), "spirit": g.spirit })).collect::<Vec<_>>(),
+            "skills": s.groups.iter().map(|g| json!({ "name": super::gems10::shown(&g.gem, lang), "kind": gem_kind(&g.gem, false), "tier": super::cut::tier_of(g.gem.get("en").unwrap_or(""), false).map(|t| t.0), "spirit": g.spirit })).collect::<Vec<_>>(),
             "supports": plan_supports(b, s, lang),
             // A later switch to the main skill: from which section.
             "mainAt": b.plan.iter().find(|x| x.main && x.from > s.from).map(|x| x.title.get(lang)),
@@ -1604,7 +1650,8 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "ascPage": super::lexikon::asc_page(&b.cls, b.asc.get("en").unwrap_or("")),
         // 2.1.46 (Loyd live): the order to cut – one gem, then the next (the support to link, or the new skill).
         // 2.1.47: never a support that does not fit or 1.0 removed (it stays in the steps, marked).
-        "cutNext": gems.iter().filter(|(_, g)| !b.not_to_cut(g)).take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
+        "cutKind": gems.iter().find(|(_, g)| b.to_get(g)).map(|(_, g)| Build::step_kind(g)),
+        "cutNext": gems.iter().filter(|(_, g)| b.to_get(g)).take(3).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)).collect::<Vec<_>>(),
         "untested": b.untested,
         "slug": b.slug, "v10": super::buildfile::v10_shown(b, lang), "title": b.title.get(lang), "gameName": super::buildfile::short_name(b, lang), "url": b.url, "note": bs.note.get(lang), "cls": b.cls, "asc": b.asc.get(lang),
         // 2.1.47: "free": a point is there to take now (the level gave it, not ticked yet).
@@ -1632,7 +1679,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         "way": super::baum::get().drawing(&b.cls, &b.nodes, nodes.first().copied(), lang),
         "small": nodes.first().map(|n| n.small),
         // The next gems for the vendor search (builds.rs vendor_search).
-        "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.iter().find(|(_, g)| !b.not_to_cut(g)).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)) },
+        "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.iter().find(|(_, g)| b.to_get(g)).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)) },
     })
 }
 
@@ -2201,6 +2248,39 @@ mod tests {
         uniq.dedup();
         assert_eq!(uniq.len(), names.len(), "each support once");
         assert!(sups.iter().any(|u| u["tier"].as_u64().is_some_and(|t| t >= 1)), "{sups:?}");
+    }
+
+    /// 2.4.0: every gem of every build has its label; what comes from an item or the tree is never offered to cut or buy.
+    #[test]
+    fn every_gem_is_labelled_and_nothing_given_is_to_buy() {
+        let t = |en: &str| Text(BTreeMap::from(["de", "en", "fr"].map(|l| (l.to_string(), en.to_string()))));
+        for (en, linked, want) in [("Boneshatter", false, "skill"), ("Brutality I", true, "support"), ("Elemental Weakness", true, "skill"), ("Parry", false, "item"), ("Skeletal Warrior", false, "item"), ("Primal Bounty", false, "tree"), ("Weapon basic attack", false, "weapon"), ("Herald of Ash", false, "skill"), ("Not A Gem", false, "skill"), ("Not A Gem", true, "support")] {
+            assert_eq!(gem_kind(&t(en), linked), want, "{en}");
+        }
+        let bs = builds();
+        let mut kinds = BTreeSet::new();
+        for b in &bs.builds {
+            for (i, g) in b.gems.iter().enumerate() {
+                let kind = Build::step_kind(g);
+                kinds.insert(kind);
+                assert_eq!(given(kind), !b.to_get(g) && !b.not_to_cut(g), "{}: g:{i}", b.slug);
+                for (lang, no) in [("de", "nicht kaufen"), ("en", "don’t buy it"), ("fr", "ne l’achète pas")] {
+                    assert_eq!(b.step_text(g, lang).ends_with(no), given(kind) && g.support.is_none(), "{}: {}", b.slug, b.step_text(g, lang));
+                }
+            }
+            for level in [1u32, 12, 30, 50, 80] {
+                let c = card_json(&bs, b, &Progress::default(), level, 1, "de");
+                for l in ["skills", "supports"] {
+                    for g in c["plan"][l].as_array().into_iter().flatten() {
+                        assert!(["skill", "support", "item", "tree", "weapon"].contains(&g["kind"].as_str().unwrap()), "{g}");
+                        assert!(l == "supports" || g["kind"] != "support", "{}: {g}", b.slug);
+                    }
+                }
+                assert!(c["cutKind"].is_null() || c["cutKind"] == "skill" || c["cutKind"] == "support", "{}", c["cutKind"]);
+                assert_eq!(c["cutKind"].is_null(), c["cutNext"].as_array().unwrap().is_empty());
+            }
+        }
+        assert!(kinds.is_superset(&["skill", "support", "item"].into()), "{kinds:?}");
     }
 
     /// 2.2.0 (Loyd's log: „: Loydtwitchtv (Infernalistin) hat Stufe 28 erreicht.“): every Ascendancy's official

@@ -2,7 +2,7 @@
  "format": "loyd-poe2-baum-umzug",
  "version": 2,
  "von": "1.0.0 preview",
- "nach": "1.0.0 preview",
+ "nach": "1.0.1",
  "ids": {
   "63579": "44765"
  },
