@@ -3148,6 +3148,9 @@ impl Poe2 {
         self.last_route_area = None;
         self.drop_character_notes();
         crate::loyd::diag::line(if to.is_some() { "poe2: another of your characters plays" } else { "poe2: a new character starts" });
+        // 2.4.0: the one who plays now first – it is no longer among the others. The loop saves only every two seconds:
+        // the app closed in between lost its run.
+        self.save_run();
         if let Ok(text) = serde_json::to_string_pretty(&self.x.others) {
             let _ = crate::atomic_file::write(&self.file(OTHERS), text.as_bytes());
         }
@@ -3303,14 +3306,19 @@ impl Poe2 {
         }
     }
 
+    /// The run of the one who plays.
+    fn save_run(&self) {
+        if let Ok(text) = serde_json::to_string_pretty(&self.run) {
+            let _ = crate::atomic_file::write(&self.file("poe2-run.json"), text.as_bytes());
+        }
+    }
+
     fn save(&mut self) {
         if !self.dirty {
             return;
         }
         self.dirty = false;
-        if let Ok(text) = serde_json::to_string_pretty(&self.run) {
-            let _ = crate::atomic_file::write(&self.file("poe2-run.json"), text.as_bytes());
-        }
+        self.save_run();
         self.best.version = run::BEST_VERSION;
         if let Ok(text) = serde_json::to_string_pretty(&self.best) {
             let _ = crate::atomic_file::write(&self.file("poe2-best.json"), text.as_bytes());
@@ -5045,6 +5053,13 @@ pub fn open_report(url: &str) {
 }
 
 /// The app (set at the start).
+/// 2.4.0: the app closes – what the loop had not saved yet.
+pub fn save_at_exit() {
+    if let Some(mut s) = STATE.get().and_then(|s| s.try_lock_for(std::time::Duration::from_millis(500))) {
+        s.save();
+    }
+}
+
 pub fn app_handle() -> Option<tauri::AppHandle> {
     APP.get().cloned()
 }
@@ -7773,6 +7788,9 @@ mod tests {
     #[test]
     fn a_picked_build_stays_after_a_restart() {
         let mut p = Poe2::for_test();
+        // A folder of its own: the other tests pick builds too.
+        p.dir = std::env::temp_dir().join(format!("loyd-poe2-restart-{}", std::process::id()));
+        std::fs::create_dir_all(&p.dir).unwrap();
         p.builds = builds::Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
         let slug = p.builds.builds[0].slug.clone();
         p.run.character = Some("Lyra".into());
@@ -7782,7 +7800,7 @@ mod tests {
         let mut again: builds::Picks = read_json(&p.dir_path().join(builds::FILE));
         again.values_mut().for_each(builds::Pick::migrate);
         assert_eq!(again.get("Lyra").and_then(|x| x.slug.clone()), Some(slug), "the build after a restart");
-        let _ = std::fs::remove_file(p.dir_path().join(builds::FILE));
+        let _ = std::fs::remove_dir_all(&p.dir);
     }
 
     /// TEST-32: the app started while the player already stands in Clearfell showed only

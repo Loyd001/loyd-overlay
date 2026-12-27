@@ -688,6 +688,25 @@ mod tests {
         p
     }
 
+    /// 2.4.0: a switch, and the app closed before the loop saved: nobody is lost.
+    #[test]
+    fn a_switch_is_on_the_disk_at_once() {
+        let mut p = Poe2::for_test();
+        p.dir = std::env::temp_dir().join(format!("loyd-who-disk-{}", std::process::id()));
+        std::fs::create_dir_all(&p.dir).unwrap();
+        for (n, l) in [("Eins", 20), ("Zwei", 30)] {
+            p.x.others.insert(n.into(), Run { character: Some(n.into()), level: l, active_ms: 7 * MIN, started_at: Some(1), ..Run::default() });
+        }
+        for n in ["Eins", "Zwei", "Eins"] {
+            p.pick_char(Some(n), 1_000);
+            let run: Run = super::super::read_json(&p.dir.join("poe2-run.json"));
+            let others: std::collections::BTreeMap<String, Run> = super::super::read_json(&p.dir.join(super::super::OTHERS));
+            assert_eq!((run.character.as_deref(), run.active_ms), (Some(n), 7 * MIN));
+            assert!(others.keys().chain(run.character.iter()).collect::<std::collections::BTreeSet<_>>().len() == 2, "{n}: {others:?}");
+        }
+        let _ = std::fs::remove_dir_all(&p.dir);
+    }
+
     #[test]
     fn a_name_that_stands_nowhere_is_never_guessed() {
         let mut p = loyds_evening("evening");

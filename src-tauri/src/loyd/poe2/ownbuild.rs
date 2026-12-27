@@ -527,7 +527,7 @@ pub fn make(raw: &Raw, choice: &Choice) -> Result<Own, WhichClass> {
         }
         if let Some(w) = sets.get(&id) {
             n.set = *w;
-            n.why = text(format!("Nur für Waffenset {w}"), format!("Only for weapon set {w}"), format!("Seulement pour l’ensemble d’armes {w}"));
+            n.why = text(format!("Nur für Waffenset {w}"), format!("Only for weapon set {w}"), format!("Ensemble d’armes {w} seulement"));
         }
     }
 

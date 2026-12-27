@@ -72,7 +72,10 @@ pub fn run() {
         .run(|app, event| match event {
             // All windows closed: the overlay runs on next to the clock (only "Beenden" quits).
             tauri::RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
-            tauri::RunEvent::Exit => flush_settings(app),
+            tauri::RunEvent::Exit => {
+                crate::loyd::poe2::save_at_exit();
+                flush_settings(app);
+            }
             _ => {}
         });
 }
