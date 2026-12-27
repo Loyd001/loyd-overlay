@@ -316,11 +316,13 @@ mod tests {
     #[test]
     fn the_tree_window_never_stays_empty() {
         let page = include_str!("tree.html");
-        for k in ["again: \"", "load: \"", "netz: \"", "seite: \"", "leer: \"", "alt: \"", "weg: \"", "unklar: \"", "none: \""] {
+        for k in ["again: \"", "load: \"", "netz: \"", "seite: \"", "leer: \"", "alt: \"", "weg: \"", "none: \""] {
             assert_eq!(page.matches(&format!(" {k}")).count(), 3, "{k}");
         }
         assert!(page.contains("else if (s.url !== shown || seen !== \"ok\") { shown = s.url; show(s.url); }"));
         assert!(page.contains("call(\"/poe2/tree/do?op=again\")") && page.contains("$(\"again\").hidden = !why || why === \"load\";"));
+        // A silent page (WebView2's own grey error page) is covered too, not only named in a line above it.
+        assert!(page.contains("if (ms >= 9000) say(\"leer\");") && !page.contains("note.line"));
         // Only loyd.gg's own frame may speak, and only these two words count.
         assert!(page.contains("e.source !== $(\"tree\").contentWindow || e.origin !== \"https://loyd.gg\""));
         let eye = include_str!("tree_eye.js");

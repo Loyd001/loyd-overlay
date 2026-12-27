@@ -1911,6 +1911,8 @@ mod tests {
         assert_eq!(with, 28 * 3, "loyd.gg's 28 builds in three languages");
         assert!(apart > 30, "packs and bosses apart: {apart}");
         let page = include_str!("page.html");
+        // An own build's step is called „Ab Stufe 22“: „Gemmen ab Stufe 22“, not „Gemmen für Ab Stufe 22“.
+        assert!(page.contains("(?:für|for|pour) (Ab|From|Dès) "));
         assert!(page.contains("play: \"So spielst du den Build\"") && page.contains("data-bfold=\"play\"") && include_str!("../hub.html").contains("p === \"build\" ? playBox() : \"\""));
     }
 

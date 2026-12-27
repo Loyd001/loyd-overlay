@@ -2202,7 +2202,7 @@ function planHtml(b, t, own) {
   if (!p || !p.groups || !p.groups.length) return "";
   const on = own || isOpen("plan");
   const cut = (b.cutNext || []).length ? `<div class="cutnext" data-tip="buildPlan">✂️ ${esc(t.bCutNext)} ${gChip(b.cutKind)} <b>${esc(b.cutNext[0])}</b>${b.cutNext.length > 1 ? ` <small>· ${esc(t.bCutThen)} ${b.cutNext.slice(1).map(esc).join(" → ")}</small>` : ""}</div>` : "";
-  return cut + (own ? `<div class="plh">💎 ${esc(t.gemsList.replace("{t}", p.title || ""))}</div>` : `<button class="doneTog hit" data-bfold="plan" style="margin-top:6px" data-tip="buildPlan">${ico(on ? "down" : "right")}<span>💎 ${esc(t.bPlan.replace("{t}", p.title || ""))}</span></button>`) +
+  return cut + (own ? `<div class="plh">💎 ${esc(t.gemsList.replace("{t}", p.title || "").replace(/ (?:für|for|pour) (Ab|From|Dès) /, (_, w) => ` ${w.toLowerCase()} `))}</div>` : `<button class="doneTog hit" data-bfold="plan" style="margin-top:6px" data-tip="buildPlan">${ico(on ? "down" : "right")}<span>💎 ${esc(t.bPlan.replace("{t}", p.title || ""))}</span></button>`) +
     // 2.2.0 (for beginners): skills and supports apart, each with the uncut gem's level to cut it from.
     (on ? planLists(p, t) +
       (p.main ? `<div class="bnote">⭐ ${esc(t.bPlanMain)}</div>` : p.mainAt ? `<div class="bnote">⭐ ${esc(t.bPlanMainAt.replace("{t}", p.mainAt))}</div>` : "") : "");
