@@ -2017,7 +2017,7 @@ function drawBuild2(t) {
   } else {
     const p = b.progress || {};
     const pct = p.pointsTotal ? Math.round(100 * p.points / p.pointsTotal) : 0;
-    const row = (cls, src, label, name, why, at, key, own) => `<div class="row${own && own.browsing ? " browsing" : ""}">${icon(cls, src)}<div class="tx${String(key).startsWith("n:") ? (b.own ? `" data-tip="nodeOwn` : ` hit tn" data-treenode="${esc(String(key).slice(2))}" data-tip="node`) : `" data-tip="gem`}"><div class="lb">${esc(label)}</div><div class="nm">${own && own.chip || ""}${esc(name)}</div>` +
+    const row = (cls, src, label, name, why, at, key, own) => `<div class="row${own && own.browsing ? " browsing" : ""}">${icon(cls, src)}<div class="tx${String(key).startsWith("n:") ? ` hit tn" data-treenode="${esc(String(key).slice(2))}" data-tip="node` : `" data-tip="gem`}"><div class="lb">${esc(label)}</div><div class="nm">${own && own.chip || ""}${esc(name)}</div>` +
       (why ? `<div class="why">${esc(why)}</div>` : "") + `<div class="at">${esc(at)}</div></div>` + (own ? own.html : `<button class="mini hit" data-btick="${esc(key)}" data-tip="tick">✓</button>`) + `</div>`;
     // 2.1.47: the point – ‹ › to look at the ones before/after (nothing changes), ← back one, ✓ done.
     const br = b.browse || [], cur = b.node ? br.findIndex((x) => x.key === b.node.key) : -1;
@@ -2056,7 +2056,7 @@ function drawBuild2(t) {
  *  in „Dein Build“, or in the bar while the bar is on. */
 function buildBtnsHtml(t, b) {
   const bl = (x) => (NEOON ? "" : esc(x));
-  return buildMainHtml(t) + `<div class="bb${NEOON ? " icons" : ""}">${b && b.own ? `<button class="btn hit" data-bown="1" data-tip="ownBuild">${ico("build")}${bl(T240().own)}</button>` : `<button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${bl(t.bTree)}</button>`}<button class="btn hit" id="searches" data-tip="searches">${ico("search")}${bl(t.bSearches)}</button><button class="btn hit" id="bshare" data-tip="buildShare">${NEOON ? ico("share") : "📤 " + esc(t.bShare)}</button></div>` + buildMsgHtml(t);
+  return buildMainHtml(t) + `<div class="bb${NEOON ? " icons" : ""}"><button class="btn hit" data-bdo="tree" data-tip="tree">${ico("tree")}${bl(t.bTree)}</button>${b && b.own ? `<button class="btn hit" data-bown="1" data-tip="ownBuild">${ico("build")}${bl(T240().own)}</button>` : ""}<button class="btn hit" id="searches" data-tip="searches">${ico("search")}${bl(t.bSearches)}</button><button class="btn hit" id="bshare" data-tip="buildShare">${NEOON ? ico("share") : "📤 " + esc(t.bShare)}</button></div>` + buildMsgHtml(t);
 }
 /** 2.3.1: the two most used ones, always with their words. */
 const buildMainHtml = (t) => `<div class="bb main"><button class="btn hit" id="bfile" data-tip="buildFile">${ico("play")}<span>${esc(t.bFile)}</span></button><button class="btn hit" id="vendor" data-tip="vendor">${ico("vendor")}<span>${esc(t.bVendor)}</span></button></div>`;

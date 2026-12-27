@@ -122,6 +122,8 @@ pub struct Node {
     /// 2.1.47: an attribute point ("+5 to any attribute"): the one for the build ("str", "dex", "int");
     /// Some("") while not chosen.
     pub attr: Option<String>,
+    /// 2.4.0: only for this weapon set (0: for all).
+    pub set: u8,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -397,6 +399,7 @@ impl Builds {
                             small: false,
                             unofficial: false,
                             attr: None,
+                            set: 0,
                         };
                         // 2.1.41: a point 1.0 removed or changed: its replacement, or none (build-1-0.json).
                         if let Some(r) = replacement(&slug, &old) {
@@ -1501,12 +1504,12 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
     }
     let done_nodes: Vec<&Node> = b.nodes.iter().filter(|n| b.done(p, &format!("n:{}", n.id), level)).collect();
     let browse: Vec<Value> = {
-        let at = nodes.first().map(|n| n.point).unwrap_or(u32::MAX);
-        let before: Vec<&Node> = b.nodes.iter().filter(|n| n.point < at).collect();
-        let after = b.nodes.iter().filter(|n| n.point >= at).take(8);
+        // 2.4.0: by place, not by number – two weapon sets share theirs.
+        let at = nodes.first().and_then(|f| b.nodes.iter().position(|n| n.id == f.id)).unwrap_or(b.nodes.len());
+        let (before, after) = b.nodes.split_at(at);
+        let after = after.iter().take(8);
         before[before.len().saturating_sub(5)..]
             .iter()
-            .copied()
             .chain(after)
             .map(|n| {
                 let mut v = node_json(n);
@@ -1626,7 +1629,7 @@ pub fn card_json(bs: &Builds, b: &Build, p: &Progress, level: u32, act: u32, lan
         // 2.4.0: loyd.gg does not know an own build.
         "tree": (!super::ownbuild::is_own(&b.slug)).then(|| tree_url(&b.slug, level, lang)),
         // 2.1.38: the way in the passive tree, numbered, around the next point, and where it goes.
-        "way": super::baum::get().drawing(&b.cls, &b.nodes, nodes.first().map(|n| n.point), lang),
+        "way": super::baum::get().drawing(&b.cls, &b.nodes, nodes.first().copied(), lang),
         "small": nodes.first().map(|n| n.small),
         // The next gems for the vendor search (builds.rs vendor_search).
         "short": { "node": nodes.first().map(|n| name(&n.name, lang)), "gem": gems.iter().find(|(_, g)| !b.not_to_cut(g)).map(|(_, g)| super::gems10::shown(g.support.as_ref().unwrap_or(&g.gem), lang)) },

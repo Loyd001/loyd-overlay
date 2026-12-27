@@ -2640,12 +2640,12 @@ impl Poe2 {
     /// list opens (the build box shown, the Begleiter on) with a clear note.
     pub fn need_build(&mut self) {
         let lang = language(&self.dir);
-        // 2.4.0: an own build is picked – loyd.gg has no tree and no page for it; the way is drawn in the box.
+        // 2.4.0: an own build is picked – loyd.gg has no page for it (its tree shows the way: `tree_url_at`).
         if self.picked_slug().is_some_and(ownbuild::is_own) {
             let text = match lang.as_str() {
-                "en" => "🧙 For your own build the way is in “Your build”, not in the big tree.",
-                "fr" => "🧙 Pour ton propre build, le chemin est dans « Ton build », pas dans le grand arbre.",
-                _ => "🧙 Bei deinem eigenen Build steht der Weg in „Dein Build“, nicht im großen Baum.",
+                "en" => "🧙 loyd.gg has no page for your own build – the way is in “Your build”.",
+                "fr" => "🧙 loyd.gg n’a pas de page pour ton propre build – le chemin est dans « Ton build ».",
+                _ => "🧙 Für dein eigenes Build hat loyd.gg keine Seite – der Weg steht in „Dein Build“.",
             };
             self.push_note(text.to_string(), "toast", 6_000, crate::clock::now_ms());
             return;
@@ -6018,7 +6018,16 @@ impl Poe2 {
 
     /// The tree for the app's window (`node`: the passive to show).
     pub fn tree_url_at(&self, node: Option<&str>) -> Option<String> {
-        let slug = self.picked_slug().filter(|s| !ownbuild::is_own(s))?;
+        let slug = self.picked_slug()?;
+        // 2.4.0: the player's own build – its way goes along, behind the `#`.
+        if ownbuild::is_own(slug) {
+            let (who, b) = (self.run.character.as_deref().unwrap_or(""), self.builds.get(slug)?);
+            let mut p = self.picks.get(who)?.builds.get(slug).cloned().unwrap_or_default();
+            if let Some(seen) = self.passives.get(who) {
+                passives::refresh(b, &mut p, seen);
+            }
+            return ownbuild::tree_url_app(b, &p, self.run.level, &language(&self.dir), node);
+        }
         Some(builds::tree_url_app(slug, self.run.level, &language(&self.dir), node))
     }
 

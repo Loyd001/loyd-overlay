@@ -188,17 +188,28 @@ pub fn build_json(b: &Build, lang: &str) -> Value {
                 return None;
             }
             let why = n.why.get(lang).map(plain).unwrap_or_default();
+            // 2.4.0: GGG's `weapon_set` (0: all, 1, 2).
+            let point = |text: Option<String>| {
+                let mut v = json!({ "id": sid });
+                if let Some(t) = text {
+                    v["additional_text"] = json!(t);
+                }
+                if (1..=2).contains(&n.set) {
+                    v["weapon_set"] = json!(n.set);
+                }
+                if v.as_object().is_some_and(|o| o.len() == 1) { json!(sid) } else { v }
+            };
             // 2.1.47: GGG's format has no field for the attribute chosen – its own example says it in the
             // hover text ("Strength +5 is recommended"); so do we, with the reason.
             if let Some(a) = n.attr.as_deref().filter(|a| !a.is_empty()) {
                 let (de, en, fr) = match a { "str" => ("Stärke", "Strength", "Force"), "dex" => ("Geschick", "Dexterity", "Dextérité"), _ => ("Intelligenz", "Intelligence", "Intelligence") };
                 let head = match lang { "en" => format!("{en} +5 is recommended"), "fr" => format!("+5 {fr} recommandé"), _ => format!("+5 {de} empfohlen") };
-                return Some(json!({ "id": sid, "additional_text": format!("<b>{{{}}}\n{}", plain(&head), why) }));
+                return Some(point(Some(format!("<b>{{{}}}\n{}", plain(&head), why))));
             }
             Some(if n.small || why.is_empty() {
-                json!(sid)
+                point(None)
             } else {
-                json!({ "id": sid, "additional_text": format!("<b>{{{}}}\n{}", plain(&format!("{} {}", n.point, n.name.get(lang).unwrap_or(""))), why) })
+                point(Some(format!("<b>{{{}}}\n{}", plain(&format!("{} {}", n.point, n.name.get(lang).unwrap_or(""))), why)))
             })
         })
         .collect();
@@ -412,6 +423,12 @@ pub const ASC_POINTS: usize = 8;
 pub const ASC_FREE: [&str; 2] = ["AscendancyWitch2Notable3", "AscendancyWarrior3Notable6_0"];
 
 pub fn asc_passives(asc: &str, steps: &[super::builds::AscStep]) -> Vec<String> {
+    let nodes = &asc_tree()["baum"][asc]["knoten"];
+    asc_numbers(asc, steps).iter().filter_map(|k| nodes[k]["id"].as_str().map(str::to_string)).collect()
+}
+
+/// The same points by their number in the tree.
+pub fn asc_numbers(asc: &str, steps: &[super::builds::AscStep]) -> Vec<String> {
     let tree = &asc_tree()["baum"][asc];
     let (Some(start), Some(nodes)) = (tree["start"].as_str(), tree["knoten"].as_object()) else { return Vec::new() };
     let mut steps: Vec<&super::builds::AscStep> = steps.iter().collect();
@@ -458,7 +475,7 @@ pub fn asc_passives(asc: &str, steps: &[super::builds::AscStep]) -> Vec<String> 
         way.reverse();
         taken.extend(way);
     }
-    taken.iter().skip(1).filter_map(|k| nodes[k]["id"].as_str().map(str::to_string)).collect()
+    taken.split_off(1)
 }
 
 /// Meta gems stay out of the file: GGG's docs, "Meta gems are currently not supported." The same

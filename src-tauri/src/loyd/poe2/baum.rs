@@ -337,7 +337,7 @@ impl Baum {
                 }
                 let to = |l: &str| goal.as_ref().and_then(|g| g.get(l)).unwrap_or("").to_string();
                 let why = if small && goal.is_some() { text3(&format!("Auf dem Weg zu „{}“", to("de")), &format!("On the way to “{}”", to("en")), &format!("En route vers « {} »", to("fr"))) } else { Text::default() };
-                Node { id: x.to_string(), name, point: i as u32 + 1, keystone: k.art == 2, why, icon: self.variant_icon(*x, class).unwrap_or_default(), small, unofficial: k.art != 3 && self.is_unofficial(en), attr: (k.art == 3).then(String::new) }
+                Node { id: x.to_string(), name, point: i as u32 + 1, keystone: k.art == 2, why, icon: self.variant_icon(*x, class).unwrap_or_default(), small, unofficial: k.art != 3 && self.is_unofficial(en), attr: (k.art == 3).then(String::new), set: 0 }
             })
             .collect();
         out.reverse();
@@ -371,6 +371,7 @@ impl Baum {
     }
 
     /// 2.3.1: the points of a way that hang on none before them (nor on the class's start) – none in a right way.
+    #[cfg(test)]
     pub fn loose(&self, cls: &str, way: &[u32]) -> Vec<u32> {
         let mut have: HashSet<u32> = self.starts.get(class_of(cls)).copied().into_iter().collect();
         way.iter().copied().filter(|x| { let ok = self.adj.get(x).is_some_and(|a| a.iter().any(|y| have.contains(y))); have.insert(*x); !ok }).collect()
@@ -411,7 +412,7 @@ impl Baum {
                         (true, None) if renamed => String::new(),
                         _ => n.icon.clone(),
                     };
-                    out.push(Node { id: id.to_string(), name: name.clone(), point: 0, keystone: n.keystone, why: why.clone(), icon, small: false, unofficial: self.is_unofficial(en), attr: None });
+                    out.push(Node { id: id.to_string(), name: name.clone(), point: 0, keystone: n.keystone, why: why.clone(), icon, small: false, unofficial: self.is_unofficial(en), attr: None, set: 0 });
                     continue;
                 }
                 let k = &self.knoten[&x];
@@ -427,7 +428,7 @@ impl Baum {
                     ),
                 };
                 let unofficial = k.art != 3 && self.is_unofficial(self.name_en(x, class).unwrap_or(&k.name));
-                out.push(Node { id: x.to_string(), name: small_name, point: 0, keystone: k.art == 2, why: small_why, icon: String::new(), small: true, unofficial, attr: (k.art == 3).then(String::new) });
+                out.push(Node { id: x.to_string(), name: small_name, point: 0, keystone: k.art == 2, why: small_why, icon: String::new(), small: true, unofficial, attr: (k.art == 3).then(String::new), set: 0 });
             }
         }
         for (i, n) in out.iter_mut().enumerate() {
@@ -439,15 +440,15 @@ impl Baum {
     /// The way drawn around the next point (`next`: its number), in a 280×170
     /// box: the tree's nodes and links there (grey), the build's way as one
     /// line with numbers, and one sentence where it goes and why.
-    pub fn drawing(&self, cls: &str, path: &[Node], next: Option<u32>, lang: &str) -> Value {
+    pub fn drawing(&self, cls: &str, path: &[Node], next: Option<&Node>, lang: &str) -> Value {
         let class = class_of(cls);
         let Some(&start) = self.starts.get(class) else { return Value::Null };
         let ids: Vec<(u32, &Node)> = path.iter().filter_map(|n| Some((n.id.parse::<u32>().ok()?, n))).filter(|(id, _)| self.knoten.contains_key(id)).collect();
         if ids.is_empty() {
             return Value::Null;
         }
-        let next = next.unwrap_or(ids.last().map_or(1, |(_, n)| n.point));
-        let at = ids.iter().position(|(_, n)| n.point >= next).unwrap_or(ids.len() - 1);
+        let at = next.and_then(|x| ids.iter().position(|(_, n)| n.id == x.id).or_else(|| ids.iter().position(|(_, n)| n.point >= x.point))).unwrap_or(ids.len() - 1);
+        let next = ids[at].0;
         // The next big point (the goal of this stretch).
         let goal = ids[at..].iter().find(|(_, n)| !n.small).or(ids.last()).map(|(id, n)| (*id, *n));
         let goal_at = goal.and_then(|(g, _)| ids.iter().position(|(id, _)| *id == g)).unwrap_or(at);
@@ -486,7 +487,7 @@ impl Baum {
         let np = px(nx.0, nx.1);
         order.sort_by(|(ia, na), (ib, nb)| {
             let d = |id: u32| { let p = xy(id); let q = px(p.0, p.1); (q[0] - np[0]).hypot(q[1] - np[1]) };
-            ((na.point != next), na.small, d(*ia) as i64).cmp(&((nb.point != next), nb.small, d(*ib) as i64))
+            ((*ia != next), na.small, d(*ia) as i64).cmp(&((*ib != next), nb.small, d(*ib) as i64))
         });
         let mut labelled: Vec<(u32, [f64; 2])> = Vec::new();
         for (id, _) in &order {
@@ -503,7 +504,7 @@ impl Baum {
                 let k = self.knoten.get(&id)?;
                 let p = px(k.x, k.y);
                 let nr = n.filter(|_| labelled.iter().any(|(l, _)| *l == id)).map(|n| n.point);
-                Some(json!({ "x": p[0], "y": p[1], "nr": nr, "big": n.is_some_and(|n| !n.small), "next": n.is_some_and(|n| n.point == next) }))
+                Some(json!({ "x": p[0], "y": p[1], "nr": nr, "big": n.is_some_and(|n| !n.small), "next": n.is_some() && id == next }))
             })
             .collect();
         // The sentence: from the last point taken towards the goal, left or right and why.
@@ -671,7 +672,7 @@ mod tests {
     fn the_way_is_drawn_with_numbers_and_a_sentence() {
         let b = get();
         let out = b.expand("witch", vec![node(51184, "Raw Power", 5), node(3823, "Elemental Force", 8)], Some("int"));
-        let d = b.drawing("witch", &out, Some(1), "de");
+        let d = b.drawing("witch", &out, out.first(), "de");
         let way = d["way"].as_array().unwrap();
         assert!(way.len() >= 2 && way[1]["nr"] == 1 && way[1]["next"] == true, "{d}");
         let nx = way.iter().find(|p| p["next"] == true).unwrap();

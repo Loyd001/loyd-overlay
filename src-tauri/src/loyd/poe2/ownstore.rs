@@ -208,7 +208,7 @@ impl Shelf {
             .map(|(b, (k, o))| {
                 let who = b.asc.get(lang).filter(|a| !a.is_empty()).unwrap_or_else(|| buildfile::class_name(&b.cls, lang));
                 json!({
-                    "slug": b.slug, "title": b.title.get(lang), "name": k.name, "who": who, "points": b.nodes.len(), "game": buildfile::short_name(b, lang),
+                    "slug": b.slug, "title": b.title.get(lang), "name": k.name, "who": who, "points": b.points_total, "game": buildfile::short_name(b, lang),
                     "on": now == Some(b.slug.as_str()), "stages": o.stages, "stage": o.stage, "notes": o.notes(lang),
                 })
             })
@@ -372,7 +372,18 @@ mod tests {
         assert_eq!((card["own"].as_bool(), card["tree"].is_null(), card["url"].is_null()), (Some(true), true, true));
         assert!(card["node"]["name"].is_string() && card["gem"]["text"].is_string() && card["note"].is_string(), "{card}");
         assert_eq!(card["gameName"], "Mein Titan");
-        assert!(p.tree_url_at(None).is_none() && p.tree_url().is_none(), "no page of loyd.gg for it");
+        assert!(p.tree_url().is_none(), "no page of loyd.gg for it");
+        // The tree: the way behind the `#`, nothing of it before.
+        let tree = |p: &super::super::Poe2, n: Option<&str>| p.tree_url_at(n).unwrap();
+        let (q, h) = tree(&p, None).split_once('#').map(|(q, h)| (q.to_string(), h.to_string())).unwrap();
+        assert_eq!(q.split_once("/poe2/").unwrap().1, "passivbaum?app=1");
+        let field = |h: &str, k: &str| h.split('&').find_map(|f| f.strip_prefix(&format!("{k}="))).unwrap_or("").to_string();
+        let b = p.builds.get(&slug).unwrap();
+        assert!(h.starts_with("weg=1&klasse=warrior&asz=titan&punkte="));
+        assert_eq!(field(&h, "punkte"), b.nodes.iter().map(|n| n.id.as_str()).collect::<Vec<_>>().join("."));
+        assert_eq!((field(&h, "gesetzt"), field(&h, "ziel")), ("18".into(), b.nodes[18].id.clone()), "level 20: 18 taken, the next is the 19th");
+        assert_eq!(field(&h, "aszpunkte").split('.').count(), 8);
+        assert_eq!((field(&h, "aszgesetzt").as_str(), field(&tree(&p, Some("16725")), "ziel").as_str()), ("0", "16725"));
         assert_eq!((p.report_info("1")["build"].as_str(), p.report_info("1")["buildName"].as_str()), (Some("eigenes"), Some("")), "nothing of it in a report");
         // The big tree: a word, not the build list.
         p.build_picker = false;
@@ -382,6 +393,7 @@ mod tests {
         let point = p.builds.get(&slug).unwrap().nodes[30].id.clone();
         p.build_do("tick", &format!("n:{point}"));
         p.build_do("tick", "x:0");
+        assert_ne!(field(&tree(&p, None), "aszgesetzt"), "0");
         p.own_do("name", &slug, "Mein Hammer");
         p.builds = Builds::parse(builds::BUILT_IN, &p.build_fields).unwrap();
         p.attach_own();
@@ -391,7 +403,7 @@ mod tests {
         assert!(p.picks["Me"].builds[&slug].ticked.contains(&format!("n:{point}")) && p.picks["Me"].builds[&slug].ticked.contains("x:0"));
         // To one of loyd.gg's and back.
         p.build_do("pick", "minion-army-infernalist");
-        assert!(p.build_json("de")["own"].is_null() && p.tree_url_at(None).is_some());
+        assert!(p.build_json("de")["own"].is_null() && tree(&p, None).contains("?build=minion-army-infernalist"));
         p.own_do("use", &slug, "");
         assert_eq!(p.own_json()["list"][0]["on"], true);
         // Gone: none picked, nothing else touched.

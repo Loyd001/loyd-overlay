@@ -66,7 +66,7 @@ pub struct Own {
     /// Points an earlier tree takes and the last one gives back.
     pub given_back: usize,
     pub unknown_gems: Vec<String>,
-    /// Points only for weapon set 1 or 2.
+    /// Points only for weapon set 1, 2 or 3.
     pub sets: BTreeMap<u32, u8>,
     pub gear: Vec<Gear>,
 }
@@ -213,6 +213,20 @@ fn walk(set: &BTreeSet<u32>, start: u32, way: &mut Vec<u32>, links: &dyn Fn(u32)
     rest
 }
 
+/// How many points the way has cost at each of its points. The game (keyword "Weapon Set Passive Skill Points"): such
+/// a point "can be allocated differently in each of your Weapon Set Passive Trees" – one point is one passive in every
+/// set. So the first of set 1 and the first of set 2 are one point together.
+fn cost(nodes: &mut [super::builds::Node], sets: &BTreeMap<u32, u8>) {
+    let (mut both, mut of) = (0, [0u32; 3]);
+    for n in nodes {
+        match n.id.parse().ok().and_then(|id: u32| sets.get(&id)) {
+            Some(s) => of[*s as usize - 1] += 1,
+            None => both += 1,
+        }
+        n.point = both + of.iter().max().unwrap_or(&0);
+    }
+}
+
 /// The points can be taken in just this order.
 fn walkable(way: &[u32], start: u32, links: &dyn Fn(u32) -> Vec<u32>) -> bool {
     let mut have = HashSet::from([start]);
@@ -240,7 +254,7 @@ fn is_old(version: &str) -> bool {
 fn sorted(s: &Stage) -> Sorted {
     let tree = super::baum::get();
     let (old, mut out, mut seen) = (is_old(&s.version), Sorted::default(), HashSet::new());
-    for &p in s.points.iter().chain(&s.sets[0]).chain(&s.sets[1]) {
+    for &p in s.points.iter().chain(s.sets.iter().flatten()) {
         if p == 0 {
             out.nameless += 1;
             continue;
@@ -465,8 +479,7 @@ pub fn make(raw: &Raw, choice: &Choice) -> Result<Own, WhichClass> {
     let links = |x: u32| tree.links(x);
     let big = |x: u32| tree.is_big(x);
     let all: BTreeSet<u32> = s.main.iter().copied().collect();
-    let only = |n: usize| last.sets[n].iter().copied().filter(move |x| !last.sets[1 - n].contains(x));
-    let sets: BTreeMap<u32, u8> = only(0).map(|x| (x, 1)).chain(only(1).map(|x| (x, 2))).filter(|(x, _)| all.contains(x)).collect();
+    let sets: BTreeMap<u32, u8> = all.iter().filter_map(|x| match (0..3).filter(|n| last.sets[*n].contains(x)).collect::<Vec<_>>()[..] { [n] => Some((*x, n as u8 + 1)), _ => None }).collect();
     let mut way: Vec<u32> = Vec::new();
     let mut given_back = last.given_back as usize;
     let (order, loose) = if raw.file && walkable(&s.main, start, &links) {
@@ -482,10 +495,16 @@ pub fn make(raw: &Raw, choice: &Choice) -> Result<Own, WhichClass> {
             }
             given_back += back.len();
         }
-        // The points of both weapon sets, then those of one, then what hangs on them.
+        // The points of all weapon sets, then those of one – each set's own way, side by side: they share their points
+        // (`cost`) –, then what hangs on them.
         walk(&all.iter().copied().filter(|x| !sets.contains_key(x)).collect(), start, &mut way, &links, &big);
-        for n in [1, 2] {
-            walk(&sets.iter().filter(|(_, s)| **s == n).map(|(x, _)| *x).collect(), start, &mut way, &links, &big);
+        let own = [1, 2, 3].map(|n| {
+            let mut w = way.clone();
+            walk(&sets.iter().filter(|(_, s)| **s == n).map(|(x, _)| *x).collect(), start, &mut w, &links, &big);
+            w.split_off(way.len())
+        });
+        for i in 0..own.iter().map(Vec::len).max().unwrap_or(0) {
+            way.extend(own.iter().filter_map(|w| w.get(i)));
         }
         let loose = walk(&all, start, &mut way, &links, &big).len();
         (if by_level.is_some() && stage > 0 { Order::Stages } else { Order::Computed }, loose)
@@ -494,7 +513,9 @@ pub fn make(raw: &Raw, choice: &Choice) -> Result<Own, WhichClass> {
 
     let mut unknown_gems = BTreeSet::new();
     let (plan, gems) = gems(raw, &mut unknown_gems);
-    let mut nodes = super::builds::choose_attributes(tree.own_nodes(cls, &way), &gems, &[]);
+    let mut nodes = tree.own_nodes(cls, &way);
+    cost(&mut nodes, &sets);
+    let mut nodes = super::builds::choose_attributes(nodes, &gems, &[]);
     for n in &mut nodes {
         let id: u32 = n.id.parse().unwrap_or(0);
         // The attribute the author chose.
@@ -505,6 +526,7 @@ pub fn make(raw: &Raw, choice: &Choice) -> Result<Own, WhichClass> {
             n.why = text(format!("+5 {de} wählen – so steht es in deinem Build"), format!("Pick +5 {en} – your build says so"), format!("Choisis +5 {fr} – c’est dans ton build"));
         }
         if let Some(w) = sets.get(&id) {
+            n.set = *w;
             n.why = text(format!("Nur für Waffenset {w}"), format!("Only for weapon set {w}"), format!("Seulement pour l’ensemble d’armes {w}"));
         }
     }
@@ -524,7 +546,7 @@ pub fn make(raw: &Raw, choice: &Choice) -> Result<Own, WhichClass> {
         title: text(title("de", "Mein Build"), title("en", "My build"), title("fr", "Mon build")),
         cls: cls.to_string(),
         asc: asc.and_then(official).unwrap_or_default(),
-        points_total: nodes.len() as u32,
+        points_total: nodes.last().map_or(0, |n| n.point),
         values,
         nodes,
         gems,
@@ -547,6 +569,53 @@ pub fn make(raw: &Raw, choice: &Choice) -> Result<Own, WhichClass> {
     })
 }
 
+/// The most loyd.gg's page reads behind the `#`: characters, points.
+const HASH_MAX: usize = 6000;
+const HASH_POINTS: usize = 400;
+
+/// 2.4.0: loyd.gg's tree page with this way (its format: EIGENER-WEG-FORMAT.md, version 1). The way stands behind the
+/// `#`: no browser sends that part to the server. Before it nothing of the build. None: too long for the page.
+pub fn tree_url_app(b: &Build, p: &super::builds::Progress, level: u32, lang: &str, node: Option<&str>) -> Option<String> {
+    let prefix = match lang { "en" => "/en", "fr" => "/fr", _ => "" };
+    let number = |s: &str| s.chars().all(|c| c.is_ascii_digit()) && (1..=6).contains(&s.len());
+    let list = |set: u8| b.nodes.iter().filter(|n| (set == 0 || n.set == set) && number(&n.id)).map(|n| n.id.as_str()).collect::<Vec<_>>();
+    let way = list(0);
+    let next = b.next_nodes(p, level).first().map(|n| n.id.as_str());
+    let have = next.and_then(|n| way.iter().position(|x| *x == n)).unwrap_or(way.len());
+    // The Ascendancy: what is taken, from the front.
+    let internal = super::buildfile::asc_internal(b);
+    let asc = internal.map(|a| super::buildfile::asc_numbers(a, &b.asc_steps)).unwrap_or_default();
+    let mut asc_have = 0;
+    for (i, x) in asc.iter().enumerate() {
+        let step = b.asc_steps.iter().position(|s| s.id.is_some_and(|n| n.to_string() == *x));
+        let on = x.parse().ok().and_then(|n| super::buildfile::asc_game_id(b, n)).is_some_and(|id| p.asc_on.contains(&id));
+        match step {
+            _ if on => asc_have = i + 1,
+            Some(s) if Build::asc_taken(p, s) => asc_have = i + 1,
+            Some(_) => break,
+            None => {}
+        }
+    }
+    let slug: String = b.asc.get("en").unwrap_or("").to_lowercase().split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-");
+    let mut h = format!("weg=1&klasse={}", b.cls);
+    let mut put = |k: &str, v: String| {
+        if !v.is_empty() {
+            h.push_str(&format!("&{k}={v}"));
+        }
+    };
+    put("asz", slug);
+    put("punkte", way.join("."));
+    // In both lists: the point keeps its place and gets the set's colour. (The page knows no third set.)
+    put("set1", list(1).join("."));
+    put("set2", list(2).join("."));
+    put("aszpunkte", asc.join("."));
+    put("gesetzt", have.to_string());
+    put("aszgesetzt", asc_have.to_string());
+    put("ziel", node.filter(|n| number(n)).or(next).unwrap_or("").to_string());
+    let points = way.len() + list(1).len() + list(2).len() + asc.len();
+    (points > 0 && points <= HASH_POINTS && h.len() <= HASH_MAX).then(|| format!("{}{prefix}/poe2/passivbaum?app=1#{h}", super::builds::SITE))
+}
+
 impl Own {
     /// What the player should know, one short sentence each – above all that the order is ours.
     pub fn notes(&self, lang: &str) -> Vec<String> {
@@ -561,6 +630,9 @@ impl Own {
         }
         if self.old_tree {
             out.push(say("Der Build ist von vor 1.0, manches kann fehlen.".into(), "This build is from before 1.0, parts may be missing.".into(), "Ce build date d’avant la 1.0, il peut manquer des choses.".into()));
+        }
+        if !self.sets.is_empty() {
+            out.push(say("Punkte für ein Waffenset kommen zuletzt. Im Spiel gibt es sie aus Quests.".into(), "Weapon set points come last. The game gives them for quests.".into(), "Les points d’ensemble d’armes viennent en dernier. Le jeu les donne en quête.".into()));
         }
         match self.unknown_points + self.loose_points {
             0 => {}
@@ -678,8 +750,18 @@ mod tests {
     fn weapon_sets_and_attributes() {
         let raw = buildcode::read(code("schatten-waffenset")).unwrap();
         let o = make(&raw, &Choice::default()).unwrap();
-        assert_eq!(o.sets.len(), raw.stages[0].sets[0].len() + raw.stages[0].sets[1].len());
+        let of = [0, 1].map(|i| raw.stages[0].sets[i].len());
+        assert_eq!(o.sets.len(), of[0] + of[1]);
         assert!(!o.sets.is_empty());
+        assert!(o.notes("de").iter().any(|n| n.contains("Waffenset")) && !own("titan").notes("de").iter().any(|n| n.contains("Waffenset")));
+        // One point is one passive in every set.
+        let b = &o.build;
+        assert_eq!(b.points_total as usize, b.nodes.len() - of[0].min(of[1]));
+        assert!(b.nodes.windows(2).all(|w| w[1].point == w[0].point || w[1].point == w[0].point + 1));
+        // The game's own file says which set, and only there.
+        let file = buildfile::build_json(b, "de");
+        let said = file["passives"].as_array().unwrap().iter().filter(|p| p["weapon_set"].is_u64()).count();
+        assert_eq!(said, o.sets.len());
         for n in &o.build.nodes {
             let id: u32 = n.id.parse().unwrap();
             if let Some(s) = o.sets.get(&id) {
@@ -689,6 +771,65 @@ mod tests {
             }
         }
         assert!(o.build.nodes.iter().filter(|n| n.attr.as_deref() == Some("dex")).count() >= raw.stages[0].attr[1].len());
+    }
+
+    /// Three sets (Master-at-Arms), each its own points: numbered side by side, the first of each is one point.
+    #[test]
+    fn three_weapon_sets_share_their_points() {
+        let mut raw = buildcode::read(code("titan")).unwrap();
+        raw.stages.truncate(1);
+        raw.active = 0;
+        let whole = make(&raw, &Choice::default()).unwrap();
+        // The last points of the way that nothing hangs on: free to move into a set.
+        let (way, cls) = (ids(&whole.build), whole.build.cls.clone());
+        let ends: Vec<u32> = way.iter().copied().filter(|x| baum::get().loose(&cls, &way.iter().copied().filter(|y| y != x).collect::<Vec<_>>()).is_empty()).take(4).collect();
+        assert_eq!(ends.len(), 4);
+        raw.stages[0].points.retain(|x| !ends.contains(x));
+        raw.stages[0].sets = [vec![ends[0], ends[1]], vec![ends[2]], vec![ends[3]]];
+        let o = make(&raw, &Choice::default()).unwrap();
+        assert_eq!((o.build.nodes.len(), o.build.points_total as usize), (way.len(), way.len() - 2));
+        assert_eq!((o.unknown_points, o.loose_points), (0, 0));
+        let last: Vec<(u8, u32)> = o.build.nodes[way.len() - 4..].iter().map(|n| (n.set, n.point)).collect();
+        let t = way.len() as u32 - 2;
+        assert_eq!(last, [(1, t - 1), (2, t - 1), (3, t - 1), (1, t)]);
+        assert_eq!(o.build.nodes[way.len() - 2].why.get("de"), Some("Nur für Waffenset 3"));
+        // A point in two sets of three belongs to no single one.
+        raw.stages[0].sets[1].push(ends[3]);
+        assert_eq!(make(&raw, &Choice::default()).unwrap().sets.get(&ends[3]), None);
+    }
+
+    /// loyd.gg's page (EIGENER-WEG-FORMAT.md): its fields, its alphabet, its limits – for every code.
+    #[test]
+    fn the_way_in_the_address_of_the_tree() {
+        for (n, c) in CODES {
+            let o = make(&buildcode::read(c).unwrap(), &Choice::default()).unwrap();
+            for l in ["de", "en", "fr"] {
+                let u = tree_url_app(&o.build, &builds::Progress::default(), 40, l, None).unwrap();
+                let (page, h) = u.split_once('#').unwrap();
+                assert_eq!(page, format!("https://loyd.gg{}/poe2/passivbaum?app=1", ["", "/en", "/fr"][["de", "en", "fr"].iter().position(|x| *x == l).unwrap()]), "{n}: nothing of the build before the #");
+                assert!(h.len() < 3000 && h.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || ".-&=".contains(c)), "{n}: {h}");
+                let keys: Vec<&str> = h.split('&').map(|f| f.split('=').next().unwrap()).collect();
+                assert_eq!(keys.iter().collect::<BTreeSet<_>>().len(), keys.len(), "{n}: each once");
+                assert_eq!(keys.contains(&"set1"), o.sets.values().any(|s| *s == 1), "{n}");
+            }
+        }
+        // Too long for the page: no address.
+        let mut b = own("titan").build;
+        let one = b.nodes[0].clone();
+        b.nodes.extend((0..400).map(|i| builds::Node { id: (100000 + i).to_string(), ..one.clone() }));
+        assert_eq!(tree_url_app(&b, &builds::Progress::default(), 40, "de", None), None);
+    }
+
+    /// For loyd.gg's own reader (own-way.mjs): the addresses, one a line. LOYD_OWN_WAYS=<file>.
+    #[test]
+    #[ignore]
+    fn write_the_addresses() {
+        let Ok(to) = std::env::var("LOYD_OWN_WAYS") else { return };
+        let all: Vec<String> = CODES.iter().map(|(n, c)| {
+            let o = make(&buildcode::read(c).unwrap(), &Choice::default()).unwrap();
+            format!("{n} {} {} {}", o.build.nodes.len(), o.sets.len(), tree_url_app(&o.build, &builds::Progress::default(), 40, "de", None).unwrap())
+        }).collect();
+        std::fs::write(to, all.join("\n")).unwrap();
     }
 
     /// Each gem once, in the order the game allows; supports with their skill.
@@ -745,7 +886,7 @@ mod tests {
                 assert!(b.title.get(l).unwrap().len() > 9);
                 let short = buildfile::short_name(b, l);
                 assert!(short.chars().count() <= buildfile::NAME_MAX, "{short}");
-                assert!(baum::get().drawing(&b.cls, &b.nodes, Some(5), l).is_object(), "{n}: the way drawn");
+                assert!(baum::get().drawing(&b.cls, &b.nodes, b.nodes.get(4), l).is_object(), "{n}: the way drawn");
                 let f = buildfile::build_json(b, l);
                 assert!(f.get("link").is_none(), "{n}: no link of ours on another's build");
                 assert_eq!(f["passives"].as_array().unwrap().len(), b.nodes.len() + buildfile::asc_way(b).len(), "{n}");
@@ -877,7 +1018,7 @@ mod tests {
                 let n = rnd(s.points.len());
                 s.points.truncate(n);
                 s.points.push(rnd(70000) as u32);
-                s.sets[rnd(2)].push(rnd(70000) as u32);
+                s.sets[rnd(3)].push(rnd(70000) as u32);
             }
             a.active = rnd(9);
             a.file = rnd(2) == 0;

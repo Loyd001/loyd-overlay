@@ -92,8 +92,8 @@ pub struct Stage {
     pub class_id: String,
     /// Numbers as in passivbaum.json, the Ascendancy's too.
     pub points: Vec<u32>,
-    /// Points only for weapon set 1 or 2.
-    pub sets: [Vec<u32>; 2],
+    /// Points only for weapon set 1, 2 or 3 (the third: Master-at-Arms).
+    pub sets: [Vec<u32>; 3],
     /// Attribute points: Strength, Dexterity, Intelligence.
     pub attr: [Vec<u32>; 3],
     /// Points a `.build` file gives back later (its level span ends).
@@ -382,6 +382,22 @@ impl Doc {
 }
 
 /// A short text: no control characters, at most 80 letters.
+/// A title without PoB2's colour codes ("^1", "^xFF9900").
+fn title(s: &str) -> String {
+    let mut out = String::new();
+    let mut parts = s.split('^');
+    out.push_str(parts.next().unwrap_or(""));
+    for p in parts {
+        let hex = p.strip_prefix('x').filter(|h| h.len() >= 6 && h.as_bytes()[..6].iter().all(u8::is_ascii_hexdigit));
+        out.push_str(match hex {
+            Some(h) => &h[6..],
+            None if p.starts_with(|c: char| c.is_ascii_digit()) => &p[1..],
+            None => p,
+        });
+    }
+    short(&out)
+}
+
 fn short(s: &str) -> String {
     s.chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string()
 }
@@ -410,11 +426,11 @@ fn read_xml(xml: &str) -> Result<Raw, Problem> {
             let list = |e: Option<usize>, k: &str| e.map(|e| numbers(d.attr(e, k))).unwrap_or_default();
             let a = d.first(s, "Overrides").and_then(|o| d.first(o, "AttributeOverride"));
             let st = Stage {
-                title: short(d.attr(s, "title")),
+                title: title(d.attr(s, "title")),
                 version: short(d.attr(s, "treeVersion")),
                 class_id: short(d.attr(s, "classId")),
                 points: numbers(d.attr(s, "nodes")),
-                sets: [list(d.first(s, "WeaponSet1"), "nodes"), list(d.first(s, "WeaponSet2"), "nodes")],
+                sets: ["WeaponSet1", "WeaponSet2", "WeaponSet3"].map(|w| list(d.first(s, w), "nodes")),
                 attr: [list(a, "strNodes"), list(a, "dexNodes"), list(a, "intNodes")],
                 given_back: 0,
             };
@@ -441,7 +457,7 @@ fn read_xml(xml: &str) -> Result<Raw, Problem> {
                 .map(|g| d.all(g, "Gem").filter(|x| on(*x)).take(12).map(|x| RawGem { name: short(d.attr(x, "nameSpec")), id: d.attr(x, "gemId").chars().take(120).collect() }).filter(|x| !x.name.is_empty() || !x.id.is_empty()).collect::<Vec<_>>())
                 .filter(|g| !g.is_empty())
                 .collect();
-            raw.sections.push(Section { title: if old { String::new() } else { short(d.attr(s, "title")) }, from: None, active: i == open, groups });
+            raw.sections.push(Section { title: if old { String::new() } else { title(d.attr(s, "title")) }, from: None, active: i == open, groups });
         }
     }
     if let Some(it) = d.first(root, "Items") {
@@ -499,8 +515,7 @@ fn read_file(text: &str) -> Result<Raw, Problem> {
         let n = super::buildfile::point_of(&id).unwrap_or(0);
         st.points.push(n);
         match p.get("weapon_set").and_then(Value::as_u64) {
-            Some(1) => st.sets[0].push(n),
-            Some(2) => st.sets[1].push(n),
+            Some(w @ 1..=3) => st.sets[w as usize - 1].push(n),
             _ => {}
         }
     }
@@ -590,6 +605,85 @@ pub mod tests {
         let r = read(code("titan")).unwrap();
         assert_eq!(r.gear.iter().map(|g| (g.slot.as_str(), g.rarity.as_str(), g.name.as_str())).collect::<Vec<_>>(), [("Helmet", "UNIQUE", "Blessed Bonds"), ("Ring 1", "RARE", "Doom Grasp"), ("Body Armour", "UNIQUE", "Demigod's Virtue")]);
         assert_eq!(read(code("alt-0-5")).unwrap().gear.iter().filter(|g| g.slot == "Jewel").count(), 1);
+    }
+
+    /// Built by hand the way PoB2 0.28.0 writes its file (its public source: Build, PassiveSpec, SkillsTab, ItemsTab
+    /// `Save`; there are no PoE2 codes in it to test with) – with what our other codes do not have.
+    #[test]
+    fn a_file_as_path_of_building_writes_it_today() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+	<Build targetVersion="0_1" viewMode="TREE" level="92" className="Duelist" ascendClassName="Master at Arms" mainSocketGroup="1" characterLevelAutoMode="false">
+		<Spectre id="Metadata/Monsters/Wolves/Wolf1"/>
+		<PlayerStat stat="AverageHit" value="123.45"/>
+		<Buffs buffList="" combatList="" curseList=""/>
+	</Build>
+	<Party destination="All" append="false" ShowAdvanceTools="false"/>
+	<Tree activeSpec="2">
+		<Spec title="^xE05030Level 30" treeVersion="1_0" classId="9" ascendClassId="0" classInternalId="9" ascendancyInternalId="" secondaryAscendClassId="nil" nodes="1,2" masteryEffects="">
+			<URL>https://www.pathofexile.com/passive-skill-tree/AAAA</URL>
+			<Sockets/>
+			<Overrides><AttributeOverride strNodes="" dexNodes="" intNodes=""/></Overrides>
+		</Spec>
+		<Spec nodes="1,2,3,4,5,6,7" masteryEffects="" title="^2Level 90 {1}" treeVersion="1_0" classId="9" ascendClassId="1" classInternalId="9" ascendancyInternalId="Duelist1" secondaryAscendClassId="nil">
+			<URL>https://www.pathofexile.com/passive-skill-tree/AAAA</URL>
+			<WeaponSet1 nodes="4,5"/>
+			<WeaponSet2 nodes="6"/>
+			<WeaponSet3 nodes="7"/>
+			<Sockets><Socket nodeId="3" itemId="2"/></Sockets>
+			<Overrides><VariantOverride nodeId="5" effectId="77"/><AttributeOverride strNodes="1" dexNodes="2" intNodes=""><other id="9" dn="All"/></AttributeOverride></Overrides>
+			<Notes><Note nodeId="1">Zeile 1
+Zeile 2</Note></Notes>
+		</Spec>
+	</Tree>
+	<Notes>^7Text &lt;von&gt; mir</Notes>
+	<Skills activeSkillSet="2" defaultGemLevel="normalMaximum" defaultGemQuality="0" sortGemsByDPS="true" showSupportGemTypes="ALL" sortGemsByDPSField="CombinedDPS" showLegacyGems="false">
+		<SkillSet id="1" title="^8Level 30"/>
+		<SkillSet id="2" title="Level 90 {1}">
+			<Skill enabled="true" includeInFullDPS="false" label="" set1="true" set2="false" set3="true" mainActiveSkill="1" mainActiveSkillCalcs="1">
+				<Gem nameSpec="Boneshatter" skillId="BoneshatterPlayer" gemId="Metadata/Items/Gems/SkillGemBoneshatter" variantId="Boneshatter" level="20" quality="0" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1" corrupted="false" corruptLevel="0" note="x">
+					<StatSetIndex grantedEffect="BoneshatterPlayer" index="1"/>
+				</Gem>
+				<Gem nameSpec="Aus" skillId="A" gemId="B" enabled="false"/>
+			</Skill>
+			<Skill enabled="true" source="Item:1:Shield" slot="Weapon 2" removed="true" removedSource="Item:1:Shield"><Gem nameSpec="Raise Shield" gemId="C" enabled="true"/></Skill>
+		</SkillSet>
+	</Skills>
+	<Calcs/>
+	<Items activeItemSet="1" weaponSet="1" showStatDifferences="true">
+		<Item id="1">
+Rarity: RARE
+Doom Edge
+Broadsword
+Implicits: 0
+			<ModRange id="1" range="0.5"/>
+		</Item>
+		<Item id="2" variant="1">
+Rarity: MAGIC
+Ruby
+		</Item>
+		<ItemSet id="1" title="Level 90 {1}" weaponSet="1">
+			<Slot name="Weapon 1" itemId="1" itemPbURL="" note="y"/>
+			<Slot name="Weapon 1 Set 3" itemId="0" itemPbURL=""/>
+			<SocketIdURL name="Jewel 3" nodeId="3" itemPbURL=""/>
+			<RuneSlot slotName="Weapon 1 Rune #1" runeName="None"/>
+		</ItemSet>
+		<TradeSearchWeights><Stat label="Full DPS" stat="FullDPS" weightMult="1"/></TradeSearchWeights>
+	</Items>
+	<Config activeConfigSet="1"><ConfigSet id="1" title="Default"><Input name="enemyIsBoss" string="Pinnacle"/></ConfigSet></Config>
+</PathOfBuilding2>"#;
+        let r = read(&pack(xml)).unwrap();
+        assert_eq!((r.class.as_str(), r.asc.as_str(), r.level, r.active), ("Duelist", "Master at Arms", 92, 1));
+        assert_eq!(r.stages.iter().map(|s| s.title.as_str()).collect::<Vec<_>>(), ["Level 30", "Level 90 {1}"]);
+        let s = &r.stages[1];
+        assert_eq!((s.points.len(), &s.sets), (7, &[vec![4, 5], vec![6], vec![7]]));
+        assert_eq!(s.attr, [vec![1], vec![2], vec![]]);
+        assert_eq!(r.sections.iter().map(|s| (s.title.as_str(), s.active)).collect::<Vec<_>>(), [("Level 30", false), ("Level 90 {1}", true)]);
+        assert_eq!(r.sections[1].groups.iter().flatten().map(|g| g.name.as_str()).collect::<Vec<_>>(), ["Boneshatter"], "nothing off, nothing an item grants");
+        assert_eq!(r.gear.iter().map(|g| (g.slot.as_str(), g.rarity.as_str(), g.name.as_str())).collect::<Vec<_>>(), [("Weapon 1", "RARE", "Doom Edge"), ("Jewel", "MAGIC", "")]);
+        for (a, b) in [("a^b", "ab"), ("^", ""), ("^xzz", "xzz"), ("^^7ü", "ü"), ("^xFF990", "xFF990")] {
+            assert_eq!(title(a), b, "{a}");
+        }
     }
 
     /// Copied from a chat: line breaks, spaces, the other base64 alphabet, loyd.gg's share link.
