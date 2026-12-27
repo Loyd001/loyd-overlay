@@ -7,9 +7,10 @@
   if (window.top === window || window.parent !== window.top || location.origin !== "https://loyd.gg") return;
   let n = 0;
   const look = () => {
-    const b = document.body, c = b && b.querySelector("canvas"), load = b && b.querySelector("#p2bload");
+    // The page has other, hidden canvases too: any that is really to be seen.
+    const b = document.body, c = b && [...b.querySelectorAll("canvas")].some((x) => x.clientWidth > 50 && x.clientHeight > 50), load = b && b.querySelector("#p2bload");
     // The tree drawn (its „Lädt …“ gone), or a page with real content – so a new design of the page counts too.
-    const ok = !!(c && c.clientWidth > 50 && (!load || load.hidden)) || !!(b && !load && document.readyState === "complete" && b.innerText.trim().length > 400);
+    const ok = !!(c && (!load || load.hidden)) || !!(b && !load && document.readyState === "complete" && b.innerText.trim().length > 400);
     window.parent.postMessage({ loydBaum: ok ? "ok" : "leer" }, "*");
     if (!ok && ++n < 240) setTimeout(look, 500);
   };

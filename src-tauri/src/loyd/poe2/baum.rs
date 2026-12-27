@@ -387,7 +387,6 @@ impl Baum {
     }
 
     /// 2.3.1: the points of a way that hang on none before them (nor on the class's start) – none in a right way.
-    #[cfg(test)]
     pub fn loose(&self, cls: &str, way: &[u32]) -> Vec<u32> {
         let mut have: HashSet<u32> = self.starts.get(class_of(cls)).copied().into_iter().collect();
         way.iter().copied().filter(|x| { let ok = self.adj.get(x).is_some_and(|a| a.iter().any(|y| have.contains(y))); have.insert(*x); !ok }).collect()

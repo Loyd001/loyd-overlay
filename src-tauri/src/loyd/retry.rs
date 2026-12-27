@@ -96,7 +96,7 @@ fn windows_language() -> &'static str {
 }
 
 /// Before anything opens: is WebView2 there? Without it no window comes and nobody says why. False: the player closed
-/// the box. (`LOYD_NO_WEBVIEW`: for looking at the box, test builds.)
+/// the box. (`LOYD_NO_WEBVIEW`: for looking at the box, debug builds.)
 pub fn webview_there() -> bool {
     let missing = || tauri::webview_version().is_err() || (cfg!(debug_assertions) && std::env::var_os("LOYD_NO_WEBVIEW").is_some());
     while missing() {
@@ -111,6 +111,14 @@ pub fn webview_there() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The box itself, for looking at it (closes when it is answered): `LOYD_BOX_LANG` de, en or fr.
+    #[test]
+    #[ignore]
+    fn show_the_box() {
+        let Ok(lang) = std::env::var("LOYD_BOX_LANG") else { return };
+        println!("again: {}", ask(no_webview(&lang), &lang));
+    }
 
     #[test]
     fn one_sentence_and_the_button_in_three_languages() {

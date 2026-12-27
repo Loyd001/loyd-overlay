@@ -15,3 +15,13 @@ Seit 2.1.38. Die App benennt Passivpunkte nach Spiel-ID und Klasse und rechnet d
 
 Gemmen-Namen: gegen GGGs Handelslisten (`/api/trade2/data/items`, www/de/fr) geprüft; Korrekturen in
 `builds.rs` (`official_gem`).
+
+## Seit 2.4.0: aus den Daten von loyd.gg
+
+Der Baum 1.0.1 kommt nicht mehr aus `tree.json`, sondern aus `data/poe2/baum.json` von loyd.gg:
+`aus-loyd-gg.mjs` schreibt daraus Baum, Texte, Kennungen und Aszendenz-Baum (Aufruf steht oben in der Datei).
+
+Bei jedem neuen Baum prüfen:
+- Kennungen, die jetzt etwas anderes bedeuten (`baum-umzug.json`; bei 1.0.1: „Prosperos Pakt“ 27417 → 9609).
+- Belohnungen aus der Kampagne (`quest`) zählen nie als gesetzte Punkte.
+- Wege, die sich ändern: alten Weg nach `wege-<Stand>.json`, siehe `src-tauri/src/loyd/poe2/waymove.rs`.

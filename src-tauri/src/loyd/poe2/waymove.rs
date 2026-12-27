@@ -2,7 +2,9 @@
 //! „Arc · Sturmweberin“ 94 → 93). A point ticked or seen in the log is known by its number and stays by itself. But a
 //! point done only by the level is counted along the way – and there the places moved: three new points would be done
 //! although nobody took them, three taken ones open again. So what the level had given on the old way stays given
-//! (`Progress::ticked`), and what is new to it stays open until it is taken (`Progress::fresh`).
+//! (`Progress::ticked`), and what is new to it stays open until it is taken (`Progress::fresh`). Only where the old way
+//! can still be walked in the game (the Stormweaver's: one point longer) and is already behind, its new shortcut is no
+//! longer needed: done. (The Knight's cannot – a link is gone, the three new points are really missing.)
 //!
 //! Part of loyd-overlay, a fork of A2Tools DPS Meter by taengu.
 //! Copyright (C) 2026 loyd.gg. GPL-3.0-only, see LICENSE.
@@ -21,6 +23,13 @@ fn old_ways() -> BTreeMap<String, Vec<String>> {
 /// One build's progress carried over at the character's level. True: something was kept or left open.
 pub fn carry(old: &[String], b: &Build, p: &mut Progress, level: u32) -> bool {
     let before = |id: &str| old.iter().position(|o| o == id).is_some_and(|i| i as u32 + 2 < level);
+    let was = |id: &String| {
+        let k = format!("n:{id}");
+        p.ticked.contains(&k) || (!p.unticked.contains(&k) && (p.log_on.contains(&k) || (!p.log_off.contains(&k) && before(id))))
+    };
+    let mut left = old.iter().filter(|o| b.nodes.iter().all(|n| n.id != **o)).peekable();
+    let walkable = super::baum::get().loose(&b.cls, &old.iter().filter_map(|o| o.parse().ok()).collect::<Vec<_>>()).is_empty();
+    let behind = walkable && left.peek().is_some() && left.all(was);
     let mut changed = false;
     for n in &b.nodes {
         let key = format!("n:{}", n.id);
@@ -28,7 +37,8 @@ pub fn carry(old: &[String], b: &Build, p: &mut Progress, level: u32) -> bool {
         if [&p.ticked, &p.unticked, &p.log_on, &p.log_off].iter().any(|s| s.contains(&key)) {
             continue;
         }
-        changed |= match (before(&n.id), n.point + 1 < level) {
+        let had = before(&n.id) || (behind && !old.contains(&n.id));
+        changed |= match (had, n.point + 1 < level) {
             (true, false) => p.ticked.insert(key),
             (false, true) => p.fresh.insert(key),
             _ => false,
@@ -82,8 +92,14 @@ mod tests {
             for level in 0..=100u32 {
                 let mut p = Progress::default();
                 carry(old, b, &mut p, level);
-                // Exactly what the old way had done, as far as the new one goes there.
-                let was: BTreeSet<String> = old.iter().enumerate().filter(|(i, _)| *i as u32 + 2 < level).map(|(_, o)| o.clone()).filter(|o| b.nodes.iter().any(|n| n.id == *o)).collect();
+                // Exactly what the old way had done, as far as the new one goes there – and the Stormweaver's shortcut,
+                // once her old way (points 50 and 51) is behind.
+                let mut was: BTreeSet<String> = old.iter().enumerate().filter(|(i, _)| *i as u32 + 2 < level).map(|(_, o)| o.clone()).filter(|o| b.nodes.iter().any(|n| n.id == *o)).collect();
+                if slug == STORM && level > 52 {
+                    was.insert("13511".into());
+                    let next = old.get(level as usize - 2).or(old.last()).unwrap();
+                    assert!(level > 95 || b.next_nodes(&p, level)[0].id == *next, "L{level}: the next point stays the same");
+                }
                 assert_eq!(done(b, &p, level), was, "{slug} L{level}");
                 // Later levels take nothing back, and a new point stays open until it is ticked – then it is done.
                 assert!(was.is_subset(&done(b, &p, 100)), "{slug} L{level}");
@@ -112,6 +128,12 @@ mod tests {
             let mut p = Progress { ticked: (0..old.len()).step_by(2).map(key).collect(), unticked: [key(5)].into(), log_on: [key(7)].into(), log_off: [key(9)].into(), ..Default::default() };
             let was = p.clone();
             carry(&old, b, &mut p, 80);
+            // Ahead by hand on the Stormweaver's old way: the shortcut is behind her too.
+            if slug == STORM {
+                let mut q = Progress { ticked: old.iter().take(60).map(|o| format!("n:{o}")).collect(), ..Default::default() };
+                carry(&old, b, &mut q, 20);
+                assert_eq!(b.next_nodes(&q, 20)[0].id, old[60]);
+            }
             assert!(p.ticked.is_superset(&was.ticked), "{slug}: also those the way has no more");
             assert_eq!((&p.unticked, &p.log_on, &p.log_off), (&was.unticked, &was.log_on, &was.log_off), "{slug}");
             assert!(!b.done(&p, &key(5), 80) && b.done(&p, &key(7), 80) && !b.done(&p, &key(9), 80), "{slug}");
@@ -128,7 +150,7 @@ mod tests {
         p.picks = [("Ritter".to_string(), pick(KNIGHT)), ("Sturm".to_string(), pick(STORM)), ("Klein".to_string(), pick(KNIGHT)), ("Andere".to_string(), pick("minion-army-infernalist"))].into();
         assert_eq!(p.carry_ways(), 2);
         assert_eq!(p.picks["Ritter"].builds[KNIGHT].fresh, ["n:29997", "n:30636", "n:57292"].map(String::from).into());
-        assert!(p.picks["Sturm"].builds[STORM].fresh.contains("n:13511"));
+        assert!(p.picks["Sturm"].builds[STORM].fresh.len() == 1 && !p.picks["Sturm"].builds[STORM].fresh.contains("n:13511"), "only the point that was next");
         assert_eq!(p.picks["Klein"].builds[KNIGHT], Progress::default(), "level not known: nothing touched");
         assert_eq!(p.picks["Andere"].builds["minion-army-infernalist"], Progress::default());
         // Kept in the file, and read back the same.
