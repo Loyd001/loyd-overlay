@@ -1493,7 +1493,8 @@ pub fn recommend(card: &Value, price: &Value) -> Value {
     let same = worn["same"].as_bool().unwrap_or(false);
     let cmp = worn["compare"]["verdict"].as_str();
     // 2.1.38: the place was empty (nothing kept there) – compared with nothing.
-    let empty = worn["empty"].as_bool().unwrap_or(false);
+    // 2.4.0: a ring no better than the one known, the other hand unknown – no sure answer either.
+    let empty = worn["empty"].as_bool().unwrap_or(false) || (worn["unknown"].is_number() && cmp != Some("better"));
     let flask = card["flask"].is_string();
     // 2.1.38c: the weapon's kind must be one the build (or, without one, the class) uses –
     // unless it grants a skill the build uses.

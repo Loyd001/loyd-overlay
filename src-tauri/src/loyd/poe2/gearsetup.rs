@@ -111,7 +111,7 @@ pub enum Slot {
     Taken,
 }
 
-/// A copy asked about: „ring“ (left or right) or „weapon“ (set I or II).
+/// A copy asked about: a weapon („set I or II?“). 2.4.0: rings are never asked about – kept at once, see `Run::ring_place`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ask {
     pub kind: &'static str,
@@ -128,7 +128,7 @@ pub enum Took {
     Place(usize),
     /// 2.3.1: a weapon or ring kept at this place by itself – „doch Set II?“.
     Auto(usize),
-    /// Ring or weapon: the two buttons.
+    /// A weapon with no room in set I: the two buttons.
     Ask,
     /// A flask or charm: recognised, kept, no place waited for.
     Flask,
@@ -163,6 +163,12 @@ pub struct Run {
     pub last_over: bool,
     /// The one kept by itself before it, while its time runs (Loyd: „verschwindet zu schnell“ – the next piece was copied).
     pub before: Option<(usize, String, i64)>,
+    /// 2.4.0 (report #49): the hand (6 or 7) the last ring of this round went to – a third one takes the other hand.
+    pub ring: Option<usize>,
+    /// 2.4.0: the ring that was in the last one's place – „Doch rechter Ring?“ brings it back.
+    pub ring_out: Option<super::items::Item>,
+    /// 2.4.0: the last copy was the ring kept already at this place – „Trägst du zwei gleiche?“ (never kept twice by itself).
+    pub twin: Option<(usize, super::items::Item)>,
     /// 2.3.1: „Einrichten beenden“ pressed.
     pub stopped: Option<i64>,
     /// The last piece kept: (its place, its name) – or a flask („flask“).
@@ -220,6 +226,7 @@ impl Run {
     /// 2.3.1: a copy asked about; an older question without a place waits behind it.
     pub fn asked(&mut self, ask: Ask, now: i64) {
         self.drop_ask();
+        self.twin = None;
         self.ask = Some(ask);
         self.not_gear = false;
         self.last_at = now;
@@ -298,17 +305,18 @@ impl Run {
             return Took::Flask;
         }
         match kind(item) {
-            Some("ring") => match (self.slots[6], self.slots[7]) {
-                // 2.3.1: the first one left by itself – an unanswered question lost it.
-                (Slot::Empty, Slot::Empty) => Took::Auto(6),
-                (Slot::Empty, _) => Took::Place(6),
-                (_, Slot::Empty) => Took::Place(7),
-                _ => Took::Ask,
-            },
+            Some("ring") => Took::Auto(self.ring_place()),
             Some("weapon" | "off") => self.fits_set(1, item).map_or(Took::Ask, Took::Auto),
             Some(k) => Took::Place(index(k)),
             None => Took::NotGear,
         }
+    }
+
+    /// 2.4.0 (report #49 „Ringe werden nicht angenommen“): a ring's hand, never asked – the first left, the second right;
+    /// both there: the one kept longer makes room (one wears two). „Doch rechter Ring?“ changes it.
+    pub fn ring_place(&self) -> usize {
+        let is = |s: Slot| [6, 7].into_iter().find(|i| self.slots[*i] == s);
+        is(Slot::Empty).or_else(|| is(Slot::Nothing)).unwrap_or(if self.ring == Some(6) { 7 } else { 6 })
     }
 
     /// A weapon's place in set `set` (1 or 2): the off hand for a shield, quiver or focus; the main hand
@@ -327,6 +335,10 @@ impl Run {
     /// A piece kept at `at`. A two-hander takes its set's off hand; one more piece may end the round.
     pub fn place(&mut self, at: usize, name: &str, item: Option<&Item>, now: i64) {
         self.slots[at] = Slot::Kept;
+        self.twin = None;
+        if at == 6 || at == 7 {
+            self.ring = Some(at);
+        }
         if at >= 8 {
             self.held[at - 8] = item.cloned();
             // As `super::wear_into` keeps them: what cannot be held together goes.
@@ -386,6 +398,7 @@ impl Run {
     /// A flask or charm: said, no place.
     pub fn flask(&mut self, name: &str, now: i64) {
         self.saved = Some(("flask".into(), name.into()));
+        self.twin = None;
         self.another(None);
         self.drop_ask();
         self.ask = self.more.pop();
@@ -442,9 +455,11 @@ impl Run {
             _ => String::new(),
         };
         let (text, mut buttons) = if let Some(a) = &self.ask {
-            let two = if a.kind == "ring" { [(place(6), "ring1"), (place(7), "ring2")] } else { [(place(8), "set1"), (place(10), "set2")] };
-            let q = if a.kind == "ring" { t("{n} – welche Hand?", "{n} – which hand?", "{n} – quelle main ?") } else { t("{n} – Set I oder Set II?", "{n} – set I or set II?", "{n} – set I ou set II ?") };
-            (q.replace("{n}", &a.name), two.to_vec())
+            let q = t("{n} – Set I oder Set II?", "{n} – set I or set II?", "{n} – set I ou set II ?");
+            (q.replace("{n}", &a.name), vec![(place(8), "set1"), (place(10), "set2")])
+        } else if let Some((at, _)) = &self.twin {
+            let q = t("Schon da: {p}. Trägst du zwei gleiche?", "Already there: {p}. Wearing two the same?", "Déjà là : {p}. Tu en portes deux pareils ?");
+            (q.replace("{p}", &place(*at)), vec![(t("Ja, zwei gleiche", "Yes, two the same", "Oui, deux pareils"), "twin")])
         } else if self.not_gear {
             (t("Das trägst du nicht – fahr über ein Teil in deiner Ausrüstung.", "You don’t wear that – hover over a piece of your gear.", "Tu ne portes pas ça – survole une pièce de ton équipement."), Vec::new())
         } else if self.missing().is_none() {
@@ -462,7 +477,7 @@ impl Run {
         };
         // A place still empty after a while: „Trage nichts“ – also without the notes overlay.
         let mut text = text;
-        if let Some(m) = self.missing().filter(|_| self.ask.is_none() && self.rather(now).is_empty() && (filled >= MISSING_AFTER || now - self.last_at >= MISSING_IDLE_MS) && filled > 0) {
+        if let Some(m) = self.missing().filter(|_| self.ask.is_none() && self.twin.is_none() && self.rather(now).is_empty() && (filled >= MISSING_AFTER || now - self.last_at >= MISSING_IDLE_MS) && filled > 0) {
             text = t("Noch leer: {p} – trägst du da nichts?", "Still empty: {p} – wearing nothing there?", "Encore vide : {p} – rien là ?").replace("{p}", &place_name(STEPS[m], lang));
             buttons = vec![(t("Trage nichts", "Wearing nothing", "Rien"), "nothing")];
         }
@@ -511,7 +526,7 @@ impl Run {
     /// still empty (shown after a while), all needed there (the moment for set II), done.
     pub fn json(&self, now: i64) -> serde_json::Value {
         let filled = (0..NEEDED).filter(|i| self.slots[*i] != Slot::Empty).count();
-        let show_missing = self.ask.is_none() && (filled >= MISSING_AFTER || now - self.last_at >= MISSING_IDLE_MS);
+        let show_missing = self.ask.is_none() && self.twin.is_none() && (filled >= MISSING_AFTER || now - self.last_at >= MISSING_IDLE_MS);
         let state = |s: Slot| match s {
             Slot::Empty => "empty",
             Slot::Kept => "kept",
@@ -524,6 +539,8 @@ impl Run {
             "auto": self.rather(now).first().filter(|r| !r.2).map(|(at, _, _)| match at { 6 => "ring1", 7 => "ring2", 8 | 9 => "set1", _ => "set2" }),
             "ask": self.ask.as_ref().map(|a| serde_json::json!({ "kind": a.kind, "name": a.name })),
             "saved": self.saved.as_ref().map(|(p, n)| serde_json::json!({ "place": p, "name": n })),
+            // 2.4.0: the same ring again – „zwei gleiche?“ ("ring1", "ring2": where it is).
+            "twin": self.twin.as_ref().map(|(at, _)| STEPS[*at]),
             "notGear": self.not_gear,
             "missing": self.missing().filter(|_| show_missing).map(|i| STEPS[i]),
             "complete": self.missing().is_none() && self.active(now),
@@ -739,7 +756,7 @@ mod tests {
     }
 
     #[test]
-    fn any_order_asks_only_rings_and_weapons() {
+    fn any_order_asks_only_weapons() {
         let mut r = Run::new(0);
         let ring = it("Ringe", "Spule", "+16 zu maximalem Leben\n");
         let wand = it("Zauberstäbe", "Funke", "+1 zu Stufe aller Zauberfertigkeiten\n");
@@ -750,9 +767,17 @@ mod tests {
         r.place(3, "Lauf", None, 1);
         r.place(0, "Kopf", None, 2);
         assert_eq!((r.kept(), r.missing()), (2, Some(1)));
-        // One ring kept: the next ring goes to the other side without a question.
+        // One ring kept: the next ring goes to the other side without a question; 2.4.0: a third one takes the hand kept longer.
         r.place(6, "Spule", Some(&ring), 3);
-        assert_eq!(r.place_for(&ring), Took::Place(7));
+        assert_eq!(r.place_for(&ring), Took::Auto(7));
+        r.place(7, "Zwei", Some(&ring), 3);
+        assert_eq!(r.place_for(&ring), Took::Auto(6));
+        r.place(6, "Drei", Some(&ring), 3);
+        assert_eq!(r.place_for(&ring), Took::Auto(7), "never a question for a ring");
+        // „Trage nichts“ said for a hand, then a ring after all: it goes there.
+        r.slots[6] = Slot::Nothing;
+        assert_eq!(r.place_for(&ring), Took::Auto(6));
+        r.slots[6] = Slot::Kept;
         // A one-handed wand in set I: the main hand; a second wand: the off hand; a shield: the off hand.
         assert_eq!(r.weapon_place(1, &wand), 8);
         r.place(8, "Funke", Some(&wand), 4);

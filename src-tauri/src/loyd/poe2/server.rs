@@ -1016,6 +1016,7 @@ Content-Disposition: attachment; filename=\"{}\"", super::buildfile::file_name(&
                 // 2.1.49: a search line on/off or its minimum (no request).
                 "/poe2/item/filter" => s.price_filter(param("i").and_then(|i| i.parse().ok()).unwrap_or(usize::MAX), param("op").as_deref().unwrap_or("")),
                 "/poe2/item/runes" => s.set_runes(param("v").as_deref() == Some("true")),
+                "/poe2/item/wear" if param("do").as_deref() == Some("other") => s.wear_other(),
                 "/poe2/item/wear" => s.wear_item(param("n").and_then(|n| n.parse().ok()).unwrap_or(1), param("hand").as_deref()),
                 // 2.1.32: × at a kept place: free again.
                 "/poe2/item/unwear" => match param("hand") {
