@@ -77382,10 +77382,10 @@
    "warum": [
     "Der Knappe ist ein eigener Mitkämpfer, den du ausrüstest – mehr Schaden und Ablenkung, ohne dass du selbst mehr Knöpfe drückst.",
     "Bannerlord mit dem Vaal-Banner erzeugt Blutboden: Cyclone auf Blutboden wird verstärkt und lässt Gegner bluten, ohne dass du parieren musst.",
-    "Honourbound und der Streitwagen (Liberator's Chariot) geben dir einen starken Einstieg gegen Bosse."
+    "Der Streitwagen (Liberator's Chariot) gibt dir einen starken Einstieg gegen Bosse."
    ],
    "wahlBegruendung": "Vor dem Start schätzen manche Listen den Ritter vorn ein (A), andere weiter hinten (C). Er bleibt meine einfachere Duellant-Alternative zum Waffenmeister.",
-   "aufstiegHinweis": "Lead the Crusade ist erst nach Bannerlord oder Glorious Entrance erreichbar (laut Community).",
+   "aufstiegHinweis": "Mit genau 8 Punkten geht dieser Weg auf. Lead the Crusade ist erst nach Bannerlord oder Glorious Entrance erreichbar.",
    "gemmenPlan": [
     {
      "akt": "Akt 1 (Stufe 1–12)",
@@ -79007,20 +79007,6 @@
     {
      "pruefung": 3,
      "knoten": {
-      "id": 39210,
-      "en": "Honourbound",
-      "de": "Ehregebunden",
-      "fr": "Lié par l'honneur",
-      "art": "notable",
-      "icon": "/img/poe2/knoten/knighthonourablecombatant.webp"
-     },
-     "warum": {
-      "de": "Valour aus Ruhm und gegen starke Gegner, dazu Honourbound Blade."
-     }
-    },
-    {
-     "pruefung": 4,
-     "knoten": {
       "id": 7040,
       "en": "Glorious Entrance",
       "de": "Triumphaler Auftakt",
@@ -79156,7 +79142,7 @@
     "Fallen gehen in der Reihenfolge los, in der du sie legst – mit Freezing zuerst und Concussive danach (GGG-Kombo) entsteht der große Schaden."
    ],
    "wahlBegruendung": "Fallen statt Gift-Dolchen: Alle Spion-Pläne vor dem Start wählen Fallen (ein Guide gibt 5/5 für Bosse und Budget); Gift gilt eher als Sache der Assassine. Gegenstimmen: Fallen-Fläche früh klein, Map-Clear noch unklar – darum Null Trap fürs Mappen.",
-   "aufstiegHinweis": "Alternative ab der 3. Prüfung: Target: Maligaro's Workshop für eine Aufspieß-Variante oder Cadigan's Forge (Runen-Schutz).",
+   "aufstiegHinweis": "Mit genau 8 Punkten geht dieser Weg auf. Alternative zur 3. Prüfung: Target: Maligaro's Workshop für eine Aufspieß-Variante. Perfect Crime kostet 4 Punkte, dann fällt The Grand Heist weg.",
    "gemmenPlan": [
     {
      "akt": "Akt 1 (Stufe 1–12)",
@@ -79510,7 +79496,7 @@
    "varianten": [
     "Chaos-Mappen mit Null Trap.",
     "Aufspießen mit Maligaro's Workshop und Cluster Trap.",
-    "Runen-Schutz mit Cadigan's Forge.",
+    "Mehr Schutz durch den Schatten: Perfect Crime statt Cadigan's Forge und The Grand Heist.",
     "Schatten-Armee."
    ],
    "staerken": [
@@ -80884,15 +80870,14 @@
     {
      "pruefung": 3,
      "knoten": {
-      "id": 1226,
-      "en": "Perfect Crime",
-      "de": "Perfektes Verbrechen",
-      "fr": "Le Crime parfait",
-      "art": "notable",
-      "icon": "/img/poe2/knoten/inflitratorperfectcrime.webp"
+      "id": 15622,
+      "en": "Target: Cadigan's Forge",
+      "de": "Ziel: Cadigans Schmiede",
+      "fr": "Target: Cadigan's Forge",
+      "art": "notable"
      },
      "warum": {
-      "de": "20 % des Schadens treffen zuerst deinen Schatten – mehr Sicherheit."
+      "de": "Runen-Schutz aus deiner Rüstung: +1 je 5 Rüstung und Ausweichen auf deiner Körperrüstung. Dazu wählst du eine Fertigkeit, die keinen Willen mehr reserviert."
      }
     },
     {
