@@ -853,6 +853,15 @@ mod tests {
                 eprintln!("{}: more than 8 Ascendancy points named, left out {missing:?}", b.slug);
             }
         }
+        // 2.4.0: Knight and Infiltrator plan 8 points, not 10 (loyd.gg, VORSCHAU-BUILDS-8-PUNKTE.md) – every point named is in the file.
+        for (slug, n) in [("duelist-knight-1-0", 4), ("shadow-infiltrator-1-0", 4)] {
+            let list = all();
+            let b = list.get(slug).unwrap();
+            let way = asc_way(b);
+            let tree = &asc_tree()["baum"][asc_internal(b).unwrap()]["knoten"];
+            assert_eq!((b.asc_steps.len(), way.len()), (n, ASC_POINTS), "{slug}: {way:?}");
+            assert!(b.asc_steps.iter().all(|s| tree[s.id.unwrap().to_string()]["id"].as_str().is_some_and(|i| way.iter().any(|w| w == i))), "{slug}: {way:?}");
+        }
         // Loyd's Infernalist: Vassal of K'Tash, Loyal Hellhound, Altered Flesh, Beidat's Will.
         let w = build_json(all().get("minion-army-infernalist").unwrap(), "de");
         let p = w["passives"].to_string();

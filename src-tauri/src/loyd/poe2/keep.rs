@@ -190,6 +190,29 @@ mod tests {
         assert!(p.picks["Me"].builds[slug].gone.is_empty());
     }
 
+    /// 2.4.0: Knight and Infiltrator from 10 planned Ascendancy points to 8 – the ticks go with their points, a point no longer
+    /// planned is laid aside, never another one ticked in its place.
+    #[test]
+    fn the_two_previews_with_eight_points_keep_their_ticks() {
+        let f = serde_json::from_str(builds::BUILT_IN_FIELDS).unwrap();
+        let bs = Builds::parse(builds::BUILT_IN, &f).unwrap();
+        // As 2.3.1 kept them: every point ticked, in the old order.
+        for (slug, old, stay) in [
+            ("duelist-knight-1-0", vec!["52006#1", "36189#1", "39210#1", "7040#1", "52121#1"], vec!["52006#1", "36189#1", "7040#1", "52121#1"]),
+            ("shadow-infiltrator-1-0", vec!["58418#1", "38263#1", "1226#1", "42151#1"], vec!["58418#1", "38263#1", "42151#1"]),
+        ] {
+            let b = bs.get(slug).unwrap();
+            for n in 0..=old.len() {
+                let mut p = Progress { ticked: (0..n).map(|i| format!("x:{i}")).collect(), marks: (0..n).map(|i| (format!("x:{i}"), old[i].to_string())).collect(), ..Default::default() };
+                settle(b, &mut p);
+                let on: Vec<String> = steps(b).into_iter().filter(|s| p.ticked.contains(&s.key)).map(|s| s.exact).collect();
+                let want: Vec<&str> = old[..n].iter().copied().filter(|o| stay.contains(o)).collect();
+                assert_eq!(on, want, "{slug} with {n} ticked");
+                assert_eq!(p.gone.len(), n - want.len(), "{slug}: laid aside, not lost");
+            }
+        }
+    }
+
     /// A pick of 2.3.0 (no marks): what it stands for is taken from the data in use at the first start.
     #[test]
     fn a_pick_from_2_3_0_is_marked_at_the_start() {

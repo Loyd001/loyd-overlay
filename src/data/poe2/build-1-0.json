@@ -535,16 +535,6 @@
     {
      "pruefung": 3,
      "knoten": {
-      "id": 39210,
-      "en": "Honourbound"
-     },
-     "warum": {
-      "de": "Valour aus Ruhm und gegen starke Gegner, dazu Honourbound Blade."
-     }
-    },
-    {
-     "pruefung": 4,
-     "knoten": {
       "id": 7040,
       "en": "Glorious Entrance"
      },
@@ -5139,11 +5129,11 @@
     {
      "pruefung": 3,
      "knoten": {
-      "id": 1226,
-      "en": "Perfect Crime"
+      "id": 15622,
+      "en": "Target: Cadigan's Forge"
      },
      "warum": {
-      "de": "20 % des Schadens treffen zuerst deinen Schatten – mehr Sicherheit."
+      "de": "Runen-Schutz aus deiner Rüstung: +1 je 5 Rüstung und Ausweichen auf deiner Körperrüstung. Dazu wählst du eine Fertigkeit, die keinen Willen mehr reserviert."
      }
     },
     {
