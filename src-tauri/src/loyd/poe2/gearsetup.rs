@@ -111,7 +111,7 @@ pub enum Slot {
     Taken,
 }
 
-/// A copy asked about: a weapon („set I or II?“). 2.4.0: rings are never asked about – kept at once, see `Run::ring_place`.
+/// A copy asked about: a weapon („set I or II?“). 2.3.2: rings are never asked about – kept at once, see `Run::ring_place`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ask {
     pub kind: &'static str,
@@ -163,11 +163,11 @@ pub struct Run {
     pub last_over: bool,
     /// The one kept by itself before it, while its time runs (Loyd: „verschwindet zu schnell“ – the next piece was copied).
     pub before: Option<(usize, String, i64)>,
-    /// 2.4.0 (report #49): the hand (6 or 7) the last ring of this round went to – a third one takes the other hand.
+    /// 2.3.2 (report #49): the hand (6 or 7) the last ring of this round went to – a third one takes the other hand.
     pub ring: Option<usize>,
-    /// 2.4.0: the ring that was in the last one's place – „Doch rechter Ring?“ brings it back.
+    /// 2.3.2: the ring that was in the last one's place – „Doch rechter Ring?“ brings it back.
     pub ring_out: Option<super::items::Item>,
-    /// 2.4.0: the last copy was the ring kept already at this place – „Trägst du zwei gleiche?“ (never kept twice by itself).
+    /// 2.3.2: the last copy was the ring kept already at this place – „Trägst du zwei gleiche?“ (never kept twice by itself).
     pub twin: Option<(usize, super::items::Item)>,
     /// 2.3.1: „Einrichten beenden“ pressed.
     pub stopped: Option<i64>,
@@ -312,7 +312,7 @@ impl Run {
         }
     }
 
-    /// 2.4.0 (report #49 „Ringe werden nicht angenommen“): a ring's hand, never asked – the first left, the second right;
+    /// 2.3.2 (report #49 „Ringe werden nicht angenommen“): a ring's hand, never asked – the first left, the second right;
     /// both there: the one kept longer makes room (one wears two). „Doch rechter Ring?“ changes it.
     pub fn ring_place(&self) -> usize {
         let is = |s: Slot| [6, 7].into_iter().find(|i| self.slots[*i] == s);
@@ -539,7 +539,7 @@ impl Run {
             "auto": self.rather(now).first().filter(|r| !r.2).map(|(at, _, _)| match at { 6 => "ring1", 7 => "ring2", 8 | 9 => "set1", _ => "set2" }),
             "ask": self.ask.as_ref().map(|a| serde_json::json!({ "kind": a.kind, "name": a.name })),
             "saved": self.saved.as_ref().map(|(p, n)| serde_json::json!({ "place": p, "name": n })),
-            // 2.4.0: the same ring again – „zwei gleiche?“ ("ring1", "ring2": where it is).
+            // 2.3.2: the same ring again – „zwei gleiche?“ ("ring1", "ring2": where it is).
             "twin": self.twin.as_ref().map(|(at, _)| STEPS[*at]),
             "notGear": self.not_gear,
             "missing": self.missing().filter(|_| show_missing).map(|i| STEPS[i]),
@@ -767,7 +767,7 @@ mod tests {
         r.place(3, "Lauf", None, 1);
         r.place(0, "Kopf", None, 2);
         assert_eq!((r.kept(), r.missing()), (2, Some(1)));
-        // One ring kept: the next ring goes to the other side without a question; 2.4.0: a third one takes the hand kept longer.
+        // One ring kept: the next ring goes to the other side without a question; 2.3.2: a third one takes the hand kept longer.
         r.place(6, "Spule", Some(&ring), 3);
         assert_eq!(r.place_for(&ring), Took::Auto(7));
         r.place(7, "Zwei", Some(&ring), 3);

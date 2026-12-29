@@ -273,7 +273,7 @@ pub struct Extra {
     pub next_is_example: bool,
     /// 2.1.46: the item checked is the worn piece made better with an orb – kept anew (its key).
     pub item_upgraded: Option<String>,
-    /// 2.4.0 (report #49): the ring kept last from the item window (its text) and the one whose hand it took – „Doch
+    /// 2.3.2 (report #49): the ring kept last from the item window (its text) and the one whose hand it took – „Doch
     /// rechter Ring?“ brings that one back.
     pub ring_out: Option<(String, String)>,
     /// 2.1.37: names seen joining or leaving your area (party members, never yours).
@@ -1266,7 +1266,7 @@ impl Poe2 {
                 .map(|(w, n)| (same.is_none() && !(w.is_none() && blocked(*n))).then(|| items::compare_with(item, w.as_ref().unwrap_or(&nothing), &self.item_stats, &values.want, &values.not, move_first, &uses)))
                 .collect();
             // The one the new piece beats most (or an empty place).
-            // 2.4.0 (report #49 „Mir wird nicht angezeigt, ob etwas besser ist“): one ring kept, the other hand not known –
+            // 2.3.2 (report #49 „Mir wird nicht angezeigt, ob etwas besser ist“): one ring kept, the other hand not known –
             // „the place is free“ hid every comparison. Compared with the ring known; the other hand is said to be unknown.
             let half = twice == Some(items::Twice::Ring) && same.is_none() && worn.iter().flatten().count() == 1;
             let unknown = half.then(|| worn.iter().zip(&places).find(|(w, _)| w.is_none()).map(|(_, n)| *n)).flatten();
@@ -1295,8 +1295,11 @@ impl Poe2 {
                 "compare": best_cmp,
                 // 2.1.38: the place it goes to holds nothing (kept) – compared with nothing.
                 "empty": same.is_none() && free.is_some() && lost_off.is_none(),
-                // 2.4.0: rings – the hand nothing is kept for, while the other one is (`compare` is with that one).
+                // 2.3.2: rings – the hand nothing is kept for, while the other one is (`compare` is with that one).
                 "unknown": unknown,
+                // 2.3.2: one ring at both hands (2.3.0 and 2.3.1 kept it twice when Ctrl+C came twice) and this is another one:
+                // „Das ist mein rechter Ring“ is offered at once.
+                "doubled": twice == Some(items::Twice::Ring) && same.is_none() && worn.len() == 2 && worn[0].as_ref().zip(worn[1].as_ref()).is_some_and(|(a, b)| a.text.trim() == b.text.trim()),
                 "lostOff": lost_off,
             });
             // 2.1.35: a weapon set shown whole – main hand and off hand.
@@ -1346,7 +1349,7 @@ impl Poe2 {
 
     /// "📌 Das trage ich": the item shown is the one worn in its place now.
     /// 2.1.39: `hand` "off" puts a one-handed weapon into the off hand (two weapons in a set).
-    /// 2.4.0 (report #49): `place` 0 for a ring – one click, no question: the first left, the second right, then the weaker one.
+    /// 2.3.2 (report #49): `place` 0 for a ring – one click, no question: the first left, the second right, then the weaker one.
     pub fn wear_item(&mut self, place: u8, hand: Option<&str>) {
         // An example ("Beispiel zeigen") is never kept as worn (TEST-23).
         if self.x.item_example {
@@ -1374,7 +1377,7 @@ impl Poe2 {
         support::with(&self.dir, |s| s.success(crate::clock::now_ms()));
     }
 
-    /// 2.4.0: „Doch rechter Ring?“ – the ring shown goes to the other hand. What it had replaced comes back to its place;
+    /// 2.3.2: „Doch rechter Ring?“ – the ring shown goes to the other hand. What it had replaced comes back to its place;
     /// else the two change over. Nothing is lost.
     pub fn wear_other(&mut self) {
         let Some(item) = self.x.item_item.clone().filter(|i| i.twice() == Some(items::Twice::Ring) && !self.x.item_example) else { return };
@@ -1479,7 +1482,7 @@ impl Poe2 {
     }
 
     /// 2.1.51: a press in the gear setup: "start", "later" (the offer: not again by itself), "stop" (×).
-    /// 2.1.51b (any order): "set1"/"set2" answer the question for a weapon, "twin" the one for a ring kept already (2.4.0),
+    /// 2.1.51b (any order): "set1"/"set2" answer the question for a weapon, "twin" the one for a ring kept already (2.3.2),
     /// "nothing" („Trage nichts“ at the place still empty: freed), "finish" („Fertig“).
     pub fn gear_setup_do(&mut self, op: &str, now: i64) {
         let who = self.run.character.clone().unwrap_or_default();
@@ -1516,7 +1519,7 @@ impl Poe2 {
                     }
                 }
             }
-            // 2.4.0: „Ja, zwei gleiche“ – the same ring at the other hand too.
+            // 2.3.2: „Ja, zwei gleiche“ – the same ring at the other hand too.
             "twin" => {
                 let Some((at, item)) = self.x.gear_setup.as_mut().and_then(|r| r.twin.take()) else { return };
                 self.gear_setup_keep(if at == 6 { 7 } else { 6 }, &item, now);
@@ -1548,7 +1551,7 @@ impl Poe2 {
     }
 
     /// 2.1.51: a copy during the gear setup. 2.1.51b: its place from its class; a weapon without room in set I asks
-    /// (two buttons), a ring never (2.4.0); a flask or charm is kept without a place; a piece kept already just says so.
+    /// (two buttons), a ring never (2.3.2); a flask or charm is kept without a place; a piece kept already just says so.
     fn gear_setup_take(&mut self, item: items::Item, now: i64) {
         let Some(r) = self.x.gear_setup.as_ref() else { return };
         let who = self.run.character.clone().unwrap_or_default();
@@ -1556,7 +1559,7 @@ impl Poe2 {
         // The same piece again (a ring or weapon kept already): no question.
         let same = self.x.worn.get(&who).and_then(|m| m.iter().find(|(_, t)| **t == item.text).map(|(k, _)| k.clone()));
         let same_at = same.and_then(|k| (0..gearsetup::STEPS.len()).find(|i| gearsetup::holds(gearsetup::STEPS[*i], &k, &item.text)));
-        // 2.4.0 (report #49): a ring copied twice was kept at both hands. Kept this round already: asked; kept from before
+        // 2.3.2 (report #49): a ring copied twice was kept at both hands. Kept this round already: asked; kept from before
         // (two the same: the one not seen yet this round): it stays where it is.
         if gearsetup::kind(&item) == Some("ring") {
             let at: Vec<usize> = [6, 7].into_iter().filter(|i| self.x.worn.get(&who).is_some_and(|m| m.get(&gearsetup::key(gearsetup::STEPS[*i], &item)) == Some(&item.text))).collect();
@@ -1622,9 +1625,11 @@ impl Poe2 {
         let swapped = wear_into(self.x.worn.entry(who).or_default(), &key, item.text.clone());
         self.save_worn();
         if let Some(r) = self.x.gear_setup.as_mut() {
-            // 2.4.0: the ring it took the place of comes back with „Doch rechter Ring?“ – only when both hands were seen this round.
+            // 2.3.2: the ring it took the place of comes back with „Doch rechter Ring?“. Not where the other hand's ring was copied
+            // this round and this hand's not yet: then the two just copied change over (what was here before was old).
             if at == 6 || at == 7 {
-                r.ring_out = out.filter(|_| [6, 7].iter().all(|i| r.slots[*i] == gearsetup::Slot::Kept));
+                let seen = |i: usize| r.slots[i] == gearsetup::Slot::Kept;
+                r.ring_out = out.filter(|_| seen(at) || !seen(13 - at));
             }
             r.place(at, &item.name, Some(item), now);
             if at >= 6 {
@@ -1649,7 +1654,7 @@ impl Poe2 {
             let (from, to) = (at, if at == 6 { 7 } else { 6 });
             let key_of = |m: &std::collections::BTreeMap<String, String>, at: usize| m.iter().find(|(k, t)| gearsetup::holds(gearsetup::STEPS[at], k, t)).map(|(k, _)| k.clone());
             let Some((text, item)) = key_of(m, from).and_then(|k| m.remove(&k)).and_then(|t| items::parse(&t).map(|i| (t, i))) else { return };
-            // 2.4.0: a third ring took a hand – then that ring is still worn, and the other hand's is the one gone.
+            // 2.3.2: a third ring took a hand – then that ring is still worn, and the other hand's is the one gone.
             let beside = key_of(m, to).and_then(|k| m.remove(&k));
             let beside = match r.ring_out.take().filter(|_| r.ring == Some(from)) {
                 Some(i) => {
@@ -9170,7 +9175,7 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
     }
 
     /// 2.1.52 (TikTok: „muss ich jedes neue Item von Hand eintragen?“): under „✓ Anlegen – besser als dein jetziges
-    /// Teil“ the big „🎒 Angelegt? Als mein Teil merken“; a ring asked the hand (until 2.4.0); one
+    /// Teil“ the big „🎒 Angelegt? Als mein Teil merken“; a ring asked the hand (until 2.3.2); one
     /// click replaces it there and the window compares with it from then on.
     #[test]
     fn put_on_and_kept_as_my_piece_with_one_click() {
@@ -9279,7 +9284,7 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         assert_eq!((info["klasse"].as_str(), info["waffe"].as_str()), (Some("Jägerin"), Some("quarterstaff")));
     }
 
-    /// 2.4.0 (report #49 „Waffen werden nicht angenommen so wie Ringe … nicht angezeigt, ob etwas besser ist“): every way a
+    /// 2.3.2 (report #49 „Waffen werden nicht angenommen so wie Ringe … nicht angezeigt, ob etwas besser ist“): every way a
     /// ring can go – no question is answered here at all, and nothing is lost.
     #[test]
     fn report_49_rings_are_taken_like_weapons() {
@@ -9372,6 +9377,99 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         }
     }
 
+    /// 2.3.2: who kept wrong or doubled rings in 2.3.0 or 2.3.1 puts them right with one Ctrl+C – nothing is deleted by itself.
+    #[test]
+    fn rings_kept_wrong_before_are_put_right_with_one_copy() {
+        let now = crate::clock::now_ms();
+        let ring = |n: &str, life: u32| format!("Gegenstandsklasse: Ringe\nSeltenheit: Selten\n{n}\nEisenring\n--------\nGegenstandsstufe: 30\n--------\n+{life} zu maximalem Leben\n");
+        let (a, b, old, c) = (ring("Eins", 20), ring("Zwei", 30), ring("Alt", 25), ring("Drei", 5));
+        let kept = |n: &str, left: &str, right: &str| {
+            let mut p = Poe2::for_test();
+            p.dir = p.dir.join(format!("eigen-ringe-alt-{n}"));
+            let _ = std::fs::create_dir_all(&p.dir);
+            p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+            p.run.character = Some("Me".into());
+            p.x.worn.insert("Me".into(), [("ringe#1".to_string(), left.to_string()), ("ringe#2".to_string(), right.to_string())].into());
+            p
+        };
+        let hands = |p: &Poe2| {
+            let n = |k: &str| p.x.worn["Me"].get(k).and_then(|t| items::parse(t)).map(|i| i.name).unwrap_or_default();
+            [n("ringe#1"), n("ringe#2")]
+        };
+        // Doubled, in the setup: one copy of the real second ring – both are there, no click.
+        let mut p = kept("a", &a, &a);
+        p.gear_setup_do("start", now);
+        assert_eq!(hands(&p), ["Eins", "Eins"], "nothing is deleted by itself");
+        p.note_clipboard(&b);
+        assert_eq!(hands(&p), ["Zwei", "Eins"]);
+        p.gear_setup_do("other", now);
+        assert_eq!(hands(&p), ["Eins", "Zwei"], "„Doch rechter Ring?“");
+        // The first ring copied before the second: the same, in order.
+        let mut p = kept("b", &a, &a);
+        p.gear_setup_do("start", now);
+        p.note_clipboard(&a);
+        p.note_clipboard(&b);
+        assert_eq!(hands(&p), ["Eins", "Zwei"]);
+        // Doubled, outside the setup: another ring, better or worse – „Das ist mein rechter Ring“ is offered at once.
+        for (n, r, name) in [("c", &b, "Zwei"), ("d", &c, "Drei")] {
+            let mut p = kept(n, &a, &a);
+            assert!(p.note_clipboard(r));
+            let w = p.item_card().unwrap()["worn"].clone();
+            assert_eq!((w["doubled"].as_bool(), w["unknown"].is_null(), w["empty"].as_bool()), (Some(true), true, Some(false)), "{w}");
+            p.wear_item(2, None);
+            assert_eq!(hands(&p), ["Eins", name]);
+            assert_eq!(p.item_card().unwrap()["worn"]["doubled"], false);
+        }
+        // One of the two is wrong: the right one copied puts it right, „Doch …?“ brings the good one back.
+        let mut p = kept("e", &a, &old);
+        p.gear_setup_do("start", now);
+        p.note_clipboard(&b);
+        assert_eq!(hands(&p), ["Zwei", "Alt"]);
+        p.gear_setup_do("other", now);
+        assert_eq!(hands(&p), ["Eins", "Zwei"], "Eins is not lost");
+        // Both wrong, both copied: both right.
+        let mut p = kept("f", &old, &c);
+        p.gear_setup_do("start", now);
+        p.note_clipboard(&a);
+        p.note_clipboard(&b);
+        assert_eq!(hands(&p), ["Eins", "Zwei"]);
+        p.gear_setup_do("other", now);
+        assert_eq!(hands(&p), ["Zwei", "Eins"], "the two just copied change over");
+        // Outside the setup the same with one click, and back.
+        let mut p = kept("g", &a, &old);
+        assert!(p.note_clipboard(&b));
+        assert_eq!(p.item_card().unwrap()["worn"]["doubled"], false);
+        p.wear_item(0, None);
+        assert_eq!(hands(&p), ["Zwei", "Alt"], "the weaker one's hand");
+        p.wear_other();
+        assert_eq!(hands(&p), ["Eins", "Zwei"]);
+        // The page offers it on top.
+        let page = include_str!("item.html");
+        assert!(page.contains("(w.empty || w.unknown || w.doubled)") && page.contains("(w.doubled ? 2 : 0)"));
+    }
+
+    /// 2.3.2: a place nothing is kept for is never called free – for every piece the plain words and what to do, in three languages.
+    #[test]
+    fn a_place_not_known_is_never_called_free() {
+        for (n, text) in ["Helme", "Stiefel", "Amulette", "Gürtel", "Handschuhe", "Körperrüstungen", "Zauberstäbe", "Ringe"].iter().enumerate() {
+            let mut p = Poe2::for_test();
+            p.dir = p.dir.join(format!("eigen-platz-{n}"));
+            let _ = std::fs::create_dir_all(&p.dir);
+            p.item_stats = items::Stats::parse(items::BUILT_IN).unwrap();
+            p.run.character = Some("Me".into());
+            assert!(p.note_clipboard(&format!("Gegenstandsklasse: {text}\nSeltenheit: Selten\nEins\nEtwas\n--------\nGegenstandsstufe: 30\n--------\n+20 zu maximalem Leben\n")), "{text}");
+            let j = p.item_json();
+            assert_eq!((j["item"]["worn"]["has"].as_bool(), j["rec"]["head"].as_str()), (Some(false), Some("wearEmpty")), "{text}: {}", j["rec"]);
+        }
+        let page = include_str!("item.html");
+        for bad in ["– der Platz ist frei", "– the place is free", "emplacement est libre", "t.free)"] {
+            assert!(!page.contains(bad), "{bad}");
+        }
+        for (ask, does) in [("Für diesen Platz kenne ich dein Item noch nicht", "Trägst du genau dieses? Drück 📌. Sonst: Fahr über dein angelegtes Teil, drück Strg+C, dann 📌."), ("I don’t know your item for this place yet", "Wearing exactly this one? Press 📌. Otherwise: hover over the piece you wear, press Ctrl+C, then 📌."), ("Je ne connais pas encore ta pièce pour cet emplacement", "Tu portes exactement celui-ci ? Appuie sur 📌. Sinon : survole ta pièce équipée, appuie sur Ctrl+C, puis 📌.")] {
+            assert!(page.contains(&format!("topAsk: \"{ask}\"")) && page.contains(&format!("askWear: \"{does}\"")), "{ask}");
+        }
+    }
+
     /// 2.1.31: two rings (and two weapon sets): compared with both, the one to
     /// replace suggested; a free place first.
     #[test]
@@ -9392,7 +9490,7 @@ Item Level: 50
         assert_eq!((w["twice"].as_str(), w["best"].as_u64(), w["has"].as_bool()), (Some("ring"), Some(1), Some(false)));
         p.wear_item(1, None);
         assert!(p.note_clipboard(&ring(30)));
-        // 2.4.0 (report #49): compared with the ring known, the other hand said to be unknown – never „the place is free“.
+        // 2.3.2 (report #49): compared with the ring known, the other hand said to be unknown – never „the place is free“.
         let w = &p.item.as_ref().unwrap()["worn"];
         assert_eq!((w["best"].as_u64(), w["unknown"].as_u64(), w["empty"].as_bool(), w["compare"]["verdict"].as_str()), (Some(1), Some(2), Some(false), Some("same")), "{w}");
         p.wear_item(2, None);

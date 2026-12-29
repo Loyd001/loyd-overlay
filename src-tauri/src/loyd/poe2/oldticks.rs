@@ -290,6 +290,18 @@ mod tests {
         }
     }
 
+    /// The previews are the app's own lists, and still those of 2.3.0: whichever list a tick is read by, it is the same step –
+    /// no Ascendancy point is ticked that nobody took.
+    #[test]
+    fn the_previews_are_still_those_of_2_3_0() {
+        let (old, new) = (old(), new_list());
+        let previews: Vec<_> = new.builds.iter().filter(|b| b.v10 == "vorschau").collect();
+        assert!(!previews.is_empty());
+        for b in previews {
+            assert_eq!(Places::of(b), old.builds[&b.slug], "{}", b.slug);
+        }
+    }
+
     /// 2.3.0 with the old builds, or never online: the old list, sure – no hint for what is still there.
     #[test]
     fn with_the_old_builds_or_without_internet() {
