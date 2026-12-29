@@ -2646,21 +2646,9 @@
       "fr": "Pas assez d’Esprit ?"
      },
      "a": {
-      "de": "Zuerst „Herold der Asche“: Brand springt auf die ganze Gruppe über. Fehlt später Wille, kommt „Geplünderte Panzerung“ als zweites dazu.",
-      "en": "First Herald of Ash: burning spreads to the whole pack. If you lack Spirit later, add Scavenged Plating second.",
-      "fr": "D’abord « Héraut de la cendre » : la brûlure se propage à tout le groupe. Si l’Esprit manque plus tard, ajoute « Armure de récupération » en second."
-     }
-    },
-    {
-     "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
+      "de": "Zuerst „Herold der Asche“: Brand springt auf die ganze Gruppe über. Mit den nächsten 30 Wille kommt „Geplünderte Panzerung“ dazu.",
+      "en": "First Herald of Ash: burning spreads to the whole pack. With the next 30 Spirit you add Scavenged Plating.",
+      "fr": "D’abord « Héraut de la cendre » : la brûlure se propage à tout le groupe. Avec les 30 d’Esprit suivants, ajoute « Armure de récupération »."
      }
     },
     {
@@ -2702,9 +2690,9 @@
    ],
    "wille": {
     "text": {
-     "de": "Zuerst „Herold der Asche“: Brand springt auf die ganze Gruppe über. Fehlt später Wille, kommt „Geplünderte Panzerung“ als zweites dazu.",
-     "en": "First Herald of Ash: burning spreads to the whole pack. If you lack Spirit later, add Scavenged Plating second.",
-     "fr": "D’abord « Héraut de la cendre » : la brûlure se propage à tout le groupe. Si l’Esprit manque plus tard, ajoute « Armure de récupération » en second."
+     "de": "Zuerst „Herold der Asche“: Brand springt auf die ganze Gruppe über. Mit den nächsten 30 Wille kommt „Geplünderte Panzerung“ dazu.",
+     "en": "First Herald of Ash: burning spreads to the whole pack. With the next 30 Spirit you add Scavenged Plating.",
+     "fr": "D’abord « Héraut de la cendre » : la brûlure se propage à tout le groupe. Avec les 30 d’Esprit suivants, ajoute « Armure de récupération »."
     },
     "gemmen": [
      {
@@ -2725,9 +2713,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold der Asche“ 30 und „Geplünderte Panzerung“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Herald of Ash 30 and Scavenged Plating 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Héraut de la cendre » 30 et « Armure de récupération » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -2748,9 +2736,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert zeigt dir das Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Stärke und Intelligenz. Zum Beispiel: „Knochenbrechen“ braucht Stärke, „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Strength and Intelligence with this build. For example: Boneshatter needs Strength, Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Force et Intelligence. Par exemple : « Brise-os » demande de la Force, « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -2776,6 +2764,15 @@
     "fr": "Pose « Totem sismique » derrière le boss, utilise « Pieux telluriques » et fais-le exploser avec « Cri sismique ». Sur l’étourdissement massif, utilise « Cri infernal » et lâche « Marteau des Dieux »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -2900,7 +2897,7 @@
     "Zu früh oder zu spät auf Knochenbrechen setzen – der Plan sagt: Hauptteil: „Knochenbrechen“ wird dein Hauptangriff; „Höllischer Schrei“ und „Seismischer Schrei“ bereiten Gruppen vor.",
     "„Steinhaut“ (Stone Skin) behalten: Es ist nur für die ersten 2 Punkte gut. Nach der zweiten Prüfung umbauen auf „Kolossale Kapazität“ (Colossal Capacity) und „Schwergewicht“ (Hulking Form).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Zweihand-Streitkolben mit hohem physischem Schaden und Angriffstempo",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird nur ein sehr guter Zweihand-Streitkolben; alles andere ist günstig."
    ],
    "faq10": [
     [
@@ -3129,6 +3126,11 @@
      "de": "Schild mit möglichst viel Rüstung",
      "en": "Shield with as much armour as possible",
      "fr": "Bouclier avec le plus d’armure possible"
+    },
+    {
+     "de": "Zweites Waffenset: nur für die Kriegsschreie, der Schaden darauf ist egal",
+     "en": "Second weapon set: only for the warcries, its damage does not matter",
+     "fr": "Deuxième set d’armes : seulement pour les cris de guerre, ses dégâts n’ont pas d’importance"
     },
     {
      "de": "Leben, dann Widerstände bis 75 %",
@@ -5021,18 +5023,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -5093,9 +5083,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold der Asche“ 30 und „Kriegsbanner“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Herald of Ash 30 and War Banner 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Héraut de la cendre » 30 et « Étendard de guerre » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -5110,9 +5100,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert zeigt dir das Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Stärke. Zum Beispiel: „Rollender Hieb“ braucht Stärke.",
+     "en": "Watch your Strength with this build. For example: Rolling Slam needs Strength.",
+     "fr": "Avec ce build, surveille : Force. Par exemple : « Fracas déferlant » demande de la Force."
     }
    },
    "gemmenReihenfolge": {
@@ -5133,11 +5123,20 @@
     "fr": "Les zones petites et ouvertes passent le mieux. Points d’Atlas d’abord pour plus de Pierres ; les zones pleines de monstres conviennent aux explosions de murs."
    },
    "endgameBoss": {
-    "de": "Zwei Wälle vor den Boss setzen, „Verstärkender Schrei“ sprengen, Banner stellen und mit „Verwüsten“ nachlegen; bei großen Angriffen hinter die Wälle.",
-    "en": "Put two walls in front of the boss, detonate with Fortifying Cry, place a banner and follow up with Sunder; hide behind walls on big attacks.",
-    "fr": "Place deux murs devant le boss, fais-les exploser avec « Cri fortifiant », pose une bannière et enchaîne avec « Déferlement tellurique » ; cache-toi derrière les murs pendant les grosses attaques."
+    "de": "Zwei Wälle vor den Boss setzen, mit „Verstärkender Schrei“ sprengen, „Kriegsbanner“ stellen und mit „Schildansturm“ nachlegen: Er sprengt neue Wälle ebenfalls. Bei großen Angriffen hinter die Wälle.",
+    "en": "Put two walls in front of the boss, detonate them with Fortifying Cry, place War Banner and follow up with Shield Charge: it detonates new walls too. Hide behind the walls on big attacks.",
+    "fr": "Place deux murs devant le boss, fais-les exploser avec « Cri fortifiant », pose « Étendard de guerre » et enchaîne avec « Charge au bouclier » : elle fait aussi exploser les nouveaux murs. Mets-toi derrière les murs pendant les grosses attaques."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Boss-Text nennt „Schildansturm“ aus dem Plan statt „Verwüsten“. Zweites Waffenset steht jetzt auch in der Ausrüstung. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Boss text names Shield Charge from the plan instead of Sunder. The second weapon set is now listed under gear too. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Le texte des boss cite « Charge au bouclier » du plan au lieu de « Déferlement tellurique ». Le deuxième set d’armes figure maintenant aussi dans l’équipement. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -5263,7 +5262,7 @@
     "Zu früh oder zu spät auf Schildmauer setzen – der Plan sagt: Ab Stufe 22: „Schildmauer“ einsetzen und einen Schild mit möglichst viel Rüstung kaufen.",
     "„Erhörter Ruf“ (Answered Call) zu lange behalten: Sobald du „Verstärkender Schrei“ hast (ab Stufe 31), wechselst du auf „Kriegsruferbalg“ (Warcaller's Bellow).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Schild mit möglichst viel Rüstung",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird nur ein Schild mit sehr hoher Rüstung; Waffe und Rest bleiben günstig."
    ],
    "faq10": [
     [
@@ -8594,18 +8593,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -8666,9 +8653,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold des Donners“ 30 und „Windtänzer“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Herald of Thunder 30 and Wind Dancer 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Héraut du tonnerre » 30 et « Danseur du vent » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -8689,9 +8676,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Intelligenz. Zum Beispiel: „Blitzpfeil“ braucht Geschick, „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Dexterity and Intelligence with this build. For example: Lightning Arrow needs Dexterity, Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Dextérité et Intelligence. Par exemple : « Flèche de foudre » demande de la Dextérité, « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -8717,6 +8704,15 @@
     "fr": "Pose « Bombe de givre » et « Marque voltaïque », deux ou trois « Flèche paratonnerre », touche avec « Flèche foudroyante », puis « Tir de barrage » et « Flèche de foudre ». Reste en mouvement : chaque coup reçu t’enlève le vent arrière."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -8821,7 +8817,7 @@
     "Zu früh oder zu spät auf Blitzpfeil setzen – der Plan sagt: Stufe 2: „Blitzpfeil“ für Gruppen, „Blitzrute“ für Einzelziele.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Heranziehender Sturm (Gathering Winds).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Bogen mit zusätzlichem Elementarschaden für Angriffe",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird ein Bogen mit viel Elementarschaden; der Rest bleibt bezahlbar."
    ],
    "faq10": [
     [
@@ -11111,18 +11107,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -11207,9 +11191,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Pestbringer“ 30, „Windtänzer“ 30, „Herold der Pest“ 30 und „Verkümmernde Präsenz“ 30, zusammen 120 Wille. Die Kampagne gibt dir 100, es fehlen also 20: von der Ausrüstung holen oder die letzte Gemme weglassen.",
+     "en": "According to the game data, Plague Bearer 30, Wind Dancer 30, Herald of Plague 30 and Withering Presence 30 add up to 120 Spirit. The campaign gives you 100, so you are 20 short: get it from gear or drop the last gem.",
+     "fr": "D’après les données du jeu, « Porte-peste » 30, « Danseur du vent » 30, « Héraut de la peste » 30 et « Présence flétrissante » 30 occupent ensemble 120 d’Esprit. La campagne t’en donne 100 ; il en manque donc 20 : prends-les sur l’équipement ou retire la dernière gemme."
     }
    },
    "attribute": {
@@ -11230,9 +11214,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Intelligenz. Zum Beispiel: „Blitzpfeil“ braucht Geschick, „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Dexterity and Intelligence with this build. For example: Lightning Arrow needs Dexterity, Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Dextérité et Intelligence. Par exemple : « Flèche de foudre » demande de la Dextérité, « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -11258,6 +11242,15 @@
     "fr": "Pose « Flèche agrippante », tire trois salves de « Prolifération toxique » (12 pustules au maximum), puis un nuage de « Flèche suffocante » dedans – plusieurs nuages ne se cumulent pas. Continue avec « Prolifération toxique » dans le nuage et reste en mouvement."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -11390,8 +11383,8 @@
     "Zu früh oder zu spät auf Giftexplosionspfeil setzen – der Plan sagt: Ab etwa Stufe 16 auf Gift umbauen; mit schwachem Bogen erst nach der ersten Prüfung (etwa Stufe 22).",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Überwältigende Toxizität (Overwhelming Toxicity).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Bogen mit möglichst hohem physischem Schaden",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest.",
-    "Alte Guides von vor 1.0 nutzen – der Build ist von den 1.0-Änderungen betroffen; die markierten Punkte auf dieser Seite beachten."
+    "Währung auf viele Teile verteilen. Teuer wird ein Bogen mit sehr viel physischem Schaden.",
+    "Alten Guides folgen. Gift-Knoten sind seit 1.0 aus dem Passivbaum verschwunden, 7 Punkte liegen jetzt woanders. Alte Baum-Bilder passen nicht mehr."
    ],
    "faq10": [
     [
@@ -14268,18 +14261,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -14356,9 +14337,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold des Eises“ 30, „Windtänzer“ 30, „Kriegsbanner“ 30 und „Kampfraserei“ 30, zusammen 120 Wille. Die Kampagne gibt dir 100, es fehlen also 20: von der Ausrüstung holen oder die letzte Gemme weglassen.",
+     "en": "According to the game data, Herald of Ice 30, Wind Dancer 30, War Banner 30 and Combat Frenzy 30 add up to 120 Spirit. The campaign gives you 100, so you are 20 short: get it from gear or drop the last gem.",
+     "fr": "D’après les données du jeu, « Héraut de la glace » 30, « Danseur du vent » 30, « Étendard de guerre » 30 et « Frénésie du combat » 30 occupent ensemble 120 d’Esprit. La campagne t’en donne 100 ; il en manque donc 20 : prends-les sur l’équipement ou retire la dernière gemme."
     }
    },
    "attribute": {
@@ -14379,9 +14360,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Intelligenz. Zum Beispiel: „Wirbelnder Schlag“ braucht Geschick, „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Dexterity and Intelligence with this build. For example: Whirling Slash needs Dexterity, Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Dextérité et Intelligence. Par exemple : « Taillade tourbillonnante » demande de la Dextérité, « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -14407,6 +14388,15 @@
     "fr": "Pose « Marque glaciale » et « Étendard de guerre », trois fois « Taillade tourbillonnante », puis « Trombe » – répète et pare les grosses attaques avec « Parade »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -14538,8 +14528,8 @@
     "Zu früh oder zu spät auf Wirbelwind setzen – der Plan sagt: Akt 1: „Parieren“ und „Fänge des Frosts“ für Gruppen; gegen Bosse dreimal „Wirbelnder Schlag“, dann „Wirbelwind“.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Urzeitliche Beute (Primal Bounty).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Leben, dann Widerstände bis 75 %",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne.",
-    "Alte Guides von vor 1.0 nutzen – der Build ist von den 1.0-Änderungen betroffen; die markierten Punkte auf dieser Seite beachten."
+    "Währung auf viele Teile verteilen. Teuer wird ein Speer mit sehr viel festem Schaden für „Wirbelwind“.",
+    "Alten Guides folgen. Seit 1.0 trifft „Wirbelwind“ dasselbe Ziel nur noch einmal pro Sekunde und macht weniger Grundschaden. Alte Versprechen zum Boss-Schaden gelten nicht mehr."
    ],
    "faq10": [
     [
@@ -14588,7 +14578,48 @@
      "en": "\"spears\"",
      "fr": "\"lances\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Für den Bärengeist „Wilder Beschützer“ (3. Prüfung)",
+      "en": "For the bear spirit Wild Protector (3rd trial)",
+      "fr": "Pour l’esprit ours « Protecteur sauvage » (3e épreuve)"
+     },
+     "ab": 60,
+     "gemmen": [
+      {
+       "en": "Loyalty",
+       "de": "Loyalität",
+       "fr": "Loyauté",
+       "stufe": 2,
+       "art": "unterstuetzung",
+       "spielId": "Metadata/Items/Gems/SkillGemLoyaltySupport"
+      },
+      {
+       "en": "Meat Shield II",
+       "de": "Fleischschild II",
+       "fr": "Souffre-douleur II",
+       "spielId": "Metadata/Items/Gems/SkillGemMeatShieldSupportTwo",
+       "stufe": 3,
+       "art": "unterstuetzung"
+      },
+      {
+       "en": "Elemental Army",
+       "de": "Elementararmee",
+       "fr": "Armée élémentaire",
+       "spielId": "Metadata/Items/Gems/SkillGemElementalArmySupport",
+       "stufe": 1,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Die Fertigkeit kommt automatisch mit dem Aufstiegsknoten. Die Gemmen steckst du direkt in sie.",
+      "en": "The skill comes automatically with the Ascendancy node. You socket these gems straight into it.",
+      "fr": "La compétence vient automatiquement avec le nœud d’Ascendance. Tu places ces gemmes directement dedans."
+     }
+    }
+   ]
   },
   {
    "slug": "lightning-spear-amazon",
@@ -17314,18 +17345,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -17394,9 +17413,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold des Donners“ 30, „Windtänzer“ 30 und „Projiziertes Phantom“ 60, zusammen 120 Wille. Die Kampagne gibt dir 100, es fehlen also 20: von der Ausrüstung holen oder die letzte Gemme weglassen.",
+     "en": "According to the game data, Herald of Thunder 30, Wind Dancer 30 and Projected Mirage 60 add up to 120 Spirit. The campaign gives you 100, so you are 20 short: get it from gear or drop the last gem.",
+     "fr": "D’après les données du jeu, « Héraut du tonnerre » 30, « Danseur du vent » 30 et « Mirage projeté » 60 occupent ensemble 120 d’Esprit. La campagne t’en donne 100 ; il en manque donc 20 : prends-les sur l’équipement ou retire la dernière gemme."
     }
    },
    "attribute": {
@@ -17417,9 +17436,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Intelligenz. Zum Beispiel: „Blitzspeer“ braucht Geschick, „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Dexterity and Intelligence with this build. For example: Lightning Spear needs Dexterity, Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Dextérité et Intelligence. Par exemple : « Lance de foudre » demande de la Dextérité, « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -17445,6 +17464,15 @@
     "fr": "Pose « Marque du tireur d'élite », place plusieurs « Lance de tempête » et fais-les exploser avec « Lance explosive » ; « Parade » et « Désengagement » donnent des charges de frénésie."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -17570,8 +17598,8 @@
     "Zu früh oder zu spät auf Blitzspeer setzen – der Plan sagt: Ab Stufe 6 „Blitzspeer“ für Gruppen; „Die Schwachen ausmerzen“ oder „Parieren“ und „Rückzug“ für Raserei-Ladungen.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Raubtierinstinkt (Predatory Instinct).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Speer mit Blitz- oder physischem Schaden, Speer-Stufen und kritischen Treffern; regelmäßig auf bessere Grundformen wechseln",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest.",
-    "Alte Guides von vor 1.0 nutzen – der Build ist von den 1.0-Änderungen betroffen; die markierten Punkte auf dieser Seite beachten."
+    "Währung auf viele Teile verteilen. Teuer wird ein Speer mit Fertigkeitsstufen, kritischen Treffern und Blitzschaden.",
+    "Alten Guides folgen. Das Unikat „Refutation“ gibt es seit 1.0 nicht mehr, und „Mirage Archer“ heißt jetzt „Projiziertes Phantom“. Alte Einkaufslisten führen dich in die Irre."
    ],
    "faq10": [
     [
@@ -17621,7 +17649,32 @@
      "en": "\"spears\"",
      "fr": "\"lances\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Raserei-Ladungen holen",
+      "en": "Getting frenzy charges",
+      "fr": "Obtenir des charges de frénésie"
+     },
+     "ab": 6,
+     "gemmen": [
+      {
+       "en": "Parry",
+       "de": "Parieren",
+       "fr": "Parade",
+       "spielId": "Metadata/Items/Gems/SkillGemParry",
+       "stufe": 0,
+       "art": "fertigkeit"
+      }
+     ],
+     "text": {
+      "de": "Kommt mit dem Faustschild in der Nebenhand, du brauchst keine Gemme dafür.",
+      "en": "Comes with the buckler in your off hand, no gem needed.",
+      "fr": "Vient avec la rondache en main secondaire, aucune gemme nécessaire."
+     }
+    }
+   ]
   },
   {
    "slug": "minion-army-infernalist",
@@ -21002,21 +21055,9 @@
       "fr": "Pas assez d’Esprit ?"
      },
      "a": {
-      "de": "Zuerst „Skelett-Scharfschütze“, dann „Skeletal Warrior“ als Schutz. Der Dämonenmagus kostet keinen Wille. „Flammenschädel“ (30 Wille) nur, wenn Wille übrig ist – sie fallen als Erste weg.",
+      "de": "Zuerst „Skelett-Scharfschütze“, dann „Skelettkrieger“ als Schutz. Der Dämonenmagus kostet keinen Wille. „Flammenschädel“ (30 Wille) nur, wenn Wille übrig ist – sie fallen als Erste weg.",
       "en": "First Skeletal Sniper, then Skeletal Warrior as protection. The Demon Magus costs no Spirit. Raging Spirits (30 Spirit) only if Spirit is left – they go first.",
       "fr": "D’abord « Tireurs d'élite squelettiques », puis « Skeletal Warrior » pour te protéger. Le Demon Magus ne coûte pas d’Esprit. « Esprits enragés » (30 d’Esprit) seulement s’il reste de l’Esprit – ils partent en premier."
-     }
-    },
-    {
-     "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
      }
     },
     {
@@ -21026,7 +21067,7 @@
       "fr": "Tu meurs trop souvent ?"
      },
      "a": {
-      "de": "Hinter den Kreaturen bleiben. Leben und Widerstände auf jedem Teil; „Skeletal Warrior“ halten Gegner fern.",
+      "de": "Hinter den Kreaturen bleiben. Leben und Widerstände auf jedem Teil; „Skelettkrieger“ halten Gegner fern.",
       "en": "Stay behind your minions. Life and resistances on every piece; Skeletal Warrior keep enemies away.",
       "fr": "Reste derrière tes créatures. Vie et résistances sur chaque pièce ; les « Skeletal Warrior » tiennent les ennemis à distance."
      }
@@ -21058,7 +21099,7 @@
    ],
    "wille": {
     "text": {
-     "de": "Zuerst „Skelett-Scharfschütze“, dann „Skeletal Warrior“ als Schutz. Der Dämonenmagus kostet keinen Wille. „Flammenschädel“ (30 Wille) nur, wenn Wille übrig ist – sie fallen als Erste weg.",
+     "de": "Zuerst „Skelett-Scharfschütze“, dann „Skelettkrieger“ als Schutz. Der Dämonenmagus kostet keinen Wille. „Flammenschädel“ (30 Wille) nur, wenn Wille übrig ist – sie fallen als Erste weg.",
      "en": "First Skeletal Sniper, then Skeletal Warrior as protection. The Demon Magus costs no Spirit. Raging Spirits (30 Spirit) only if Spirit is left – they go first.",
      "fr": "D’abord « Tireurs d'élite squelettiques », puis « Skeletal Warrior » pour te protéger. Le Demon Magus ne coûte pas d’Esprit. « Esprits enragés » (30 d’Esprit) seulement s’il reste de l’Esprit – ils partent en premier."
     },
@@ -21073,9 +21114,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Diener belegen Wille je Stück, eine Vaal-Wache zum Beispiel 32. Bei 100 Wille aus der Kampagne sind das höchstens drei; mehr geht erst mit Wille auf Zepter und Ausrüstung oder mit „Beidats Wille“.",
+     "en": "Minions take Spirit per unit, a Vaal guard for example 32. With 100 Spirit from the campaign that is three at most; more needs Spirit on sceptre and gear or Beidat’s Will.",
+     "fr": "Chaque créature occupe de l’Esprit, un garde vaal par exemple 32. Avec les 100 de la campagne, cela fait trois au plus ; pour plus, il faut de l’Esprit sur le sceptre et l’équipement ou « Volonté de Beidat »."
     }
    },
    "attribute": {
@@ -21090,9 +21131,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Exhumieren“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Unearth needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Exhumation » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -21118,6 +21159,15 @@
     "fr": "Mets « Bombe de givre » et « Sensibilité aux éléments » sur le boss, laisse tes créatures attaquer, garde tes distances et utilise « Exhumation » sur les cadavres pour des renforts."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -21284,7 +21334,7 @@
     "Zu früh oder zu spät auf Skelett-Scharfschütze setzen – der Plan sagt: Akt 1: „Skelett-Scharfschütze“ und „Vulkan“; nach dem König in den Nebeln „Flammenschädel“.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt „Vasall von K'Tash“.",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: ein Zepter mit Stufen für Kreaturen-Fertigkeiten und Wille.",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer werden Zepter, Helm und Amulett mit Stufen für Kreaturen-Fertigkeiten."
    ],
    "faq10": [
     [
@@ -21334,7 +21384,125 @@
      "en": "\"sceptres\"",
      "fr": "\"sceptres\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Dämonenmagus gegen Bosse",
+      "en": "Demon Magus against bosses",
+      "fr": "Demon Magus contre les boss"
+     },
+     "ab": 22,
+     "gemmen": [
+      {
+       "en": "Bonestorm",
+       "de": "Knochensturm",
+       "fr": "Tempête d'ossements",
+       "spielId": "Metadata/Items/Gems/SkillGemBonestorm",
+       "stufe": 5,
+       "art": "fertigkeit"
+      },
+      {
+       "en": "Loyalty",
+       "de": "Loyalität",
+       "fr": "Loyauté",
+       "stufe": 2,
+       "art": "unterstuetzung",
+       "spielId": "Metadata/Items/Gems/SkillGemLoyaltySupport"
+      }
+     ],
+     "text": {
+      "de": "Der Dämonenmagus kommt mit dem ersten Aufstiegsknoten. Diese Zauber wirkt er für dich, bezahlt werden sie mit deinem Mana.",
+      "en": "The Demon Magus comes with the first Ascendancy node. He casts these spells for you, paid with your mana.",
+      "fr": "Le Demon Magus vient avec le premier nœud d’Ascendance. Il lance ces sorts pour toi, payés avec ton mana."
+     }
+    },
+    {
+     "fuer": {
+      "de": "Dämonenmagus zum bequemen Räumen",
+      "en": "Demon Magus for easy clearing",
+      "fr": "Demon Magus pour nettoyer sans effort"
+     },
+     "ab": 22,
+     "gemmen": [
+      {
+       "en": "Essence Drain",
+       "de": "Entkräften",
+       "fr": "Drain d'essence",
+       "spielId": "Metadata/Items/Gems/SkillGemEssenceDrain",
+       "stufe": 3,
+       "art": "fertigkeit"
+      },
+      {
+       "en": "Contagion",
+       "de": "Verseuchung",
+       "fr": "Contagion",
+       "spielId": "Metadata/Items/Gems/SkillGemContagion",
+       "stufe": 1,
+       "art": "fertigkeit"
+      }
+     ],
+     "text": {
+      "de": "Statt „Knochensturm“, nicht zusätzlich.",
+      "en": "Instead of Bonestorm, not on top of it.",
+      "fr": "À la place de « Tempête d'ossements », pas en plus."
+     }
+    },
+    {
+     "fuer": {
+      "de": "Dämonenmagus in den Karten",
+      "en": "Demon Magus in maps",
+      "fr": "Demon Magus dans les cartes"
+     },
+     "ab": 65,
+     "gemmen": [
+      {
+       "en": "Detonate Dead",
+       "de": "Leichenexplosion",
+       "fr": "Explosion cadavérique",
+       "spielId": "Metadata/Items/Gems/SkillGemDetonateDead",
+       "stufe": 7,
+       "art": "fertigkeit"
+      }
+     ],
+     "text": {
+      "de": "Ersetzt dort „Knochensturm“.",
+      "en": "Replaces Bonestorm there.",
+      "fr": "Y remplace « Tempête d'ossements »."
+     }
+    },
+    {
+     "fuer": {
+      "de": "Mehr Diener in den Karten",
+      "en": "More minions in maps",
+      "fr": "Plus de créatures dans les cartes"
+     },
+     "ab": 65,
+     "gemmen": [
+      {
+       "en": "Skeletal Reaver",
+       "de": "Skelettschnitter",
+       "fr": "Ravageurs squelettiques",
+       "stufe": 9,
+       "art": "wille",
+       "spielId": "Metadata/Items/Gems/SkillGemSkeletalReaver"
+      },
+      {
+       "en": "Skeletal Storm Mage",
+       "de": "Skelett-Sturmmagier",
+       "fr": "Mages de l'orage squelettiques",
+       "stufe": 11,
+       "art": "wille",
+       "spielId": "Metadata/Items/Gems/SkillGemSkeletalStormMage"
+      }
+     ],
+     "text": {
+      "de": "Nur, wenn neben den Vaal-Wachen noch Wille frei ist.",
+      "en": "Only if you still have spirit left besides the Vaal guards.",
+      "fr": "Seulement s’il te reste de l’Esprit en plus des gardes vaal."
+     }
+    }
+   ]
   },
   {
    "slug": "essence-drain-lich",
@@ -21560,6 +21728,11 @@
      "de": "Zauberstab oder Fokus mit Stufen für Chaos- oder Zauber-Fertigkeiten",
      "en": "Wand or focus with chaos or spell skill levels",
      "fr": "Baguette ou focus avec niveaux d’aptitudes de chaos ou de sort"
+    },
+    {
+     "de": "Zweites Waffenset, ab Stufe 25: ein Stab für „Rune der Macht“",
+     "en": "Second weapon set, from level 25: a staff for Sigil of Power",
+     "fr": "Deuxième set d’armes, dès le niveau 25 : un bâton pour « Sceau de pouvoir »"
     },
     {
      "de": "Leben, Energieschild und Widerstände bis 75 %",
@@ -24919,18 +25092,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -24991,9 +25152,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Verkümmernde Präsenz“ 30 und „Blasphemie“ 60, zusammen 90 Wille. Die Kampagne gibt dir 100, 10 bleiben frei.",
+     "en": "According to the game data, Withering Presence 30 and Blasphemy 60 add up to 90 Spirit. The campaign gives you 100, so 10 stay free.",
+     "fr": "D’après les données du jeu, « Présence flétrissante » 30 et « Blasphème » 60 occupent ensemble 90 d’Esprit. La campagne t’en donne 100, il en reste 10."
     }
    },
    "attribute": {
@@ -25008,9 +25169,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Chaosbolzen“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Chaos Bolt needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Trait de chaos » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -25036,6 +25197,15 @@
     "fr": "« Désespoir » et « Sombre effigie », puis « Contagion » et « Drain d'essence ». Quand les deux agissent, canalise « Soul Extraction » – il consomme leur effet, donc relance-les aussitôt. Esquive entre-temps."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Zweites Waffenset steht jetzt auch in der Ausrüstung. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "The second weapon set is now listed under gear too. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Le deuxième set d’armes figure maintenant aussi dans l’équipement. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -25174,7 +25344,7 @@
     "Zu früh oder zu spät auf Entkräften setzen – der Plan sagt: Ab Stufe 6: „Entkräften“ dazu: zuerst „Verseuchung“, dann „Entkräften“.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt „Seelenlose Form“.",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Zauberstab oder Fokus mit Stufen für Chaos- oder Zauber-Fertigkeiten",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer werden Zauberstab oder Fokus mit Stufen für Chaos-Zauber."
    ],
    "faq10": [
     [
@@ -28790,18 +28960,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -28870,9 +29028,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Arktische Rüstung“ 30, „Mana-Überreste“ 30 und „Elemententzug“ 30, zusammen 90 Wille. Die Kampagne gibt dir 100, 10 bleiben frei.",
+     "en": "According to the game data, Arctic Armour 30, Mana Remnants 30 and Siphon Elements 30 add up to 90 Spirit. The campaign gives you 100, so 10 stay free.",
+     "fr": "D’après les données du jeu, « Armure arctique » 30, « Reliquats de Mana » 30 et « Siphonnage des éléments » 30 occupent ensemble 90 d’Esprit. La campagne t’en donne 100, il en reste 10."
     }
    },
    "attribute": {
@@ -28887,9 +29045,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Funken“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Spark needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Étincelle » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -28915,6 +29073,15 @@
     "fr": "Pose « Bombe de givre » et « Mur de flammes », place « Orbe des orages », puis lance « Arc électrique » ; « Sensibilité aux éléments » avant les gros boss."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -29058,8 +29225,8 @@
     "Zu früh oder zu spät auf Lichtbogen setzen – der Plan sagt: Ab Stufe 14: „Lichtbogen“ wird der Hauptzauber.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt „Konstanter Sturm“.",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Stufen für Zauber- und Blitz-Fertigkeiten",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest.",
-    "Alte Guides von vor 1.0 nutzen – der Build ist von den 1.0-Änderungen betroffen; die markierten Punkte auf dieser Seite beachten."
+    "Währung auf viele Teile verteilen. Teuer werden Zauberstab und Fokus mit Stufen für Blitz-Zauber.",
+    "Alten Guides folgen. Kritische Trefferchance steht seit 1.0 kaum noch im Passivbaum. Wer alte Krit-Knoten sucht, verschenkt Punkte: Sie kommt jetzt von der Ausrüstung."
    ],
    "faq10": [
     [
@@ -29124,7 +29291,32 @@
      "en": "You can’t cut Lightning Bolt from an uncut gem. The skill only comes from one staff, the Voltaic Staff. It can drop from level 2 on, so already in act 1 from regular monsters. After a level-up it’s also worth checking the vendors in town. Until you have one, use Spark, which is in the plan from the start anyway, plus Frost Bomb and Flame Wall. From about level 14, Arc takes over. That’s how most players run this build too. If you find a Voltaic Staff, you can use Lightning Bolt on top, but you don’t need it. In the same way, Firebolt only comes from the Ashen Staff and Sigil of Power only from the Chiming Staff (from level 25). Skills like these are marked in the plan below. I took Lightning Bolt and Firebolt out of the plan.",
      "fr": "Tu ne peux pas tailler « Éclair » à partir d’une gemme. L’aptitude vient uniquement d’un bâton, le « Bâton voltaïque ». Il peut tomber dès le niveau 2, donc dès l’acte 1 sur des monstres ordinaires. Après une montée de niveau, un coup d’œil chez les marchands en ville vaut aussi le coup. Tant que tu n’en as pas, prends « Étincelle », qui est de toute façon dans le plan dès le début, avec « Bombe de givre » et « Mur de flammes ». Vers le niveau 14, « Arc électrique » prend le relais. C’est aussi comme ça que la plupart des joueurs jouent ce build. Si tu trouves un Bâton voltaïque, tu peux utiliser Éclair en plus, mais ce n’est pas nécessaire. De la même façon, « Trait de feu » vient uniquement du « Bâton cendreux » et « Sceau de pouvoir » uniquement du « Bâton carillonnant » (dès le niveau 25). Ces aptitudes sont marquées dans le plan ci-dessous. J’ai retiré Éclair et Trait de feu du plan."
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Endgame, sobald genug Wille da ist",
+      "en": "Endgame, once you have enough Spirit",
+      "fr": "Endgame, dès que tu as assez d’Esprit"
+     },
+     "ab": 58,
+     "gemmen": [
+      {
+       "en": "Archmage",
+       "de": "Erzmagier",
+       "fr": "Archimage",
+       "stufe": 14,
+       "art": "wille",
+       "spielId": "Metadata/Items/Gems/SkillGemArchmage"
+      }
+     ],
+     "text": {
+      "de": "Belegt allein 100 Wille. Dafür müssen andere Wille-Gemmen weichen, oder du findest viel Wille auf der Ausrüstung.",
+      "en": "Takes 100 Spirit on its own. Other Spirit gems have to go, or you find a lot of Spirit on your gear.",
+      "fr": "Occupe à elle seule 100 d’Esprit. D’autres gemmes d’Esprit doivent céder la place, ou il t’en faut beaucoup sur l’équipement."
+     }
+    }
+   ]
   },
   {
    "slug": "frostbolt-comet-disciple-of-varashta",
@@ -31631,18 +31823,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -31703,9 +31883,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Arktische Rüstung“ 30 und „Elemententzug“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Arctic Armour 30 and Siphon Elements 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Armure arctique » 30 et « Siphonnage des éléments » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -31720,9 +31900,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Eisnova“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Ice Nova needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Nova de glace » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -31748,6 +31928,15 @@
     "fr": "« Sensibilité aux éléments » et « Bombe de givre », « Mur de glace » comme abri, puis « Dards de givre » ou plus tard « Globe de givre » ; brise les boss gelés avec « Claquement »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -31881,8 +32070,8 @@
     "Zu früh auf Frostkugel setzen – der Plan sagt: Mit „Schlangengrube“: „Frostkugel“ friert Gruppen ein. Jedes Einfrieren lädt „Zaubern bei elementarer Beeinträchtigung“ auf, und „Komet“ fällt von allein.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt „Barya von Kelari“ mit „Kelaris Täuschung“.",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Stab mit +1 auf alle Zauberfertigkeiten oder Kältezauber-Stufen",
-    "Den teuren Endgame-Aufbau sofort kopieren – erst mit dem Leveling-Plan durch die Kampagne.",
-    "Alte Guides von vor 1.0 nutzen – der Build ist von den 1.0-Änderungen betroffen; die markierten Punkte auf dieser Seite beachten."
+    "Währung auf viele Teile verteilen. Teuer wird ein Stab mit +1 auf alle Zauber oder Kälte-Zauber; später „Schlangengrube“.",
+    "Alten Guides folgen. „Komet“ zaubert seit 1.0 langsamer (2,4 Sekunden). Wer ihn wie in alten Guides ständig von Hand wirkt, steht zu lange still."
    ],
    "faq10": [
     [
@@ -31939,7 +32128,79 @@
     "de": "Ob „Schlangengrube“ in 1.0 noch der beste Ring für diesen Build ist, ist nicht belegt.",
     "en": "It isn’t confirmed that Snakepit is still the best ring for this build in 1.0.",
     "fr": "Rien ne confirme que « Fosse à Serpents » reste le meilleur anneau pour ce build en 1.0."
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Zum Start, bis „Eisnova“ trägt",
+      "en": "For the start, until Ice Nova carries",
+      "fr": "Au début, jusqu’à ce que « Nova de glace » suffise"
+     },
+     "ab": 1,
+     "gemmen": [
+      {
+       "en": "Spark",
+       "de": "Funken",
+       "fr": "Étincelle",
+       "spielId": "Metadata/Items/Gems/SkillGemSpark",
+       "stufe": 1,
+       "art": "fertigkeit"
+      }
+     ],
+     "text": {
+      "de": "Räumt die ersten Gebiete.",
+      "en": "Clears the first areas.",
+      "fr": "Nettoie les premières zones."
+     }
+    },
+    {
+     "fuer": {
+      "de": "Endgame-Version mit „Schlangengrube“",
+      "en": "Endgame version with Snakepit",
+      "fr": "Version endgame avec « Fosse à Serpents »"
+     },
+     "ab": 58,
+     "gemmen": [
+      {
+       "en": "Frostbolt",
+       "de": "Frostkugel",
+       "fr": "Globe de givre",
+       "spielId": "Metadata/Items/Gems/SkillGemFrostBolt",
+       "stufe": 5,
+       "art": "fertigkeit"
+      },
+      {
+       "en": "Cast on Elemental Ailment",
+       "de": "Zaubern bei elementarer Beeinträchtigung",
+       "fr": "Déclenchement lors d'Altérations élémentaires",
+       "stufe": 14,
+       "art": "wille",
+       "spielId": "Metadata/Items/Gems/SkillGemCastOnElementalAilment"
+      },
+      {
+       "en": "Comet",
+       "de": "Komet",
+       "fr": "Comète",
+       "spielId": "Metadata/Items/Gems/SkillGemComet",
+       "stufe": 11,
+       "art": "fertigkeit"
+      },
+      {
+       "en": "Living Bomb",
+       "de": "Lebende Bombe",
+       "fr": "Bombe vivante",
+       "spielId": "Metadata/Items/Gems/SkillGemLivingBombPlayer",
+       "stufe": 3,
+       "art": "fertigkeit"
+      }
+     ],
+     "text": {
+      "de": "Ohne das Unikat bleibst du beim Plan oben. „Komet“ und „Lebende Bombe“ gehören in „Zaubern bei elementarer Beeinträchtigung“.",
+      "en": "Without the unique, stay with the plan above. Comet and Living Bomb go into Cast on Elemental Ailment.",
+      "fr": "Sans l’objet unique, garde le plan ci-dessus. « Comète » et « Bombe vivante » vont dans « Déclenchement lors d'Altérations élémentaires »."
+     }
+    }
+   ]
   },
   {
    "slug": "grenade-mercenary",
@@ -35688,18 +35949,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -35760,9 +36009,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Windtänzer“ 30 und „Kriegsbanner“ 30, zusammen 60 Wille, mit „Ein vernünftiger Plan“ nur noch 30. Die Kampagne gibt dir 100, 70 bleiben frei.",
+     "en": "According to the game data, Wind Dancer 30 and War Banner 30 add up to 60 Spirit, only 30 with A Solid Plan. The campaign gives you 100, so 70 stay free.",
+     "fr": "D’après les données du jeu, « Danseur du vent » 30 et « Étendard de guerre » 30 occupent ensemble 60 d’Esprit, seulement 30 avec « Un plan solide ». La campagne t’en donne 100, il en reste 70."
     }
    },
    "attribute": {
@@ -35789,9 +36038,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert zeigt dir das Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz, Stärke und Geschick. Zum Beispiel: „Frostbombe“ braucht Intelligenz, „Sprunghieb“ braucht Stärke, „Windtänzer“ braucht Geschick.",
+     "en": "Watch your Intelligence, Strength and Dexterity with this build. For example: Frost Bomb needs Intelligence, Leap Slam needs Strength, Wind Dancer needs Dexterity.",
+     "fr": "Avec ce build, surveille : Intelligence, Force et Dextérité. Par exemple : « Bombe de givre » demande de l’Intelligence, « Bond percutant » demande de la Force, « Danseur du vent » demande de la Dextérité."
     }
    },
    "gemmenReihenfolge": {
@@ -35817,6 +36066,15 @@
     "fr": "« Bombe de givre » et « Sensibilité aux éléments », puis lance « Grenade explosive » et « Grenade suffocante » ensemble ; dès le niveau 31 « Grenade à huile », dès l’Acte 4 « Canon mortier »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -35937,7 +36195,7 @@
     "Zu früh oder zu spät auf Sprengstoffgranate setzen – der Plan sagt: Stufe 2: „Sprengstoffgranate“.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt „Zur Hölle!“ (Unleash Hell!).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Armbrust mit möglichst viel Schaden; alle paar Stufen die nächste Grundform",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird eine Armbrust mit sehr viel Schaden; Ringe und Handschuhe mit Schaden folgen."
    ],
    "faq10": [
     [
@@ -35986,7 +36244,71 @@
      "en": "\"crossbows\"",
      "fr": "\"arbalètes\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Für „Unterstützendes Feuer“ (Knoten „Zur Hölle!“)",
+      "en": "For Supporting Fire (node Unleash Hell!)",
+      "fr": "Pour « Tir de soutien » (nœud « Faites pleuvoir l'enfer ! »)"
+     },
+     "ab": 22,
+     "gemmen": [
+      {
+       "en": "Bidding I",
+       "de": "Auf Geheiß I",
+       "fr": "Exigences I",
+       "stufe": 2,
+       "art": "unterstuetzung",
+       "spielId": "Metadata/Items/Gems/SkillGemBiddingSupport"
+      },
+      {
+       "en": "Brutality II",
+       "de": "Brutalität II",
+       "fr": "Brutalité II",
+       "spielId": "Metadata/Items/Gems/SkillGemBrutalitySupportTwo",
+       "stufe": 2,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Die Soldaten kommen automatisch. Diese zwei Gemmen machen sie stärker.",
+      "en": "The soldiers come automatically. These two gems make them stronger.",
+      "fr": "Les soldats viennent automatiquement. Ces deux gemmes les renforcent."
+     }
+    },
+    {
+     "fuer": {
+      "de": "Hauptschaden in den Karten",
+      "en": "Main damage in maps",
+      "fr": "Dégâts principaux dans les cartes"
+     },
+     "ab": 65,
+     "gemmen": [
+      {
+       "en": "Galvanic Rounds",
+       "de": "Galvanische Bolzen",
+       "fr": "Carreaux galvaniques",
+       "stufe": 5,
+       "art": "fertigkeit",
+       "spielId": "Metadata/Items/Gems/SkillGemGalvanicRounds"
+      },
+      {
+       "en": "Stormblast Bolts",
+       "de": "Sturmexplosion-Bolzen",
+       "fr": "Carreaux à déflagration orageuse",
+       "spielId": "Metadata/Items/Gems/SkillGemStormblastBolts",
+       "stufe": 11,
+       "art": "fertigkeit"
+      }
+     ],
+     "text": {
+      "de": "Für den Umstieg, wenn Granaten allein nicht mehr reichen.",
+      "en": "For the switch once grenades alone are not enough.",
+      "fr": "Pour le changement, quand les grenades seules ne suffisent plus."
+     }
+    }
+   ]
   },
   {
    "slug": "permafrost-bolts-witchhunter",
@@ -39374,21 +39696,9 @@
       "fr": "Pas assez d’Esprit ?"
      },
      "a": {
-      "de": "Zuerst „Herold des Eises“ (30 Wille, Akt 1), dann „Splitterverschlinger“ (Akt 3), dann „Windtänzer“ (Akt 5), zuletzt „Herold der Asche“. Fehlt Wille, fällt „Herold der Asche“ zuerst weg.",
-      "en": "First Herald of Ice (30 Spirit, Act 1), then Shard Scavenger (Act 3), then Wind Dancer (Act 5), last Herald of Ash. If Spirit runs short, drop Herald of Ash first.",
-      "fr": "D’abord « Héraut de la glace » (30 d’Esprit, Acte 1), puis « Rechargement opportun » (Acte 3), puis « Danseur du vent » (Acte 5), enfin « Héraut de la cendre ». Si l’Esprit manque, retire « Héraut de la cendre » en premier."
-     }
-    },
-    {
-     "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
+      "de": "Du brauchst 90 Wille für den vollen Plan und 120, wenn du alle vier Gemmen willst. Je 30: „Herold des Eises“ (König in den Nebeln, Akt 1), „Splitterverschlinger“ (Azak-Moor, Akt 3) und „Windtänzer“ (Pilzbefallene Krypta, Akt 5). „Herold der Asche“ ist die vierte und fällt zuerst weg.",
+      "en": "You need 90 Spirit for the full plan and 120 if you want all four gems. 30 each: Herald of Ice (King in the Mists, Act 1), Shard Scavenger (Azak Bog, Act 3) and Wind Dancer (Blighted Crypt, Act 5). Herald of Ash is the fourth and the first to go.",
+      "fr": "Il te faut 90 d’Esprit pour le plan complet et 120 si tu veux les quatre gemmes. 30 chacune : « Héraut de la glace » (Roi dans les Brumes, Acte 1), « Rechargement opportun » (Marais des Azaks, Acte 3) et « Danseur du vent » (Crypte infestée, Acte 5). « Héraut de la cendre » est la quatrième et la première à retirer."
      }
     },
     {
@@ -39430,9 +39740,9 @@
    ],
    "wille": {
     "text": {
-     "de": "Zuerst „Herold des Eises“ (30 Wille, Akt 1), dann „Splitterverschlinger“ (Akt 3), dann „Windtänzer“ (Akt 5), zuletzt „Herold der Asche“. Fehlt Wille, fällt „Herold der Asche“ zuerst weg.",
-     "en": "First Herald of Ice (30 Spirit, Act 1), then Shard Scavenger (Act 3), then Wind Dancer (Act 5), last Herald of Ash. If Spirit runs short, drop Herald of Ash first.",
-     "fr": "D’abord « Héraut de la glace » (30 d’Esprit, Acte 1), puis « Rechargement opportun » (Acte 3), puis « Danseur du vent » (Acte 5), enfin « Héraut de la cendre ». Si l’Esprit manque, retire « Héraut de la cendre » en premier."
+     "de": "Du brauchst 90 Wille für den vollen Plan und 120, wenn du alle vier Gemmen willst. Je 30: „Herold des Eises“ (König in den Nebeln, Akt 1), „Splitterverschlinger“ (Azak-Moor, Akt 3) und „Windtänzer“ (Pilzbefallene Krypta, Akt 5). „Herold der Asche“ ist die vierte und fällt zuerst weg.",
+     "en": "You need 90 Spirit for the full plan and 120 if you want all four gems. 30 each: Herald of Ice (King in the Mists, Act 1), Shard Scavenger (Azak Bog, Act 3) and Wind Dancer (Blighted Crypt, Act 5). Herald of Ash is the fourth and the first to go.",
+     "fr": "Il te faut 90 d’Esprit pour le plan complet et 120 si tu veux les quatre gemmes. 30 chacune : « Héraut de la glace » (Roi dans les Brumes, Acte 1), « Rechargement opportun » (Marais des Azaks, Acte 3) et « Danseur du vent » (Crypte infestée, Acte 5). « Héraut de la cendre » est la quatrième et la première à retirer."
     },
     "gemmen": [
      {
@@ -39469,9 +39779,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Die Kampagne gibt dir 100 Wille (30 + 30 + 40). Die ersten drei Gemmen belegen 90, 10 bleiben übrig. Für „Herold der Asche“ fehlen dir also 20 Wille, die du von der Ausrüstung brauchst, zum Beispiel vom Amulett oder der Brust.",
+     "en": "The campaign gives you 100 Spirit (30 + 30 + 40). The first three gems take 90, leaving 10. For Herald of Ash you are 20 short, which has to come from gear, for example the amulet or body armour.",
+     "fr": "La campagne te donne 100 d’Esprit (30 + 30 + 40). Les trois premières gemmes en occupent 90, il en reste 10. Pour « Héraut de la cendre », il t’en manque donc 20, à prendre sur l’équipement, par exemple l’amulette ou l’armure."
     }
    },
    "attribute": {
@@ -39492,9 +39802,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert zeigt dir das Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Stärke und Geschick. Zum Beispiel: „Herold der Asche“ braucht Stärke, „Windtänzer“ braucht Geschick.",
+     "en": "Watch your Strength and Dexterity with this build. For example: Herald of Ash needs Strength, Wind Dancer needs Dexterity.",
+     "fr": "Avec ce build, surveille : Force et Dextérité. Par exemple : « Héraut de la cendre » demande de la Force, « Danseur du vent » demande de la Dextérité."
     }
    },
    "gemmenReihenfolge": {
@@ -39520,6 +39830,15 @@
     "fr": "Applique « Marque glaciale », gèle avec « Carreaux de permagivre », utilise « Rechargement d'urgence » et brise jusqu’à trois fois avec « Carreaux à fragmentation ». Esquive ensuite et lance « Grenade explosive » jusqu’au prochain gel."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille ausgerechnet: 90 für den Plan, 120 für alle vier Gemmen, 100 aus der Kampagne. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit worked out: 90 for the plan, 120 for all four gems, 100 from the campaign. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Esprit calculé : 90 pour le plan, 120 pour les quatre gemmes, 100 avec la campagne. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "hexenjaeger-1226",
@@ -39651,7 +39970,7 @@
     "Zu früh umschalten: „Fragmentierungsbolzen“ zerschlagen nur gefrorene Gegner. Erst einfrieren, dann wechseln.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Erbarmungsloser Mörder (Pitiless Killer).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Armbrust mit viel Grundschaden und Angriffstempo",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest."
+    "Währung auf viele Teile verteilen. Teuer wird eine Armbrust mit viel festem Schaden und Angriffsgeschwindigkeit."
    ],
    "faq10": [
     [
@@ -39700,7 +40019,32 @@
      "en": "\"crossbows\"",
      "fr": "\"arbalètes\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Wenn das Mana nicht reicht",
+      "en": "If you run out of mana",
+      "fr": "Si le mana ne suffit pas"
+     },
+     "ab": 45,
+     "gemmen": [
+      {
+       "en": "Efficiency II",
+       "de": "Effizienz II",
+       "fr": "Efficacité II",
+       "spielId": "Metadata/Items/Gems/SkillGemEfficiencySupportTwo",
+       "stufe": 4,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Gehört in „Permafrostbolzen“. Ist dort kein Sockel frei, nimm eine andere Unterstützung heraus.",
+      "en": "Goes into Permafrost Bolts. If no socket is free there, take out another support.",
+      "fr": "Va dans « Carreaux de permagivre ». Si aucune châsse n’est libre, retire un autre soutien."
+     }
+    }
+   ]
   },
   {
    "slug": "whirling-assault-martial-artist",
@@ -43741,18 +44085,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -43813,9 +44145,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold des Eises“ 30 und „Herold des Donners“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Herald of Ice 30 and Herald of Thunder 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Héraut de la glace » 30 et « Héraut du tonnerre » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -43836,9 +44168,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Intelligenz. Zum Beispiel: „Herold des Donners“ braucht Geschick, „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Dexterity and Intelligence with this build. For example: Herald of Thunder needs Dexterity, Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Dextérité et Intelligence. Par exemple : « Héraut du tonnerre » demande de la Dextérité, « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -43864,6 +44196,15 @@
     "fr": "En campagne, place « Terre gelée » et fais-le exploser avec « Déferlement de glace » ; en fin de jeu, charge « Bâton chargé » et inflige des dégâts avec la cloche."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -43969,7 +44310,7 @@
     "Zu früh auf „Wirbelnder Angriff“ setzen – die Gemme gibt es ab Stufe 41, der Umbau lohnt sich aber erst mit einem guten Kampfstab, meist zu den ersten Karten.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Technik der leeren Konzentration (Hollow Focus Technique).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Kampfstab mit Elementarschaden, Angriffstempo und kritischen Treffern",
-    "Den teuren Endgame-Aufbau sofort kopieren – erst mit dem Leveling-Plan durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird ein Kampfstab mit viel Elementarschaden, Angriffstempo und kritischen Treffern, dazu gute Handschuhe."
    ],
    "faq10": [
     [
@@ -44020,7 +44361,40 @@
      "en": "\"quarterstaves\"",
      "fr": "\"bâtons de combat\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Für „Leere Form“ (4. Prüfung)",
+      "en": "For Hollow Form (4th trial)",
+      "fr": "Pour « Forme vide » (4e épreuve)"
+     },
+     "ab": 75,
+     "gemmen": [
+      {
+       "en": "Whirling Assault",
+       "de": "Wirbelnder Angriff",
+       "fr": "Assaut tourbillonnant",
+       "stufe": 11,
+       "art": "fertigkeit",
+       "spielId": "Metadata/Items/Gems/SkillGemWhirlingAssault"
+      },
+      {
+       "en": "Burgeon II",
+       "de": "Gedeihen II",
+       "fr": "Épanouissement II",
+       "spielId": "Metadata/Items/Gems/SkillGemBurgeonSupportTwo",
+       "stufe": 4,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Ein zweites Mal „Wirbelnder Angriff“, nur für Bosse. Füll vorher deine Energie-Ladungen.",
+      "en": "A second copy of Whirling Assault, for bosses only. Fill your power charges first.",
+      "fr": "Un deuxième « Assaut tourbillonnant », seulement pour les boss. Fais d’abord le plein de charges de pouvoir."
+     }
+    }
+   ]
   },
   {
    "slug": "ice-strike-invoker",
@@ -46560,18 +46934,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -46640,9 +47002,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold des Eises“ 30, „Kampfraserei“ 30 und „Windtänzer“ 30, zusammen 90 Wille. Die Kampagne gibt dir 100, 10 bleiben frei.",
+     "en": "According to the game data, Herald of Ice 30, Combat Frenzy 30 and Wind Dancer 30 add up to 90 Spirit. The campaign gives you 100, so 10 stay free.",
+     "fr": "D’après les données du jeu, « Héraut de la glace » 30, « Frénésie du combat » 30 et « Danseur du vent » 30 occupent ensemble 90 d’Esprit. La campagne t’en donne 100, il en reste 10."
     }
    },
    "attribute": {
@@ -46663,9 +47025,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Intelligenz. Zum Beispiel: „Kampfraserei“ braucht Geschick, „Verseuchung“ braucht Intelligenz.",
+     "en": "Watch your Dexterity and Intelligence with this build. For example: Combat Frenzy needs Dexterity, Contagion needs Intelligence.",
+     "fr": "Avec ce build, surveille : Dextérité et Intelligence. Par exemple : « Frénésie du combat » demande de la Dextérité, « Contagion » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -46691,6 +47053,15 @@
     "fr": "Applique « Marque glaciale », place « Cloche tempétueuse », construis un combo avec « Frappe de glace » et utilise « Bâton chargé » pour les gros coups ; esquive tôt."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -46808,8 +47179,8 @@
     "Zu früh oder zu spät auf Eisschlag setzen – der Plan sagt: Danach: „Eisschlag“ wird der Hauptangriff, dazu „Herold des Eises“.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Ich bin der Schneesturm … (I am the Blizzard...).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Kampfstab mit dem höchsten Schaden pro Sekunde",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest.",
-    "Alte Guides von vor 1.0 nutzen – der Build ist von den 1.0-Änderungen betroffen; die markierten Punkte auf dieser Seite beachten."
+    "Währung auf viele Teile verteilen. Teuer wird ein Kampfstab mit sehr hohem Schaden.",
+    "Alten Guides folgen. Vier Punkte im alten Baum-Weg gibt es an der Stelle nicht mehr. Nimm den Weg unten, sonst landest du bei Schatten-Knoten."
    ],
    "faq10": [
     [
@@ -47056,6 +47427,11 @@
      "de": "Talisman mit hohem physischem oder Feuerschaden",
      "en": "Talisman with high physical or fire damage",
      "fr": "Talisman avec gros dégâts physiques ou de feu"
+    },
+    {
+     "de": "Erstes Waffenset: ein Stab für die Zauber; der Talisman ist für die Bärengestalt",
+     "en": "First weapon set: a staff for the spells; the talisman is for bear form",
+     "fr": "Premier set d’armes : un bâton pour les sorts ; le talisman sert à la forme d’ours"
     },
     {
      "de": "Leben, dann Widerstände bis 75 %",
@@ -49293,18 +49669,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -49373,9 +49737,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold der Asche“ 30 und „Geplünderte Panzerung“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Herald of Ash 30 and Scavenged Plating 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Héraut de la cendre » 30 et « Armure de récupération » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -49396,9 +49760,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Stärke und Intelligenz. Zum Beispiel: „Schockwellen-Totem“ braucht Stärke, „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Strength and Intelligence with this build. For example: Shockwave Totem needs Strength, Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Force et Intelligence. Par exemple : « Totem sismique » demande de la Force, « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -49424,6 +49788,15 @@
     "fr": "Avant le boss, remplis la Rage puis la Gloire avec « Déchiquetage », lance « Calamité ambulante » et reste en forme d’ours. Pose « Totem sismique », frappe avec « Fracas bestial » ; « Charge sauvage » sert seulement à rattraper le boss."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Zweites Waffenset steht jetzt auch in der Ausrüstung. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. The second weapon set is now listed under gear too. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Le deuxième set d’armes figure maintenant aussi dans l’équipement. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -49552,7 +49925,7 @@
     "Zu früh oder zu spät auf „Wandelnde Katastrophe“ setzen – der Plan sagt: „Wüten“ ab Stufe 41, „Wandelnde Katastrophe“ ab Stufe 52.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Druidischer Champion (Druidic Champion).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Talisman mit hohem physischem oder Feuerschaden",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest."
+    "Währung auf viele Teile verteilen. Teuer wird ein Talisman mit hohem physischem oder Feuerschaden."
    ],
    "faq10": [
     [
@@ -49601,7 +49974,32 @@
      "en": "\"talismans\"",
      "fr": "\"talismans\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Nur mit dem Ring „Polarkreis“",
+      "en": "Only with the ring Polcirkeln",
+      "fr": "Seulement avec l’anneau « Polcirkeln »"
+     },
+     "ab": 10,
+     "gemmen": [
+      {
+       "en": "Herald of Ice",
+       "de": "Herold des Eises",
+       "fr": "Héraut de la glace",
+       "spielId": "Metadata/Items/Gems/SkillGemHeraldOfIce",
+       "stufe": 4,
+       "art": "wille"
+      }
+     ],
+     "text": {
+      "de": "Ohne den Ring lohnt er sich hier nicht.",
+      "en": "Not worth it here without the ring.",
+      "fr": "Sans l’anneau, il ne vaut pas le coup ici."
+     }
+    }
+   ]
   },
   {
    "slug": "galvanic-shards-gemling-legionnaire",
@@ -50979,18 +51377,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -51043,9 +51429,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Windtänzer“ 30 Wille. Die Kampagne gibt dir 100, 70 bleiben frei.",
+     "en": "According to the game data, Wind Dancer takes 30 Spirit. The campaign gives you 100, so 70 stay free.",
+     "fr": "D’après les données du jeu, « Danseur du vent » occupe 30 d’Esprit. La campagne t’en donne 100, il en reste 70."
     }
    },
    "attribute": {
@@ -51066,9 +51452,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Intelligenz. Zum Beispiel: „Windtänzer“ braucht Geschick, „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Dexterity and Intelligence with this build. For example: Wind Dancer needs Dexterity, Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Dextérité et Intelligence. Par exemple : « Danseur du vent » demande de la Dextérité, « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -51094,6 +51480,15 @@
     "fr": "Pose « Bombe de givre » et « Grenade explosive », tire « Carreaux à déflagration orageuse » dans le boss et fais-les exploser avec « Carreaux galvaniques » ; esquive entre-temps."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -51204,8 +51599,8 @@
     "Zu früh oder zu spät auf Schockexplosion-Splitter setzen – der Plan sagt: Ab Stufe 31: erst mit „Galvanische Bolzen“ schocken, dann „Schockexplosion-Splitter“ in die geschockte Gruppe schießen. Vorher ist ab Stufe 14 „Galvanische Bolzen“ dein Hauptangriff.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Essenz der Macht (Essence of Virtue).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Armbrust mit Blitzschaden und Angriffsgeschwindigkeit",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne.",
-    "Alte Guides von vor 1.0 nutzen – der Build ist von den 1.0-Änderungen betroffen; die markierten Punkte auf dieser Seite beachten."
+    "Währung auf viele Teile verteilen. Teuer wird eine Armbrust mit viel Blitzschaden und Tempo.",
+    "Alten Guides folgen. „Galvanic Shards“ heißt seit 1.0 „Schockexplosion-Splitter“ und trifft nur geschockte Gegner voll. Einfach drauflosschießen wie früher bringt wenig."
    ],
    "faq10": [
     [
@@ -52517,18 +52912,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -52572,9 +52955,9 @@
     },
     "gemmen": [],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Gefräßiger Schwarm“ 30 und „Blasphemie“ 60, zusammen 90 Wille. Die Kampagne gibt dir 100, 10 bleiben frei.",
+     "en": "According to the game data, Ravenous Swarm 30 and Blasphemy 60 add up to 90 Spirit. The campaign gives you 100, so 10 stay free.",
+     "fr": "D’après les données du jeu, « Essaim vorace » 30 et « Blasphème » 60 occupent ensemble 90 d’Esprit. La campagne t’en donne 100, il en reste 10."
     }
    },
    "attribute": {
@@ -52589,9 +52972,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Exhumieren“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Unearth needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Exhumation » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -52617,6 +53000,15 @@
     "fr": "Applique « Vulnérabilité », lance deux ou trois fois « Exsanguinate », puis canalise et relâche « Tempête d'ossements ». Annule et esquive avant les grosses attaques, puis ramasse des « Reliquats de Vie »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -52758,8 +53150,8 @@
     "Zu früh oder zu spät auf Knochensturm setzen – der Plan sagt: Ab Stufe 14: „Knochensturm“ wird der Hauptzauber.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt „Blutige Magie“ (gratis), deine ersten Punkte gehen in „Blutstacheln“.",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Stufen für Zauber und kritische Treffer",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest.",
-    "Alte Guides von vor 1.0 nutzen – der Build ist von den 1.0-Änderungen betroffen; die markierten Punkte auf dieser Seite beachten."
+    "Währung auf viele Teile verteilen. Teuer werden Zauberstäbe oder Stäbe mit Zauberstufen und kritischem Schaden.",
+    "Alten Guides folgen. Der alte Knoten „Gore Spike“ ist seit 1.0 weg, an seiner Stelle steht „Sanguine Tides“. Krit-Chance gibt der Baum kaum noch: Hol sie dir über die Ausrüstung."
    ],
    "faq10": [
     [
@@ -52812,7 +53204,40 @@
      "en": "\"wands|sceptres|staves\"",
      "fr": "\"baguettes|sceptres|bâtons\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Fluch als Aura",
+      "en": "Curse as an aura",
+      "fr": "Malédiction en aura"
+     },
+     "ab": 26,
+     "gemmen": [
+      {
+       "en": "Blasphemy",
+       "de": "Blasphemie",
+       "fr": "Blasphème",
+       "spielId": "Metadata/Items/Gems/SkillGemBlasphemy",
+       "stufe": 8,
+       "art": "wille"
+      },
+      {
+       "en": "Vulnerability",
+       "de": "Verwundbarkeit",
+       "fr": "Vulnérabilité",
+       "spielId": "Metadata/Items/Gems/SkillGemVulnerability",
+       "stufe": 7,
+       "art": "fertigkeit"
+      }
+     ],
+     "text": {
+      "de": "Belegt 60 Wille. Mit „Gefräßiger Schwarm“ brauchst du also 90.",
+      "en": "Takes 60 Spirit. Together with Ravenous Swarm you need 90.",
+      "fr": "Occupe 60 d’Esprit. Avec « Essaim vorace », il t’en faut donc 90."
+     }
+    }
+   ]
   },
   {
    "slug": "volcano-oracle",
@@ -53893,18 +54318,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -53948,9 +54361,9 @@
     },
     "gemmen": [],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Mein Plan enthält keine Wille-Gemme. Die 100 Wille aus der Kampagne sind also frei für das, was dir fehlt, zum Beispiel Schutz.",
+     "en": "My plan contains no Spirit gem. So the 100 Spirit from the campaign is free for whatever you lack, for example defence.",
+     "fr": "Mon plan ne contient aucune gemme d’Esprit. Les 100 d’Esprit de la campagne sont donc libres pour ce qui te manque, par exemple de la défense."
     }
    },
    "attribute": {
@@ -53965,9 +54378,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Lebende Bombe“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Living Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Bombe vivante » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -53993,6 +54406,15 @@
     "fr": "Place « Mur de flammes », mets « Volcan » sous le boss, dès le niveau 41 « Tempête de feu » ; esquive entre-temps."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -54117,7 +54539,7 @@
     "Zu früh oder zu spät auf Vulkan setzen – der Plan sagt: Stufe 1: Mit „Vulkan“ starten – er ist ab Stufe 1 da.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Das kleinere Übel (The Lesser Harm).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Stufen für Feuer-Zauber",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird ein Stab mit Stufen für Feuer- oder alle Zauber."
    ],
    "faq10": [
     [
@@ -55873,18 +56295,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -55928,9 +56338,9 @@
     },
     "gemmen": [],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Mana-Überreste“ 30 und „Elemententzug“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Mana Remnants 30 and Siphon Elements 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Reliquats de Mana » 30 et « Siphonnage des éléments » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -55945,9 +56355,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Eisnova“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Ice Nova needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Nova de glace » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -55973,6 +56383,15 @@
     "fr": "Pose « Bombe de givre », gèle avec « Nova de glace », puis place « Mur de glace » juste sur le boss et fais tout exploser avec « Claquement ». Le mur est de nouveau prêt après 3 secondes. Lance « Comète » (dès le niveau 41) tant qu’il est gelé."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -56083,7 +56502,7 @@
     "Zu früh oder zu spät auf Eisnova setzen – der Plan sagt: Stufe 1: Mit „Eisnova“ starten.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt „Treibsand-Stundenglas“.",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Stufen für Kälte-Zauber",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird ein Stab mit Kälte-Zauberstufen."
    ],
    "faq10": [
     [
@@ -57291,18 +57710,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -57346,9 +57753,9 @@
     },
     "gemmen": [],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Mein Plan enthält keine Wille-Gemme. Die 100 Wille aus der Kampagne sind also frei für das, was dir fehlt, zum Beispiel Schutz.",
+     "en": "My plan contains no Spirit gem. So the 100 Spirit from the campaign is free for whatever you lack, for example defence.",
+     "fr": "Mon plan ne contient aucune gemme d’Esprit. Les 100 d’Esprit de la campagne sont donc libres pour ce qui te manque, par exemple de la défense."
     }
    },
    "attribute": {
@@ -57369,9 +57776,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Intelligenz.",
+     "en": "Watch your Dexterity and Intelligence with this build.",
+     "fr": "Avec ce build, surveille : Dextérité et Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -57397,6 +57804,15 @@
     "fr": "Place « Cloche tempétueuse », enchaîne des coups rapides avec « Déluge céraunien », dès le niveau 31 « Main de Chayula » ; esquive tôt."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -57515,7 +57931,7 @@
     "Zu früh oder zu spät auf Stürmischer Schlaghagel setzen – der Plan sagt: Ab Stufe 14: „Stürmischer Schlaghagel“ wird der Hauptangriff.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Wachtraum (Waking Dream).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Kampfstab mit Blitzschaden und Tempo",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest."
+    "Währung auf viele Teile verteilen. Teuer wird ein Kampfstab mit viel Blitz- oder physischem Schaden."
    ],
    "faq10": [
     [
@@ -57570,7 +57986,48 @@
     "de": "Zu genau dieser Kombination habe ich keinen Guide zu Version 1.0 gefunden. Belegt sind die Aszendenz und ihre Fertigkeiten. Gemmen und Wertung sind meine Einschätzung.",
     "en": "I found no version 1.0 guide for this exact combination. The Ascendancy and its skills are confirmed. Gems and rating are my own judgement.",
     "fr": "Je n’ai trouvé aucun guide 1.0 pour cette combinaison précise. L’Ascendance et ses compétences sont confirmées. Les gemmes et la note sont mon avis."
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Für „Herald of Chayula“ (3. Prüfung)",
+      "en": "For Herald of Chayula (3rd trial)",
+      "fr": "Pour « Herald of Chayula » (3e épreuve)"
+     },
+     "ab": 60,
+     "gemmen": [
+      {
+       "en": "Deadly Herald",
+       "de": "Tödlicher Herold",
+       "fr": "Héraut mortel",
+       "stufe": 3,
+       "art": "unterstuetzung",
+       "spielId": "Metadata/Items/Gems/SkillGemDeadlyHeraldsSupport"
+      },
+      {
+       "en": "Chaos Mastery",
+       "de": "Chaosbeherrschung",
+       "fr": "Maîtrise du chaos",
+       "spielId": "Metadata/Items/Gems/SkillGemChaosMasterySupport",
+       "stufe": 5,
+       "art": "unterstuetzung"
+      },
+      {
+       "en": "Execute III",
+       "de": "Hinrichten III",
+       "fr": "Exécution III",
+       "spielId": "Metadata/Items/Gems/SkillGemExecuteSupportThree",
+       "stufe": 5,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Die Fertigkeit kommt automatisch mit dem Aufstiegsknoten. Die Gemmen steckst du direkt in sie.",
+      "en": "The skill comes automatically with the Ascendancy node. You socket these gems straight into it.",
+      "fr": "La compétence vient automatiquement avec le nœud d’Ascendance. Tu places ces gemmes directement dedans."
+     }
+    }
+   ]
   },
   {
    "slug": "trap-infiltrator",
@@ -57804,6 +58261,11 @@
      "de": "Fallen-Gegenstand mit Schaden",
      "en": "Trap item with damage",
      "fr": "Objet de pièges avec dégâts"
+    },
+    {
+     "de": "Zweites Waffenset: ein Dolch für „Vipernschlag“ und „Schleier“",
+     "en": "Second weapon set: a dagger for Viper Strike and Shroud",
+     "fr": "Deuxième set d’armes : une dague pour « Frappe de vipère » et « Linceul »"
     },
     {
      "de": "Leben, dann Widerstände bis 75 %",
@@ -59668,18 +60130,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -59740,9 +60190,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold des Eises“ 30 und „Schrottsammler“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Herald of Ice 30 and Scrap Collector 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Héraut de la glace » 30 et « Scrap Collector » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -59757,9 +60207,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -59785,6 +60235,15 @@
     "fr": "Avant la troisième épreuve : « Marque glaciale », puis les pièges dans l’ordre habituel. Après : « Désespoir » et « Contingency Plan », « Cluster Trap », plusieurs « Shrapnel Trap » – et garde tes distances jusqu’à ce que les pièges soient prêts."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Zweites Waffenset steht jetzt auch in der Ausrüstung. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. The second weapon set is now listed under gear too. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Le deuxième set d’armes figure maintenant aussi dans l’équipement. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-26",
      "marke": "zeit-1226",
@@ -59956,7 +60415,7 @@
     "Zu früh oder zu spät auf Erschütternde Falle setzen – der Plan sagt: Ab Stufe 6: „Erschütternde Falle“ wird die Hauptfertigkeit: erst einfrieren, dann zünden.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Professionelle Planung (Expert Planning).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Fallen-Gegenstand mit Schaden",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird ein Fallen-Gegenstand mit viel Schaden und Fertigkeitsstufen."
    ],
    "faq10": [
     [
@@ -60006,7 +60465,71 @@
      "en": "\"daggers\"",
      "fr": "\"dagues\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Für „Dart Traps“ (2. Prüfung)",
+      "en": "For Dart Traps (2nd trial)",
+      "fr": "Pour « Dart Traps » (2e épreuve)"
+     },
+     "ab": 33,
+     "gemmen": [
+      {
+       "en": "Chain II",
+       "de": "Verkettung II",
+       "fr": "Ricochet II",
+       "spielId": "Metadata/Items/Gems/SkillGemChainSupportTwo",
+       "stufe": 2,
+       "art": "unterstuetzung"
+      },
+      {
+       "en": "Excision",
+       "de": "Exzision",
+       "fr": "Excision",
+       "spielId": "Metadata/Items/Gems/SkillGemExcisionSupport",
+       "stufe": 3,
+       "art": "unterstuetzung"
+      },
+      {
+       "en": "Ricochet I",
+       "de": "Querschläger I",
+       "fr": "Rebond I",
+       "spielId": "Metadata/Items/Gems/SkillGemTerrainChainSupport",
+       "stufe": 2,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Die Fertigkeit kommt automatisch mit dem Aufstiegsknoten. Die Gemmen steckst du direkt in sie.",
+      "en": "The skill comes automatically with the Ascendancy node. You socket these gems straight into it.",
+      "fr": "La compétence vient automatiquement avec le nœud d’Ascendance. Tu places ces gemmes directement dedans."
+     }
+    },
+    {
+     "fuer": {
+      "de": "„Dart Traps“ im Endgame",
+      "en": "Dart Traps in the endgame",
+      "fr": "« Dart Traps » en endgame"
+     },
+     "ab": 65,
+     "gemmen": [
+      {
+       "en": "Living Lightning II",
+       "de": "Lebendiger Blitz II",
+       "fr": "Foudre vivante II",
+       "spielId": "Metadata/Items/Gems/SkillGemLivingLightningSupportTwo",
+       "stufe": 4,
+       "art": "unterstuetzung"
+      }
+     ],
+     "text": {
+      "de": "Braucht etwas Blitzschaden auf der Ausrüstung.",
+      "en": "Needs a little lightning damage on your gear.",
+      "fr": "Demande un peu de dégâts de foudre sur l’équipement."
+     }
+    }
+   ]
   },
   {
    "slug": "cyclone-master-at-arms",
@@ -60186,6 +60709,11 @@
      "de": "Zweihand-Schwert mit Schaden",
      "en": "Two-handed sword with damage",
      "fr": "Épée à deux mains avec dégâts"
+    },
+    {
+     "de": "Zweites Waffenset, ab Stufe 41: zwei Einhand-Schwerter, am besten zweimal „Grüner Stoßzahn“",
+     "en": "Second weapon set, from level 41: two one-handed swords, ideally two copies of Greentusk",
+     "fr": "Deuxième set d’armes, dès le niveau 41 : deux épées à une main, idéalement deux fois « Défenseverte »"
     },
     {
      "de": "Leben, dann Widerstände bis 75 %",
@@ -61647,18 +62175,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -61711,9 +62227,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold des Blutes“ 30 Wille. Die Kampagne gibt dir 100, 70 bleiben frei.",
+     "en": "According to the game data, Herald of Blood takes 30 Spirit. The campaign gives you 100, so 70 stay free.",
+     "fr": "D’après les données du jeu, « Héraut du sang » occupe 30 d’Esprit. La campagne t’en donne 100, il en reste 70."
     }
    },
    "attribute": {
@@ -61734,9 +62250,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert zeigt dir das Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Stärke und Geschick.",
+     "en": "Watch your Strength and Dexterity with this build.",
+     "fr": "Avec ce build, surveille : Force et Dextérité."
     }
    },
    "gemmenReihenfolge": {
@@ -61762,6 +62278,15 @@
     "fr": "Utilise « Intimidate », puis « Engagement » et « Gladiator's Prowess », et maintiens « Cyclone » collé au boss. Quand la posture se termine, recommence. Si le boss ne bouge pas, place « Worldcutter »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Zweites Waffenset steht jetzt auch in der Ausrüstung. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "The second weapon set is now listed under gear too. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Le deuxième set d’armes figure maintenant aussi dans l’équipement. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -61868,7 +62393,7 @@
     "Zu früh ganz auf „Wirbelsturm“ setzen: Ab Stufe 22 ist er für Gruppen da. „Geladener Schlag“ bleibt die Hauptfertigkeit, bis du ab etwa Stufe 41 „Eingreifen“ und „Kampfkunst des Gladiators“ nutzt.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Die prägenden Jahre (Formative Years).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Zweihand-Schwert mit Schaden",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest."
+    "Währung auf viele Teile verteilen. Teuer wird ein Zweihand-Schwert mit viel Schaden und Tempo."
    ],
    "faq10": [
     [
@@ -63331,18 +63856,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -63403,9 +63916,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold der Asche“ 30 und „Kriegsbanner“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, Herald of Ash 30 and War Banner 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Héraut de la cendre » 30 et « Étendard de guerre » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -63420,9 +63933,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert zeigt dir das Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Stärke. Zum Beispiel: „Knochenbrechen“ braucht Stärke.",
+     "en": "Watch your Strength with this build. For example: Boneshatter needs Strength.",
+     "fr": "Avec ce build, surveille : Force. Par exemple : « Brise-os » demande de la Force."
     }
    },
    "gemmenReihenfolge": {
@@ -63448,6 +63961,15 @@
     "fr": "Utilise « Cri infernal », puis pose « Mur de boucliers » et fais-le exploser avec « Cri fortifiant ». Enchaîne avec « Déferlement tellurique » et recommence."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -63560,7 +64082,7 @@
     "Zu früh oder zu spät auf Schildmauer setzen – der Plan sagt: Ab Stufe 22: „Schildmauer“ wird die Hauptfertigkeit; einen Schild mit viel Rüstung kaufen.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Kohlenschürer (Coal Stoker).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Schild mit viel Rüstung",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird ein Schild mit sehr viel Rüstung."
    ],
    "faq10": [
     [
@@ -65620,9 +66142,9 @@
       "fr": "Pas assez de mana ?"
      },
      "a": {
-      "de": "Manaraub auf Ring oder Handschuhen.",
-      "en": "Mana leech on a ring or gloves.",
-      "fr": "Vol de mana sur anneau ou gants."
+      "de": "Manaraub auf Ring oder Handschuhen. „Ätherische Klingen“ und „Schattenangriff“ brauchst du nur bei Bossen, für Gruppen reicht „Klinge der Nacht“ aus „Schleier“ heraus.",
+      "en": "Mana leech on a ring or gloves. You only need Ethereal Knives and Shadow Assault for bosses; for packs, Blade of Night out of Shroud is enough.",
+      "fr": "Vol de mana sur un anneau ou les gants. Tu n’as besoin de « Couteaux éthérés » et « Assaut ombreux » que pour les boss ; pour les groupes, « Lame de la nuit » depuis « Linceul » suffit."
      }
     },
     {
@@ -65635,18 +66157,6 @@
       "de": "Zuerst „Geriffelte Klinge“. Mit 60 Wille wechselst du auf „Düstere Übereinkunft“, beide zusammen brauchen 90.",
       "en": "First Jagged Edge. At 60 Spirit switch to Grim Bargain; both together need 90.",
       "fr": "D’abord « Jagged Edge » (« Tranchant dentelé » en jeu). Avec 60 d’Esprit, passe à « Grim Bargain » (« Marché sinistre » en jeu) ; les deux ensemble en demandent 90."
-     }
-    },
-    {
-     "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
      }
     },
     {
@@ -65711,9 +66221,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Geriffelte Klinge“ 30 und „Düstere Übereinkunft“ 60, zusammen 90 Wille. Die Kampagne gibt dir 100, 10 bleiben frei.",
+     "en": "According to the game data, Jagged Edge 30 and Grim Bargain 60 add up to 90 Spirit. The campaign gives you 100, so 10 stay free.",
+     "fr": "D’après les données du jeu, « Jagged Edge » 30 et « Grim Bargain » 60 occupent ensemble 90 d’Esprit. La campagne t’en donne 100, il en reste 10."
     }
    },
    "attribute": {
@@ -65728,9 +66238,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick.",
+     "en": "Watch your Dexterity with this build.",
+     "fr": "Avec ce build, surveille : Dextérité."
     }
    },
    "gemmenReihenfolge": {
@@ -65756,6 +66266,15 @@
     "fr": "Depuis « Linceul », lance deux fois « Couteaux éthérés » – cela ne te révèle pas. Puis saute avec « Assaut ombreux » et retire les Empalements. Active « Eclipse » dès que Gloire et Ténèbres sont pleines, et esquive les grosses attaques."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -65926,7 +66445,7 @@
     "Zu früh oder zu spät auf Klinge der Nacht setzen – der Plan sagt: Ab Stufe 6: „Klinge der Nacht“ wird die Hauptfertigkeit.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Erstes Blut (First Blood).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Zwei Dolche mit Schaden",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest."
+    "Währung auf viele Teile verteilen. Teuer werden zwei Dolche mit viel Schaden."
    ],
    "faq10": [
     [
@@ -67561,9 +68080,9 @@
       "fr": "Pas assez de mana ?"
      },
      "a": {
-      "de": "Manaraub auf Ring oder Handschuhen.",
-      "en": "Mana leech on a ring or gloves.",
-      "fr": "Vol de mana sur anneau ou gants."
+      "de": "Manaraub auf Ring oder Handschuhen. Drück „Geladener Schlag“ erst, wenn dein Schwert bereit ist, und überlass „Erdklingen“ nach der ersten Prüfung dem Knappen.",
+      "en": "Mana leech on a ring or gloves. Only press Charged Slash once your sword is ready, and leave Earthrend to your squire after the first trial.",
+      "fr": "Vol de mana sur un anneau ou les gants. N’utilise « Taillade chargée » que lorsque ton épée est prête, et laisse « Entaille tellurique » à ton écuyer après la première épreuve."
      }
     },
     {
@@ -67576,18 +68095,6 @@
       "de": "Zuerst „Kriegsbanner“. Mit den nächsten 30 Wille kommt „Herold des Blutes“ oder „Herold der Asche“ dazu.",
       "en": "First War Banner. With the next 30 Spirit add Herald of Blood or Herald of Ash.",
       "fr": "D’abord « Étendard de guerre ». Avec les 30 points d’Esprit suivants, ajoute « Héraut du sang » ou « Héraut de la cendre »."
-     }
-    },
-    {
-     "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
      }
     },
     {
@@ -67660,9 +68167,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Kriegsbanner“ 30 und „Herold des Blutes“ 30, zusammen 60 Wille. Die Kampagne gibt dir 100, 40 bleiben frei.",
+     "en": "According to the game data, War Banner 30 and Herald of Blood 30 add up to 60 Spirit. The campaign gives you 100, so 40 stay free.",
+     "fr": "D’après les données du jeu, « Étendard de guerre » 30 et « Héraut du sang » 30 occupent ensemble 60 d’Esprit. La campagne t’en donne 100, il en reste 40."
     }
    },
    "attribute": {
@@ -67683,9 +68190,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert zeigt dir das Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Stärke und Geschick.",
+     "en": "Watch your Strength and Dexterity with this build.",
+     "fr": "Avec ce build, surveille : Force et Dextérité."
     }
    },
    "gemmenReihenfolge": {
@@ -67711,6 +68218,15 @@
     "fr": "Pose « Étendard de guerre », puis alterne : maintiens « Lame ensanglantée » et appuie sur « Taillade chargée ». L’écuyer plante des lames avec « Entaille tellurique »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Gemmen, die nur im Text standen, stehen jetzt unter dem Gemmen-Plan als „optional“ mit Stufe und Zweck. Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Gems that were only mentioned in the text are now listed below the gem plan as “optional”, with level and purpose. Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Les gemmes citées seulement dans le texte figurent maintenant sous le plan de gemmes comme « facultatives », avec niveau et usage. Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -67870,7 +68386,7 @@
     "Zu früh oder zu spät auf Geladener Schlag setzen – der Plan sagt: Stufe 1: „Geladener Schlag“ räumt, „Blutige Klinge“ für mehr Schaden.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Geschätzter Mentor (Esteemed Mentor).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Schwert mit Schaden",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird ein Schwert mit viel Schaden; Ausrüstung für den Knappen kostet extra."
    ],
    "faq10": [
     [
@@ -67920,7 +68436,55 @@
      "en": "\"one hand swords|two hand swords\"",
      "fr": "\"épées à une main|épées à deux mains\""
     }
-   }
+   },
+   "optional": [
+    {
+     "fuer": {
+      "de": "Statt „Herold des Blutes“",
+      "en": "Instead of Herald of Blood",
+      "fr": "À la place de « Héraut du sang »"
+     },
+     "ab": 10,
+     "gemmen": [
+      {
+       "en": "Herald of Ash",
+       "de": "Herold der Asche",
+       "fr": "Héraut de la cendre",
+       "spielId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
+       "stufe": 4,
+       "art": "wille"
+      }
+     ],
+     "text": {
+      "de": "Eins von beiden, nicht beide. Ich nehme im Plan „Herold des Blutes“.",
+      "en": "One of the two, not both. My plan uses Herald of Blood.",
+      "fr": "L’un des deux, pas les deux. Mon plan utilise « Héraut du sang »."
+     }
+    },
+    {
+     "fuer": {
+      "de": "Für „Kalguuran Standard“ (2. Prüfung)",
+      "en": "For Kalguuran Standard (2nd trial)",
+      "fr": "Pour « Kalguuran Standard » (2e épreuve)"
+     },
+     "ab": 45,
+     "gemmen": [
+      {
+       "en": "Lightning Exposure",
+       "de": "Blitz-Anfälligkeit",
+       "fr": "Exposition à la foudre",
+       "stufe": 4,
+       "art": "unterstuetzung",
+       "spielId": "Metadata/Items/Gems/SkillGemLightningExposureSupport"
+      }
+     ],
+     "text": {
+      "de": "Die Fertigkeit kommt automatisch mit dem Aufstiegsknoten. Die Gemmen steckst du direkt in sie.",
+      "en": "The skill comes automatically with the Ascendancy node. You socket these gems straight into it.",
+      "fr": "La compétence vient automatiquement avec le nœud d’Ascendance. Tu places ces gemmes directement dedans."
+     }
+    }
+   ]
   },
   {
    "slug": "blade-vortex-infiltrator",
@@ -70224,18 +70788,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -70304,9 +70856,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Herold der Asche“ 30, „Geriffelte Klinge“ 30 und „Geistertanz“ 30, zusammen 90 Wille. Die Kampagne gibt dir 100, 10 bleiben frei.",
+     "en": "According to the game data, Herald of Ash 30, Jagged Edge 30 and Ghost Dance 30 add up to 90 Spirit. The campaign gives you 100, so 10 stay free.",
+     "fr": "D’après les données du jeu, « Héraut de la cendre » 30, « Jagged Edge » 30 et « Danse fantomatique » 30 occupent ensemble 90 d’Esprit. La campagne t’en donne 100, il en reste 10."
     }
    },
    "attribute": {
@@ -70327,9 +70879,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Stärke und Intelligenz. Zum Beispiel: „Herold der Asche“ braucht Stärke, „Verzweiflung“ braucht Intelligenz.",
+     "en": "Watch your Strength and Intelligence with this build. For example: Herald of Ash needs Strength, Despair needs Intelligence.",
+     "fr": "Avec ce build, surveille : Force et Intelligence. Par exemple : « Héraut de la cendre » demande de la Force, « Désespoir » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -70355,6 +70907,15 @@
     "fr": "Relâche « Blade Vortex » (« Vortex de lames » en jeu) avant le boss, sinon il retire les Empalements trop tôt. Empale avec « Whirling Blades » (« Lames tourbillonnantes » en jeu) ou « Couteaux éthérés », applique « Désespoir », sors avec « Linceul » et reviens avec « Frappe de vipère »."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -70523,7 +71084,7 @@
     "Zu früh oder zu spät auf Klingenwirbel setzen – der Plan sagt: Ab Stufe 41: Ende Akt 3: „Klingenwirbel“ kanalisieren, nachdem „Wirbelnde Klingen“ getroffen hat – jede herausgezogene Aufspießung wird zu einer Klinge.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Ziel: Maligaros Giftküche (Target: Maligaro's Workshop).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Zwei Dolche mit Schaden",
-    "Alles auf einmal kaufen – erst das Wichtigste verbessern (siehe Ausrüstung), dann den Rest."
+    "Währung auf viele Teile verteilen. Teuer werden zwei Dolche mit viel physischem Schaden."
    ],
    "faq10": [
     [
@@ -73542,18 +74103,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -73622,9 +74171,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Gefräßiger Schwarm“ 30, „Blasphemie“ 60 und „Rekonvaleszenz“ 30, zusammen 120 Wille. Die Kampagne gibt dir 100, es fehlen also 20: von der Ausrüstung holen oder die letzte Gemme weglassen.",
+     "en": "According to the game data, Ravenous Swarm 30, Blasphemy 60 and Convalescence 30 add up to 120 Spirit. The campaign gives you 100, so you are 20 short: get it from gear or drop the last gem.",
+     "fr": "D’après les données du jeu, « Essaim vorace » 30, « Blasphème » 60 et « Convalescence » 30 occupent ensemble 120 d’Esprit. La campagne t’en donne 100 ; il en manque donc 20 : prends-les sur l’équipement ou retire la dernière gemme."
     }
    },
    "attribute": {
@@ -73639,9 +74188,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Intelligenz. Zum Beispiel: „Frostbombe“ braucht Intelligenz.",
+     "en": "Watch your Intelligence with this build. For example: Frost Bomb needs Intelligence.",
+     "fr": "Avec ce build, surveille : Intelligence. Par exemple : « Bombe de givre » demande de l’Intelligence."
     }
    },
    "gemmenReihenfolge": {
@@ -73667,6 +74216,15 @@
     "fr": "Pose « Enchevêtrement », « Orage » et « Lianes cinglantes », puis canalise « Tempête d'ossements » ; relance dès que les plantes ont disparu."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -73781,7 +74339,7 @@
     "Zu früh oder zu spät auf Umschlingung setzen – der Plan sagt: Stufe 1: „Umschlingung“ räumt Gruppen, „Vulkan“ hilft gegen Bosse, „Exhumieren“ macht aus Leichen kleine Helfer.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt „Seelenlose Form“.",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Stab mit +Stufe auf physische Zauber",
-    "Zu viel Währung ausgeben – der Build kommt günstig durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer wird ein Stab mit sehr hohen Zauber-Stufen und Energieschild-Teile mit hohen Werten."
    ],
    "faq10": [
     [
@@ -76416,18 +76974,6 @@
     },
     {
      "f": {
-      "de": "Probleme mit Einfrieren, Schock oder Entzünden – oder Widerstände fehlen?",
-      "en": "Trouble with freeze, shock or ignite – or missing resistances?",
-      "fr": "Des soucis avec le gel, l’électrocution ou l’embrasement – ou des résistances manquantes ?"
-     },
-     "a": {
-      "de": "Feuer-, Kälte- und Blitzwiderstand auf 75 % bringen – Ringe, Gürtel und Stiefel sind die einfachsten Plätze. Eine Phiole gegen Einfrieren oder Betäubung hilft, und brennenden oder schockenden Boden meidest du einfach.",
-      "en": "Get fire, cold and lightning resistance to 75% – rings, belt and boots are the easiest slots. A charm against freeze or stun helps, and you simply avoid burning or shocked ground.",
-      "fr": "Monte tes résistances au feu, au froid et à la foudre à 75 % – anneaux, ceinture et bottes sont les emplacements les plus simples. Un charme contre le gel ou l’étourdissement aide, et évite simplement le sol enflammé ou électrifié."
-     }
-    },
-    {
-     "f": {
       "de": "Du stirbst zu oft?",
       "en": "You die too often?",
       "fr": "Tu meurs trop souvent ?"
@@ -76504,9 +77050,9 @@
      }
     ],
     "hinweis": {
-     "de": "Wie viel Wille jede Gemme genau kostet, siehst du im Spiel an der Gemme.",
-     "en": "The gem in game shows exactly how much Spirit it costs.",
-     "fr": "La gemme indique en jeu combien d’Esprit elle coûte exactement."
+     "de": "Laut Spieldaten belegt „Geplünderte Panzerung“ 30, „Ladungsregulierung“ 30 und „Wolfsrudel“ 60, zusammen 120 Wille. Die Kampagne gibt dir 100, es fehlen also 20: von der Ausrüstung holen oder die letzte Gemme weglassen.",
+     "en": "According to the game data, Scavenged Plating 30, Charge Regulation 30 and Wolf Pack 60 add up to 120 Spirit. The campaign gives you 100, so you are 20 short: get it from gear or drop the last gem.",
+     "fr": "D’après les données du jeu, « Armure de récupération » 30, « Régulation des charges » 30 et « Meute de loups » 60 occupent ensemble 120 d’Esprit. La campagne t’en donne 100 ; il en manque donc 20 : prends-les sur l’équipement ou retire la dernière gemme."
     }
    },
    "attribute": {
@@ -76527,9 +77073,9 @@
      }
     ],
     "text": {
-     "de": "Gemmen brauchen mit jeder Stufe mehr vom passenden Attribut. Fehlt es, bleibt die Gemme auf ihrer Stufe stehen: Attribut-Knoten im Passivbaum mitnehmen, Ausrüstung mit dem Attribut tragen oder die Gemme kurz auf einer niedrigeren Stufe lassen. Den genauen Wert siehst du im Spiel an der Gemme.",
-     "en": "Gems need more of their attribute with every level. If it’s missing, the gem stays at its level: pick up attribute nodes on the passive tree, wear gear with the attribute or keep the gem at a lower level for a while. The gem in game shows the exact value.",
-     "fr": "Les gemmes demandent davantage de leur attribut à chaque niveau. S’il manque, la gemme reste à son niveau : prends des nœuds d’attribut dans l’arbre, porte de l’équipement avec cet attribut ou garde la gemme à un niveau inférieur un moment. La gemme indique la valeur exacte en jeu."
+     "de": "Achte bei diesem Build auf Geschick und Stärke. Zum Beispiel: „Blitzpfeil“ braucht Geschick, „Vulkanische Spalte“ braucht Stärke.",
+     "en": "Watch your Dexterity and Strength with this build. For example: Lightning Arrow needs Dexterity, Volcanic Fissure needs Strength.",
+     "fr": "Avec ce build, surveille : Dextérité et Force. Par exemple : « Flèche de foudre » demande de la Dextérité, « Fissure volcanique » demande de la Force."
     }
    },
    "gemmenReihenfolge": {
@@ -76555,6 +77101,15 @@
     "fr": "Applique « Marque du tireur d'élite », puis « Champ de lances » un peu à distance ; « Pieux telluriques » aide contre les boss immobiles."
    },
    "aenderungen": [
+    {
+     "datum": "2026-12-26",
+     "marke": "fehler-1226",
+     "was": {
+      "de": "Wille-Bedarf mit Zahlen, gleiche Sätze durch eigene ersetzt.",
+      "en": "Spirit needs with numbers, repeated sentences replaced by specific ones.",
+      "fr": "Besoin d’Esprit chiffré, phrases répétées remplacées par des conseils propres au build."
+     }
+    },
     {
      "datum": "2026-12-25",
      "marke": "abgleich-1225",
@@ -76649,7 +77204,7 @@
     "Zu früh oder zu spät auf Vulkanische Spalte setzen – der Plan sagt: In den Karten: Umbau auf Dornen, sobald du zwei „Geschätzter Schmerz“, „Dornenhecke“ und eine Körperrüstung mit sehr viel Rüstung hast: Streitkolben und Schild, „Vulkanische Spalte“ räumt, „Geplünderte Panzerung“ hältst du durch Rüstungsbruch voll.",
     "Die Aufstiegspunkte in anderer Reihenfolge nehmen – zuerst kommt Entfaltete Finger (Unfurled Finger).",
     "Das Wichtigste bei der Ausrüstung vernachlässigen: Drei „Geschätzter Schmerz“",
-    "Den teuren Endgame-Aufbau sofort kopieren – erst mit dem Leveling-Plan durch die Kampagne."
+    "Währung auf viele Teile verteilen. Teuer sind drei „Geschätzter Schmerz“ mit hohen Werten, „Messingkuppel“ und im Endgame ein guter Speer – am Anfang einer Liga besonders."
    ],
    "faq10": [
     [
