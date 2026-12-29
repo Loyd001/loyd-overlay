@@ -239,6 +239,12 @@ pub fn for_ascendancy(en: &str) -> bool {
 /// 2.1.46: quests PoE2 1.0 brought (the league's Varric, the Sanguar acolyte) – the game's German words.
 pub const EXTRA_1_0: &str = include_str!("../../../../src/data/poe2/route-1-0-zusatz.json");
 
+/// 2.4.0: boss steps the game's own area descriptions (1.0.1) call optional, while the route has no word on it yet.
+pub fn known_optional() -> Vec<String> {
+    let v: Value = serde_json::from_str(EXTRA_1_0).unwrap_or_default();
+    v["optionaleBosse"]["schritte"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()
+}
+
 /// Our extra steps into the areas they belong to, after the route's own; a step the route has (same id) stays theirs.
 pub fn add_extra(areas: &mut [Area], text: &str) {
     let Ok(v) = serde_json::from_str::<Value>(text) else { return };
@@ -332,6 +338,7 @@ impl Route {
     pub fn from_json(text: &str, f: &Fields) -> Option<Self> {
         let v: Value = super::names::fill_text(text)?; // 2.1.37b: the game's German and French names
         let mut areas = Vec::new();
+        let known = known_optional();
         for act in pick(&v, &f.acts)?.as_array()? {
             let n = pick(act, &f.act).and_then(Value::as_u64).unwrap_or(0) as u32;
             for a in pick(act, &f.areas).and_then(Value::as_array).into_iter().flatten() {
@@ -342,13 +349,17 @@ impl Route {
                     .flatten()
                     .filter_map(|s| {
                         let text = Text::from(pick(s, &f.text));
-                        // Optional: the field; only without it, the text ("(optional)").
+                        // Optional: the field (true or false); only without it, the text ("(optional)") or our list (2.4.0).
+                        let sid = pick(s, &f.step_id).and_then(Value::as_str).unwrap_or("");
                         let optional = match pick(s, &f.optional).and_then(Value::as_bool) {
                             Some(o) => o,
-                            None => text.0.values().any(|t| {
-                                let t = t.to_lowercase();
-                                t.contains("(optional)") || t.contains("(facultatif)")
-                            }),
+                            None => {
+                                known.iter().any(|k| k == sid)
+                                    || text.0.values().any(|t| {
+                                        let t = t.to_lowercase();
+                                        t.contains("(optional)") || t.contains("(facultatif)")
+                                    })
+                            }
                         };
                         let is_boss = pick(s, &f.step_type).and_then(Value::as_str) == Some(f.boss_step_type.as_str());
                         let asc = is_boss && for_ascendancy(text.get("en").unwrap_or(""));

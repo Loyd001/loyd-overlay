@@ -2876,10 +2876,7 @@ impl Poe2 {
             // The boss box: the bosses of this area's steps (bosses.json).
             // Also by the ids the steps had before (`frueher`): the route may
             // get the game's real ids before bosses.json does, or after.
-            "bossBox": self.bosses.card_json(
-                &a.steps.iter().flat_map(|s| std::iter::once(s.id.as_str()).chain(s.earlier.iter().map(String::as_str))).collect::<Vec<_>>(),
-                &lang,
-            ),
+            "bossBox": self.boss_cards(a, &lang),
             // 2.1.36: the boss box also when the next area has one.
             "nextBoss": self.next_boss(a, &lang),
             // 2.1.46 (Loyd live, Lichtfall-Lager: only "mit Renly, Una und Finn sprechen" (done) while the game
@@ -2908,14 +2905,27 @@ impl Poe2 {
             .unwrap_or(json!(null))
     }
 
+    /// The boss box of a route area. 2.4.0: whether a boss is optional says the route alone – bosses.json writes `false` for
+    /// every boss it was told nothing about, and list and box never differ.
+    fn boss_cards(&self, a: &route::Area, lang: &str) -> Vec<serde_json::Value> {
+        let ids: Vec<&str> = a.steps.iter().flat_map(|s| std::iter::once(s.id.as_str()).chain(s.earlier.iter().map(String::as_str))).collect();
+        let mut list = self.bosses.card_json(&ids, lang);
+        for b in list.iter_mut() {
+            let id = b["id"].as_str().unwrap_or("").to_string();
+            if let Some(s) = a.steps.iter().find(|s| s.id == id || s.earlier.contains(&id)) {
+                b["optional"] = json!(s.optional);
+            }
+        }
+        list
+    }
+
     /// 2.1.36: the next area on the route (its `next`, else the one after)
     /// when it has a boss: its name and boss box.
     fn next_boss(&self, a: &route::Area, lang: &str) -> serde_json::Value {
         let pos = self.route.areas.iter().position(|x| x.id == a.id);
         let next = a.next_area.as_deref().and_then(|id| self.route.area(id)).or_else(|| pos.and_then(|i| self.route.areas.get(i + 1)));
         let Some(n) = next.filter(|n| n.boss && n.id != a.id) else { return serde_json::Value::Null };
-        let ids: Vec<&str> = n.steps.iter().flat_map(|s| std::iter::once(s.id.as_str()).chain(s.earlier.iter().map(String::as_str))).collect();
-        let list = self.bosses.card_json(&ids, lang);
+        let list = self.boss_cards(n, lang);
         if list.is_empty() {
             return serde_json::Value::Null;
         }
@@ -5704,9 +5714,9 @@ impl Poe2 {
             .iter()
             .filter_map(|id| {
                 let i = index(id)?;
-                let a = &self.route.areas[i];
-                let ids: Vec<&str> = a.steps.iter().flat_map(|st| std::iter::once(st.id.as_str()).chain(st.earlier.iter().map(String::as_str))).collect();
-                let names: Vec<String> = self.bosses.card_json(&ids, &lang).iter().filter(|b| !b["optional"].as_bool().unwrap_or(false)).filter_map(|b| b["name"].as_str().map(str::to_string)).collect();
+                // 2.4.0: a session begun while its boss still counted as needed – else the area's name stood there as a boss.
+                let a = Some(&self.route.areas[i]).filter(|a| a.boss)?;
+                let names: Vec<String> = self.boss_cards(a, &lang).iter().filter(|b| !b["optional"].as_bool().unwrap_or(false)).filter_map(|b| b["name"].as_str().map(str::to_string)).collect();
                 let name = names.first().cloned().or_else(|| a.name.get(&lang).map(str::to_string))?;
                 Some(json!({ "name": name, "beaten": furthest.is_some_and(|f| f > i), "actBoss": a.act_boss }))
             })
@@ -6748,6 +6758,9 @@ mod tests {
     #[test]
     fn a_switch_loses_no_time_when_the_app_closes_at_once() {
         let mut p = Poe2::for_test();
+        // Its own folder: tests at the same time share the usual one, and another one's run lay in the file now and then.
+        p.dir = p.dir.join("eigen-wechsel");
+        std::fs::create_dir_all(&p.dir).unwrap();
         let read = |p: &Poe2, f: &str| std::fs::read_to_string(p.dir.join(f)).unwrap_or_default();
         p.switch_to(Some("Schatti"));
         p.run.level = 30;
@@ -9553,6 +9566,68 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         for k in ["topAsk: \"Für diesen Platz kenne ich dein Item noch nicht", "topAsk: \"I don’t know your item for this place yet", "topAsk: \"Je ne connais pas encore ta pièce pour cet emplacement"] {
             assert!(page.contains(k), "{k}");
         }
+    }
+
+    /// 2.4.0: eight bosses of acts 3 and 4 are optional (game data 1.0.1). Shown so with the data as they are, with loyd.gg's
+    /// new field, and never against it; ticks, the total, the act times and the boss box stay.
+    #[test]
+    fn eight_more_bosses_are_optional_with_old_and_new_data() {
+        let ids = route::known_optional();
+        assert_eq!(ids.len(), 8);
+        let f = route::Fields::load(std::path::Path::new(""));
+        let old = route::BUILT_IN_ROUTE.to_string();
+        let with = |v: bool| {
+            let mut j: serde_json::Value = serde_json::from_str(&old).unwrap();
+            for act in j["acts"].as_array_mut().unwrap() {
+                for a in act["areas"].as_array_mut().into_iter().flatten() {
+                    for s in a["steps"].as_array_mut().into_iter().flatten() {
+                        if ids.iter().any(|i| s["id"] == i.as_str()) {
+                            s["optional"] = json!(v);
+                        }
+                    }
+                }
+            }
+            j.to_string()
+        };
+        // bosses.json as loyd.gg has it: `optional: false` for each of them.
+        let bosses = |v: Option<bool>| {
+            let list: Vec<_> = ids.iter().map(|i| {
+                let mut b = json!({ "id": i, "name": { "de": i, "en": i }, "dmg": [], "attacks": [] });
+                if let Some(v) = v {
+                    b["optional"] = json!(v);
+                }
+                b
+            }).collect();
+            bosses::Bosses::parse(&json!({ "bosses": list }).to_string(), &bosses::Fields::load(std::path::Path::new("")), "https://loyd.gg").unwrap()
+        };
+        let mut totals = Vec::new();
+        for (text, b, want) in [(old.clone(), bosses(Some(false)), true), (old.clone(), bosses(None), true), (with(true), bosses(Some(false)), true), (with(true), bosses(Some(true)), true), (with(false), bosses(Some(true)), false)] {
+            let mut p = Poe2::for_test();
+            p.run.character = Some("Me".into());
+            // Ticked by the app (2.3.1 did it on the way) and by hand: stays.
+            p.progress.set("Me", &ids[0], true);
+            p.set_route(route::Route::from_json(&text, &f).unwrap(), "test");
+            p.bosses = b;
+            assert!(p.progress.done("Me", &ids[0]));
+            totals.push(p.progress.count("Me", &p.route));
+            for id in &ids {
+                let a = p.route.areas.iter().find(|a| a.steps.iter().any(|s| s.id == *id)).unwrap().clone();
+                assert_eq!(a.boss, !want, "{id}");
+                p.run.area_id = Some(a.id.clone());
+                p.run.area_name = None;
+                let j = p.area_json();
+                assert_eq!(j["bossBox"][0]["optional"], want, "{id}: the box follows the route");
+                assert!(p.part_relevant("boss") && p.x.layout.fits_only("boss"), "{id}: the boss overlay still comes");
+                let g = p.area_map_json().to_string();
+                assert!(!g.contains("\"kind\":\"skip\",\"nr\":null,\"side\":null,\"text\":null"), "{id}: never „skip the whole area“: {g}");
+            }
+            // Past them all: only needed steps are ticked by the app.
+            let last = p.route.areas.iter().rposition(|a| a.act == 4).unwrap();
+            p.run.area_id = Some(p.route.areas[last + 1].id.clone());
+            p.catch_up();
+            assert_eq!(p.progress.done("Me", &ids[7]), !want);
+        }
+        assert!(totals.windows(2).all(|w| w[0] == w[1]), "the count is the same: {totals:?}");
     }
 
     /// 2.1.31: two rings (and two weapon sets): compared with both, the one to

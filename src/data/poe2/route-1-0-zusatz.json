@@ -3,6 +3,10 @@
  "version": 1,
  "stand": "2026-12-12",
  "hinweis": "2.1.46: Quests, die PoE2 1.0 (Liga Conquerors of Wraeclast) neu gebracht hat und die route.json (loyd.gg) noch nicht kennt. Deutscher Wortlaut wie im Quest-Log des Spiels (Loyds Live-Test 11./12.12.2026); Englisch/Französisch vorläufig (eigene Worte, bis die offiziellen Texte da sind). Alle optional (Liga, nicht nötig für die Kampagne). Kennt route.json einen Schritt schon (gleiche id), bleibt deren. 2.1.51: loyd.gg führt die Liga-Quests jetzt selbst (abgeloest: unser Schritt → loyd.gg-Schritt; gibt es den, entfällt unserer, abgehakt bleibt abgehakt).",
+ "optionaleBosse": {
+  "hinweis": "2.4.0: laut Gebiets-Beschreibungen der Spieldaten 1.0.1 (poe2db, gelesen vom loyd.gg-Chat am 29.12.2026) optional. Gilt nur, solange der Schritt in route.json kein eigenes Feld `optional` hat. Steht dort true oder false, zählt das.",
+  "schritte": ["G3_1-s1", "x3_machinarium-s1", "x3_azak_bog-s1", "x3_molten_vault-s1", "x4_isle_kin-s1", "x4_singing_caverns-s1", "x4_halls_dead-s1", "x4_solitary-s1"]
+ },
  "ersetzen": [
   {
    "schritt": "x2_valley_titans-s1",
