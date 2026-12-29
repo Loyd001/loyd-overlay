@@ -128,7 +128,8 @@ pub fn rescue(picks: &mut Picks, known: &Known) -> Found {
         let used = pick.slug.clone();
         for (slug, p) in pick.builds.iter_mut() {
             let was = known.list.is_none().then(|| old.offline.get(slug)).flatten().or_else(|| old.builds.get(slug));
-            let now = known.list.as_ref().and_then(|l| l.get(slug));
+            // (The previews are the app's own list, never loyd.gg's: 2.3.0 had only the old one. 2.4.0 changed two of them.)
+            let now = known.list.as_ref().and_then(|l| l.get(slug)).filter(|b| b.v10 != "vorschau");
             let list = now.map(Places::of);
             let in_copy = |c: Option<&Picks>, set: Set, k: &str| c.and_then(|c| c.get(who)).and_then(|c| c.builds.get(slug)).is_some_and(|c| set(c).contains(k));
             let mut by_new: BTreeSet<String> = BTreeSet::new();
@@ -287,6 +288,21 @@ mod tests {
             let want: BTreeSet<String> = was.g.iter().chain(&was.x).map(loose).collect();
             let have: BTreeSet<String> = got.iter().map(loose).chain(gone.iter().map(|g| loose(&g[2..].to_string()))).collect();
             assert_eq!(have, want, "{}", b.slug);
+        }
+    }
+
+    /// 2.4.0: the previews are the app's own – ticked in 2.3.0 long after loyd.gg's change, still by the old list. Nobody gets
+    /// a point ticked that is new in 2.4.0 (the Infiltrator's third trial).
+    #[test]
+    fn the_previews_always_by_the_old_list() {
+        let new = new_list();
+        for (slug, want, aside) in [("duelist-knight-1-0", vec!["52006#1", "36189#1"], "x:39210#1"), ("shadow-infiltrator-1-0", vec!["58418#1", "38263#1"], "x:1226#1")] {
+            let ticks: Vec<String> = (0..3).map(|i| format!("x:{i}")).collect();
+            let copies = vec![(NEW_FROM + HOUR, picks(&[("Me", slug, &ticks[..1])]))];
+            let mut p = poe2(picks(&[("Me", slug, &ticks)]));
+            p.rescue_picks_with(&Known { list: Some(new.clone()), list_at: NEW_FROM + HOUR, picks_at: NEW_FROM + 9 * HOUR, copies });
+            let (got, gone) = after(&mut p, "Me", slug);
+            assert_eq!((got, gone), (want.into_iter().map(String::from).collect(), [aside.to_string()].into()), "{slug}");
         }
     }
 
