@@ -750,6 +750,25 @@ mod tests {
     /// Another game for the tests of the choice (the app knows only PoE2 since 2.2.0).
     const OTHER: &str = "other";
 
+    /// 2.3.3, on a real Windows (the build's tests run on one): a window with the game's name is found, also behind another
+    /// one of that name, and gone when it closes. Its program is this test, no folder and no browser.
+    #[cfg(windows)]
+    #[test]
+    fn a_window_with_the_games_name_is_found() {
+        use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_POPUP};
+        use windows::core::w;
+        let open = || unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("Path of Exile 2"), WS_POPUP, 0, 0, 200, 200, None, None, None, None) }.expect("a window");
+        let (a, b) = (open(), open());
+        assert!(window_exe(a).is_some_and(|e| e.to_lowercase().ends_with(".exe") && !not_the_game(&e)), "{:?}", window_exe(a));
+        assert!(poe2_window().is_some_and(|h| h == a || h == b), "the game's window is found");
+        assert!(poe2_exe_dir().is_some_and(|d| d.is_dir()), "its folder is told");
+        unsafe {
+            let _ = DestroyWindow(a);
+            let _ = DestroyWindow(b);
+        }
+        assert!(poe2_window().is_none(), "closed: no game");
+    }
+
     /// 2.3.3: an Explorer window on the folder „Path of Exile 2“ brought the overlay, closing it the main window.
     #[test]
     fn a_folder_called_like_the_game_is_not_the_game() {
