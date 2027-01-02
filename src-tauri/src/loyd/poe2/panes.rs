@@ -655,9 +655,8 @@ pub fn on() -> bool {
 #[cfg(windows)]
 fn ours_over_game() -> Vec<(i32, i32, i32, i32)> {
     use windows::Win32::Foundation::RECT;
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_HWNDPREV};
-    use windows::core::w;
-    let Some(game) = unsafe { FindWindowW(None, w!("Path of Exile 2")) }.ok().filter(|h| !h.0.is_null()) else { return Vec::new() };
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_HWNDPREV};
+    let Some(game) = crate::loyd::games::poe2_window() else { return Vec::new() };
     let me = std::process::id();
     let mut out = Vec::new();
     let mut above = unsafe { GetWindow(game, GW_HWNDPREV) }.ok();
@@ -687,9 +686,8 @@ fn ours_over_game() -> Vec<(i32, i32, i32, i32)> {
 pub fn game_rect() -> Option<(i32, i32, i32, i32)> {
     use windows::Win32::Foundation::{POINT, RECT};
     use windows::Win32::Graphics::Gdi::ClientToScreen;
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetClientRect};
-    use windows::core::w;
-    let h = unsafe { FindWindowW(None, w!("Path of Exile 2")) }.ok().filter(|h| !h.0.is_null())?;
+    use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
+    let h = crate::loyd::games::poe2_window()?;
     let mut r = RECT::default();
     unsafe { GetClientRect(h, &mut r) }.ok()?;
     let mut p = POINT { x: 0, y: 0 };
