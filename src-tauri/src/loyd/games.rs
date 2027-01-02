@@ -595,16 +595,26 @@ fn poe2_running() -> bool {
     crate::loyd::poe2::game_running()
 }
 
-/// The running PoE2's own folder (its program's path, as Windows tells it;
-/// nothing is read from the game), to find its Client.txt.
+/// 2.3.3 (02.01.2027: a Windows folder called „Path of Exile 2“ was taken for the game – the overlay came, and the main
+/// window when it was closed): programs whose windows can carry the game's name and are not it.
+#[cfg(any(windows, test))]
+fn not_the_game(exe: &str) -> bool {
+    const NO: [&str; 14] = [
+        "explorer.exe", "steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "epicwebhelper.exe", "chrome.exe", "msedge.exe",
+        "firefox.exe", "opera.exe", "brave.exe", "vivaldi.exe", "discord.exe", "notepad.exe", "obs64.exe",
+    ];
+    let name = exe.rsplit(['\\', '/']).next().unwrap_or(exe);
+    NO.iter().any(|n| n.eq_ignore_ascii_case(name))
+}
+
+/// The path of a window's program (as Windows tells it; nothing of the program is read). None: not told.
 #[cfg(windows)]
-pub fn poe2_exe_dir() -> Option<std::path::PathBuf> {
+fn window_exe(h: windows::Win32::Foundation::HWND) -> Option<String> {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Threading::{OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
-    use windows::core::{PWSTR, w};
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+    use windows::core::PWSTR;
     unsafe {
-        let h = FindWindowW(None, w!("Path of Exile 2")).ok().filter(|h| !h.0.is_null())?;
         let mut pid = 0u32;
         GetWindowThreadProcessId(h, Some(&mut pid));
         if pid == 0 {
@@ -615,8 +625,33 @@ pub fn poe2_exe_dir() -> Option<std::path::PathBuf> {
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(proc, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
         let _ = CloseHandle(proc);
-        ok.then(|| std::path::PathBuf::from(String::from_utf16_lossy(&buf[..len as usize]))).and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        ok.then(|| String::from_utf16_lossy(&buf[..len as usize]))
     }
+}
+
+/// 2.3.3: the game's window – of all with its title the first that is no folder, browser or launcher. A window whose
+/// program Windows does not tell counts as the game (as before), so the real game is never missed.
+#[cfg(windows)]
+pub fn poe2_window() -> Option<windows::Win32::Foundation::HWND> {
+    use windows::Win32::UI::WindowsAndMessaging::FindWindowExW;
+    use windows::core::w;
+    let mut after = None;
+    // At most this many windows of that name: never an endless loop while windows come and go.
+    for _ in 0..32 {
+        let h = unsafe { FindWindowExW(None, after, None, w!("Path of Exile 2")) }.ok().filter(|h| !h.0.is_null())?;
+        if !window_exe(h).is_some_and(|e| not_the_game(&e)) {
+            return Some(h);
+        }
+        after = Some(h);
+    }
+    None
+}
+
+/// The running PoE2's own folder (its program's path, as Windows tells it;
+/// nothing is read from the game), to find its Client.txt.
+#[cfg(windows)]
+pub fn poe2_exe_dir() -> Option<std::path::PathBuf> {
+    window_exe(poe2_window()?).and_then(|p| std::path::PathBuf::from(p).parent().map(|d| d.to_path_buf()))
 }
 
 #[cfg(not(windows))]
@@ -626,10 +661,9 @@ pub fn poe2_exe_dir() -> Option<std::path::PathBuf> {
 
 #[cfg(windows)]
 pub fn poe2_in_front() -> bool {
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow};
-    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
     let front = unsafe { GetForegroundWindow() };
-    unsafe { FindWindowW(None, w!("Path of Exile 2")) }.is_ok_and(|h| !h.0.is_null() && h == front)
+    poe2_window().is_some_and(|h| h == front)
 }
 
 #[cfg(not(windows))]
@@ -644,8 +678,7 @@ pub fn poe2_keys_hidden() -> bool {
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
     use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
-    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
     // None: not told (Windows refuses) – no guess.
     let raised = |proc: HANDLE| -> Option<bool> {
         unsafe {
@@ -662,7 +695,7 @@ pub fn poe2_keys_hidden() -> bool {
         if raised(GetCurrentProcess()) != Some(false) {
             return false;
         }
-        let Some(h) = FindWindowW(None, w!("Path of Exile 2")).ok().filter(|h| !h.0.is_null()) else { return false };
+        let Some(h) = poe2_window() else { return false };
         let mut pid = 0u32;
         GetWindowThreadProcessId(h, Some(&mut pid));
         let Ok(proc) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
@@ -683,9 +716,8 @@ pub fn poe2_keys_hidden() -> bool {
 #[cfg(windows)]
 pub fn poe2_center() -> Option<(i32, i32)> {
     use windows::Win32::Foundation::RECT;
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowRect};
-    use windows::core::w;
-    let h = unsafe { FindWindowW(None, w!("Path of Exile 2")) }.ok().filter(|h| !h.0.is_null())?;
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+    let h = poe2_window()?;
     let mut r = RECT::default();
     unsafe { GetWindowRect(h, &mut r) }.ok()?;
     Some(((r.left + r.right) / 2, (r.top + r.bottom) / 2))
@@ -717,6 +749,21 @@ mod tests {
 
     /// Another game for the tests of the choice (the app knows only PoE2 since 2.2.0).
     const OTHER: &str = "other";
+
+    /// 2.3.3: an Explorer window on the folder „Path of Exile 2“ brought the overlay, closing it the main window.
+    #[test]
+    fn a_folder_called_like_the_game_is_not_the_game() {
+        for no in ["C:\\Windows\\explorer.exe", "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "C:\\Program Files (x86)\\Steam\\bin\\cef\\cef.win64\\steamwebhelper.exe", "EXPLORER.EXE"] {
+            assert!(not_the_game(no), "{no}");
+        }
+        for yes in ["C:\\Program Files (x86)\\Steam\\steamapps\\common\\Path of Exile 2\\PathOfExileSteam.exe", "D:\\Grinding Gear Games\\Path of Exile 2\\PathOfExile.exe", "D:\\explorer.exe\\PathOfExile.exe", ""] {
+            assert!(!not_the_game(yes), "{yes}");
+        }
+        // Every place that looks for the game asks `poe2_window` (only there by the title).
+        for (f, src) in [("games.rs", include_str!("games.rs")), ("mod.rs", include_str!("poe2/mod.rs")), ("panes.rs", include_str!("poe2/panes.rs"))] {
+            assert!(!src.contains(&["FindWindowW(None, w!(", "\"Path of Exile 2"].concat()), "{f} looks for the title alone");
+        }
+    }
 
     /// TEST-30: the preview after the first start's questions ends with another
     /// program in front – not with the front handed over as the questions close.

@@ -73,7 +73,8 @@ window.LoydRecap = (function () {
     const beaten = (r.bosses || []).find((b) => b.beaten);
     if (best) return pick(t.say.best);
     if (r.asc) return pick(t.say.asc);
-    if (r.deaths === 0 && (r.minutes >= 15 || up >= 3)) return pick(t.say.clean, { act: f(t.actName, { n: r.act || 1 }) });
+    // 2.3.3: "through Act X without a death" only when that act was finished in this session.
+    if (r.deaths === 0 && (r.minutes >= 15 || up >= 3)) return done ? pick(t.say.clean, { act: f(t.actName, { n: act(done.act) }) }) : pick(t.say.clean.slice(1));
     if (up >= 5) return pick(t.say.grind, { n: up });
     if (done) return pick(t.say.act, { act: f(t.actName, { n: act(done.act) }) });
     if (beaten) return pick(t.say.boss, { boss: beaten.name });

@@ -4680,6 +4680,7 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
                     s.run.idle();
                 }
             }
+            s.session_baseline();
             if slow {
                 s.save();
             }
@@ -4802,8 +4803,7 @@ pub fn main_window_lies(hub: Option<Area>, game: Option<Area>, above: bool, hidd
 #[cfg(windows)]
 fn front_ok(hub: Option<isize>) -> (bool, bool, bool) {
     use windows::Win32::Foundation::{HWND, RECT};
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, GetWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_HWNDNEXT};
-    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_HWNDNEXT};
     let poe2 = crate::loyd::games::poe2_in_front();
     let front = unsafe { GetForegroundWindow() };
     let mut pid = 0u32;
@@ -4817,7 +4817,7 @@ fn front_ok(hub: Option<isize>) -> (bool, bool, bool) {
         (seen && unsafe { GetWindowRect(h, &mut r) }.is_ok()).then_some((r.left, r.top, r.right, r.bottom))
     };
     let main = hub.map(|h| HWND(h as *mut _));
-    let game = unsafe { FindWindowW(None, w!("Path of Exile 2")) }.ok();
+    let game = crate::loyd::games::poe2_window();
     let hub_area = main.and_then(area);
     let lies = if hub_area.is_some() {
         // From the main window down: is the game below it?
@@ -5082,12 +5082,9 @@ pub fn focus_after(path: &str, search_open: bool) -> Option<WindowOp> {
 /// last, is the foreground window.
 #[cfg(windows)]
 fn focus_game() {
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow};
-    use windows::core::w;
-    if let Ok(h) = unsafe { FindWindowW(None, w!("Path of Exile 2")) } {
-        if !h.0.is_null() {
-            let _ = unsafe { SetForegroundWindow(h) };
-        }
+    use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
+    if let Some(h) = crate::loyd::games::poe2_window() {
+        let _ = unsafe { SetForegroundWindow(h) };
     }
 }
 
@@ -5096,9 +5093,7 @@ fn focus_game() {}
 
 #[cfg(windows)]
 pub fn game_running() -> bool {
-    use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
-    use windows::core::w;
-    unsafe { FindWindowW(None, w!("Path of Exile 2")) }.is_ok_and(|h| !h.0.is_null())
+    crate::loyd::games::poe2_window().is_some()
 }
 
 #[cfg(not(windows))]
@@ -5556,6 +5551,23 @@ impl Poe2 {
         });
         if let Some(id) = self.run.area_id.clone() {
             self.note_session(&parser::Event::Area { id, level: self.run.area_level });
+        }
+    }
+
+    /// 2.3.3 (in the game 02.01.2027: „+16 Stufen (0 → 16)“ after four minutes in town): the app often learns who plays
+    /// after the session began. The session counts from the level first known, and anew for another character.
+    pub fn session_baseline(&mut self) {
+        let (level, deaths, who) = (self.run.level, self.run.deaths, self.run.character.clone());
+        let Some(s) = self.session.as_mut() else { return };
+        let other = who.is_some() && s.character.is_some() && s.character != who;
+        // Known only now, and not simply the next level of the one playing.
+        let found = who.is_some() && s.character.is_none() && level != s.level_at_start && level != s.level_at_start + 1;
+        if level > 0 && (s.level_at_start == 0 || other || found) {
+            s.level_at_start = level;
+            s.deaths_at_start = deaths;
+        }
+        if who.is_some() && (level > 0 || !other) {
+            s.character = who;
         }
     }
 
@@ -7940,6 +7952,40 @@ mod tests {
         let p = Poe2::for_test();
         let d = p.dir_path().to_string_lossy().to_lowercase();
         assert!(d.contains("loyd-poe2-test-") && !d.contains("gg.loyd.overlay"));
+    }
+
+    /// 2.3.3: who plays is known only after the start – the levels he already had are not won in this session, nor are
+    /// those of another character; a fresh one's levels count.
+    #[test]
+    fn a_session_counts_from_the_level_first_known() {
+        let mut p = Poe2::for_test();
+        (p.run.level, p.run.character) = (0, None);
+        p.start_session();
+        p.session_baseline();
+        (p.run.level, p.run.character) = (16, Some("LoydTwitch".into()));
+        p.session_baseline();
+        let r = p.recap_json(crate::clock::now_ms()).unwrap();
+        assert_eq!((r["levelFrom"].as_u64(), r["levelTo"].as_u64(), r["points"].as_u64()), (Some(16), Some(16), Some(0)));
+        assert!(!Poe2::recap_worth(&r), "nothing happened: it does not open by itself");
+        p.run.level = 18;
+        p.session_baseline();
+        assert_eq!(p.recap_json(crate::clock::now_ms()).unwrap()["points"], 2, "two levels won");
+        // Another character: counted anew.
+        (p.run.level, p.run.character) = (28, Some("Zweite".into()));
+        p.session_baseline();
+        assert_eq!(p.recap_json(crate::clock::now_ms()).unwrap()["points"], 0);
+        // A new one from level 1.
+        (p.run.level, p.run.character) = (1, Some("Neu".into()));
+        p.session_baseline();
+        p.run.level = 5;
+        p.session_baseline();
+        assert_eq!(p.recap_json(crate::clock::now_ms()).unwrap()["points"], 4);
+        // Known from the start: nothing changes.
+        (p.run.level, p.run.character) = (12, Some("Ich".into()));
+        p.start_session();
+        p.run.level = 15;
+        p.session_baseline();
+        assert_eq!(p.recap_json(crate::clock::now_ms()).unwrap()["points"], 3);
     }
 
     /// The recap: a session from start to close, kept (the last 20).
