@@ -921,6 +921,31 @@ mod tests {
         }
     }
 
+    /// 2.4.0 (#51, #52: one id the game does not know and the planner shows „???“): every gem an own build can name has a
+    /// real id of the game or stays out of the file, and the files of all codes carry only real ones.
+    #[test]
+    fn own_builds_name_only_gems_the_game_knows() {
+        let v: Value = serde_json::from_str(buildfile::GEM_IDS).unwrap();
+        let real: BTreeSet<&str> = v["echt"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        let out: Vec<&str> = data().gems.iter().filter(|g| buildfile::real_gem_id(&g.id).is_none()).map(|g| g.text.get("en").unwrap()).collect();
+        assert!(out.len() <= 3, "gems without a real id: {out:?}");
+        for g in &data().gems {
+            if let Some(id) = buildfile::real_gem_id(&g.id) {
+                assert!(real.contains(id.as_str()), "{}: {id}", g.text.get("en").unwrap());
+            }
+        }
+        for (n, c) in CODES {
+            let o = make(&buildcode::read(c).unwrap(), &Choice::default()).unwrap();
+            for s in buildfile::skills_of(&o.build) {
+                let sup = s["support_skills"].as_array().cloned().unwrap_or_default();
+                for x in std::iter::once(&s).chain(&sup) {
+                    let id = x["id"].as_str().or_else(|| x.as_str()).unwrap();
+                    assert!(real.contains(id), "{n}: {id}");
+                }
+            }
+        }
+    }
+
     /// Our own files read back: the same points in the same order, the same skills.
     #[test]
     fn our_build_files_read_back() {

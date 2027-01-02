@@ -52,6 +52,14 @@ pub fn real_gem_id(raw: &str) -> Option<String> {
     if let Some(id) = from.get(raw) {
         return Some(id.clone());
     }
+    // The right name in the other of the game's two folders ("…/Gem/…", "…/Gems/…").
+    let other = if raw.contains("/Gems/") { raw.replacen("/Gems/", "/Gem/", 1) } else { raw.replacen("/Gem/", "/Gems/", 1) };
+    if real.contains(&other) {
+        return Some(other);
+    }
+    if let Some(id) = from.get(&other) {
+        return Some(id.clone());
+    }
     // Newer than this list: kept, unless it has the form only Path of Building uses (no support of the game is „SkillGem…Support“).
     let last = raw.rsplit('/').next().unwrap_or("");
     let stem = ["Two", "Three", "Four", "Five"].iter().find_map(|n| last.strip_suffix(n)).unwrap_or(last);
@@ -824,6 +832,7 @@ mod tests {
         assert_eq!(real_gem_id("Metadata/Items/Gems/SkillGemEmergencyReload").as_deref(), Some("Metadata/Items/Gem/SkillGemEmergencyReload"));
         assert_eq!(real_gem_id("Metadata/Items/Gems/SkillGemColdExposureSupport").as_deref(), Some("Metadata/Items/Gems/SupportGemColdExposure"));
         assert_eq!(real_gem_id("Metadata/Items/Gem/SkillGemEmergencyReload").as_deref(), Some("Metadata/Items/Gem/SkillGemEmergencyReload"));
+        assert_eq!(real_gem_id("Metadata/Items/Gems/SupportGemZenithTwo").as_deref(), Some("Metadata/Items/Gem/SupportGemZenithTwo"), "the other folder");
         assert_eq!(real_gem_id("Metadata/Items/Gems/SkillGemBrandNewSupportTwo"), None, "only Path of Building writes it so");
         assert!(real_gem_id("Metadata/Items/Gems/SkillGemBrandNewStrike").is_some() && real_gem_id("Metadata/Items/Gems/SupportGemBrandNew").is_some());
         let v: Value = serde_json::from_str(GEM_IDS).unwrap();
