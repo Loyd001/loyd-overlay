@@ -32,6 +32,32 @@ fn ids() -> &'static Value {
     I.get_or_init(|| serde_json::from_str(IDS).unwrap_or_default())
 }
 
+/// 2.3.3 (#51, #52): the gem ids the game's Build Planner takes, and Path of Building's keys for them.
+pub const GEM_IDS: &str = include_str!("../../../../src/data/poe2/gemmen-kennungen.json");
+
+/// 2.3.3 (#51, #52: the planner showed „???“): ONE id the game does not know and it refuses the whole file. loyd.gg's
+/// `spielId` is Path of Building's key (`…/SkillGemColdExposureSupport`), not the game's id
+/// (`…/SupportGemColdExposure`): translated here. None: surely not an id of the game – the gem stays out, the file works.
+pub fn real_gem_id(raw: &str) -> Option<String> {
+    static G: OnceLock<(std::collections::HashSet<String>, std::collections::HashMap<String, String>)> = OnceLock::new();
+    let (real, from) = G.get_or_init(|| {
+        let v: Value = serde_json::from_str(GEM_IDS).unwrap_or_default();
+        let real = v["echt"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect();
+        let from = v["aus"].as_object().into_iter().flatten().filter_map(|(k, x)| Some((k.clone(), x.as_str()?.to_string()))).collect();
+        (real, from)
+    });
+    if real.contains(raw) {
+        return Some(raw.to_string());
+    }
+    if let Some(id) = from.get(raw) {
+        return Some(id.clone());
+    }
+    // Newer than this list: kept, unless it has the form only Path of Building uses (no support of the game is „SkillGem…Support“).
+    let last = raw.rsplit('/').next().unwrap_or("");
+    let stem = ["Two", "Three", "Four", "Five"].iter().find_map(|n| last.strip_suffix(n)).unwrap_or(last);
+    (!(last.starts_with("SkillGem") && stem.ends_with("Support"))).then(|| raw.to_string())
+}
+
 /// 2.1.39: the game data has this skill or support (a game id in `build-ids.json`).
 pub fn known_gem(en: &str) -> bool {
     let id = ids();
@@ -431,6 +457,7 @@ fn gem_game_id(t: &super::route::Text, support: bool) -> Option<String> {
         .iter()
         .find_map(|en| table[en].as_str().or_else(|| id["gemmen"][en].as_str()).or_else(|| id["unterstuetzungen"][en].as_str()).map(str::to_string))
         .or_else(|| super::builds::live_gem(en, support).or_else(|| super::builds::live_gem(en, !support)).and_then(|g| g.id))
+        .and_then(|raw| real_gem_id(&raw))
 }
 
 /// One gem section of the build ("ab Stufe X": what is socketed from there): skills `S|id` and
@@ -701,6 +728,55 @@ mod tests {
                 assert!(s.iter().all(|x| gems.contains(x) || sups.contains(x)), "{}: skill", b.slug);
                 assert!(u.iter().all(|x| sups.contains(x) || gems.contains(x)), "{}: support", b.slug);
             }
+        }
+    }
+
+    /// 2.3.3 (#51, #52: „Permafrostbolzen · Hexenjäger“ was „???“ in the game's planner, checked in the game 02.01.2027):
+    /// every gem id of the app's own list and of every build's file is one the game has.
+    #[test]
+    fn every_gem_id_is_one_the_game_takes() {
+        let v: Value = serde_json::from_str(GEM_IDS).unwrap();
+        let real: std::collections::HashSet<&str> = v["echt"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        assert!(real.len() > 1400, "the game's gem ids: {}", real.len());
+        assert!(v["aus"].as_object().unwrap().iter().all(|(k, x)| !real.contains(k.as_str()) && real.contains(x.as_str().unwrap())), "every translation leads to a real id");
+        for k in ["gemmen", "unterstuetzungen"] {
+            for (en, x) in ids()[k].as_object().unwrap() {
+                assert!(real.contains(x.as_str().unwrap()), "build-ids.json, {en}: {x} is not an id of the game");
+            }
+        }
+        for b in &all().builds {
+            let (_, _, s, u) = ids_in(&build_json(b, "de"));
+            for x in s.iter().chain(&u) {
+                assert!(real.contains(x.as_str()), "{}: {x} makes the whole build „???“", b.slug);
+            }
+        }
+        let w = build_json(all().get("permafrost-bolts-witchhunter").unwrap(), "de").to_string();
+        assert!(w.contains("Metadata/Items/Gem/SkillGemEmergencyReload") && w.contains("SupportGemColdExposure"), "the two gems are in the file");
+    }
+
+    /// 2.3.3: loyd.gg's `spielId` (Path of Building's keys) – every one in builds.json becomes a real id; a wrong one the
+    /// app cannot translate never gets into a file, a new gem's id does.
+    #[test]
+    fn loyd_ggs_gem_ids_are_translated() {
+        assert_eq!(real_gem_id("Metadata/Items/Gems/SkillGemEmergencyReload").as_deref(), Some("Metadata/Items/Gem/SkillGemEmergencyReload"));
+        assert_eq!(real_gem_id("Metadata/Items/Gems/SkillGemColdExposureSupport").as_deref(), Some("Metadata/Items/Gems/SupportGemColdExposure"));
+        assert_eq!(real_gem_id("Metadata/Items/Gem/SkillGemEmergencyReload").as_deref(), Some("Metadata/Items/Gem/SkillGemEmergencyReload"));
+        assert_eq!(real_gem_id("Metadata/Items/Gems/SkillGemBrandNewSupportTwo"), None, "only Path of Building writes it so");
+        assert!(real_gem_id("Metadata/Items/Gems/SkillGemBrandNewStrike").is_some() && real_gem_id("Metadata/Items/Gems/SupportGemBrandNew").is_some());
+        let v: Value = serde_json::from_str(GEM_IDS).unwrap();
+        let real: std::collections::HashSet<&str> = v["echt"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        fn walk(v: &Value, out: &mut Vec<String>) {
+            match v {
+                Value::Object(o) => o.iter().for_each(|(k, x)| if k == "spielId" { out.extend(x.as_str().map(str::to_string)) } else { walk(x, out) }),
+                Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+                _ => {}
+            }
+        }
+        let mut seen = Vec::new();
+        walk(&serde_json::from_str(super::super::builds::BUILT_IN).unwrap(), &mut seen);
+        assert!(seen.len() > 100, "builds.json has game ids");
+        for id in seen {
+            assert!(real_gem_id(&id).is_some_and(|x| real.contains(x.as_str())), "{id} cannot be translated");
         }
     }
 
