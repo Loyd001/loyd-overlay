@@ -4825,6 +4825,10 @@ fn follow(app: tauri::AppHandle, state: Arc<Mutex<Poe2>>, dir: PathBuf) {
             // loyd-overlay: Spieltest p (Loyd: „Overlays liegen über dem Hauptfenster“) – the main window in front is
             // like Chrome or Discord: the overlays go (the overlays, the panel and its ⚙ windows still count as the game's).
             let hub = tauri::Manager::get_webview_window(&app, crate::loyd::games::START_LABEL).and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize);
+            // 2.4.0 (in the game 02.01.2027: the boxes lay over „Was kann die App?“ and hid its buttons): that large window counts
+            // like the main window while it is open – the overlays go, and come back when it closes or the game is clicked.
+            let big = tauri::Manager::get_webview_window(&app, FEATURES_LABEL).filter(|w| w.is_visible().unwrap_or(false)).and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize);
+            let hub = big.or(hub);
             let (ok, hub_front, covered) = front_ok(hub);
             if !only_front || !running || ok {
                 front_at = Instant::now();
@@ -9340,6 +9344,18 @@ Rechtsklicke, um eine Fertigkeitengemme zu schneiden.
         assert!(!closes_on_game_click(false, true), "the card had it: nothing to close");
         assert!(give_back(true, false, false), "the card, the mouse gone: back to the game");
         assert!(!give_back(true, true, false), "many clicks on the card: stays (2.1.33)");
+    }
+
+    /// 2.4.0: „Was kann die App?“ open over the game: the overlays go as for the main window (never over its buttons).
+    #[test]
+    fn the_large_window_hides_the_overlays_too() {
+        let src = include_str!("mod.rs").replace("\r\n", "\n");
+        let big = src.find(&["get_webview_window(&app, FEATURES_LABEL).filter(|w| ", "w.is_visible()"].concat()).expect("the large window is asked");
+        let hub = src.find(&["let hub = big", ".or(hub);"].concat()).expect("it counts as the main window");
+        let asked = src.find(&["let (ok, hub_front, covered) = ", "front_ok(hub);"].concat()).unwrap();
+        assert!(big < hub && hub < asked);
+        // Over the game and in front: the overlays go; closed: the main window decides as before.
+        assert_eq!(main_window_lies(Some((300, 200, 1300, 920)), Some((0, 0, 2560, 1440)), true, None), MainWindow::Over);
     }
 
     /// 2.1.34: what runs while the server holds the module's state (opening a
