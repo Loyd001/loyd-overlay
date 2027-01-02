@@ -13,7 +13,7 @@
    "tier": "–",
    "sum": 0,
    "kennzeichen": [ "vorschau", "community-favorit" ],
-   "fuerWen": { "de": "Launch-Vorschau – wird nach dem Start angepasst", "en": "Launch preview – adjusted after the launch", "fr": "Aperçu de lancement – ajusté après le lancement" },
+   "fuerWen": { "de": "Älterer Build, von vor dem Start von 1.0", "en": "Older build, from before the 1.0 launch", "fr": "Build plus ancien, d’avant le lancement de la 1.0" },
    "staerken": [ { "de": "Viel Flächenschaden", "en": "Lots of area damage", "fr": "Beaucoup de dégâts de zone" } ],
    "schwaechen": [ { "de": "Braucht Angriffstempo", "en": "Needs attack speed", "fr": "A besoin de vitesse d’attaque" } ],
    "attribute": { "braucht": [ "str", "dex" ] },

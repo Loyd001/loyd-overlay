@@ -919,9 +919,9 @@ pub fn mark_text(m: &str, lang: &str) -> Option<&'static str> {
         ("community-favorit", "en") => "Community pick before launch",
         ("community-favorit", "fr") => "Favori de la communauté avant le lancement",
         ("community-favorit", _) => "Community-Favorit vor dem Start",
-        ("vorschau", "en") => "Launch preview",
-        ("vorschau", "fr") => "Aperçu de lancement",
-        ("vorschau", _) => "Launch-Vorschau",
+        ("vorschau", "en") => "Older build",
+        ("vorschau", "fr") => "Build plus ancien",
+        ("vorschau", _) => "Älterer Build",
         ("endgame-ziel", "en") => "Endgame goal – not for the league start",
         ("endgame-ziel", "fr") => "Objectif de fin de jeu – pas pour le départ de ligue",
         ("endgame-ziel", _) => "Endgame-Ziel – kein Liga-Start",
@@ -1797,7 +1797,7 @@ mod tests {
         // 2.1.52: loyd.gg's build names its own trial-3 point (it changes it over time) – the game's German name.
         assert!(third.node.get("de").is_some_and(|n| !n.is_empty() && !n.contains("vorläufig")), "{:?}", third.node);
         // The notes, in the box and the game's planner.
-        assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – der Build wird nach dem Start angepasst."));
+        assert_eq!(super::super::buildfile::v10_note("veraendert", "de"), Some("In 1.0 deutlich verändert – schau auf loyd.gg, ob es einen neueren gibt."));
         let page = include_str!("page.html");
         assert!(page.contains("b.v10 ? `<div class=\"pnote\">🆕 ${esc(b.v10)}</div>`"));
         // The previews (the loyd.gg chat's seven, build-1-0.json): each shown for its class, beside

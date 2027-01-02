@@ -143,15 +143,15 @@ pub fn v10_shown(b: &Build, lang: &str) -> Option<String> {
 
 pub fn v10_note(kind: &str, lang: &str) -> Option<&'static str> {
     Some(match (kind, lang) {
-        ("veraendert", "en") => "Changed a lot in 1.0 – the build will be adjusted after the launch.",
-        ("veraendert", "fr") => "Très modifié en 1.0 – le build sera ajusté après le lancement.",
-        ("veraendert", _) => "In 1.0 deutlich verändert – der Build wird nach dem Start angepasst.",
+        ("veraendert", "en") => "Changed a lot in 1.0 – check loyd.gg for a newer one.",
+        ("veraendert", "fr") => "Très modifié en 1.0 – regarde sur loyd.gg s’il y en a un plus récent.",
+        ("veraendert", _) => "In 1.0 deutlich verändert – schau auf loyd.gg, ob es einen neueren gibt.",
         ("vorlaeufig", "en") => "1.0: provisional – some points replaced.",
         ("vorlaeufig", "fr") => "1.0 : provisoire – quelques points remplacés.",
         ("vorlaeufig", _) => "1.0: vorläufig – einzelne Punkte ersetzt.",
-        ("vorschau", "en") => "Launch preview – adjusted after the launch.",
-        ("vorschau", "fr") => "Aperçu de lancement – ajusté après le lancement.",
-        ("vorschau", _) => "Launch-Vorschau – wird nach dem Start angepasst.",
+        ("vorschau", "en") => "Older build, from before the 1.0 launch.",
+        ("vorschau", "fr") => "Build plus ancien, d’avant le lancement de la 1.0.",
+        ("vorschau", _) => "Älterer Build, von vor dem Start von 1.0.",
         _ => return None,
     })
 }
@@ -165,9 +165,9 @@ pub fn v10_tag(kind: &str, lang: &str) -> Option<&'static str> {
         ("vorlaeufig", "en") => "1.0: provisional",
         ("vorlaeufig", "fr") => "1.0 : provisoire",
         ("vorlaeufig", _) => "1.0: vorläufig",
-        ("vorschau", "en") => "Launch preview",
-        ("vorschau", "fr") => "Aperçu",
-        ("vorschau", _) => "Launch-Vorschau",
+        ("vorschau", "en") => "Older build",
+        ("vorschau", "fr") => "Plus ancien",
+        ("vorschau", _) => "Älterer Build",
         _ => return None,
     })
 }
