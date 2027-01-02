@@ -152,6 +152,14 @@ pub fn op(what: &str) {
             }
             crate::loyd::tray::relabel(app);
         }
+        // 2.4.0: „App beenden“. A moment later, so the page still gets its answer.
+        "quit" => {
+            let app = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                crate::app::quit_app(app);
+            });
+        }
         _ => {}
     }
 }

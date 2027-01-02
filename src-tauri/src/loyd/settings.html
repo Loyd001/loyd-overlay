@@ -263,6 +263,14 @@ code { font: 12px Consolas, monospace; word-break: break-all; }
       });
       more.append(reset, button(t("loyd.games.introAgain", "Show the introduction again"), () => press("loyd.introAgain")));
       box.append(el("h3", null, t("loyd.settings2.windows", "Fenster")), more);
+      // 2.4.0: quit from here too (until now only in the menu next to the clock); a second press within 4 seconds, so nobody hits it by chance.
+      let sure = 0;
+      const quit = button(t("loyd.settings2.quit", "Quit the app"), () => {
+        if (Date.now() - sure < 4000) { quit.disabled = true; q("/settings/op", { do: "quit" }); return; }
+        sure = Date.now(); quit.textContent = t("loyd.settings2.quitSure", "Really quit?");
+        setTimeout(() => { if (Date.now() - sure >= 4000) quit.textContent = t("loyd.settings2.quit", "Quit the app"); }, 4100);
+      });
+      line(box, t("loyd.settings2.quit", "Quit the app"), t("loyd.settings2.quitTip", ""), quit);
     },
     poe2(box) {
       box.append(el("h2", null, "Path of Exile 2"));

@@ -207,7 +207,10 @@
       "keysTip": "Klick auf eine Taste und drück dann die neue Taste oder eine Maus-Seitentaste. Esc bricht ab, × entfernt die Taste. Ohne Taste gibt es den Knopf im Overlay.",
       "data": "Daten",
       "minOnGame": "Beim Spielstart minimieren",
-      "minOnGameTip": "An: Das Hauptfenster geht in die Taskleiste, sobald das Spiel startet. Aus: Es bleibt offen, z. B. auf dem zweiten Bildschirm."
+      "minOnGameTip": "An: Das Hauptfenster geht in die Taskleiste, sobald das Spiel startet. Aus: Es bleibt offen, z. B. auf dem zweiten Bildschirm.",
+      "quit": "App beenden",
+      "quitTip": "Das × am Hauptfenster lässt die App neben der Uhr weiterlaufen. Hier beendest du sie ganz.",
+      "quitSure": "Wirklich beenden?"
     },
     "legal": "© 2026 loyd.gg. Enthält Code aus A2Tools DPS Meter (© taengu und Mitwirkende), geändert von loyd.gg. Freie Software unter GPL-3.0: Du darfst sie weitergeben und ändern. Ohne jede Gewährleistung."
   }
